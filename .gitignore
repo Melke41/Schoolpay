@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+
+# Build output
+target/
+dist/
+
+# IDE / Editor
+.idea/
+*.iml
+
+# OS
+.DS_Store
