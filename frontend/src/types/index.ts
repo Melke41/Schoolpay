@@ -57,3 +57,11 @@ export interface ApiResponse<T> {
   data: T;
   timestamp: string;
 }
+
+export interface AuthResponse {
+  token: string;
+  role: 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'PARENT';
+  schoolId: number;
+  name: string;
+  phone: string;
+}

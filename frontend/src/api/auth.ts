@@ -1,21 +1,16 @@
 import apiClient from './client';
-import type { ApiResponse, User } from '../types';
+import type { ApiResponse, AuthResponse } from '../types';
 
-interface LoginResponse {
-  token: string;
-  user: User;
-}
-
-export const loginAdmin = async (phone: string, password: string): Promise<ApiResponse<LoginResponse>> => {
-  const response = await apiClient.post<ApiResponse<LoginResponse>>('/auth/login', {
+export const loginAdmin = async (phone: string, password: string): Promise<ApiResponse<AuthResponse>> => {
+  const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/login', {
     phone,
     password,
   });
   return response.data;
 };
 
-export const loginParent = async (phone: string, pin: string): Promise<ApiResponse<LoginResponse>> => {
-  const response = await apiClient.post<ApiResponse<LoginResponse>>('/auth/parent-login', {
+export const loginParent = async (phone: string, pin: string): Promise<ApiResponse<AuthResponse>> => {
+  const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/parent-login', {
     phone,
     pin,
   });
