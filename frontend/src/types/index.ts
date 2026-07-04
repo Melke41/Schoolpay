@@ -1,0 +1,59 @@
+export interface User {
+  id: number;
+  name: string;
+  phone: string;
+  role: 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'PARENT';
+  schoolId: number | null;
+}
+
+export interface School {
+  id: number;
+  name: string;
+  logoUrl: string | null;
+  address: string | null;
+  phone: string | null;
+  subscriptionStatus: 'ACTIVE' | 'INACTIVE' | 'TRIAL';
+  subscriptionEndDate: string | null;
+}
+
+export interface Student {
+  id: number;
+  schoolId: number;
+  fullName: string;
+  grade: string;
+  parentName: string;
+  parentPhone: string;
+  hasBus: boolean;
+  isActive: boolean;
+}
+
+export interface FeeType {
+  id: number;
+  schoolId: number;
+  name: string;
+  amount: number;
+  type: 'TUITION' | 'BUS';
+  academicYear: string;
+  isActive: boolean;
+}
+
+export interface Payment {
+  id: number;
+  studentId: number;
+  feeTypeId: number;
+  schoolId: number;
+  amount: number;
+  status: 'PENDING' | 'PAID' | 'FAILED';
+  paymentMethod: 'TELEBIRR' | 'CBE' | 'CASH';
+  txRef: string | null;
+  paidAt: string | null;
+  month: number;
+  year: number;
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+  timestamp: string;
+}

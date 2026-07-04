@@ -11,22 +11,23 @@ export default defineConfig({
       manifest: {
         name: 'SchoolPay',
         short_name: 'SchoolPay',
+        description: 'School payment management system',
         theme_color: '#1a56db',
         background_color: '#ffffff',
         display: 'standalone',
-        // Placeholder icons — replace with real assets later.
+        start_url: '/',
         icons: [
           {
-            src: 'pwa-192x192.png',
+            src: '/icon-192.png',
             sizes: '192x192',
-            type: 'image/png',
+            type: 'image/png'
           },
           {
-            src: 'pwa-512x512.png',
+            src: '/icon-512.png',
             sizes: '512x512',
-            type: 'image/png',
-          },
-        ],
+            type: 'image/png'
+          }
+        ]
       },
     }),
   ],
