@@ -1,0 +1,18 @@
+package com.schoolpay.repository;
+
+import com.schoolpay.model.Payment;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface PaymentRepository extends JpaRepository<Payment, Long> {
+    List<Payment> findBySchoolId(Long schoolId);
+    List<Payment> findByStudentId(Long studentId);
+    List<Payment> findBySchoolIdAndMonthAndYear(Long schoolId, Integer month, Integer year);
+    List<Payment> findByStudentIdAndMonthAndYear(Long studentId, Integer month, Integer year);
+    Optional<Payment> findByTxRef(String txRef);
+    boolean existsByStudentIdAndFeeTypeIdAndMonthAndYear(Long studentId, Long feeTypeId, Integer month, Integer year);
+}

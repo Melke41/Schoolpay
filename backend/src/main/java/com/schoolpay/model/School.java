@@ -1,0 +1,35 @@
+package com.schoolpay.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "schools")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class School extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(name = "logo_url")
+    private String logoUrl;
+
+    private String address;
+    private String phone;
+
+    @Column(name = "subscription_status")
+    private String subscriptionStatus; // values: "ACTIVE", "INACTIVE", "TRIAL"
+
+    @Column(name = "subscription_end_date")
+    private LocalDate subscriptionEndDate;
+}
