@@ -1,0 +1,87 @@
+package com.schoolpay.service;
+
+import com.schoolpay.dto.AdminResponse;
+import com.schoolpay.dto.CreateAdminRequest;
+import com.schoolpay.exception.ResourceNotFoundException;
+import com.schoolpay.model.Admin;
+import com.schoolpay.model.School;
+import com.schoolpay.repository.AdminRepository;
+import com.schoolpay.repository.SchoolRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class AdminService {
+
+    private final AdminRepository adminRepository;
+    private final SchoolRepository schoolRepository;
+    private final BCryptPasswordEncoder passwordEncoder;
+
+    public AdminResponse createAdmin(CreateAdminRequest request) {
+        // Check if phone already exists
+        if (adminRepository.findByPhone(request.getPhone()).isPresent()) {
+            throw new RuntimeException("Phone number already registered");
+        }
+
+        // Find school
+        School school = schoolRepository.findById(request.getSchoolId())
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+
+        // Create admin
+        Admin admin = Admin.builder()
+                .name(request.getName())
+                .phone(request.getPhone())
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .role("SCHOOL_ADMIN")
+                .school(school)
+                .isActive(true)
+                .build();
+
+        Admin savedAdmin = adminRepository.save(admin);
+        return mapToResponse(savedAdmin);
+    }
+
+    public List<AdminResponse> getAdminsBySchool(Long schoolId) {
+        return adminRepository.findBySchoolId(schoolId)
+                .stream()
+                .sorted((a1, a2) -> a2.getCreatedAt().compareTo(a1.getCreatedAt()))
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    public List<AdminResponse> getAllAdmins() {
+        return adminRepository.findAll()
+                .stream()
+                .filter(admin -> !"SUPER_ADMIN".equals(admin.getRole()))
+                .sorted((a1, a2) -> a2.getCreatedAt().compareTo(a1.getCreatedAt()))
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    public AdminResponse toggleAdminActive(Long adminId) {
+        Admin admin = adminRepository.findById(adminId)
+                .orElseThrow(() -> new ResourceNotFoundException("Admin not found"));
+
+        admin.setIsActive(!admin.getIsActive());
+        Admin savedAdmin = adminRepository.save(admin);
+        return mapToResponse(savedAdmin);
+    }
+
+    private AdminResponse mapToResponse(Admin admin) {
+        return AdminResponse.builder()
+                .id(admin.getId())
+                .name(admin.getName())
+                .phone(admin.getPhone())
+                .role(admin.getRole())
+                .isActive(admin.getIsActive())
+                .schoolId(admin.getSchool() != null ? admin.getSchool().getId() : null)
+                .schoolName(admin.getSchool() != null ? admin.getSchool().getName() : null)
+                .createdAt(admin.getCreatedAt())
+                .build();
+    }
+}

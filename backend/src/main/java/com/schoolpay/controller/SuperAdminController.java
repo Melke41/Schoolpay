@@ -1,0 +1,81 @@
+package com.schoolpay.controller;
+
+import com.schoolpay.dto.AdminResponse;
+import com.schoolpay.dto.ApiResponse;
+import com.schoolpay.dto.CreateAdminRequest;
+import com.schoolpay.dto.CreateSchoolRequest;
+import com.schoolpay.dto.SchoolResponse;
+import com.schoolpay.service.AdminService;
+import com.schoolpay.service.SchoolService;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/superadmin")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
+public class SuperAdminController {
+
+    private final SchoolService schoolService;
+    private final AdminService adminService;
+
+    public SuperAdminController(SchoolService schoolService, AdminService adminService) {
+        this.schoolService = schoolService;
+        this.adminService = adminService;
+    }
+
+    // Schools endpoints
+    @PostMapping("/schools")
+    public ResponseEntity<ApiResponse<SchoolResponse>> createSchool(@Valid @RequestBody CreateSchoolRequest request) {
+        SchoolResponse schoolResponse = schoolService.createSchool(request);
+        return ResponseEntity.ok(ApiResponse.success(schoolResponse, "School created successfully"));
+    }
+
+    @GetMapping("/schools")
+    public ResponseEntity<ApiResponse<List<SchoolResponse>>> getAllSchools() {
+        List<SchoolResponse> schools = schoolService.getAllSchools();
+        return ResponseEntity.ok(ApiResponse.success(schools, "Schools retrieved successfully"));
+    }
+
+    @GetMapping("/schools/{id}")
+    public ResponseEntity<ApiResponse<SchoolResponse>> getSchoolById(@PathVariable Long id) {
+        SchoolResponse schoolResponse = schoolService.getSchoolById(id);
+        return ResponseEntity.ok(ApiResponse.success(schoolResponse, "School retrieved successfully"));
+    }
+
+    @PutMapping("/schools/{id}/subscription")
+    public ResponseEntity<ApiResponse<SchoolResponse>> updateSchoolSubscription(
+            @PathVariable Long id,
+            @RequestParam String status) {
+        SchoolResponse schoolResponse = schoolService.updateSchoolSubscription(id, status);
+        return ResponseEntity.ok(ApiResponse.success(schoolResponse, "Subscription updated successfully"));
+    }
+
+    // Admins endpoints
+    @PostMapping("/admins")
+    public ResponseEntity<ApiResponse<AdminResponse>> createAdmin(@Valid @RequestBody CreateAdminRequest request) {
+        AdminResponse adminResponse = adminService.createAdmin(request);
+        return ResponseEntity.ok(ApiResponse.success(adminResponse, "Admin created successfully"));
+    }
+
+    @GetMapping("/admins")
+    public ResponseEntity<ApiResponse<List<AdminResponse>>> getAllAdmins() {
+        List<AdminResponse> admins = adminService.getAllAdmins();
+        return ResponseEntity.ok(ApiResponse.success(admins, "Admins retrieved successfully"));
+    }
+
+    @GetMapping("/admins/school/{schoolId}")
+    public ResponseEntity<ApiResponse<List<AdminResponse>>> getAdminsBySchool(@PathVariable Long schoolId) {
+        List<AdminResponse> admins = adminService.getAdminsBySchool(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(admins, "Admins retrieved successfully"));
+    }
+
+    @PutMapping("/admins/{id}/toggle")
+    public ResponseEntity<ApiResponse<AdminResponse>> toggleAdminActive(@PathVariable Long id) {
+        AdminResponse adminResponse = adminService.toggleAdminActive(id);
+        return ResponseEntity.ok(ApiResponse.success(adminResponse, "Admin status updated successfully"));
+    }
+}
