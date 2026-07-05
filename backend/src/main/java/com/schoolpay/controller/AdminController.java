@@ -1,0 +1,76 @@
+package com.schoolpay.controller;
+
+import com.schoolpay.dto.ApiResponse;
+import com.schoolpay.dto.CreateStudentRequest;
+import com.schoolpay.dto.StudentResponse;
+import com.schoolpay.dto.UpdateStudentRequest;
+import com.schoolpay.service.StudentService;
+import com.schoolpay.util.SecurityUtil;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin")
+@PreAuthorize("hasAnyRole('SCHOOL_ADMIN','SUPER_ADMIN')")
+@RequiredArgsConstructor
+public class AdminController {
+
+    private final StudentService studentService;
+    private final SecurityUtil securityUtil;
+
+    @PostMapping("/students")
+    public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        StudentResponse response = studentService.createStudent(request, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Student created successfully"));
+    }
+
+    @GetMapping("/students")
+    public ResponseEntity<ApiResponse<List<StudentResponse>>> getStudentsBySchool() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        List<StudentResponse> students = studentService.getStudentsBySchool(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(students, "Students retrieved successfully"));
+    }
+
+    @GetMapping("/students/active")
+    public ResponseEntity<ApiResponse<List<StudentResponse>>> getActiveStudentsBySchool() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        List<StudentResponse> students = studentService.getActiveStudentsBySchool(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(students, "Active students retrieved successfully"));
+    }
+
+    @GetMapping("/students/{id}")
+    public ResponseEntity<ApiResponse<StudentResponse>> getStudentById(@PathVariable Long id) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        StudentResponse response = studentService.getStudentById(id, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Student retrieved successfully"));
+    }
+
+    @PutMapping("/students/{id}")
+    public ResponseEntity<ApiResponse<StudentResponse>> updateStudent(
+            @PathVariable Long id,
+            @RequestBody UpdateStudentRequest request) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        StudentResponse response = studentService.updateStudent(id, request, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Student updated successfully"));
+    }
+
+    @PutMapping("/students/{id}/deactivate")
+    public ResponseEntity<ApiResponse<StudentResponse>> deactivateStudent(@PathVariable Long id) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        StudentResponse response = studentService.deactivateStudent(id, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Student deactivated successfully"));
+    }
+
+    @PutMapping("/students/{id}/reactivate")
+    public ResponseEntity<ApiResponse<StudentResponse>> reactivateStudent(@PathVariable Long id) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        StudentResponse response = studentService.reactivateStudent(id, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Student reactivated successfully"));
+    }
+}
