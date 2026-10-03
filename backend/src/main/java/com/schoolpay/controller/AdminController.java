@@ -7,6 +7,8 @@ import com.schoolpay.dto.UpdateStudentRequest;
 import com.schoolpay.dto.PaymentResponse;
 import com.schoolpay.dto.PaymentSummaryResponse;
 import com.schoolpay.dto.RecordCashPaymentRequest;
+import com.schoolpay.dto.DashboardStatsResponse;
+import com.schoolpay.service.DashboardService;
 import com.schoolpay.service.FeeTypeService;
 import com.schoolpay.service.PaymentService;
 import com.schoolpay.service.StudentService;
@@ -29,6 +31,7 @@ public class AdminController {
     private final SecurityUtil securityUtil;
     private final FeeTypeService feeTypeService;
     private final PaymentService paymentService;
+    private final DashboardService dashboardService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -149,5 +152,13 @@ public class AdminController {
         Long schoolId = securityUtil.getCurrentSchoolId();
         PaymentSummaryResponse summary = paymentService.getMonthlyPaymentSummary(schoolId, month, year);
         return ResponseEntity.ok(ApiResponse.success(summary, "Payment summary retrieved successfully"));
+    }
+
+    // Dashboard endpoints
+    @GetMapping({"/dashboard/stats", "/dashboard"})
+    public ResponseEntity<ApiResponse<DashboardStatsResponse>> getDashboardStats() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        DashboardStatsResponse stats = dashboardService.getDashboardStats(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(stats, "Dashboard statistics retrieved successfully"));
     }
 }

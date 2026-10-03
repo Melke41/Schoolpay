@@ -3,3 +3,5 @@ export * from './auth';
 export * from './students';
 export * from './fees';
 export * from './payments';
+export * from './schools';
+export * from './dashboard';

@@ -86,6 +86,33 @@ export interface PaymentSummaryResponse {
   schoolId: number;
 }
 
+export interface MonthTrend {
+  monthName: string;
+  month: number;
+  year: number;
+  totalCollected: number;
+}
+
+export interface RecentPayment {
+  id: number;
+  studentName: string;
+  feeTypeName: string;
+  amount: number;
+  paymentMethod: string;
+  paidAt: string | null;
+}
+
+export interface DashboardStatsResponse {
+  totalStudents: number;
+  activeStudents: number;
+  collectedThisMonth: number;
+  unpaidThisMonth: number;
+  tuitionCollected: number;
+  busCollected: number;
+  last6MonthsTrend: MonthTrend[];
+  recentPayments: RecentPayment[];
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message: string;
