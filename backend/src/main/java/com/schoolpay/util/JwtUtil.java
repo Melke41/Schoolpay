@@ -23,7 +23,7 @@ public class JwtUtil {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(String phone, Long schoolId, String role) {
+    public String generateToken(String phone, Long schoolId, String role, Long adminId) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiration);
 
@@ -31,10 +31,15 @@ public class JwtUtil {
                 .claim("phone", phone)
                 .claim("schoolId", schoolId)
                 .claim("role", role)
+                .claim("adminId", adminId)
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
+    }
+
+    public String generateToken(String phone, Long schoolId, String role) {
+        return generateToken(phone, schoolId, role, null);
     }
 
     public Claims getClaims(String token) {
@@ -53,6 +58,14 @@ public class JwtUtil {
         Object schoolIdObj = getClaims(token).get("schoolId");
         if (schoolIdObj instanceof Number) {
             return ((Number) schoolIdObj).longValue();
+        }
+        return null;
+    }
+
+    public Long extractAdminId(String token) {
+        Object adminIdObj = getClaims(token).get("adminId");
+        if (adminIdObj instanceof Number) {
+            return ((Number) adminIdObj).longValue();
         }
         return null;
     }

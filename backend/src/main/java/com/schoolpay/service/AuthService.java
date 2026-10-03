@@ -36,7 +36,7 @@ public class AuthService {
         }
 
         Long schoolId = admin.getSchool() != null ? admin.getSchool().getId() : 0L;
-        String token = jwtUtil.generateToken(admin.getPhone(), schoolId, admin.getRole());
+        String token = jwtUtil.generateToken(admin.getPhone(), schoolId, admin.getRole(), admin.getId());
 
         return new AuthResponse(token, admin.getRole(), schoolId, admin.getName(), admin.getPhone());
     }

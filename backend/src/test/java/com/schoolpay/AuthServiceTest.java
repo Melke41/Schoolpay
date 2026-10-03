@@ -48,7 +48,7 @@ class AuthServiceTest {
                 .build();
 
         when(adminRepository.findByPhone(eq("5551234"))).thenReturn(Optional.of(admin));
-        when(jwtUtil.generateToken(eq("5551234"), eq(99L), eq("SUPER_ADMIN"))).thenReturn("token-value");
+        when(jwtUtil.generateToken(eq("5551234"), eq(99L), eq("SUPER_ADMIN"), eq(1L))).thenReturn("token-value");
 
         AuthResponse response = authService.loginAdmin(new AdminLoginRequest("5551234", "secret"));
 

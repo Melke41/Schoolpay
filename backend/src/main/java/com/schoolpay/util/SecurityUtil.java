@@ -32,6 +32,27 @@ public class SecurityUtil {
         throw new UnauthorizedException("Not authenticated");
     }
 
+    public Long getCurrentAdminId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getDetails() == null) {
+            throw new UnauthorizedException("Not authenticated");
+        }
+
+        if (auth.getDetails() instanceof JwtAuthenticationDetails details) {
+            return details.getAdminId();
+        }
+
+        if (auth.getDetails() instanceof Map<?, ?> detailsMap) {
+            Object adminId = detailsMap.get("adminId");
+            if (adminId == null) return null;
+            if (adminId instanceof Number number) {
+                return number.longValue();
+            }
+        }
+
+        return null;
+    }
+
     public String getCurrentRole() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth.getAuthorities() == null) {

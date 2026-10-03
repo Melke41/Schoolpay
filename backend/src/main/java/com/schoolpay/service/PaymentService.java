@@ -1,0 +1,159 @@
+package com.schoolpay.service;
+
+import com.schoolpay.dto.PaymentResponse;
+import com.schoolpay.dto.PaymentSummaryResponse;
+import com.schoolpay.dto.RecordCashPaymentRequest;
+import com.schoolpay.exception.ResourceNotFoundException;
+import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.model.Admin;
+import com.schoolpay.model.FeeType;
+import com.schoolpay.model.Payment;
+import com.schoolpay.model.Student;
+import com.schoolpay.repository.AdminRepository;
+import com.schoolpay.repository.FeeTypeRepository;
+import com.schoolpay.repository.PaymentRepository;
+import com.schoolpay.repository.StudentRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class PaymentService {
+
+    private final PaymentRepository paymentRepository;
+    private final StudentRepository studentRepository;
+    private final FeeTypeRepository feeTypeRepository;
+    private final AdminRepository adminRepository;
+
+    public PaymentResponse recordCashPayment(RecordCashPaymentRequest request, Long schoolId, Long adminId) {
+        Student student = studentRepository.findById(request.getStudentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+
+        if (student.getSchool() == null || !student.getSchool().getId().equals(schoolId)) {
+            throw new TenantAccessException("Access denied for this student");
+        }
+
+        FeeType feeType = feeTypeRepository.findById(request.getFeeTypeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Fee type not found"));
+
+        if (feeType.getSchool() == null || !feeType.getSchool().getId().equals(schoolId)) {
+            throw new TenantAccessException("Access denied for this fee type");
+        }
+
+        if (Boolean.FALSE.equals(feeType.getIsActive())) {
+            throw new RuntimeException("Fee type is not active");
+        }
+
+        boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
+                student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
+        );
+        if (alreadyPaid) {
+            throw new RuntimeException("Payment already recorded for student in this month");
+        }
+
+        Admin admin = null;
+        if (adminId != null) {
+            admin = adminRepository.findById(adminId).orElse(null);
+        }
+
+        Payment payment = Payment.builder()
+                .student(student)
+                .feeType(feeType)
+                .school(student.getSchool())
+                .amount(feeType.getAmount())
+                .status("PAID")
+                .paymentMethod("CASH")
+                .txRef(null)
+                .paidAt(LocalDateTime.now())
+                .month(request.getMonth())
+                .year(request.getYear())
+                .recordedBy(admin)
+                .build();
+
+        Payment saved = paymentRepository.save(payment);
+        return mapToResponse(saved);
+    }
+
+    public List<PaymentResponse> getPaymentsBySchool(Long schoolId, Integer month, Integer year) {
+        List<Payment> payments = paymentRepository.findBySchoolId(schoolId);
+        return payments.stream()
+                .filter(p -> month == null || month.equals(p.getMonth()))
+                .filter(p -> year == null || year.equals(p.getYear()))
+                .sorted((p1, p2) -> {
+                    if (p1.getPaidAt() == null && p2.getPaidAt() == null) return 0;
+                    if (p1.getPaidAt() == null) return 1;
+                    if (p2.getPaidAt() == null) return -1;
+                    return p2.getPaidAt().compareTo(p1.getPaidAt());
+                })
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    public List<PaymentResponse> getPaymentsByStudent(Long studentId, Long schoolId) {
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+
+        if (student.getSchool() == null || !student.getSchool().getId().equals(schoolId)) {
+            throw new TenantAccessException("Access denied for this student");
+        }
+
+        List<Payment> payments = paymentRepository.findByStudentId(studentId);
+        return payments.stream()
+                .sorted((p1, p2) -> {
+                    int yearComp = Integer.compare(p2.getYear() != null ? p2.getYear() : 0, p1.getYear() != null ? p1.getYear() : 0);
+                    if (yearComp != 0) return yearComp;
+                    return Integer.compare(p2.getMonth() != null ? p2.getMonth() : 0, p1.getMonth() != null ? p1.getMonth() : 0);
+                })
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    public PaymentSummaryResponse getMonthlyPaymentSummary(Long schoolId, Integer month, Integer year) {
+        List<Payment> payments = paymentRepository.findBySchoolId(schoolId).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .filter(p -> month != null && month.equals(p.getMonth()))
+                .filter(p -> year != null && year.equals(p.getYear()))
+                .collect(Collectors.toList());
+
+        long count = payments.size();
+        BigDecimal total = payments.stream()
+                .map(Payment::getAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return PaymentSummaryResponse.builder()
+                .month(month)
+                .year(year)
+                .totalPaidCount(count)
+                .totalAmountCollected(total)
+                .schoolId(schoolId)
+                .build();
+    }
+
+    private PaymentResponse mapToResponse(Payment p) {
+        return PaymentResponse.builder()
+                .id(p.getId())
+                .studentId(p.getStudent() != null ? p.getStudent().getId() : null)
+                .studentName(p.getStudent() != null ? p.getStudent().getFullName() : null)
+                .studentGrade(p.getStudent() != null ? p.getStudent().getGrade() : null)
+                .feeTypeId(p.getFeeType() != null ? p.getFeeType().getId() : null)
+                .feeTypeName(p.getFeeType() != null ? p.getFeeType().getName() : null)
+                .schoolId(p.getSchool() != null ? p.getSchool().getId() : null)
+                .amount(p.getAmount())
+                .status(p.getStatus())
+                .paymentMethod(p.getPaymentMethod())
+                .txRef(p.getTxRef())
+                .paidAt(p.getPaidAt())
+                .month(p.getMonth())
+                .year(p.getYear())
+                .recordedByName(p.getRecordedBy() != null ? p.getRecordedBy().getName() : null)
+                .createdAt(p.getCreatedAt())
+                .build();
+    }
+}

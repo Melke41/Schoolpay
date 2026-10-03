@@ -4,6 +4,11 @@ import com.schoolpay.dto.ApiResponse;
 import com.schoolpay.dto.CreateStudentRequest;
 import com.schoolpay.dto.StudentResponse;
 import com.schoolpay.dto.UpdateStudentRequest;
+import com.schoolpay.dto.PaymentResponse;
+import com.schoolpay.dto.PaymentSummaryResponse;
+import com.schoolpay.dto.RecordCashPaymentRequest;
+import com.schoolpay.service.FeeTypeService;
+import com.schoolpay.service.PaymentService;
 import com.schoolpay.service.StudentService;
 import com.schoolpay.util.SecurityUtil;
 import jakarta.validation.Valid;
@@ -22,7 +27,8 @@ public class AdminController {
 
     private final StudentService studentService;
     private final SecurityUtil securityUtil;
-    private final com.schoolpay.service.FeeTypeService feeTypeService;
+    private final FeeTypeService feeTypeService;
+    private final PaymentService paymentService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -109,5 +115,39 @@ public class AdminController {
         Long schoolId = securityUtil.getCurrentSchoolId();
         com.schoolpay.dto.FeeTypeResponse resp = feeTypeService.reactivateFeeType(id, schoolId);
         return ResponseEntity.ok(ApiResponse.success(resp, "Fee type reactivated successfully"));
+    }
+
+    // Payment endpoints
+    @PostMapping("/payments/cash")
+    public ResponseEntity<ApiResponse<PaymentResponse>> recordCashPayment(@Valid @RequestBody RecordCashPaymentRequest request) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+        PaymentResponse response = paymentService.recordCashPayment(request, schoolId, adminId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Cash payment recorded successfully"));
+    }
+
+    @GetMapping("/payments")
+    public ResponseEntity<ApiResponse<List<PaymentResponse>>> getPayments(
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        List<PaymentResponse> payments = paymentService.getPaymentsBySchool(schoolId, month, year);
+        return ResponseEntity.ok(ApiResponse.success(payments, "Payments retrieved successfully"));
+    }
+
+    @GetMapping("/payments/student/{studentId}")
+    public ResponseEntity<ApiResponse<List<PaymentResponse>>> getPaymentsByStudent(@PathVariable Long studentId) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        List<PaymentResponse> payments = paymentService.getPaymentsByStudent(studentId, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(payments, "Student payments retrieved successfully"));
+    }
+
+    @GetMapping("/payments/summary")
+    public ResponseEntity<ApiResponse<PaymentSummaryResponse>> getPaymentSummary(
+            @RequestParam Integer month,
+            @RequestParam Integer year) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        PaymentSummaryResponse summary = paymentService.getMonthlyPaymentSummary(schoolId, month, year);
+        return ResponseEntity.ok(ApiResponse.success(summary, "Payment summary retrieved successfully"));
     }
 }

@@ -36,6 +36,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String phone = jwtUtil.extractPhone(token);
             Long schoolId = jwtUtil.extractSchoolId(token);
             String role = jwtUtil.extractRole(token);
+            Long adminId = jwtUtil.extractAdminId(token);
 
             if (phone != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
@@ -45,8 +46,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         Collections.singletonList(authority)
                 );
                 
-                // Store phone, schoolId, role in details
-                authentication.setDetails(new JwtAuthenticationDetails(phone, schoolId, role));
+                // Store phone, schoolId, role, adminId in details
+                authentication.setDetails(new JwtAuthenticationDetails(phone, schoolId, role, adminId));
                 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
