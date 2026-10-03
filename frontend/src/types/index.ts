@@ -51,6 +51,41 @@ export interface Payment {
   year: number;
 }
 
+export interface RecordCashPaymentRequest {
+  studentId: number;
+  feeTypeId: number;
+  month: number;
+  year: number;
+  notes?: string;
+}
+
+export interface PaymentResponse {
+  id: number;
+  studentId: number;
+  studentName: string;
+  studentGrade: string;
+  feeTypeId: number;
+  feeTypeName: string;
+  schoolId: number;
+  amount: number;
+  status: 'PENDING' | 'PAID' | 'FAILED';
+  paymentMethod: 'TELEBIRR' | 'CBE' | 'CASH';
+  txRef: string | null;
+  paidAt: string | null;
+  month: number;
+  year: number;
+  recordedByName: string | null;
+  createdAt: string;
+}
+
+export interface PaymentSummaryResponse {
+  month: number;
+  year: number;
+  totalPaidCount: number;
+  totalAmountCollected: number;
+  schoolId: number;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message: string;
