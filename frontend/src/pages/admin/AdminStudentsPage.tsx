@@ -11,20 +11,33 @@ export const AdminStudentsPage = () => {
   const [editing, setEditing] = useState<Student | null>(null);
   const [showModal, setShowModal] = useState(false);
 
-  const studentsQuery = useQuery(['students', activeOnly], async () => {
-    return activeOnly ? await getActiveStudents() : await getStudents();
-  }, { select: (res) => res.data });
-
-  const createMut = useMutation((payload: Partial<Student>) => createStudent(payload), {
-    onSuccess: () => queryClient.invalidateQueries(['students']),
+  const studentsQuery = useQuery({
+    queryKey: ['students', activeOnly],
+    queryFn: async () => {
+      const res = activeOnly ? await getActiveStudents() : await getStudents();
+      return res.data;
+    },
   });
 
-  const updateMut = useMutation(({ id, payload }: { id: number; payload: Partial<Student> }) => updateStudent(id, payload), {
-    onSuccess: () => queryClient.invalidateQueries(['students']),
+  const createMut = useMutation({
+    mutationFn: (payload: Partial<Student>) => createStudent(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
   });
 
-  const deactivateMut = useMutation((id: number) => deactivateStudent(id), { onSuccess: () => queryClient.invalidateQueries(['students']) });
-  const reactivateMut = useMutation((id: number) => reactivateStudent(id), { onSuccess: () => queryClient.invalidateQueries(['students']) });
+  const updateMut = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Partial<Student> }) => updateStudent(id, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
+  });
+
+  const deactivateMut = useMutation({
+    mutationFn: (id: number) => deactivateStudent(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
+  });
+
+  const reactivateMut = useMutation({
+    mutationFn: (id: number) => reactivateStudent(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
+  });
 
   const filtered = useMemo(() => {
     const list = studentsQuery.data ?? [];

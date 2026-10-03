@@ -22,6 +22,7 @@ public class AdminController {
 
     private final StudentService studentService;
     private final SecurityUtil securityUtil;
+    private final com.schoolpay.service.FeeTypeService feeTypeService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -72,5 +73,41 @@ public class AdminController {
         Long schoolId = securityUtil.getCurrentSchoolId();
         StudentResponse response = studentService.reactivateStudent(id, schoolId);
         return ResponseEntity.ok(ApiResponse.success(response, "Student reactivated successfully"));
+    }
+
+    // Fee type endpoints
+    @PostMapping("/fees")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.FeeTypeResponse>> createFeeType(@Valid @RequestBody com.schoolpay.dto.CreateFeeTypeRequest request) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        com.schoolpay.dto.FeeTypeResponse resp = feeTypeService.createFeeType(request, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(resp, "Fee type created successfully"));
+    }
+
+    @GetMapping("/fees")
+    public ResponseEntity<ApiResponse<java.util.List<com.schoolpay.dto.FeeTypeResponse>>> getFeeTypes() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        java.util.List<com.schoolpay.dto.FeeTypeResponse> list = feeTypeService.getFeeTypesBySchool(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(list, "Fee types retrieved successfully"));
+    }
+
+    @GetMapping("/fees/active")
+    public ResponseEntity<ApiResponse<java.util.List<com.schoolpay.dto.FeeTypeResponse>>> getActiveFeeTypes() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        java.util.List<com.schoolpay.dto.FeeTypeResponse> list = feeTypeService.getActiveFeeTypes(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(list, "Active fee types retrieved successfully"));
+    }
+
+    @PutMapping("/fees/{id}/deactivate")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.FeeTypeResponse>> deactivateFeeType(@PathVariable Long id) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        com.schoolpay.dto.FeeTypeResponse resp = feeTypeService.deactivateFeeType(id, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(resp, "Fee type deactivated successfully"));
+    }
+
+    @PutMapping("/fees/{id}/reactivate")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.FeeTypeResponse>> reactivateFeeType(@PathVariable Long id) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        com.schoolpay.dto.FeeTypeResponse resp = feeTypeService.reactivateFeeType(id, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(resp, "Fee type reactivated successfully"));
     }
 }

@@ -46,10 +46,10 @@ public class Payment extends BaseEntity {
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
-    @Column(nullable = false)
+    @Column(name = "payment_month", nullable = false)
     private Integer month; // 1-12
 
-    @Column(nullable = false)
+    @Column(name = "payment_year", nullable = false)
     private Integer year;
 
     @ManyToOne(fetch = FetchType.LAZY)
