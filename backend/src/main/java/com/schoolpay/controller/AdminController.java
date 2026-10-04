@@ -12,6 +12,7 @@ import com.schoolpay.service.DashboardService;
 import com.schoolpay.service.FeeTypeService;
 import com.schoolpay.service.PaymentService;
 import com.schoolpay.service.ReceiptService;
+import com.schoolpay.service.ReportService;
 import com.schoolpay.service.StudentService;
 import com.schoolpay.util.SecurityUtil;
 import jakarta.validation.Valid;
@@ -22,7 +23,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Month;
+import java.time.format.TextStyle;
 import java.util.List;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -36,6 +40,7 @@ public class AdminController {
     private final PaymentService paymentService;
     private final DashboardService dashboardService;
     private final ReceiptService receiptService;
+    private final ReportService reportService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -169,6 +174,25 @@ public class AdminController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
+    }
+
+    @GetMapping("/reports/monthly")
+    public ResponseEntity<byte[]> downloadMonthlyReport(
+            @RequestParam Integer month,
+            @RequestParam Integer year) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+
+        byte[] excel = reportService.generateExcelReport(schoolId, month, year, adminId);
+
+        String monthName = Month.of(month)
+                .getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        String filename = "SchoolPay-Report-" + monthName + "-" + year + ".xlsx";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(excel);
     }
 
     // Dashboard endpoints

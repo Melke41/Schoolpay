@@ -43,3 +43,35 @@ export const downloadReceipt = async (paymentId: number): Promise<void> => {
   window.URL.revokeObjectURL(url);
 };
 
+export const downloadMonthlyReport = async (
+  month: number,
+  year: number
+): Promise<void> => {
+  const response = await apiClient.get(
+    `/admin/reports/monthly?month=${month}&year=${year}`,
+    { responseType: 'blob' }
+  );
+
+  const monthNames = [
+    'January', 'February', 'March', 'April',
+    'May', 'June', 'July', 'August', 'September',
+    'October', 'November', 'December'
+  ];
+  const monthName = monthNames[month - 1] || `Month-${month}`;
+
+  const url = window.URL.createObjectURL(
+    new Blob([response.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    })
+  );
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', `SchoolPay-Report-${monthName}-${year}.xlsx`);
+  document.body.appendChild(link);
+  link.click();
+  link.parentNode?.removeChild(link);
+  window.URL.revokeObjectURL(url);
+};
+
+

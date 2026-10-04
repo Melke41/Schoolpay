@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt } from '../../api/payments';
+import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt, downloadMonthlyReport } from '../../api/payments';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
 import type { RecordCashPaymentRequest } from '../../types';
@@ -21,6 +21,7 @@ export const AdminPaymentsPage = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [exportingReport, setExportingReport] = useState(false);
 
   const handleDownloadReceipt = async (paymentId: number) => {
     setDownloadingId(paymentId);
@@ -30,6 +31,17 @@ export const AdminPaymentsPage = () => {
       console.error('Failed to download receipt:', error);
     } finally {
       setDownloadingId(null);
+    }
+  };
+
+  const handleExportReport = async () => {
+    setExportingReport(true);
+    try {
+      await downloadMonthlyReport(month, year);
+    } catch (error) {
+      console.error('Failed to export report:', error);
+    } finally {
+      setExportingReport(false);
     }
   };
 
@@ -183,6 +195,14 @@ export const AdminPaymentsPage = () => {
               className="w-20 text-sm font-medium text-gray-900 bg-transparent focus:outline-none"
             />
           </div>
+
+          <button
+            onClick={handleExportReport}
+            disabled={exportingReport}
+            className="flex items-center gap-2 px-4 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors cursor-pointer"
+          >
+            {exportingReport ? 'Exporting...' : 'Export Report'}
+          </button>
 
           <button
             onClick={handleOpenModal}
