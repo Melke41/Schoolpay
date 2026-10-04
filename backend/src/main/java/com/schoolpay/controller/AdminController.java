@@ -11,10 +11,13 @@ import com.schoolpay.dto.DashboardStatsResponse;
 import com.schoolpay.service.DashboardService;
 import com.schoolpay.service.FeeTypeService;
 import com.schoolpay.service.PaymentService;
+import com.schoolpay.service.ReceiptService;
 import com.schoolpay.service.StudentService;
 import com.schoolpay.util.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -32,6 +35,7 @@ public class AdminController {
     private final FeeTypeService feeTypeService;
     private final PaymentService paymentService;
     private final DashboardService dashboardService;
+    private final ReceiptService receiptService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -152,6 +156,19 @@ public class AdminController {
         Long schoolId = securityUtil.getCurrentSchoolId();
         PaymentSummaryResponse summary = paymentService.getMonthlyPaymentSummary(schoolId, month, year);
         return ResponseEntity.ok(ApiResponse.success(summary, "Payment summary retrieved successfully"));
+    }
+
+    @GetMapping("/payments/{paymentId}/receipt")
+    public ResponseEntity<byte[]> downloadReceipt(@PathVariable Long paymentId) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        byte[] pdf = receiptService.generateReceipt(paymentId, schoolId);
+
+        String filename = "SchoolPay-Receipt-" + paymentId + ".pdf";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 
     // Dashboard endpoints

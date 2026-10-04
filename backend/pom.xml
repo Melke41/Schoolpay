@@ -91,6 +91,13 @@
 			<version>3.0.0</version>
 		</dependency>
 
+		<!-- OpenPDF for PDF receipt generation -->
+		<dependency>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf</artifactId>
+			<version>1.3.30</version>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>

@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getDashboardStats } from '../../api/dashboard';
+import { downloadReceipt } from '../../api/payments';
 import { useAuthStore } from '../../store/authStore';
 import { Link } from 'react-router-dom';
 import {
@@ -38,6 +40,18 @@ const CustomChartTooltip = ({ active, payload, label }: CustomTooltipProps) => {
 
 export const AdminDashboardPage = () => {
   const { user } = useAuthStore();
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+
+  const handleDownloadReceipt = async (paymentId: number) => {
+    setDownloadingId(paymentId);
+    try {
+      await downloadReceipt(paymentId);
+    } catch (error) {
+      console.error('Failed to download receipt:', error);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -311,13 +325,22 @@ export const AdminDashboardPage = () => {
                         {p.feeTypeName} • <span className="text-gray-400">{formatDate(p.paidAt)}</span>
                       </p>
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm font-bold text-gray-900">
-                        ETB {Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </p>
-                      <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded">
-                        {p.paymentMethod}
-                      </span>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className="text-sm font-bold text-gray-900">
+                          ETB {Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </p>
+                        <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded">
+                          {p.paymentMethod}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => handleDownloadReceipt(p.id)}
+                        disabled={downloadingId === p.id}
+                        className="text-xs font-semibold text-blue-600 hover:text-blue-800 disabled:opacity-50 disabled:cursor-not-allowed px-1.5 py-1 rounded hover:bg-blue-50 transition"
+                      >
+                        {downloadingId === p.id ? '...' : 'Receipt'}
+                      </button>
                     </div>
                   </div>
                 ))}

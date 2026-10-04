@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getPayments, getPaymentSummary, recordCashPayment } from '../../api/payments';
+import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt } from '../../api/payments';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
 import type { RecordCashPaymentRequest } from '../../types';
@@ -20,6 +20,18 @@ export const AdminPaymentsPage = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+
+  const handleDownloadReceipt = async (paymentId: number) => {
+    setDownloadingId(paymentId);
+    try {
+      await downloadReceipt(paymentId);
+    } catch (error) {
+      console.error('Failed to download receipt:', error);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   // Form state
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
@@ -240,6 +252,7 @@ export const AdminPaymentsPage = () => {
                 <th className="py-3.5 px-4">Month/Year</th>
                 <th className="py-3.5 px-4">Paid At</th>
                 <th className="py-3.5 px-4">Recorded By</th>
+                <th className="py-3.5 px-4 text-right">Receipt</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -255,11 +268,12 @@ export const AdminPaymentsPage = () => {
                     <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-20"></div></td>
                     <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-28"></div></td>
                     <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
+                    <td className="py-4 px-4 text-right"><div className="h-4 bg-gray-200 rounded w-14 ml-auto"></div></td>
                   </tr>
                 ))
               ) : paymentsList.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-gray-400">
+                  <td colSpan={9} className="py-12 text-center text-gray-400">
                     No payments recorded for this month yet.
                   </td>
                 </tr>
@@ -276,6 +290,15 @@ export const AdminPaymentsPage = () => {
                     <td className="py-3.5 px-4">{formatMonthYear(p.month, p.year)}</td>
                     <td className="py-3.5 px-4 text-gray-500">{formatPaidAt(p.paidAt)}</td>
                     <td className="py-3.5 px-4 text-gray-500">{p.recordedByName || '-'}</td>
+                    <td className="py-3.5 px-4 text-right">
+                      <button
+                        onClick={() => handleDownloadReceipt(p.id)}
+                        disabled={downloadingId === p.id}
+                        className="text-blue-600 hover:text-blue-800 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {downloadingId === p.id ? 'Downloading...' : 'Receipt'}
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
