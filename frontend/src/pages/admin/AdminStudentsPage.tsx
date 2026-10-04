@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getStudents, getActiveStudents, createStudent, updateStudent, deactivateStudent, reactivateStudent } from '../../api/students';
 import type { Student } from '../../types';
 import { useForm } from 'react-hook-form';
+import { StudentFeeStatusModal } from '../../components/admin/StudentFeeStatusModal';
+import { RecordPaymentModal } from '../../components/admin/RecordPaymentModal';
 
 export const AdminStudentsPage = () => {
   const queryClient = useQueryClient();
@@ -10,6 +12,18 @@ export const AdminStudentsPage = () => {
   const [activeOnly, setActiveOnly] = useState(false);
   const [editing, setEditing] = useState<Student | null>(null);
   const [showModal, setShowModal] = useState(false);
+
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
+  const [quickPayStudent, setQuickPayStudent] = useState<number | null>(null);
+  const [quickPayFeeType, setQuickPayFeeType] = useState<number | null>(null);
+  const [recordPaymentModalOpen, setRecordPaymentModalOpen] = useState(false);
+
+  const handleQuickPay = (studentId: number, feeTypeId: number) => {
+    setSelectedStudentId(null);
+    setQuickPayStudent(studentId);
+    setQuickPayFeeType(feeTypeId);
+    setRecordPaymentModalOpen(true);
+  };
 
   const studentsQuery = useQuery({
     queryKey: ['students', activeOnly],
@@ -113,11 +127,17 @@ export const AdminStudentsPage = () => {
                 <td className="p-2">{s.hasBus ? 'Yes' : 'No'}</td>
                 <td className="p-2">{s.isActive ? 'Yes' : 'No'}</td>
                 <td className="p-2">
-                  <button onClick={() => openEdit(s)} className="mr-2 text-blue-600">Edit</button>
+                  <button
+                    onClick={() => setSelectedStudentId(s.id)}
+                    className="mr-3 text-blue-600 hover:text-blue-800 text-sm font-semibold cursor-pointer"
+                  >
+                    View Fees
+                  </button>
+                  <button onClick={() => openEdit(s)} className="mr-2 text-gray-600 hover:text-gray-900 text-sm cursor-pointer">Edit</button>
                   {s.isActive ? (
-                    <button onClick={() => deactivateMut.mutate(s.id)} className="text-red-600">Deactivate</button>
+                    <button onClick={() => deactivateMut.mutate(s.id)} className="text-red-600 hover:text-red-800 text-sm cursor-pointer">Deactivate</button>
                   ) : (
-                    <button onClick={() => reactivateMut.mutate(s.id)} className="text-green-600">Reactivate</button>
+                    <button onClick={() => reactivateMut.mutate(s.id)} className="text-green-600 hover:text-green-800 text-sm cursor-pointer">Reactivate</button>
                   )}
                 </td>
               </tr>
@@ -146,6 +166,25 @@ export const AdminStudentsPage = () => {
           </div>
         </div>
       )}
+
+      {/* Student Fee Status Modal */}
+      <StudentFeeStatusModal
+        studentId={selectedStudentId}
+        onClose={() => setSelectedStudentId(null)}
+        onQuickPay={handleQuickPay}
+      />
+
+      {/* Record Payment Modal for Quick Pay */}
+      <RecordPaymentModal
+        isOpen={recordPaymentModalOpen}
+        onClose={() => {
+          setRecordPaymentModalOpen(false);
+          setQuickPayStudent(null);
+          setQuickPayFeeType(null);
+        }}
+        defaultStudentId={quickPayStudent}
+        defaultFeeTypeId={quickPayFeeType}
+      />
     </div>
   );
 };

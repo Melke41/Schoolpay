@@ -1,5 +1,7 @@
 import apiClient from './client';
-import type { ApiResponse, Student } from '../types';
+import type { ApiResponse, Student, FeeStatusItem, StudentFeeStatusResponse } from '../types';
+
+export type { FeeStatusItem, StudentFeeStatusResponse };
 
 export const getStudents = async (): Promise<ApiResponse<Student[]>> => {
   const resp = await apiClient.get<ApiResponse<Student[]>>('/admin/students');
@@ -30,3 +32,9 @@ export const reactivateStudent = async (id: number): Promise<ApiResponse<Student
   const resp = await apiClient.put<ApiResponse<Student>>(`/admin/students/${id}/reactivate`);
   return resp.data;
 };
+
+export const getStudentFeeStatus = async (studentId: number): Promise<ApiResponse<StudentFeeStatusResponse>> => {
+  const resp = await apiClient.get<ApiResponse<StudentFeeStatusResponse>>(`/admin/students/${studentId}/fee-status`);
+  return resp.data;
+};
+

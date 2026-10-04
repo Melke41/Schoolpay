@@ -8,6 +8,7 @@ import com.schoolpay.dto.PaymentResponse;
 import com.schoolpay.dto.PaymentSummaryResponse;
 import com.schoolpay.dto.RecordCashPaymentRequest;
 import com.schoolpay.dto.DashboardStatsResponse;
+import com.schoolpay.dto.StudentFeeStatusResponse;
 import com.schoolpay.service.DashboardService;
 import com.schoolpay.service.FeeTypeService;
 import com.schoolpay.service.PaymentService;
@@ -68,6 +69,13 @@ public class AdminController {
         Long schoolId = securityUtil.getCurrentSchoolId();
         StudentResponse response = studentService.getStudentById(id, schoolId);
         return ResponseEntity.ok(ApiResponse.success(response, "Student retrieved successfully"));
+    }
+
+    @GetMapping("/students/{studentId}/fee-status")
+    public ResponseEntity<ApiResponse<StudentFeeStatusResponse>> getStudentFeeStatus(@PathVariable Long studentId) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        StudentFeeStatusResponse status = studentService.getStudentFeeStatus(studentId, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(status, "Student fee status retrieved"));
     }
 
     @PutMapping("/students/{id}")

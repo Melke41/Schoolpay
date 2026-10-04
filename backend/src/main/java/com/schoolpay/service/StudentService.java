@@ -5,14 +5,25 @@ import com.schoolpay.dto.StudentResponse;
 import com.schoolpay.dto.UpdateStudentRequest;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.dto.FeeStatusItem;
+import com.schoolpay.dto.PaymentResponse;
+import com.schoolpay.dto.StudentFeeStatusResponse;
+import com.schoolpay.model.FeeType;
+import com.schoolpay.model.Payment;
 import com.schoolpay.model.School;
 import com.schoolpay.model.Student;
+import com.schoolpay.repository.FeeTypeRepository;
+import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.Month;
+import java.time.format.TextStyle;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -21,6 +32,8 @@ public class StudentService {
 
     private final SchoolRepository schoolRepository;
     private final StudentRepository studentRepository;
+    private final FeeTypeRepository feeTypeRepository;
+    private final PaymentRepository paymentRepository;
 
     public StudentResponse createStudent(CreateStudentRequest request, Long schoolId) {
         School school = schoolRepository.findById(schoolId)
@@ -106,6 +119,110 @@ public class StudentService {
         return mapToResponse(saved);
     }
 
+    public StudentFeeStatusResponse getStudentFeeStatus(Long studentId, Long schoolId) {
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+        verifyTenant(student, schoolId);
+
+        LocalDate now = LocalDate.now();
+        int currentMonth = now.getMonthValue();
+        int currentYear = now.getYear();
+        String currentMonthName = Month.of(currentMonth).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+        List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
+        boolean hasBus = Boolean.TRUE.equals(student.getHasBus());
+
+        // Filter fee types by student bus eligibility
+        List<FeeType> relevantFeeTypes = activeFeeTypes.stream()
+                .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
+                .collect(Collectors.toList());
+
+        List<Payment> allStudentPayments = paymentRepository.findByStudentId(studentId);
+
+        List<FeeStatusItem> currentMonthFees = new ArrayList<>();
+        BigDecimal totalOwedThisMonth = BigDecimal.ZERO;
+        BigDecimal totalPaidThisMonth = BigDecimal.ZERO;
+
+        for (FeeType ft : relevantFeeTypes) {
+            BigDecimal amount = ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO;
+            totalOwedThisMonth = totalOwedThisMonth.add(amount);
+
+            Optional<Payment> paidPaymentOpt = allStudentPayments.stream()
+                    .filter(p -> "PAID".equalsIgnoreCase(p.getStatus())
+                            && p.getMonth() != null && p.getMonth() == currentMonth
+                            && p.getYear() != null && p.getYear() == currentYear
+                            && p.getFeeType() != null && p.getFeeType().getId().equals(ft.getId()))
+                    .findFirst();
+
+            if (paidPaymentOpt.isPresent()) {
+                Payment paidPayment = paidPaymentOpt.get();
+                totalPaidThisMonth = totalPaidThisMonth.add(paidPayment.getAmount() != null ? paidPayment.getAmount() : amount);
+                currentMonthFees.add(FeeStatusItem.builder()
+                        .feeTypeId(ft.getId())
+                        .feeTypeName(ft.getName())
+                        .feeTypeCategory(ft.getType() != null ? ft.getType() : "TUITION")
+                        .amount(amount)
+                        .status("PAID")
+                        .paidAt(paidPayment.getPaidAt())
+                        .paymentId(paidPayment.getId())
+                        .academicYear(ft.getAcademicYear())
+                        .build());
+            } else {
+                currentMonthFees.add(FeeStatusItem.builder()
+                        .feeTypeId(ft.getId())
+                        .feeTypeName(ft.getName())
+                        .feeTypeCategory(ft.getType() != null ? ft.getType() : "TUITION")
+                        .amount(amount)
+                        .status("UNPAID")
+                        .paidAt(null)
+                        .paymentId(null)
+                        .academicYear(ft.getAcademicYear())
+                        .build());
+            }
+        }
+
+        boolean fullyPaidThisMonth = !currentMonthFees.isEmpty()
+                && currentMonthFees.stream().allMatch(item -> "PAID".equals(item.getStatus()));
+
+        List<PaymentResponse> paymentHistory = allStudentPayments.stream()
+                .sorted(Comparator
+                        .comparing(Payment::getYear, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Payment::getMonth, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Payment::getPaidAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(this::mapPaymentToResponse)
+                .collect(Collectors.toList());
+
+        BigDecimal totalPaidAllTime = allStudentPayments.stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .map(Payment::getAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        int totalPaymentsCount = (int) allStudentPayments.stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .count();
+
+        return StudentFeeStatusResponse.builder()
+                .studentId(student.getId())
+                .studentName(student.getFullName())
+                .grade(student.getGrade())
+                .parentName(student.getParentName())
+                .parentPhone(student.getParentPhone())
+                .hasBus(student.getHasBus())
+                .isActive(student.getIsActive())
+                .currentMonth(currentMonth)
+                .currentYear(currentYear)
+                .currentMonthName(currentMonthName)
+                .currentMonthFees(currentMonthFees)
+                .totalOwedThisMonth(totalOwedThisMonth)
+                .totalPaidThisMonth(totalPaidThisMonth)
+                .fullyPaidThisMonth(fullyPaidThisMonth)
+                .paymentHistory(paymentHistory)
+                .totalPaidAllTime(totalPaidAllTime)
+                .totalPaymentsCount(totalPaymentsCount)
+                .build();
+    }
+
     private void verifyTenant(Student student, Long schoolId) {
         Long studentSchoolId = student.getSchool() != null ? student.getSchool().getId() : null;
         if (studentSchoolId == null || !studentSchoolId.equals(schoolId)) {
@@ -125,6 +242,27 @@ public class StudentService {
                 .hasBus(student.getHasBus())
                 .isActive(student.getIsActive())
                 .createdAt(student.getCreatedAt())
+                .build();
+    }
+
+    private PaymentResponse mapPaymentToResponse(Payment p) {
+        return PaymentResponse.builder()
+                .id(p.getId())
+                .studentId(p.getStudent() != null ? p.getStudent().getId() : null)
+                .studentName(p.getStudent() != null ? p.getStudent().getFullName() : null)
+                .studentGrade(p.getStudent() != null ? p.getStudent().getGrade() : null)
+                .feeTypeId(p.getFeeType() != null ? p.getFeeType().getId() : null)
+                .feeTypeName(p.getFeeType() != null ? p.getFeeType().getName() : null)
+                .schoolId(p.getSchool() != null ? p.getSchool().getId() : null)
+                .amount(p.getAmount())
+                .status(p.getStatus())
+                .paymentMethod(p.getPaymentMethod())
+                .txRef(p.getTxRef())
+                .paidAt(p.getPaidAt())
+                .month(p.getMonth())
+                .year(p.getYear())
+                .recordedByName(p.getRecordedBy() != null ? p.getRecordedBy().getName() : null)
+                .createdAt(p.getCreatedAt())
                 .build();
     }
 }

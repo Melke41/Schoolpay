@@ -127,3 +127,35 @@ export interface AuthResponse {
   name: string;
   phone: string;
 }
+
+export interface FeeStatusItem {
+  feeTypeId: number;
+  feeTypeName: string;
+  feeTypeCategory: 'TUITION' | 'BUS';
+  amount: number;
+  status: 'PAID' | 'UNPAID';
+  paidAt: string | null;
+  paymentId: number | null;
+  academicYear: string;
+}
+
+export interface StudentFeeStatusResponse {
+  studentId: number;
+  studentName: string;
+  grade: string;
+  parentName: string;
+  parentPhone: string;
+  hasBus: boolean;
+  isActive: boolean;
+  currentMonth: number;
+  currentYear: number;
+  currentMonthName: string;
+  currentMonthFees: FeeStatusItem[];
+  totalOwedThisMonth: number;
+  totalPaidThisMonth: number;
+  fullyPaidThisMonth: boolean;
+  paymentHistory: PaymentResponse[];
+  totalPaidAllTime: number;
+  totalPaymentsCount: number;
+}
+
