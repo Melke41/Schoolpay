@@ -9,6 +9,7 @@ interface AuthState {
   login: (authResponse: AuthResponse) => void;
   logout: () => void;
   initializeFromStorage: () => void;
+  setUser: (user: User) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -49,5 +50,10 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ user: null, token: null, isAuthenticated: false });
       }
     }
+  },
+
+  setUser: (user: User) => {
+    localStorage.setItem('schoolpay_user', JSON.stringify(user));
+    set({ user });
   },
 }));

@@ -10,6 +10,7 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminStudentsPage } from './pages/admin/AdminStudentsPage';
 import { AdminFeesPage } from './pages/admin/AdminFeesPage';
 import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
+import { AdminProfilePage } from './pages/admin/AdminProfilePage';
 import { SuperAdminDashboardPage } from './pages/superadmin/SuperAdminDashboardPage';
 import { SuperAdminSchoolsPage } from './pages/superadmin/SuperAdminSchoolsPage';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
@@ -45,6 +46,7 @@ function App() {
           <Route path="students" element={<AdminStudentsPage />} />
           <Route path="fees" element={<AdminFeesPage />} />
           <Route path="payments" element={<AdminPaymentsPage />} />
+          <Route path="profile" element={<AdminProfilePage />} />
         </Route>
 
         {/* Super Admin routes */}

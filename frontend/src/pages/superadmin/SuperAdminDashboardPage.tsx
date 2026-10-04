@@ -53,7 +53,16 @@ export const SuperAdminDashboardPage = () => {
             Welcome, <span className="font-semibold text-gray-800">{user?.name}</span> (Super Admin)
           </p>
         </div>
-        <div>
+        <div className="flex items-center gap-3">
+          <Link
+            to="/admin/profile"
+            className="px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition shadow-xs flex items-center gap-1.5"
+          >
+            <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            My Profile
+          </Link>
           <Link
             to="/superadmin/schools"
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition shadow-xs flex items-center gap-1.5"

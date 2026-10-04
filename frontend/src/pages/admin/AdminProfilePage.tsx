@@ -1,0 +1,515 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { getProfile, updateName, changePassword } from '../../api/profile';
+import type { ChangePasswordRequest } from '../../api/profile';
+import { useAuthStore } from '../../store/authStore';
+
+export const AdminProfilePage: React.FC = () => {
+  const queryClient = useQueryClient();
+  const { user, setUser } = useAuthStore();
+
+  // Queries
+  const { data: profileResponse, isLoading, error: profileError } = useQuery({
+    queryKey: ['admin-profile'],
+    queryFn: getProfile,
+  });
+
+  const profile = profileResponse?.data?.data;
+
+  // Inline Name Edit State
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile?.name) {
+      setNameInput(profile.name);
+    }
+  }, [profile?.name]);
+
+  const updateNameMutation = useMutation({
+    mutationFn: updateName,
+    onSuccess: (response) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-profile'] });
+      setIsEditingName(false);
+      setNameError(null);
+      if (user) {
+        setUser({ ...user, name: response.data.data.name });
+      }
+    },
+    onError: (err: any) => {
+      setNameError(err.response?.data?.message || 'Failed to update name');
+      // Revert name input back to original profile name
+      if (profile?.name) {
+        setNameInput(profile.name);
+      }
+    },
+  });
+
+  const handleSaveName = () => {
+    const trimmed = nameInput.trim();
+    if (!trimmed) {
+      setNameError('Name cannot be empty');
+      if (profile?.name) setNameInput(profile.name);
+      setIsEditingName(false);
+      return;
+    }
+    if (trimmed === profile?.name) {
+      setIsEditingName(false);
+      setNameError(null);
+      return;
+    }
+    updateNameMutation.mutate({ name: trimmed });
+  };
+
+  const handleKeyDownName = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSaveName();
+    } else if (e.key === 'Escape') {
+      setIsEditingName(false);
+      setNameError(null);
+      if (profile?.name) setNameInput(profile.name);
+    }
+  };
+
+  // Change Password Form
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
+
+  const [passwordSuccessMessage, setPasswordSuccessMessage] = useState<string | null>(null);
+  const [passwordErrorMessage, setPasswordErrorMessage] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<ChangePasswordRequest>({
+    defaultValues: {
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    },
+  });
+
+  const watchNewPassword = watch('newPassword') || '';
+
+  // Password strength calculation (client-side only)
+  const passwordStrength = useMemo(() => {
+    if (!watchNewPassword) return null;
+    if (watchNewPassword.length < 8) {
+      return { label: 'Weak', color: 'bg-rose-500', textColor: 'text-rose-600', percent: '33%' };
+    }
+    const hasNumber = /\d/.test(watchNewPassword);
+    const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(watchNewPassword);
+
+    if (hasNumber && hasSpecial) {
+      return { label: 'Strong', color: 'bg-emerald-500', textColor: 'text-emerald-600', percent: '100%' };
+    }
+    return { label: 'Medium', color: 'bg-amber-500', textColor: 'text-amber-600', percent: '66%' };
+  }, [watchNewPassword]);
+
+  const changePasswordMutation = useMutation({
+    mutationFn: changePassword,
+    onSuccess: () => {
+      setPasswordSuccessMessage('Password changed successfully');
+      setPasswordErrorMessage(null);
+      reset({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: '',
+      });
+    },
+    onError: (err: any) => {
+      setPasswordSuccessMessage(null);
+      const msg = err.response?.data?.message || 'Failed to change password. Please check your credentials.';
+      setPasswordErrorMessage(msg);
+    },
+  });
+
+  const onSubmitPassword = (data: ChangePasswordRequest) => {
+    setPasswordSuccessMessage(null);
+    setPasswordErrorMessage(null);
+    changePasswordMutation.mutate(data);
+  };
+
+  // Avatar Initials
+  const avatarInitials = useMemo(() => {
+    const displayName = profile?.name || user?.name || '';
+    if (!displayName) return 'A';
+    const parts = displayName.trim().split(/\s+/);
+    if (parts.length === 1) {
+      return parts[0].substring(0, 2).toUpperCase();
+    }
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }, [profile?.name, user?.name]);
+
+  // Formatted date
+  const memberSince = useMemo(() => {
+    if (!profile?.createdAt) return 'Recent';
+    try {
+      const d = new Date(profile.createdAt);
+      return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    } catch {
+      return 'Recent';
+    }
+  }, [profile?.createdAt]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[350px]">
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (profileError || !profile) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-lg">
+          Failed to load admin profile information. Please refresh or try again later.
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6">
+      {/* Page Title */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Admin Profile & Security</h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Manage your personal account details, view institution information, and update your password.
+        </p>
+      </div>
+
+      {/* Main Two-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Section — Profile Info Card */}
+        <div className="lg:col-span-5 bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-6">
+          <div className="flex flex-col items-center text-center">
+            {/* Avatar 64px */}
+            <div className="w-16 h-16 rounded-full bg-blue-600 text-white font-bold text-xl flex items-center justify-center shadow-sm">
+              {avatarInitials}
+            </div>
+
+            {/* Admin Name with Inline Edit */}
+            <div className="mt-4 flex items-center justify-center gap-2 w-full">
+              {isEditingName ? (
+                <div className="flex items-center gap-2 w-full max-w-xs">
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    onBlur={handleSaveName}
+                    onKeyDown={handleKeyDownName}
+                    disabled={updateNameMutation.isPending}
+                    autoFocus
+                    className="w-full text-center text-lg font-bold text-gray-900 border border-blue-500 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  {updateNameMutation.isPending && (
+                    <span className="text-xs text-blue-600 animate-pulse">Saving...</span>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className="group flex items-center gap-2 cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"
+                  onClick={() => setIsEditingName(true)}
+                  title="Click to edit name"
+                >
+                  <h2 className="text-xl font-bold text-gray-900">{profile.name}</h2>
+                  <button
+                    type="button"
+                    className="text-gray-400 group-hover:text-blue-600 transition"
+                    aria-label="Edit name"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {nameError && (
+              <p className="text-xs text-rose-600 mt-1">{nameError}</p>
+            )}
+
+            {/* Role Badge */}
+            <div className="mt-2">
+              {profile.role === 'SUPER_ADMIN' ? (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 border border-purple-200">
+                  SUPER_ADMIN
+                </span>
+              ) : (
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                  SCHOOL_ADMIN
+                </span>
+              )}
+            </div>
+
+            {/* Phone (Uneditable) */}
+            <div className="mt-3 text-sm text-gray-600 flex items-center gap-1.5">
+              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                />
+              </svg>
+              <span className="font-mono font-medium">{profile.phone}</span>
+              <span className="text-xs text-gray-400 font-normal">(Login Identifier)</span>
+            </div>
+          </div>
+
+          <hr className="border-gray-200" />
+
+          {/* School Section */}
+          {profile.schoolName ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  School Information
+                </span>
+                {profile.subscriptionStatus === 'ACTIVE' && (
+                  <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800">
+                    ACTIVE
+                  </span>
+                )}
+                {profile.subscriptionStatus === 'TRIAL' && (
+                  <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">
+                    TRIAL
+                  </span>
+                )}
+                {profile.subscriptionStatus === 'INACTIVE' && (
+                  <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800">
+                    INACTIVE
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <h3 className="text-base font-semibold text-gray-900">{profile.schoolName}</h3>
+                {profile.schoolAddress && (
+                  <p className="text-sm text-gray-500 mt-0.5">{profile.schoolAddress}</p>
+                )}
+                {profile.schoolPhone && (
+                  <p className="text-xs text-gray-400 mt-1">Contact: {profile.schoolPhone}</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="text-sm text-gray-500 bg-gray-50 p-3 rounded-lg text-center">
+              Super Admin Account (Global System Access)
+            </div>
+          )}
+
+          <hr className="border-gray-200" />
+
+          {/* Member Since */}
+          <div className="text-xs text-gray-500 flex justify-between items-center">
+            <span>Member since:</span>
+            <span className="font-medium text-gray-700">{memberSince}</span>
+          </div>
+        </div>
+
+        {/* Right Section — Change Password Card */}
+        <div className="lg:col-span-7 bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-6">
+          <div className="border-b border-gray-100 pb-4">
+            <h2 className="text-lg font-bold text-gray-900">Change Password</h2>
+            <p className="text-sm text-gray-500 mt-1">
+              Ensure your account is using a long, random password to stay secure.
+            </p>
+          </div>
+
+          {/* Success Banner */}
+          {passwordSuccessMessage && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+              <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              <span>{passwordSuccessMessage}</span>
+            </div>
+          )}
+
+          {/* Error Banner */}
+          {passwordErrorMessage && (
+            <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+              <svg className="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span>{passwordErrorMessage}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit(onSubmitPassword)} className="space-y-5">
+            {/* Current Password */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Current Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showCurrentPw ? 'text' : 'password'}
+                  {...register('currentPassword', {
+                    required: 'Current password is required',
+                  })}
+                  placeholder="Enter current password"
+                  className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPw(!showCurrentPw)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showCurrentPw ? (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+              {errors.currentPassword && (
+                <p className="text-xs text-rose-600 mt-1">{errors.currentPassword.message}</p>
+              )}
+            </div>
+
+            {/* New Password */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                New Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPw ? 'text' : 'password'}
+                  {...register('newPassword', {
+                    required: 'New password is required',
+                    minLength: {
+                      value: 8,
+                      message: 'New password must be at least 8 characters',
+                    },
+                  })}
+                  placeholder="Enter new password (min. 8 characters)"
+                  className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPw(!showNewPw)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showNewPw ? (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+              <p className="text-xs text-gray-500 mt-1">Must be at least 8 characters</p>
+              {errors.newPassword && (
+                <p className="text-xs text-rose-600 mt-1">{errors.newPassword.message}</p>
+              )}
+
+              {/* Password Strength Indicator */}
+              {passwordStrength && (
+                <div className="mt-3 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-gray-500">Password strength:</span>
+                    <span className={`font-semibold ${passwordStrength.textColor}`}>
+                      {passwordStrength.label}
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-300 ${passwordStrength.color}`}
+                      style={{ width: passwordStrength.percent }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Confirm New Password */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Confirm New Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPw ? 'text' : 'password'}
+                  {...register('confirmPassword', {
+                    required: 'Confirm password is required',
+                    validate: (val) =>
+                      val === watchNewPassword || 'New password and confirm password do not match',
+                  })}
+                  placeholder="Re-enter new password"
+                  className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPw(!showConfirmPw)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showConfirmPw ? (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+              {errors.confirmPassword && (
+                <p className="text-xs text-rose-600 mt-1">{errors.confirmPassword.message}</p>
+              )}
+            </div>
+
+            {/* Submit Button */}
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={changePasswordMutation.isPending}
+                className="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {changePasswordMutation.isPending ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Updating Password...</span>
+                  </>
+                ) : (
+                  <span>Change Password</span>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+export default AdminProfilePage;
