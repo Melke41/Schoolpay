@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { ParentLayout } from './components/layout/ParentLayout';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -29,8 +30,22 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/unauthorized" element={<UnauthorizedPage />} />
+        <Route
+          path="/login"
+          element={
+            <ErrorBoundary>
+              <LoginPage />
+            </ErrorBoundary>
+          }
+        />
+        <Route
+          path="/unauthorized"
+          element={
+            <ErrorBoundary>
+              <UnauthorizedPage />
+            </ErrorBoundary>
+          }
+        />
 
         {/* Admin routes */}
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
@@ -38,15 +53,52 @@ function App() {
           path="/admin"
           element={
             <ProtectedRoute allowedRoles={['SCHOOL_ADMIN', 'SUPER_ADMIN']}>
-              <AdminLayout />
+              <ErrorBoundary>
+                <AdminLayout />
+              </ErrorBoundary>
             </ProtectedRoute>
           }
         >
-          <Route path="dashboard" element={<AdminDashboardPage />} />
-          <Route path="students" element={<AdminStudentsPage />} />
-          <Route path="fees" element={<AdminFeesPage />} />
-          <Route path="payments" element={<AdminPaymentsPage />} />
-          <Route path="profile" element={<AdminProfilePage />} />
+          <Route
+            path="dashboard"
+            element={
+              <ErrorBoundary>
+                <AdminDashboardPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="students"
+            element={
+              <ErrorBoundary>
+                <AdminStudentsPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="fees"
+            element={
+              <ErrorBoundary>
+                <AdminFeesPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="payments"
+            element={
+              <ErrorBoundary>
+                <AdminPaymentsPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="profile"
+            element={
+              <ErrorBoundary>
+                <AdminProfilePage />
+              </ErrorBoundary>
+            }
+          />
         </Route>
 
         {/* Super Admin routes */}
@@ -55,12 +107,28 @@ function App() {
           path="/superadmin"
           element={
             <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-              <AdminLayout />
+              <ErrorBoundary>
+                <AdminLayout />
+              </ErrorBoundary>
             </ProtectedRoute>
           }
         >
-          <Route path="dashboard" element={<SuperAdminDashboardPage />} />
-          <Route path="schools" element={<SuperAdminSchoolsPage />} />
+          <Route
+            path="dashboard"
+            element={
+              <ErrorBoundary>
+                <SuperAdminDashboardPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="schools"
+            element={
+              <ErrorBoundary>
+                <SuperAdminSchoolsPage />
+              </ErrorBoundary>
+            }
+          />
         </Route>
 
         {/* Parent routes */}
@@ -69,13 +137,36 @@ function App() {
           path="/parent"
           element={
             <ProtectedRoute allowedRoles={['PARENT']}>
-              <ParentLayout />
+              <ErrorBoundary>
+                <ParentLayout />
+              </ErrorBoundary>
             </ProtectedRoute>
           }
         >
-          <Route path="home" element={<ParentHomePage />} />
-          <Route path="pay" element={<ParentPayPage />} />
-          <Route path="history" element={<ParentHistoryPage />} />
+          <Route
+            path="home"
+            element={
+              <ErrorBoundary>
+                <ParentHomePage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="pay"
+            element={
+              <ErrorBoundary>
+                <ParentPayPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="history"
+            element={
+              <ErrorBoundary>
+                <ParentHistoryPage />
+              </ErrorBoundary>
+            }
+          />
         </Route>
       </Routes>
     </BrowserRouter>

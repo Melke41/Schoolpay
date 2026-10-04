@@ -5,6 +5,7 @@ import type { Student } from '../../types';
 import { useForm } from 'react-hook-form';
 import { StudentFeeStatusModal } from '../../components/admin/StudentFeeStatusModal';
 import { RecordPaymentModal } from '../../components/admin/RecordPaymentModal';
+import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError } from '../../components/common';
 
 export const AdminStudentsPage = () => {
   const queryClient = useQueryClient();
@@ -64,12 +65,13 @@ export const AdminStudentsPage = () => {
   useEffect(() => {
     if (!showModal) {
       setEditing(null);
-      reset();
+      reset({});
     }
   }, [showModal, reset]);
 
   const openCreate = () => {
     setEditing(null);
+    reset({});
     setShowModal(true);
   };
 
@@ -89,83 +91,200 @@ export const AdminStudentsPage = () => {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">Students</h1>
-        <div className="space-x-2">
-          <button onClick={openCreate} className="bg-blue-600 text-white px-3 py-1 rounded">Add Student</button>
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Students Directory</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Manage enrolled students, parent contacts, and fee status</p>
+        </div>
+        <div>
+          <Button variant="primary" size="md" onClick={openCreate}>
+            <span>+</span> Add Student
+          </Button>
         </div>
       </div>
 
-      <div className="mb-4 flex gap-3">
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by name" className="border p-2 rounded flex-1" />
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={activeOnly} onChange={e => setActiveOnly(e.target.checked)} /> Active only
-        </label>
-      </div>
-
-      <div className="bg-white shadow rounded">
-        <table className="w-full table-auto">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="p-2 text-left">Name</th>
-              <th className="p-2 text-left">Grade</th>
-              <th className="p-2 text-left">Parent</th>
-              <th className="p-2 text-left">Phone</th>
-              <th className="p-2 text-left">Bus</th>
-              <th className="p-2 text-left">Active</th>
-              <th className="p-2 text-left">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(filtered || []).map(s => (
-              <tr key={s.id} className="border-t">
-                <td className="p-2">{s.fullName}</td>
-                <td className="p-2">{s.grade}</td>
-                <td className="p-2">{s.parentName}</td>
-                <td className="p-2">{s.parentPhone}</td>
-                <td className="p-2">{s.hasBus ? 'Yes' : 'No'}</td>
-                <td className="p-2">{s.isActive ? 'Yes' : 'No'}</td>
-                <td className="p-2">
-                  <button
-                    onClick={() => setSelectedStudentId(s.id)}
-                    className="mr-3 text-blue-600 hover:text-blue-800 text-sm font-semibold cursor-pointer"
-                  >
-                    View Fees
-                  </button>
-                  <button onClick={() => openEdit(s)} className="mr-2 text-gray-600 hover:text-gray-900 text-sm cursor-pointer">Edit</button>
-                  {s.isActive ? (
-                    <button onClick={() => deactivateMut.mutate(s.id)} className="text-red-600 hover:text-red-800 text-sm cursor-pointer">Deactivate</button>
-                  ) : (
-                    <button onClick={() => reactivateMut.mutate(s.id)} className="text-green-600 hover:text-green-800 text-sm cursor-pointer">Reactivate</button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center">
-          <div className="bg-white p-6 rounded w-96">
-            <h2 className="text-lg font-semibold mb-3">{editing ? 'Edit Student' : 'Add Student'}</h2>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-2">
-              <input {...register('fullName')} placeholder="Full name" className="w-full border p-2 rounded" defaultValue={editing?.fullName} />
-              <input {...register('grade')} placeholder="Grade" className="w-full border p-2 rounded" defaultValue={editing?.grade} />
-              <input {...register('parentName')} placeholder="Parent name" className="w-full border p-2 rounded" defaultValue={editing?.parentName} />
-              <input {...register('parentPhone')} placeholder="Parent phone" className="w-full border p-2 rounded" defaultValue={editing?.parentPhone} />
-              <label className="flex items-center gap-2">
-                <input type="checkbox" {...register('hasBus')} defaultChecked={editing?.hasBus} /> Has bus
-              </label>
-              <div className="flex justify-end gap-2 mt-3">
-                <button type="button" onClick={() => setShowModal(false)} className="px-3 py-1 border rounded">Cancel</button>
-                <button type="submit" className="px-3 py-1 bg-blue-600 text-white rounded">Save</button>
-              </div>
-            </form>
+      {/* Filter and Search Bar */}
+      <Card padding="sm" className="border-gray-200">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div className="flex-1 w-full">
+            <Input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search students by name..."
+            />
           </div>
+          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none shrink-0 self-start sm:self-center px-1">
+            <input
+              type="checkbox"
+              checked={activeOnly}
+              onChange={e => setActiveOnly(e.target.checked)}
+              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>Active only</span>
+          </label>
         </div>
+      </Card>
+
+      {/* Error State */}
+      {studentsQuery.error && (
+        <QueryError
+          message="Failed to load students list. Please check your connection."
+          onRetry={() => studentsQuery.refetch()}
+        />
       )}
+
+      {/* Loading Skeleton */}
+      {studentsQuery.isLoading && (
+        <Skeleton variant="table" rows={6} />
+      )}
+
+      {/* Table / Empty State */}
+      {!studentsQuery.isLoading && !studentsQuery.error && (
+        <Card padding="none" className="overflow-hidden border-gray-200">
+          {filtered.length === 0 ? (
+            <EmptyState
+              icon="👥"
+              title="No students yet"
+              description="Add your first student to get started."
+              action={{
+                label: 'Add Student',
+                onClick: openCreate,
+              }}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-gray-600 min-w-[700px]">
+                <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200">
+                  <tr>
+                    <th className="py-3 px-4">Name</th>
+                    <th className="py-3 px-4">Grade</th>
+                    <th className="py-3 px-4">Parent Name</th>
+                    <th className="py-3 px-4">Parent Phone</th>
+                    <th className="py-3 px-4 text-center">Bus</th>
+                    <th className="py-3 px-4 text-center">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filtered.map(s => (
+                    <tr key={s.id} className="hover:bg-gray-50/70 transition">
+                      <td className="py-3.5 px-4 font-medium text-gray-900">{s.fullName}</td>
+                      <td className="py-3.5 px-4">{s.grade}</td>
+                      <td className="py-3.5 px-4">{s.parentName}</td>
+                      <td className="py-3.5 px-4 font-mono text-xs">{s.parentPhone}</td>
+                      <td className="py-3.5 px-4 text-center">
+                        <Badge variant={s.hasBus ? 'info' : 'neutral'}>
+                          {s.hasBus ? 'Yes' : 'No'}
+                        </Badge>
+                      </td>
+                      <td className="py-3.5 px-4 text-center">
+                        <Badge variant={s.isActive ? 'success' : 'error'}>
+                          {s.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </td>
+                      <td className="py-3.5 px-4 text-right space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedStudentId(s.id)}
+                          className="text-blue-600 hover:text-blue-800 font-semibold"
+                        >
+                          View Fees
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEdit(s)}
+                        >
+                          Edit
+                        </Button>
+                        {s.isActive ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deactivateMut.mutate(s.id)}
+                            className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                          >
+                            Deactivate
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => reactivateMut.mutate(s.id)}
+                            className="text-green-600 hover:text-green-800 hover:bg-green-50"
+                          >
+                            Reactivate
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Add / Edit Student Modal */}
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title={editing ? 'Edit Student' : 'Add Student'}
+        size="md"
+      >
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <Input
+            label="Full Name"
+            {...register('fullName', { required: true })}
+            placeholder="e.g. Abebe Bikila"
+            defaultValue={editing?.fullName}
+          />
+          <Input
+            label="Grade"
+            {...register('grade', { required: true })}
+            placeholder="e.g. Grade 5"
+            defaultValue={editing?.grade}
+          />
+          <Input
+            label="Parent Name"
+            {...register('parentName', { required: true })}
+            placeholder="e.g. Bikila Kebede"
+            defaultValue={editing?.parentName}
+          />
+          <Input
+            label="Parent Phone"
+            {...register('parentPhone', { required: true })}
+            placeholder="e.g. 0911000000"
+            defaultValue={editing?.parentPhone}
+          />
+          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none pt-1">
+            <input
+              type="checkbox"
+              {...register('hasBus')}
+              defaultChecked={editing?.hasBus}
+              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span>Uses School Bus Service</span>
+          </label>
+          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+            <Button variant="ghost" size="md" onClick={() => setShowModal(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              type="submit"
+              loading={createMut.isPending || updateMut.isPending}
+            >
+              Save Student
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Student Fee Status Modal */}
       <StudentFeeStatusModal
@@ -188,3 +307,5 @@ export const AdminStudentsPage = () => {
     </div>
   );
 };
+
+export default AdminStudentsPage;

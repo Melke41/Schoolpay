@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt, downloadMonthlyReport } from '../../api/payments';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
 import type { RecordCashPaymentRequest } from '../../types';
+import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError } from '../../components/common';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -52,12 +53,12 @@ export const AdminPaymentsPage = () => {
   const [formYear, setFormYear] = useState<number>(year);
   const [notes, setNotes] = useState<string>('');
 
-  const { data: paymentsData, isLoading } = useQuery({
+  const { data: paymentsData, isLoading, error: paymentsError, refetch } = useQuery({
     queryKey: ['payments', { month, year }],
     queryFn: () => getPayments({ month, year }),
   });
 
-  const { data: summaryData } = useQuery({
+  const { data: summaryData, isLoading: summaryLoading } = useQuery({
     queryKey: ['payment-summary', month, year],
     queryFn: () => getPaymentSummary(month, year),
   });
@@ -143,13 +144,13 @@ export const AdminPaymentsPage = () => {
   const getMethodBadge = (method: string) => {
     switch (method) {
       case 'CASH':
-        return <span className="bg-gray-100 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded">CASH</span>;
+        return <Badge variant="neutral">CASH</Badge>;
       case 'TELEBIRR':
-        return <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">TELEBIRR</span>;
+        return <Badge variant="info">TELEBIRR</Badge>;
       case 'CBE':
-        return <span className="bg-purple-100 text-purple-800 text-xs font-semibold px-2.5 py-0.5 rounded">CBE</span>;
+        return <Badge variant="warning">CBE</Badge>;
       default:
-        return <span className="bg-gray-100 text-gray-700 text-xs font-semibold px-2.5 py-0.5 rounded">{method}</span>;
+        return <Badge variant="neutral">{method}</Badge>;
     }
   };
 
@@ -157,15 +158,17 @@ export const AdminPaymentsPage = () => {
   const summary = summaryData?.data?.data;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Top Header & Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Payments</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Manage and track student fee collections</p>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Payments Log</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Manage and track student fee collections and receipts</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-gray-300 shadow-xs">
+
+        {/* Filter & Action Controls (Stacked on mobile, row on desktop) */}
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+          <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-gray-300 shadow-xs">
             <label className="text-xs font-medium text-gray-600">Month:</label>
             <select
               value={month}
@@ -173,7 +176,7 @@ export const AdminPaymentsPage = () => {
                 setMonth(Number(e.target.value));
                 setSuccessMessage(null);
               }}
-              className="text-sm font-medium text-gray-900 bg-transparent focus:outline-none cursor-pointer"
+              className="text-sm font-medium text-gray-900 bg-transparent focus:outline-none cursor-pointer flex-1"
             >
               {MONTH_NAMES.map((name, idx) => (
                 <option key={idx + 1} value={idx + 1}>
@@ -183,7 +186,7 @@ export const AdminPaymentsPage = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-gray-300 shadow-xs">
+          <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-gray-300 shadow-xs">
             <label className="text-xs font-medium text-gray-600">Year:</label>
             <input
               type="number"
@@ -196,50 +199,64 @@ export const AdminPaymentsPage = () => {
             />
           </div>
 
-          <button
+          <Button
+            variant="secondary"
+            size="md"
             onClick={handleExportReport}
             disabled={exportingReport}
-            className="flex items-center gap-2 px-4 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors cursor-pointer"
+            loading={exportingReport}
+            className="w-full sm:w-auto"
           >
-            {exportingReport ? 'Exporting...' : 'Export Report'}
-          </button>
+            Export Report
+          </Button>
 
-          <button
+          <Button
+            variant="primary"
+            size="md"
             onClick={handleOpenModal}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto"
           >
             <span>+</span> Record Payment
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Collected</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
-              ETB {Number(summary?.totalAmountCollected || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <p className="text-xs text-gray-400 mt-1">{formatMonthYear(month, year)}</p>
-          </div>
-          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center font-bold text-lg">
-            ETB
-          </div>
-        </div>
+        {summaryLoading ? (
+          <>
+            <Skeleton variant="card" height="h-28" />
+            <Skeleton variant="card" height="h-28" />
+          </>
+        ) : (
+          <>
+            <Card className="border-gray-200 flex items-center justify-between" padding="md">
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Collected</p>
+                <p className="text-2xl font-bold text-gray-900 mt-1">
+                  ETB {Number(summary?.totalAmountCollected || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <p className="text-xs text-gray-400 mt-1">{formatMonthYear(month, year)}</p>
+              </div>
+              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center font-bold text-lg">
+                ETB
+              </div>
+            </Card>
 
-        <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-xs flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Payments Recorded</p>
-            <p className="text-2xl font-bold text-gray-900 mt-1">
-              {summary?.totalPaidCount ?? 0}
-            </p>
-            <p className="text-xs text-gray-400 mt-1">{formatMonthYear(month, year)}</p>
-          </div>
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center font-bold text-xl">
-            #
-          </div>
-        </div>
+            <Card className="border-gray-200 flex items-center justify-between" padding="md">
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Payments Recorded</p>
+                <p className="text-2xl font-bold text-gray-900 mt-1">
+                  {summary?.totalPaidCount ?? 0}
+                </p>
+                <p className="text-xs text-gray-400 mt-1">{formatMonthYear(month, year)}</p>
+              </div>
+              <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center font-bold text-xl">
+                #
+              </div>
+            </Card>
+          </>
+        )}
       </div>
 
       {/* Success Notification */}
@@ -258,195 +275,190 @@ export const AdminPaymentsPage = () => {
         </div>
       )}
 
-      {/* Payments Table */}
-      <div className="bg-white shadow-xs rounded-xl border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-gray-600 min-w-[760px]">
-            <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200">
-              <tr>
-                <th className="py-3.5 px-4">Student Name</th>
-                <th className="py-3.5 px-4">Grade</th>
-                <th className="py-3.5 px-4">Fee Type</th>
-                <th className="py-3.5 px-4">Amount</th>
-                <th className="py-3.5 px-4">Method</th>
-                <th className="py-3.5 px-4">Month/Year</th>
-                <th className="py-3.5 px-4">Paid At</th>
-                <th className="py-3.5 px-4">Recorded By</th>
-                <th className="py-3.5 px-4 text-right">Receipt</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {isLoading ? (
-                // Loading skeletons
-                [1, 2, 3].map((n) => (
-                  <tr key={n} className="animate-pulse">
-                    <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-28"></div></td>
-                    <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-16"></div></td>
-                    <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
-                    <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-20"></div></td>
-                    <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-14"></div></td>
-                    <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-20"></div></td>
-                    <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-28"></div></td>
-                    <td className="py-4 px-4"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
-                    <td className="py-4 px-4 text-right"><div className="h-4 bg-gray-200 rounded w-14 ml-auto"></div></td>
+      {/* Error state */}
+      {paymentsError && (
+        <QueryError
+          message="Failed to load payments for the selected period."
+          onRetry={() => refetch()}
+        />
+      )}
+
+      {/* Loading Skeleton */}
+      {isLoading && (
+        <Skeleton variant="table" rows={5} />
+      )}
+
+      {/* Payments Table / Empty State */}
+      {!isLoading && !paymentsError && (
+        <Card padding="none" className="border-gray-200 overflow-hidden">
+          {paymentsList.length === 0 ? (
+            <EmptyState
+              icon="📋"
+              title={`No payments for ${formatMonthYear(month, year)}`}
+              description="No payments have been recorded for this period yet."
+              action={{
+                label: 'Record Payment',
+                onClick: handleOpenModal,
+              }}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-gray-600 min-w-[780px]">
+                <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200">
+                  <tr>
+                    <th className="py-3.5 px-4">Student Name</th>
+                    <th className="py-3.5 px-4">Grade</th>
+                    <th className="py-3.5 px-4">Fee Type</th>
+                    <th className="py-3.5 px-4">Amount</th>
+                    <th className="py-3.5 px-4">Method</th>
+                    <th className="py-3.5 px-4">Period</th>
+                    <th className="py-3.5 px-4">Paid At</th>
+                    <th className="py-3.5 px-4">Recorded By</th>
+                    <th className="py-3.5 px-4 text-right">Receipt</th>
                   </tr>
-                ))
-              ) : paymentsList.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-12 text-center text-gray-400">
-                    No payments recorded for this month yet.
-                  </td>
-                </tr>
-              ) : (
-                paymentsList.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50/80 transition">
-                    <td className="py-3.5 px-4 font-medium text-gray-900">{p.studentName}</td>
-                    <td className="py-3.5 px-4">{p.studentGrade}</td>
-                    <td className="py-3.5 px-4 font-medium text-gray-800">{p.feeTypeName}</td>
-                    <td className="py-3.5 px-4 font-semibold text-gray-900">
-                      ETB {Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-3.5 px-4">{getMethodBadge(p.paymentMethod)}</td>
-                    <td className="py-3.5 px-4">{formatMonthYear(p.month, p.year)}</td>
-                    <td className="py-3.5 px-4 text-gray-500">{formatPaidAt(p.paidAt)}</td>
-                    <td className="py-3.5 px-4 text-gray-500">{p.recordedByName || '-'}</td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => handleDownloadReceipt(p.id)}
-                        disabled={downloadingId === p.id}
-                        className="text-blue-600 hover:text-blue-800 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {downloadingId === p.id ? 'Downloading...' : 'Receipt'}
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {paymentsList.map((p) => (
+                    <tr key={p.id} className="hover:bg-gray-50/80 transition">
+                      <td className="py-3.5 px-4 font-medium text-gray-900">{p.studentName}</td>
+                      <td className="py-3.5 px-4">{p.studentGrade}</td>
+                      <td className="py-3.5 px-4 font-medium text-gray-800">{p.feeTypeName}</td>
+                      <td className="py-3.5 px-4 font-semibold text-gray-900">
+                        ETB {Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className="py-3.5 px-4">{getMethodBadge(p.paymentMethod)}</td>
+                      <td className="py-3.5 px-4">{formatMonthYear(p.month, p.year)}</td>
+                      <td className="py-3.5 px-4 text-gray-500">{formatPaidAt(p.paidAt)}</td>
+                      <td className="py-3.5 px-4 text-gray-500">{p.recordedByName || '-'}</td>
+                      <td className="py-3.5 px-4 text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDownloadReceipt(p.id)}
+                          disabled={downloadingId === p.id}
+                          loading={downloadingId === p.id}
+                          className="text-blue-600 hover:text-blue-800"
+                        >
+                          Receipt
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Record Cash Payment Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md border border-gray-100 animate-in fade-in zoom-in duration-150">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-xl font-bold text-gray-900">Record Cash Payment</h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
-            <p className="text-xs text-gray-500 mb-4">Record an in-person cash payment made by a student&apos;s parent.</p>
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Record Cash Payment"
+        size="md"
+      >
+        <p className="text-xs text-gray-500 mb-4">Record an in-person cash payment made by a student&apos;s parent.</p>
 
-            {modalError && (
-              <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-200">
-                {modalError}
-              </div>
-            )}
-
-            <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Student</label>
-                <select
-                  value={selectedStudentId}
-                  onChange={(e) => setSelectedStudentId(e.target.value)}
-                  className="w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  required
-                >
-                  <option value="">-- Select Active Student --</option>
-                  {(activeStudentsData?.data || []).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.fullName} ({s.grade})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Fee Type</label>
-                <select
-                  value={selectedFeeTypeId}
-                  onChange={(e) => setSelectedFeeTypeId(e.target.value)}
-                  className="w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                  required
-                >
-                  <option value="">-- Select Active Fee Type --</option>
-                  {(activeFeesData?.data || []).map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} — ETB {Number(f.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Month</label>
-                  <select
-                    value={formMonth}
-                    onChange={(e) => setFormMonth(Number(e.target.value))}
-                    className="w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                    required
-                  >
-                    {MONTH_NAMES.map((name, idx) => (
-                      <option key={idx + 1} value={idx + 1}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Year</label>
-                  <input
-                    type="number"
-                    value={formYear}
-                    onChange={(e) => setFormYear(Number(e.target.value))}
-                    className="w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Notes (Optional)</label>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Receipt #12345"
-                  className="w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-gray-100 mt-4">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={recordMutation.isPending}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition shadow-sm flex items-center gap-2 cursor-pointer"
-                >
-                  {recordMutation.isPending && (
-                    <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  )}
-                  {recordMutation.isPending ? 'Recording...' : 'Submit Payment'}
-                </button>
-              </div>
-            </form>
+        {modalError && (
+          <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-200">
+            {modalError}
           </div>
-        </div>
-      )}
+        )}
+
+        <form onSubmit={handleFormSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Student</label>
+            <select
+              value={selectedStudentId}
+              onChange={(e) => setSelectedStudentId(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+              required
+            >
+              <option value="">-- Select Active Student --</option>
+              {(activeStudentsData?.data || []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.fullName} ({s.grade})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Fee Type</label>
+            <select
+              value={selectedFeeTypeId}
+              onChange={(e) => setSelectedFeeTypeId(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+              required
+            >
+              <option value="">-- Select Active Fee Type --</option>
+              {(activeFeesData?.data || []).map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name} — ETB {Number(f.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Month</label>
+              <select
+                value={formMonth}
+                onChange={(e) => setFormMonth(Number(e.target.value))}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+                required
+              >
+                {MONTH_NAMES.map((name, idx) => (
+                  <option key={idx + 1} value={idx + 1}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <Input
+                label="Year"
+                type="number"
+                value={formYear}
+                onChange={(e) => setFormYear(Number(e.target.value))}
+                required
+              />
+            </div>
+          </div>
+
+          <Input
+            label="Notes (Optional)"
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="e.g. Receipt #12345"
+          />
+
+          <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={() => setModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              loading={recordMutation.isPending}
+            >
+              Submit Payment
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
+
+export default AdminPaymentsPage;

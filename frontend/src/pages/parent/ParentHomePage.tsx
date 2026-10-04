@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
+import { Card, Button } from '../../components/common';
 
 export const ParentHomePage = () => {
   const navigate = useNavigate();
@@ -11,19 +12,22 @@ export const ParentHomePage = () => {
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Parent Home</h1>
-      <div className="bg-white p-4 rounded shadow">
-        <p className="mb-2"><strong>Name:</strong> {user?.name}</p>
-        <p className="mb-2"><strong>Role:</strong> {user?.role}</p>
-        <p className="mb-4"><strong>Phone:</strong> {user?.phone}</p>
-        <button
+    <div className="space-y-4">
+      <h1 className="text-xl font-bold text-gray-900 tracking-tight">Parent Dashboard</h1>
+      <Card className="border-gray-200" padding="md">
+        <p className="text-sm mb-1.5"><strong className="text-gray-900">Name:</strong> <span className="text-gray-700">{user?.name}</span></p>
+        <p className="text-sm mb-1.5"><strong className="text-gray-900">Role:</strong> <span className="text-gray-700">{user?.role}</span></p>
+        <p className="text-sm mb-4"><strong className="text-gray-900">Phone:</strong> <span className="font-mono text-gray-700">{user?.phone}</span></p>
+        <Button
+          variant="danger"
+          size="sm"
           onClick={handleLogout}
-          className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
         >
           Logout
-        </button>
-      </div>
+        </Button>
+      </Card>
     </div>
   );
 };
+
+export default ParentHomePage;

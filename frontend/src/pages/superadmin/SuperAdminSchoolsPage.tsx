@@ -1,78 +1,172 @@
-import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../../store/authStore';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import apiClient from '../../api/client';
+import { Button, Card, Input } from '../../components/common';
 
 export const SuperAdminSchoolsPage = () => {
-  const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
   const [schoolForm, setSchoolForm] = useState({ name: '', address: '', phone: '', logoUrl: '' });
   const [adminForm, setAdminForm] = useState({ name: '', phone: '', password: '', schoolId: '' });
-  const [message, setMessage] = useState<string | null>(null);
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  const [schoolLoading, setSchoolLoading] = useState(false);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
   const createSchool = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSchoolLoading(true);
+    setMessage(null);
     try {
       const resp = await apiClient.post('/api/superadmin/schools', schoolForm);
-      setMessage('School created successfully');
+      setMessage({ text: 'School created successfully!', isError: false });
       const created = resp.data?.data;
       if (created?.id) setAdminForm(prev => ({ ...prev, schoolId: String(created.id) }));
+      setSchoolForm({ name: '', address: '', phone: '', logoUrl: '' });
     } catch (err: any) {
-      setMessage(err?.response?.data?.message || 'Failed to create school');
+      setMessage({ text: err?.response?.data?.message || 'Failed to create school', isError: true });
+    } finally {
+      setSchoolLoading(false);
     }
   };
 
   const createAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAdminLoading(true);
+    setMessage(null);
     try {
       await apiClient.post('/api/superadmin/admins', { ...adminForm, schoolId: Number(adminForm.schoolId) });
-      setMessage('Admin created successfully');
+      setMessage({ text: 'Admin created successfully!', isError: false });
+      setAdminForm({ name: '', phone: '', password: '', schoolId: '' });
     } catch (err: any) {
-      setMessage(err?.response?.data?.message || 'Failed to create admin');
+      setMessage({ text: err?.response?.data?.message || 'Failed to create admin', isError: true });
+    } finally {
+      setAdminLoading(false);
     }
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">Super Admin Schools</h1>
-      <div className="bg-white p-4 rounded shadow mb-6">
-        <p className="mb-2"><strong>Name:</strong> {user?.name}</p>
-        <p className="mb-2"><strong>Role:</strong> {user?.role}</p>
-        <p className="mb-4"><strong>Phone:</strong> {user?.phone}</p>
-        <button
-          onClick={handleLogout}
-          className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
-        >
-          Logout
-        </button>
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Institutions & School Admins</h1>
+        <p className="text-sm text-gray-500 mt-0.5">Register new school entities and assign initial administrator credentials</p>
       </div>
 
-      {message && <div className="mb-4 text-green-600">{message}</div>}
+      {message && (
+        <div
+          className={`p-4 rounded-lg text-sm flex items-center justify-between ${
+            message.isError
+              ? 'bg-rose-50 border border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+          }`}
+        >
+          <span>{message.text}</span>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="text-xs font-semibold ml-4 hover:opacity-75"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
-      <div className="grid grid-cols-2 gap-6">
-        <form onSubmit={createSchool} className="bg-white p-4 rounded shadow">
-          <h2 className="font-semibold mb-3">Create School</h2>
-          <input className="w-full mb-2 p-2 border" placeholder="Name" value={schoolForm.name} onChange={e => setSchoolForm({ ...schoolForm, name: e.target.value })} />
-          <input className="w-full mb-2 p-2 border" placeholder="Address" value={schoolForm.address} onChange={e => setSchoolForm({ ...schoolForm, address: e.target.value })} />
-          <input className="w-full mb-2 p-2 border" placeholder="Phone" value={schoolForm.phone} onChange={e => setSchoolForm({ ...schoolForm, phone: e.target.value })} />
-          <input className="w-full mb-2 p-2 border" placeholder="Logo URL" value={schoolForm.logoUrl} onChange={e => setSchoolForm({ ...schoolForm, logoUrl: e.target.value })} />
-          <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded">Create School</button>
-        </form>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Create School Form */}
+        <Card className="border-gray-200" padding="md">
+          <h2 className="text-lg font-bold text-gray-900 mb-1">Create School</h2>
+          <p className="text-xs text-gray-500 mb-4">Register a new educational institution on the platform.</p>
 
-        <form onSubmit={createAdmin} className="bg-white p-4 rounded shadow">
-          <h2 className="font-semibold mb-3">Create Admin</h2>
-          <input className="w-full mb-2 p-2 border" placeholder="Name" value={adminForm.name} onChange={e => setAdminForm({ ...adminForm, name: e.target.value })} />
-          <input className="w-full mb-2 p-2 border" placeholder="Phone" value={adminForm.phone} onChange={e => setAdminForm({ ...adminForm, phone: e.target.value })} />
-          <input className="w-full mb-2 p-2 border" placeholder="Password" type="password" value={adminForm.password} onChange={e => setAdminForm({ ...adminForm, password: e.target.value })} />
-          <input className="w-full mb-2 p-2 border" placeholder="School ID" value={adminForm.schoolId} onChange={e => setAdminForm({ ...adminForm, schoolId: e.target.value })} />
-          <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded">Create Admin</button>
-        </form>
+          <form onSubmit={createSchool} className="space-y-4">
+            <Input
+              label="School Name"
+              placeholder="e.g. Rift Valley Academy"
+              value={schoolForm.name}
+              onChange={e => setSchoolForm({ ...schoolForm, name: e.target.value })}
+              required
+            />
+            <Input
+              label="Address / Location"
+              placeholder="e.g. Alaba, SNNPR"
+              value={schoolForm.address}
+              onChange={e => setSchoolForm({ ...schoolForm, address: e.target.value })}
+              required
+            />
+            <Input
+              label="Contact Phone"
+              placeholder="e.g. 0911000001"
+              value={schoolForm.phone}
+              onChange={e => setSchoolForm({ ...schoolForm, phone: e.target.value })}
+              required
+            />
+            <Input
+              label="Logo URL (Optional)"
+              placeholder="https://..."
+              value={schoolForm.logoUrl}
+              onChange={e => setSchoolForm({ ...schoolForm, logoUrl: e.target.value })}
+            />
+            <div className="pt-2">
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={schoolLoading}
+                className="w-full sm:w-auto"
+              >
+                Create School
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        {/* Create Admin Form */}
+        <Card className="border-gray-200" padding="md">
+          <h2 className="text-lg font-bold text-gray-900 mb-1">Create School Admin</h2>
+          <p className="text-xs text-gray-500 mb-4">Assign initial login credentials for the school administrator.</p>
+
+          <form onSubmit={createAdmin} className="space-y-4">
+            <Input
+              label="Admin Full Name"
+              placeholder="e.g. Abebe Balcha"
+              value={adminForm.name}
+              onChange={e => setAdminForm({ ...adminForm, name: e.target.value })}
+              required
+            />
+            <Input
+              label="Phone Number (Login ID)"
+              placeholder="e.g. 0911000002"
+              value={adminForm.phone}
+              onChange={e => setAdminForm({ ...adminForm, phone: e.target.value })}
+              required
+            />
+            <Input
+              label="Initial Password"
+              type="password"
+              placeholder="Minimum 8 characters"
+              value={adminForm.password}
+              onChange={e => setAdminForm({ ...adminForm, password: e.target.value })}
+              required
+            />
+            <Input
+              label="School ID"
+              placeholder="e.g. 1"
+              value={adminForm.schoolId}
+              onChange={e => setAdminForm({ ...adminForm, schoolId: e.target.value })}
+              required
+            />
+            <div className="pt-2">
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={adminLoading}
+                className="w-full sm:w-auto"
+              >
+                Create Admin
+              </Button>
+            </div>
+          </form>
+        </Card>
       </div>
     </div>
   );
 };
+
+export default SuperAdminSchoolsPage;
