@@ -1,0 +1,357 @@
+# SchoolPay — Agent Memory & Project Context
+
+## What This File Is
+This file is the single source of truth for any AI agent 
+continuing work on SchoolPay. Read this entire file before 
+doing anything. Never ask the developer questions that are 
+answered here.
+
+---
+
+## Project Identity
+- Name: SchoolPay
+- Type: Multi-tenant SaaS school payment management system
+- Purpose: Enables parents in Ethiopia to pay school fees 
+  digitally via Telebirr and CBE Birr
+- Target market: Private schools in Ethiopia
+- Founder: Melke (GitHub: Melke41)
+- Stage: Active development — Phase 2 complete, Phase 3 next
+
+---
+
+## Monorepo Structure
+```
+SchoolPay/
+├── backend/ # Spring Boot 3 REST API (Java 17)
+├── frontend/ # React 18 + Vite PWA (TypeScript)
+├── docs/ # Architecture notes
+├── AGENT_MEMORY.md # This file
+└── README.md
+```
+
+---
+
+## Tech Stack
+
+### Backend
+- Java 25 (project uses Java 17 features, runs on 25)
+- Spring Boot 3.5.x
+- Spring Security 6 with JWT (jjwt library)
+- Spring Data JPA + Hibernate
+- PostgreSQL (Supabase) — production database
+- H2 (in-memory) — test database only
+- Apache POI 5.2.5 — Excel report generation
+- OpenPDF 1.3.30 — PDF receipt generation
+- BCrypt — password hashing
+- HikariCP — connection pooling
+
+### Frontend
+- React 18 + Vite (PWA)
+- TypeScript (strict mode — no any types)
+- Tailwind CSS
+- TanStack Query v5 (object syntax ONLY)
+- Zustand — auth state management
+- React Hook Form — form handling
+- Axios — HTTP client
+- Recharts — charts and data visualization
+
+---
+
+## Database: Supabase PostgreSQL
+
+### Connection (Pooler URL — use this one):
+```
+Host: aws-0-eu-west-1.pooler.supabase.com
+Port: 5432
+Database: postgres
+User: postgres.ieclkebrnyhvdtfzjthl
+```
+
+### Tables (all created by Hibernate auto-ddl):
+- schools
+- admins
+- students
+- fee_types
+- payments
+- subscriptions
+
+### Multi-tenancy:
+- Every table has school_id column
+- schoolId always comes from JWT — NEVER from request body
+- TenantContext (ThreadLocal) clears after every request
+- TenantAccessException thrown on cross-tenant access
+
+---
+
+## How to Start the Project
+
+### Start Backend (PowerShell):
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+$env:DB_URL="jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres?user=postgres.ieclkebrnyhvdtfzjthl&password=YOUR-SUPABASE-PASSWORD&sslmode=require"
+$env:DB_USERNAME="postgres"
+$env:DB_PASSWORD="YOUR-SUPABASE-PASSWORD"
+$env:JWT_SECRET="schoolpay_production_jwt_secret_key_that_is_at_least_64_characters_long_hs256"
+cd 'C:\Users\hp\Desktop\School Pay\SchoolPay\backend'
+.\mvnw -DskipTests spring-boot:run
+```
+
+### Start Frontend (PowerShell):
+```powershell
+cd 'C:\Users\hp\Desktop\School Pay\SchoolPay\frontend'
+npm run dev
+```
+
+### URLs:
+- Backend: http://localhost:8080
+- Frontend: http://localhost:5173 or http://localhost:5174
+- Health check: GET http://localhost:8080/api/health
+
+---
+
+## Test Credentials
+- Super Admin: phone=0900000000 / password=Admin@2024!
+- School Admin: phone=0911000003 / password=Admin@123!
+- School: Rift Valley Academy (ID: 3, Alaba, Ethiopia)
+- Students: Abebe Kebede (ID:2), Sara Tadesse (ID:3), 
+  Dawit Haile (ID:4)
+- Fee Types: Grade 5 Tuition (ID:2, ETB 450), 
+  Grade 4 Tuition (ID:3, ETB 400), Bus Fee (ID:4, ETB 150)
+
+---
+
+## Critical Conventions — Never Break These
+
+### Backend:
+1. schoolId ALWAYS from JWT via securityUtil.getCurrentSchoolId()
+2. adminId ALWAYS from JWT via securityUtil.getCurrentAdminId()
+3. All responses wrapped in ApiResponse.success(data, message)
+4. Receipt endpoint returns raw bytes — NOT ApiResponse
+5. Report endpoint returns raw bytes — NOT ApiResponse
+6. BCrypt for all password hashing — never plain text
+7. BigDecimal for all monetary amounts — never float/double
+8. Receipt number format: SP-{YEAR}-{6-digit-padded-ID}
+9. Payment amount comes from feeType.amount — never from client
+10. Duplicate payment check: same studentId + feeTypeId + 
+    month + year + PAID status = blocked
+
+### Frontend:
+1. TanStack Query v5 object syntax ONLY:
+   useQuery({ queryKey: [...], queryFn: ... })
+   useMutation({ mutationFn: ... })
+   queryClient.invalidateQueries({ queryKey: [...] })
+2. All API calls through /frontend/src/api/client.ts axios instance
+3. BASE_URL hardcoded in client.ts as 'http://localhost:8080/api'
+4. Auth state from Zustand store — never directly from localStorage
+5. Token stored under key: schoolpay_token
+6. User stored under key: schoolpay_user
+7. Protected routes check isInitialized before redirecting
+8. All monetary amounts displayed as: ETB X,XXX.XX
+9. Never use any types — TypeScript strict throughout
+10. All mutations must invalidate related queries
+
+### CORS:
+- Allowed origins: localhost:5173, localhost:5174, 
+  127.0.0.1:5173, 127.0.0.1:5174
+- If new port needed, add to CorsConfig.java
+
+---
+
+## Roles & Access
+- SUPER_ADMIN: access to /api/superadmin/** and /api/profile/**
+- SCHOOL_ADMIN: access to /api/admin/** and /api/profile/**
+- PARENT: access to /api/parent/** (Phase 3 — not built yet)
+
+---
+
+## API Endpoints (All Built & Tested)
+
+### Public:
+- POST /api/auth/login
+- POST /api/auth/parent-login (stub — returns error for now)
+- GET /api/health
+
+### Super Admin (/api/superadmin/**):
+- POST /api/superadmin/schools
+- GET /api/superadmin/schools
+- GET /api/superadmin/schools/{id}
+- PUT /api/superadmin/schools/{id}/subscription
+- POST /api/superadmin/admins
+- GET /api/superadmin/admins
+- GET /api/superadmin/admins/school/{schoolId}
+- PUT /api/superadmin/admins/{id}/toggle
+
+### Admin (/api/admin/**):
+- GET /api/admin/dashboard/stats
+- POST /api/admin/students
+- GET /api/admin/students
+- GET /api/admin/students/active
+- GET /api/admin/students/{id}
+- PUT /api/admin/students/{id}
+- PUT /api/admin/students/{id}/deactivate
+- PUT /api/admin/students/{id}/reactivate
+- GET /api/admin/students/{id}/fee-status
+- POST /api/admin/fees
+- GET /api/admin/fees
+- GET /api/admin/fees/active
+- PUT /api/admin/fees/{id}/deactivate
+- PUT /api/admin/fees/{id}/reactivate
+- POST /api/admin/payments/cash
+- GET /api/admin/payments
+- GET /api/admin/payments/student/{studentId}
+- GET /api/admin/payments/summary
+- GET /api/admin/payments/{paymentId}/receipt (returns PDF bytes)
+- GET /api/admin/reports/monthly (returns Excel bytes)
+
+### Profile (/api/profile/**):
+- GET /api/profile
+- PUT /api/profile/name
+- PUT /api/profile/password
+
+---
+
+## Frontend Pages & Routes
+
+### Public:
+- /login → LoginPage.tsx
+
+### Super Admin:
+- /superadmin/dashboard → SuperAdminDashboardPage.tsx
+- /superadmin/schools → SuperAdminSchoolsPage.tsx
+
+### School Admin:
+- /admin/dashboard → AdminDashboardPage.tsx (bar chart, stats)
+- /admin/students → AdminStudentsPage.tsx (CRUD + fee status modal)
+- /admin/fees → AdminFeesPage.tsx (CRUD + deactivate/reactivate)
+- /admin/payments → AdminPaymentsPage.tsx (record + filters + export)
+- /admin/profile → AdminProfilePage.tsx (name edit + password change)
+
+### Parent (Phase 3 — not built yet):
+- /parent/home → ParentHomePage.tsx (placeholder)
+- /parent/pay → ParentPayPage.tsx (placeholder)
+- /parent/history → ParentHistoryPage.tsx (placeholder)
+
+---
+
+## Design System Components
+All in /frontend/src/components/common/:
+- Button.tsx (variants: primary, secondary, danger, ghost)
+- Badge.tsx (variants: success, warning, error, info, neutral)
+- Card.tsx (padding: sm, md, lg)
+- Input.tsx (with label, error, hint)
+- Modal.tsx (sizes: sm, md, lg — closes on Escape and backdrop)
+- Skeleton.tsx (variants: line, card, table)
+- EmptyState.tsx (icon, title, description, optional action)
+- ErrorBoundary.tsx (class component)
+- QueryError.tsx (for TanStack Query errors)
+- ProtectedRoute.tsx (checks isInitialized before redirect)
+
+---
+
+## Git Commit History (Key Milestones)
+- chore: initialize SchoolPay monorepo — Phase 0 Step 1
+- feat: Spring Boot core config — JWT, Security, CORS, 
+  multi-tenancy foundation, global exception handler
+- feat: database schema — JPA entities, repositories, 
+  super admin seeder
+- feat: React PWA frontend core — routing, auth store, 
+  protected routes, base layouts, placeholder pages
+- feat: authentication — admin login API, JWT flow, 
+  functional login page, role-based redirect
+- feat: school and admin management — CRUD endpoints, 
+  super admin dashboard and schools page
+- feat: student management — CRUD, tenant isolation, 
+  admin students page with search and filters
+- feat: fee type management — complete with 
+  deactivate/reactivate
+- feat: cash payment recording — RecordCashPayment API, 
+  PaymentService with duplicate prevention and tenant isolation
+- feat: payment frontend — AdminPaymentsPage with filters 
+  and summary cards, admin dashboard monthly stats
+- feat: Phase 2 Step 1 — enhanced admin dashboard with 
+  charts, 6-month trend, fee breakdown, recent payments
+- feat: Phase 2 Step 2 — PDF receipt generation with 
+  OpenPDF, download receipt button on payments table
+- feat: Phase 2 Step 3 — monthly Excel report with 3 sheets, 
+  payment records, summary and outstanding fees
+- feat: Phase 2 Step 4 — student fee status view with 
+  per-fee paid/unpaid breakdown, quick pay flow, 
+  payment history
+- feat: Phase 2 Step 5 — admin profile page, inline name 
+  edit, secure password change with strength indicator
+- feat: Phase 2 Step 6 — UI/UX polish pass, design system 
+  components, skeletons, empty states, error boundaries, 
+  mobile responsive sidebar
+- chore: migrate database from Aiven MySQL to Supabase 
+  PostgreSQL
+- fix: hardcode API base URL in axios client to resolve 
+  VITE_API_BASE_URL not being picked up by Vite
+
+---
+
+## Current Status
+- Phase 0: COMPLETE
+- Phase 1 (Steps 1-6): COMPLETE — fully tested
+- Phase 2 (Steps 1-6): COMPLETE — fully tested
+- Phase 3 (Parent Portal): NOT STARTED — next phase
+- Phase 4 (Notifications): NOT STARTED
+- Phase 5 (Subscription Billing): NOT STARTED
+- Phase 6 (Reports & Analytics): NOT STARTED
+- Phase 7 (Security Hardening): NOT STARTED
+- Phase 8 (DevOps & Deployment): NOT STARTED
+- Phase 9 (Multi-School Onboarding): NOT STARTED
+- Phase 10 (Flutter Mobile App): NOT STARTED
+
+---
+
+## Next Phase: Phase 3 — Parent Portal
+
+### Steps planned:
+- Step 1: Parent auth — phone + PIN registration and login
+- Step 2: Student lookup — parent searches and links child
+- Step 3: Fee status view — parent sees outstanding fees
+- Step 4: Telebirr payment integration
+- Step 5: CBE Birr payment integration
+- Step 6: Payment confirmation + digital receipt view
+- Step 7: Payment history
+- Step 8: PWA install prompt + offline support
+
+### Important note for Phase 3:
+- Telebirr merchant credentials not yet obtained
+- Steps 4 and 5 will use mock/sandbox mode first
+- Real credentials plugged in when merchant registration complete
+- Parent login uses phone + PIN (not password)
+- Parent portal is mobile-first design (max-width 430px)
+
+---
+
+## Known Issues & Fixes Applied
+- JAVA_HOME must be set manually in each PowerShell session:
+  $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
+  $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
+- Aiven MySQL free tier terminated — migrated to Supabase
+- VITE_API_BASE_URL env var not reliable in Vite — 
+  BASE_URL hardcoded in client.ts
+- CORS must include both port 5173 and 5174 — 
+  Vite sometimes uses different ports
+- JWT tokens expire after 24 hours — re-login if 401 appears
+- PowerShell loses variables between sessions — 
+  always re-login at start of each test session
+
+---
+
+## Files to Never Commit
+- backend/.env (contains Supabase credentials)
+- frontend/.env (contains API URL)
+Both are in .gitignore — verify before every commit.
+
+---
+
+## How to Use This File
+When starting a new agent session:
+1. Open this file
+2. Copy entire contents
+3. Paste at the start of your agent prompt
+4. Add your specific task after it
+5. The agent now has full context and can continue immediately
