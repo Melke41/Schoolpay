@@ -14,7 +14,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import type { MonthTrend, DashboardStatsResponse, RecentPayment } from '../../types';
-import { Button, Badge, Card, Skeleton, EmptyState, QueryError } from '../../components/common';
+import { Button, Card, Skeleton, EmptyState, QueryError, PaymentMethodBadge } from '../../components/common';
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -335,9 +335,7 @@ export const AdminDashboardPage = () => {
                         <p className="text-sm font-bold text-gray-900">
                           ETB {Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
-                        <Badge variant="neutral" className="uppercase text-[10px]">
-                          {p.paymentMethod}
-                        </Badge>
+                        <PaymentMethodBadge method={p.paymentMethod} />
                       </div>
                       <Button
                         variant="ghost"

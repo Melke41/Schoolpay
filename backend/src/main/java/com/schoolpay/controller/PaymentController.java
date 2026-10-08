@@ -6,6 +6,7 @@ import com.schoolpay.dto.InitiatePaymentRequest;
 import com.schoolpay.dto.PaymentInitResponse;
 import com.schoolpay.dto.PaymentResponse;
 import com.schoolpay.dto.WebhookPayload;
+import com.schoolpay.service.CbePaymentService;
 import com.schoolpay.service.TelebirrPaymentService;
 import com.schoolpay.util.SecurityUtil;
 import jakarta.validation.Valid;
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 public class PaymentController {
 
     private final TelebirrPaymentService telebirrPaymentService;
+    private final CbePaymentService cbePaymentService;
     private final PaymentConfig paymentConfig;
     private final SecurityUtil securityUtil;
 
@@ -28,7 +30,17 @@ public class PaymentController {
     public ResponseEntity<ApiResponse<PaymentInitResponse>> initiatePayment(
             @Valid @RequestBody InitiatePaymentRequest request) {
         Long parentId = securityUtil.getCurrentParentId();
-        PaymentInitResponse response = telebirrPaymentService.initiatePayment(request, parentId);
+        String method = request.getPaymentMethod();
+
+        PaymentInitResponse response;
+        if (method == null || "TELEBIRR".equalsIgnoreCase(method)) {
+            response = telebirrPaymentService.initiatePayment(request, parentId);
+        } else if ("CBE".equalsIgnoreCase(method)) {
+            response = cbePaymentService.initiatePayment(request, parentId);
+        } else {
+            throw new IllegalArgumentException("Unsupported payment method: " + method);
+        }
+
         return ResponseEntity.ok(ApiResponse.success(response, "Payment initiated successfully"));
     }
 
@@ -43,6 +55,12 @@ public class PaymentController {
     @PostMapping("/webhook/telebirr")
     public ResponseEntity<String> telebirrWebhook(@RequestBody WebhookPayload payload) {
         telebirrPaymentService.handleWebhook(payload);
+        return ResponseEntity.ok("success");
+    }
+
+    @PostMapping("/webhook/cbe")
+    public ResponseEntity<String> cbeWebhook(@RequestBody WebhookPayload payload) {
+        cbePaymentService.handleWebhook(payload);
         return ResponseEntity.ok("success");
     }
 
@@ -63,5 +81,24 @@ public class PaymentController {
         telebirrPaymentService.handleWebhook(payload);
 
         return ResponseEntity.ok("Payment confirmed in sandbox mode");
+    }
+
+    @PostMapping("/sandbox/confirm/cbe/{txRef}")
+    public ResponseEntity<String> cbeSandboxConfirm(@PathVariable String txRef) {
+        if (!paymentConfig.isCbeSandboxMode()) {
+            return ResponseEntity.status(403).body("CBE sandbox mode is disabled");
+        }
+
+        // Build a mock webhook payload
+        WebhookPayload payload = WebhookPayload.builder()
+                .txRef(txRef)
+                .status("SUCCESS")
+                .outTradeNo("CBE-SANDBOX-" + System.currentTimeMillis())
+                .timestamp(LocalDateTime.now().toString())
+                .build();
+
+        cbePaymentService.handleWebhook(payload);
+
+        return ResponseEntity.ok("Payment confirmed in CBE sandbox mode");
     }
 }

@@ -4,7 +4,7 @@ import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt, dow
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
 import type { RecordCashPaymentRequest } from '../../types';
-import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError } from '../../components/common';
+import { Button, Card, Input, Modal, Skeleton, EmptyState, QueryError, PaymentMethodBadge } from '../../components/common';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -142,16 +142,7 @@ export const AdminPaymentsPage = () => {
   };
 
   const getMethodBadge = (method: string) => {
-    switch (method) {
-      case 'CASH':
-        return <Badge variant="neutral">CASH</Badge>;
-      case 'TELEBIRR':
-        return <Badge variant="info">TELEBIRR</Badge>;
-      case 'CBE':
-        return <Badge variant="warning">CBE</Badge>;
-      default:
-        return <Badge variant="neutral">{method}</Badge>;
-    }
+    return <PaymentMethodBadge method={method} />;
   };
 
   const paymentsList = paymentsData?.data?.data || [];

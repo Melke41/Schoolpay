@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getParentDashboard, getParentStudentFeeStatus } from '../../api/parent';
-import { initiatePayment, sandboxConfirm, checkPaymentStatus } from '../../api/payments-parent';
+import { initiatePayment, sandboxConfirm, sandboxConfirmCbe, checkPaymentStatus } from '../../api/payments-parent';
 import type { FeeStatusItem } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton } from '../../components/common';
 
@@ -62,7 +62,6 @@ export const ParentPayPage: React.FC = () => {
 
   // Payment method state
   const [paymentMethod, setPaymentMethod] = useState<'TELEBIRR' | 'CBE'>('TELEBIRR');
-  const [cbeComingSoonToast, setCbeComingSoonToast] = useState(false);
 
   // Sandbox modal and polling states
   const [sandboxModalOpen, setSandboxModalOpen] = useState(false);
@@ -94,7 +93,7 @@ export const ParentPayPage: React.FC = () => {
         setActiveAmount(data.amount);
         setSandboxModalOpen(true);
       } else {
-        // Real Telebirr redirection
+        // Real payment redirection
         window.location.href = data.checkoutUrl;
       }
     },
@@ -116,7 +115,7 @@ export const ParentPayPage: React.FC = () => {
       feeTypeId: selectedFeeTypeId,
       month: feeStatus.currentMonth,
       year: feeStatus.currentYear,
-      paymentMethod: 'TELEBIRR',
+      paymentMethod: paymentMethod,
     });
   };
 
@@ -140,10 +139,15 @@ export const ParentPayPage: React.FC = () => {
   const handleConfirmSandbox = async () => {
     if (!activeTxRef) return;
     setIsConfirmingSandbox(true);
-    setPollingStatusText('Sending confirmation to Telebirr...');
+    const providerName = paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr';
+    setPollingStatusText(`Sending confirmation to ${providerName}...`);
 
     try {
-      await sandboxConfirm(activeTxRef);
+      if (paymentMethod === 'TELEBIRR') {
+        await sandboxConfirm(activeTxRef);
+      } else {
+        await sandboxConfirmCbe(activeTxRef);
+      }
       setPollingStatusText('Payment confirmed! Verifying transaction status...');
 
       let attempts = 0;
@@ -344,23 +348,18 @@ export const ParentPayPage: React.FC = () => {
             {/* Telebirr Button */}
             <button
               type="button"
-              onClick={() => {
-                setPaymentMethod('TELEBIRR');
-                setCbeComingSoonToast(false);
-              }}
-              className={`p-3.5 rounded-xl border flex flex-col items-center justify-center transition cursor-pointer ${
+              onClick={() => setPaymentMethod('TELEBIRR')}
+              className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all cursor-pointer ${
                 paymentMethod === 'TELEBIRR'
-                  ? 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-100'
+                  ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-100 shadow-xs'
                   : 'border-gray-200 bg-white hover:bg-gray-50'
               }`}
             >
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs mb-1.5 shadow-xs">
-                TB
-              </div>
-              <p className="text-xs font-bold text-gray-900">Telebirr</p>
-              <p className="text-[10px] text-gray-500 mt-0.5">Ethio Telecom</p>
+              <span className="text-2xl">📱</span>
+              <span className="font-semibold text-sm text-gray-900">Telebirr</span>
+              <span className="text-xs text-gray-500">Ethio Telecom</span>
               {paymentMethod === 'TELEBIRR' && (
-                <span className="mt-1 text-[10px] font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">
+                <span className="mt-1 text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
                   Selected
                 </span>
               )}
@@ -369,34 +368,23 @@ export const ParentPayPage: React.FC = () => {
             {/* CBE Birr Button */}
             <button
               type="button"
-              onClick={() => {
-                setCbeComingSoonToast(true);
-              }}
-              className="p-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 flex flex-col items-center justify-center transition cursor-pointer relative"
+              onClick={() => setPaymentMethod('CBE')}
+              className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all cursor-pointer ${
+                paymentMethod === 'CBE'
+                  ? 'border-green-600 bg-green-50 ring-2 ring-green-100 shadow-xs'
+                  : 'border-gray-200 bg-white hover:bg-gray-50'
+              }`}
             >
-              <div className="w-8 h-8 rounded-full bg-purple-700 text-white flex items-center justify-center font-bold text-xs mb-1.5 shadow-xs">
-                CBE
-              </div>
-              <p className="text-xs font-bold text-gray-900">CBE Birr</p>
-              <p className="text-[10px] text-gray-500 mt-0.5">Commercial Bank</p>
-              <span className="mt-1 text-[10px] font-semibold text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded">
-                Coming Soon
-              </span>
+              <span className="text-2xl">🏦</span>
+              <span className="font-semibold text-sm text-gray-900">CBE Birr</span>
+              <span className="text-xs text-gray-500">Commercial Bank</span>
+              {paymentMethod === 'CBE' && (
+                <span className="mt-1 text-[10px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
+                  Selected
+                </span>
+              )}
             </button>
           </div>
-
-          {cbeComingSoonToast && (
-            <div className="mt-2 p-2.5 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl flex items-center justify-between">
-              <span>CBE Birr integration is coming soon in the next release. Please use Telebirr.</span>
-              <button
-                type="button"
-                onClick={() => setCbeComingSoonToast(false)}
-                className="text-amber-800 hover:text-amber-900 font-bold ml-2 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-          )}
         </div>
       )}
 
@@ -423,11 +411,17 @@ export const ParentPayPage: React.FC = () => {
             </div>
             <div className="flex justify-between text-gray-600">
               <span>Method:</span>
-              <span className="font-semibold text-gray-900">Telebirr</span>
+              <span className="font-semibold text-gray-900">
+                {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'}
+              </span>
             </div>
             <div className="pt-2 border-t border-gray-200 flex justify-between items-center text-sm">
               <span className="font-bold text-gray-900">Total to Pay:</span>
-              <span className="font-extrabold text-blue-700 text-base">
+              <span
+                className={`font-extrabold text-base ${
+                  paymentMethod === 'CBE' ? 'text-green-700' : 'text-blue-700'
+                }`}
+              >
                 ETB {formatCurrency(selectedFee.amount)}
               </span>
             </div>
@@ -437,11 +431,13 @@ export const ParentPayPage: React.FC = () => {
             <Button
               variant="primary"
               size="lg"
-              className="w-full justify-center"
+              className={`w-full justify-center ${
+                paymentMethod === 'CBE' ? 'bg-green-600 hover:bg-green-700' : ''
+              }`}
               onClick={handlePay}
               loading={initiateMutation.isPending}
             >
-              Pay ETB {formatCurrency(selectedFee.amount)} with Telebirr
+              Pay ETB {formatCurrency(selectedFee.amount)} with {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'}
             </Button>
           </div>
         </Card>
@@ -462,7 +458,7 @@ export const ParentPayPage: React.FC = () => {
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs">
             <p className="font-bold mb-1">Test Simulation Mode Active</p>
             <p>
-              In production, you would be redirected to the official Telebirr payment checkout.
+              Simulating {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} payment. In production, you would be redirected to official checkout.
               Click below to simulate a successful payment callback.
             </p>
           </div>
@@ -472,6 +468,12 @@ export const ParentPayPage: React.FC = () => {
               <span className="text-gray-500">Amount:</span>
               <span className="font-bold text-gray-900 text-sm">
                 ETB {formatCurrency(activeAmount)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-500">Method:</span>
+              <span className="font-semibold text-gray-800">
+                {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'}
               </span>
             </div>
             <div className="flex justify-between">
@@ -490,8 +492,18 @@ export const ParentPayPage: React.FC = () => {
 
           {isConfirmingSandbox ? (
             <div className="py-4 text-center space-y-3">
-              <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs font-semibold text-blue-700">{pollingStatusText}</p>
+              <div
+                className={`w-8 h-8 border-3 border-t-transparent rounded-full animate-spin mx-auto ${
+                  paymentMethod === 'CBE' ? 'border-green-600' : 'border-blue-600'
+                }`}
+              />
+              <p
+                className={`text-xs font-semibold ${
+                  paymentMethod === 'CBE' ? 'text-green-700' : 'text-blue-700'
+                }`}
+              >
+                {pollingStatusText}
+              </p>
               <p className="text-[10px] text-gray-400">Verifying transaction status every 2s...</p>
             </div>
           ) : (
@@ -499,7 +511,11 @@ export const ParentPayPage: React.FC = () => {
               <Button
                 variant="primary"
                 size="md"
-                className="w-full justify-center bg-emerald-600 hover:bg-emerald-700"
+                className={`w-full justify-center ${
+                  paymentMethod === 'CBE'
+                    ? 'bg-green-600 hover:bg-green-700'
+                    : 'bg-emerald-600 hover:bg-emerald-700'
+                }`}
                 onClick={handleConfirmSandbox}
               >
                 ✓ Confirm Payment
@@ -514,6 +530,7 @@ export const ParentPayPage: React.FC = () => {
               </Button>
             </div>
           )}
+
         </div>
       </Modal>
     </div>

@@ -8,7 +8,7 @@ import {
   type StudentSummaryCard,
 } from '../../api/parent';
 import type { FeeStatusItem, PaymentResponse } from '../../types';
-import { Card, Button, Badge, Modal, Skeleton, EmptyState } from '../../components/common';
+import { Card, Button, Badge, Modal, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -351,10 +351,12 @@ export const ParentHomePage = () => {
                       >
                         <div>
                           <p className="font-semibold text-gray-900">{p.feeTypeName}</p>
-                          <p className="text-[10px] text-gray-500">
-                            {formatHistoryMonth(p.month, p.year)} · {p.paymentMethod}
-                            {p.paidAt && ` · ${new Date(p.paidAt).toLocaleDateString()}`}
-                          </p>
+                          <div className="flex items-center gap-1 text-[10px] text-gray-500 mt-0.5">
+                            <span>{formatHistoryMonth(p.month, p.year)}</span>
+                            <span>·</span>
+                            <PaymentMethodBadge method={p.paymentMethod} />
+                            {p.paidAt && <span>· {new Date(p.paidAt).toLocaleDateString()}</span>}
+                          </div>
                         </div>
                         <div className="text-right">
                           <p className="font-bold text-gray-900">ETB {formatCurrency(p.amount)}</p>

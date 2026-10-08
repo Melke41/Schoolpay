@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getStudentFeeStatus, type StudentFeeStatusResponse, type FeeStatusItem } from '../../api/students';
 import { downloadReceipt } from '../../api/payments';
 import type { PaymentResponse } from '../../types';
-import { Modal, Button, Badge, Skeleton, EmptyState } from '../common';
+import { Modal, Button, Badge, Skeleton, EmptyState, PaymentMethodBadge } from '../common';
 
 interface StudentFeeStatusModalProps {
   studentId: number | null;
@@ -228,9 +228,7 @@ export const StudentFeeStatusModal = ({
                         <p className="font-semibold text-gray-900">
                           {formatHistoryMonth(p.month, p.year)} · {p.feeTypeName}
                         </p>
-                        <Badge variant="neutral" className="uppercase text-[10px]">
-                          {p.paymentMethod}
-                        </Badge>
+                        <PaymentMethodBadge method={p.paymentMethod} />
                       </div>
 
                       <div className="flex items-center gap-3">

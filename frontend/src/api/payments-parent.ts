@@ -35,3 +35,8 @@ export const sandboxConfirm = async (txRef: string): Promise<string> => {
   const resp = await apiClient.post<string>(`/payments/sandbox/confirm/${txRef}`);
   return resp.data;
 };
+
+export const sandboxConfirmCbe = async (txRef: string): Promise<string> => {
+  const resp = await apiClient.post<string>(`/payments/sandbox/confirm/cbe/${txRef}`);
+  return resp.data;
+};

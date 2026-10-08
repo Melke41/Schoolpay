@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/authStore';
 import { getParentPayments, downloadParentReceipt } from '../../api/parent';
 import type { PaymentResponse } from '../../types';
-import { Button, Badge, Skeleton, EmptyState } from '../../components/common';
+import { Button, Badge, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -167,16 +167,19 @@ export const ParentHistoryPage = () => {
                         <p className="text-xs font-medium text-gray-700 mt-0.5">
                           {payment.feeTypeName}
                         </p>
-                        <p className="text-[11px] text-gray-400 mt-1">
-                          {payment.paidAt
-                            ? new Date(payment.paidAt).toLocaleDateString(undefined, {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : 'Paid'}{' '}
-                          · {payment.paymentMethod}
-                        </p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className="text-[11px] text-gray-400">
+                            {payment.paidAt
+                              ? new Date(payment.paidAt).toLocaleDateString(undefined, {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })
+                              : 'Paid'}
+                          </span>
+                          <span>·</span>
+                          <PaymentMethodBadge method={payment.paymentMethod} />
+                        </div>
                       </div>
 
                       <div className="text-right">

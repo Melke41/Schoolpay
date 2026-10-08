@@ -302,7 +302,7 @@ All in /frontend/src/components/common/:
 - Phase 0: COMPLETE
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
-- Phase 3 (Parent Portal): IN PROGRESS (Steps 1-4 COMPLETE)
+- Phase 3 (Parent Portal): IN PROGRESS (Steps 1-5 COMPLETE)
 - Phase 4 (Notifications): NOT STARTED
 - Phase 5 (Subscription Billing): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
@@ -318,8 +318,8 @@ All in /frontend/src/components/common/:
 - Step 2: Student lookup & fee status — parent dashboard, fee breakdown, payment history (COMPLETE)
 - Step 3: Payment history page with filters & parent profile page with PIN change (COMPLETE)
 - Step 4: Telebirr payment integration with sandbox mode (COMPLETE)
-- Step 5: CBE Birr payment integration (NEXT)
-- Step 6: Payment confirmation + digital receipt view
+- Step 5: CBE Birr payment integration with sandbox mode and unified payment method badges (COMPLETE)
+- Step 6: Payment confirmation + digital receipt view (NEXT)
 - Step 7: Payment history (PWA offline enhancements)
 - Step 8: PWA install prompt + offline support
 

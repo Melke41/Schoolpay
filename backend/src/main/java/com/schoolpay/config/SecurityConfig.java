@@ -38,7 +38,11 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/parent-login", "/api/auth/parent-register").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/payments/webhook/telebirr", "/api/payments/sandbox/confirm/**").permitAll()
+                .requestMatchers(HttpMethod.POST,
+                    "/api/payments/webhook/telebirr",
+                    "/api/payments/webhook/cbe",
+                    "/api/payments/sandbox/confirm/**",
+                    "/api/payments/sandbox/confirm/cbe/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                 .requestMatchers("/api/profile/**").authenticated()
                 .requestMatchers("/api/admin/**").hasAnyRole(SCHOOL_ADMIN, SUPER_ADMIN)

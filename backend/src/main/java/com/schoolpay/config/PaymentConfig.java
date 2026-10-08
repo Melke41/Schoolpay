@@ -17,4 +17,12 @@ public class PaymentConfig {
     private String returnUrl;    // frontend success URL
     private String publicKey;    // Telebirr public key for signature
     private boolean sandboxMode = true; // true = mock mode
+
+    // CBE Birr config fields
+    private String cbeAppId;
+    private String cbeAppKey;
+    private String cbeMerchantId;
+    private String cbeNotifyUrl;
+    private String cbeReturnUrl;
+    private boolean cbeSandboxMode = true;
 }

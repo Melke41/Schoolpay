@@ -8,3 +8,4 @@ export * from './EmptyState';
 export * from './ErrorBoundary';
 export * from './QueryError';
 export * from './ProtectedRoute';
+export * from './PaymentMethodBadge';
