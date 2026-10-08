@@ -1,5 +1,5 @@
 import apiClient from './client';
-import type { ApiResponse, AuthResponse } from '../types';
+import type { ApiResponse, AuthResponse, ParentAuthResponse } from '../types';
 
 export const loginAdmin = async (phone: string, password: string): Promise<ApiResponse<AuthResponse>> => {
   const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/login', {
@@ -9,10 +9,14 @@ export const loginAdmin = async (phone: string, password: string): Promise<ApiRe
   return response.data;
 };
 
-export const loginParent = async (phone: string, pin: string): Promise<ApiResponse<AuthResponse>> => {
-  const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/parent-login', {
-    phone,
-    pin,
-  });
-  return response.data;
-};
+export const registerParent = (data: {
+  phone: string;
+  name: string;
+  pin: string;
+  confirmPin: string;
+}) => apiClient.post<ApiResponse<ParentAuthResponse>>('/auth/parent-register', data);
+
+export const loginParent = (data: {
+  phone: string;
+  pin: string;
+}) => apiClient.post<ApiResponse<ParentAuthResponse>>('/auth/parent-login', data);

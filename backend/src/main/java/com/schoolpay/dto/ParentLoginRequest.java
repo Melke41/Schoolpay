@@ -1,35 +1,22 @@
 package com.schoolpay.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class ParentLoginRequest {
+
     @NotBlank(message = "Phone is required")
     private String phone;
 
     @NotBlank(message = "PIN is required")
+    @Size(min = 4, max = 4, message = "PIN must be 4 digits")
+    @Pattern(regexp = "\\d{4}", message = "PIN must be 4 digits")
     private String pin;
-
-    public ParentLoginRequest() {
-    }
-
-    public ParentLoginRequest(String phone, String pin) {
-        this.phone = phone;
-        this.pin = pin;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
-    public String getPin() {
-        return pin;
-    }
-
-    public void setPin(String pin) {
-        this.pin = pin;
-    }
 }

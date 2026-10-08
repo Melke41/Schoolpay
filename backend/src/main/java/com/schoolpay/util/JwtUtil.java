@@ -27,11 +27,19 @@ public class JwtUtil {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiration);
 
-        return Jwts.builder()
+        Long effectiveSchoolId = "PARENT".equals(role) ? 0L : schoolId;
+
+        var builder = Jwts.builder()
                 .claim("phone", phone)
-                .claim("schoolId", schoolId)
+                .claim("schoolId", effectiveSchoolId)
                 .claim("role", role)
-                .claim("adminId", adminId)
+                .claim("adminId", adminId);
+
+        if ("PARENT".equals(role)) {
+            builder.claim("parentId", adminId);
+        }
+
+        return builder
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(getSigningKey(), Jwts.SIG.HS256)

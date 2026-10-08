@@ -4,6 +4,7 @@ export interface User {
   phone: string;
   role: 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'PARENT';
   schoolId: number | null;
+  parentId?: number;
 }
 
 export interface School {
@@ -126,6 +127,25 @@ export interface AuthResponse {
   schoolId: number;
   name: string;
   phone: string;
+}
+
+export interface LinkedStudentInfo {
+  studentId: number;
+  studentName: string;
+  grade: string;
+  schoolId: number;
+  schoolName: string;
+  hasBus: boolean;
+  isActive: boolean;
+}
+
+export interface ParentAuthResponse {
+  token: string;
+  role: 'PARENT';
+  parentId: number;
+  name: string;
+  phone: string;
+  students: LinkedStudentInfo[];
 }
 
 export interface FeeStatusItem {

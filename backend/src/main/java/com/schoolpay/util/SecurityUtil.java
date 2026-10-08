@@ -53,6 +53,30 @@ public class SecurityUtil {
         return null;
     }
 
+    public Long getCurrentParentId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getDetails() == null) {
+            throw new UnauthorizedException("Not authenticated");
+        }
+
+        if (auth.getDetails() instanceof JwtAuthenticationDetails details) {
+            return details.getAdminId();
+        }
+
+        if (auth.getDetails() instanceof Map<?, ?> detailsMap) {
+            Object parentId = detailsMap.get("parentId");
+            if (parentId == null) {
+                parentId = detailsMap.get("adminId");
+            }
+            if (parentId == null) return null;
+            if (parentId instanceof Number number) {
+                return number.longValue();
+            }
+        }
+
+        return null;
+    }
+
     public String getCurrentRole() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth.getAuthorities() == null) {
