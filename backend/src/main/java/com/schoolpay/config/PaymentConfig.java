@@ -1,0 +1,20 @@
+package com.schoolpay.config;
+
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+@ConfigurationProperties(prefix = "payment.telebirr")
+@Getter
+@Setter
+public class PaymentConfig {
+    private String appId;
+    private String appKey;
+    private String shortCode;
+    private String notifyUrl;    // webhook URL
+    private String returnUrl;    // frontend success URL
+    private String publicKey;    // Telebirr public key for signature
+    private boolean sandboxMode = true; // true = mock mode
+}

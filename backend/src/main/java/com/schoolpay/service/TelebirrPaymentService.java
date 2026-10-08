@@ -1,0 +1,202 @@
+package com.schoolpay.service;
+
+import com.schoolpay.config.PaymentConfig;
+import com.schoolpay.dto.InitiatePaymentRequest;
+import com.schoolpay.dto.PaymentInitResponse;
+import com.schoolpay.dto.PaymentResponse;
+import com.schoolpay.dto.WebhookPayload;
+import com.schoolpay.exception.ResourceNotFoundException;
+import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.model.FeeType;
+import com.schoolpay.model.Parent;
+import com.schoolpay.model.Payment;
+import com.schoolpay.model.School;
+import com.schoolpay.model.Student;
+import com.schoolpay.repository.FeeTypeRepository;
+import com.schoolpay.repository.ParentRepository;
+import com.schoolpay.repository.PaymentRepository;
+import com.schoolpay.repository.StudentRepository;
+import com.schoolpay.util.TxRefGenerator;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class TelebirrPaymentService {
+
+    private static final Logger log = LoggerFactory.getLogger(TelebirrPaymentService.class);
+
+    private final PaymentConfig paymentConfig;
+    private final PaymentRepository paymentRepository;
+    private final StudentRepository studentRepository;
+    private final FeeTypeRepository feeTypeRepository;
+    private final ParentRepository parentRepository;
+    private final TxRefGenerator txRefGenerator;
+
+    @Transactional
+    public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
+        Parent parent = parentRepository.findById(parentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
+
+        Student student = studentRepository.findById(request.getStudentId())
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+
+        if (student.getParent() == null || !student.getParent().getId().equals(parentId)) {
+            throw new TenantAccessException("You do not have access to this student");
+        }
+
+        School school = student.getSchool();
+        if (school == null) {
+            throw new RuntimeException("Student is not assigned to a school");
+        }
+
+        FeeType feeType = feeTypeRepository.findById(request.getFeeTypeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Fee type not found"));
+
+        if (feeType.getSchool() == null || !feeType.getSchool().getId().equals(school.getId())) {
+            throw new TenantAccessException("Access denied for this fee type");
+        }
+
+        if (Boolean.FALSE.equals(feeType.getIsActive())) {
+            throw new RuntimeException("Fee type is not active");
+        }
+
+        // 6. Check for existing PAID payment this month
+        boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
+                student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
+        );
+        if (alreadyPaid) {
+            throw new RuntimeException("Fee already paid for this month");
+        }
+
+        // 7. Check for existing PENDING payment: return existing without creating duplicate
+        Optional<Payment> existingPending = paymentRepository.findFirstByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
+                student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PENDING"
+        );
+        if (existingPending.isPresent()) {
+            Payment p = existingPending.get();
+            String checkoutUrl = paymentConfig.isSandboxMode()
+                    ? String.format("http://localhost:5173/parent/payment/sandbox?txRef=%s&amount=%s", p.getTxRef(), p.getAmount())
+                    : (paymentConfig.getReturnUrl() + "?txRef=" + p.getTxRef());
+
+            return PaymentInitResponse.builder()
+                    .checkoutUrl(checkoutUrl)
+                    .txRef(p.getTxRef())
+                    .amount(p.getAmount())
+                    .currency("ETB")
+                    .studentName(student.getFullName())
+                    .feeTypeName(feeType.getName())
+                    .status("PENDING")
+                    .sandboxMode(paymentConfig.isSandboxMode())
+                    .paymentId(p.getId())
+                    .build();
+        }
+
+        // 8. Generate txRef
+        String txRef = txRefGenerator.generate(school.getId(), student.getId(), feeType.getId(), request.getMonth(), request.getYear());
+
+        // 9. Create Payment record
+        Payment payment = Payment.builder()
+                .student(student)
+                .feeType(feeType)
+                .school(school)
+                .status("PENDING")
+                .paymentMethod("TELEBIRR")
+                .txRef(txRef)
+                .amount(feeType.getAmount())
+                .month(request.getMonth())
+                .year(request.getYear())
+                .paidAt(null)
+                .build();
+
+        // 10. Save payment
+        payment = paymentRepository.save(payment);
+
+        // 11/12. Construct checkout URL
+        String checkoutUrl;
+        if (paymentConfig.isSandboxMode()) {
+            checkoutUrl = String.format("http://localhost:5173/parent/payment/sandbox?txRef=%s&amount=%s",
+                    payment.getTxRef(), payment.getAmount());
+        } else {
+            // Real Telebirr placeholder URL
+            checkoutUrl = paymentConfig.getReturnUrl() + "?txRef=" + payment.getTxRef();
+        }
+
+        return PaymentInitResponse.builder()
+                .checkoutUrl(checkoutUrl)
+                .txRef(payment.getTxRef())
+                .amount(payment.getAmount())
+                .currency("ETB")
+                .studentName(student.getFullName())
+                .feeTypeName(feeType.getName())
+                .status("PENDING")
+                .sandboxMode(paymentConfig.isSandboxMode())
+                .paymentId(payment.getId())
+                .build();
+    }
+
+    @Transactional
+    public void handleWebhook(WebhookPayload payload) {
+        if (payload == null || payload.getTxRef() == null) {
+            log.warn("Received empty webhook payload or null txRef");
+            return;
+        }
+
+        Optional<Payment> paymentOpt = paymentRepository.findByTxRef(payload.getTxRef());
+        if (paymentOpt.isEmpty()) {
+            log.warn("Payment not found for webhook txRef: {}", payload.getTxRef());
+            return;
+        }
+
+        Payment payment = paymentOpt.get();
+
+        if ("SUCCESS".equalsIgnoreCase(payload.getStatus())) {
+            payment.setStatus("PAID");
+            payment.setPaidAt(LocalDateTime.now());
+            paymentRepository.save(payment);
+            log.info("Payment {} confirmed as PAID via webhook", payload.getTxRef());
+        } else if ("FAILED".equalsIgnoreCase(payload.getStatus())) {
+            payment.setStatus("FAILED");
+            paymentRepository.save(payment);
+            log.warn("Payment {} failed via webhook", payload.getTxRef());
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentResponse checkPaymentStatus(String txRef, Long parentId) {
+        Payment payment = paymentRepository.findByTxRef(txRef)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+        if (parentId != null) {
+            if (payment.getStudent() == null || payment.getStudent().getParent() == null
+                    || !payment.getStudent().getParent().getId().equals(parentId)) {
+                throw new TenantAccessException("You do not have access to this payment");
+            }
+        }
+
+        return PaymentResponse.builder()
+                .id(payment.getId())
+                .studentId(payment.getStudent() != null ? payment.getStudent().getId() : null)
+                .studentName(payment.getStudent() != null ? payment.getStudent().getFullName() : null)
+                .studentGrade(payment.getStudent() != null ? payment.getStudent().getGrade() : null)
+                .feeTypeId(payment.getFeeType() != null ? payment.getFeeType().getId() : null)
+                .feeTypeName(payment.getFeeType() != null ? payment.getFeeType().getName() : null)
+                .schoolId(payment.getSchool() != null ? payment.getSchool().getId() : null)
+                .amount(payment.getAmount())
+                .status(payment.getStatus())
+                .paymentMethod(payment.getPaymentMethod())
+                .txRef(payment.getTxRef())
+                .paidAt(payment.getPaidAt())
+                .month(payment.getMonth())
+                .year(payment.getYear())
+                .recordedByName(payment.getRecordedBy() != null ? payment.getRecordedBy().getName() : "Online / Telebirr")
+                .createdAt(payment.getCreatedAt())
+                .build();
+    }
+}

@@ -18,6 +18,7 @@ import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
 import { ParentProfilePage } from './pages/parent/ParentProfilePage';
+import { ParentPaymentResultPage } from './pages/parent/ParentPaymentResultPage';
 
 function App() {
   const initializeFromStorage = useAuthStore((state) => state.initializeFromStorage);
@@ -173,6 +174,22 @@ function App() {
             element={
               <ErrorBoundary>
                 <ParentProfilePage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="payment/result"
+            element={
+              <ErrorBoundary>
+                <ParentPaymentResultPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="payment/sandbox"
+            element={
+              <ErrorBoundary>
+                <ParentPayPage />
               </ErrorBoundary>
             }
           />
