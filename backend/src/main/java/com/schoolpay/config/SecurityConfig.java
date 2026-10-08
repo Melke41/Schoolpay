@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                 .requestMatchers("/api/profile/**").authenticated()
                 .requestMatchers("/api/admin/**").hasAnyRole(SCHOOL_ADMIN, SUPER_ADMIN)
-                .requestMatchers("/api/parent/**").hasAnyRole(PARENT, SUPER_ADMIN)
+                .requestMatchers("/api/parent/**").hasAnyAuthority(PARENT, "ROLE_" + PARENT, SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
                 .anyRequest().hasRole(SUPER_ADMIN)
             )
             .exceptionHandling(exceptions -> exceptions

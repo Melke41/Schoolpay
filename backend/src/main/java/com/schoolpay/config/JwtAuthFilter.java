@@ -14,6 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -39,11 +40,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             Long adminId = jwtUtil.extractAdminId(token);
 
             if (phone != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
+                List<SimpleGrantedAuthority> authorities = java.util.Arrays.asList(
+                        new SimpleGrantedAuthority("ROLE_" + role),
+                        new SimpleGrantedAuthority(role)
+                );
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         phone,
                         null,
-                        Collections.singletonList(authority)
+                        authorities
                 );
                 
                 // Store phone, schoolId, role, adminId in details

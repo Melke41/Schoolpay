@@ -289,6 +289,8 @@ All in /frontend/src/components/common/:
   VITE_API_BASE_URL not being picked up by Vite
 - feat: Phase 3 Step 1 — parent registration and login, 
   PIN auth, auto-link students by phone, parent login page UI
+- feat: Phase 3 Step 2 — parent dashboard, student lookup, 
+  current month fee status, payment history, mobile-first UI
 
 ---
 
@@ -296,7 +298,7 @@ All in /frontend/src/components/common/:
 - Phase 0: COMPLETE
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
-- Phase 3 (Parent Portal): IN PROGRESS (Step 1 COMPLETE)
+- Phase 3 (Parent Portal): IN PROGRESS (Steps 1-2 COMPLETE)
 - Phase 4 (Notifications): NOT STARTED
 - Phase 5 (Subscription Billing): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
@@ -309,8 +311,8 @@ All in /frontend/src/components/common/:
 
 ## Phase 3: Parent Portal
 - Step 1: Parent auth — phone + PIN registration and login (COMPLETE)
-- Step 2: Student lookup — parent searches and links child (NEXT)
-- Step 3: Fee status view — parent sees outstanding fees
+- Step 2: Student lookup & fee status — parent dashboard, fee breakdown, payment history (COMPLETE)
+- Step 3: Fee status view & search — parent searches child if unlinked (NEXT)
 - Step 4: Telebirr payment integration
 - Step 5: CBE Birr payment integration
 - Step 6: Payment confirmation + digital receipt view
