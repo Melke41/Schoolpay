@@ -80,6 +80,55 @@ public class ReceiptService {
         }
     }
 
+    public byte[] generateReceiptForParent(Long paymentId, Long parentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+        if (payment.getStudent() == null || payment.getStudent().getParent() == null
+                || !payment.getStudent().getParent().getId().equals(parentId)) {
+            throw new TenantAccessException("You do not have access to this payment receipt");
+        }
+
+        School school = payment.getSchool();
+        Student student = payment.getStudent();
+        FeeType feeType = payment.getFeeType();
+
+        int monthVal = payment.getMonth() != null ? payment.getMonth() : 1;
+        String monthName = Month.of(monthVal).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        String receiptNumber = String.format("SP-%d-%06d", payment.getYear() != null ? payment.getYear() : 2025, payment.getId());
+
+        String academicYear = (feeType != null && feeType.getAcademicYear() != null && !feeType.getAcademicYear().isEmpty())
+                ? feeType.getAcademicYear()
+                : (payment.getYear() + "-" + (payment.getYear() + 1));
+
+        ReceiptData data = ReceiptData.builder()
+                .paymentId(payment.getId())
+                .receiptNumber(receiptNumber)
+                .amount(payment.getAmount())
+                .feeTypeName(feeType != null ? feeType.getName() : "N/A")
+                .feeTypeType(feeType != null ? feeType.getType() : "N/A")
+                .paymentMethod(payment.getPaymentMethod() != null ? payment.getPaymentMethod() : "CASH")
+                .monthName(monthName)
+                .year(payment.getYear())
+                .paidAt(payment.getPaidAt() != null ? payment.getPaidAt() : payment.getCreatedAt())
+                .recordedByName(payment.getRecordedBy() != null ? payment.getRecordedBy().getName() : null)
+                .academicYear(academicYear)
+                .schoolName(school != null ? school.getName() : "SchoolPay Partner School")
+                .schoolAddress(school != null ? school.getAddress() : null)
+                .schoolPhone(school != null ? school.getPhone() : null)
+                .studentName(student != null ? student.getFullName() : "N/A")
+                .studentGrade(student != null ? student.getGrade() : "N/A")
+                .parentName(student != null ? student.getParentName() : "N/A")
+                .parentPhone(student != null ? student.getParentPhone() : "N/A")
+                .build();
+
+        try {
+            return generatePdf(data);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate PDF receipt: " + e.getMessage(), e);
+        }
+    }
+
     public byte[] generatePdf(ReceiptData data) throws Exception {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 

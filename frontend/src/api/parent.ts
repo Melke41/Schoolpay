@@ -1,5 +1,11 @@
 import apiClient from './client';
-import type { ApiResponse, StudentFeeStatusResponse, PaymentResponse } from '../types';
+import type {
+  ApiResponse,
+  StudentFeeStatusResponse,
+  PaymentResponse,
+  ParentProfileResponse,
+  ChangePinRequest,
+} from '../types';
 
 export interface StudentSummaryCard {
   studentId: number;
@@ -42,4 +48,41 @@ export const getParentStudentFeeStatus = async (studentId: number): Promise<ApiR
 export const getParentStudentPayments = async (studentId: number): Promise<ApiResponse<PaymentResponse[]>> => {
   const resp = await apiClient.get<ApiResponse<PaymentResponse[]>>(`/parent/students/${studentId}/payments`);
   return resp.data;
+};
+
+export const getParentProfile = async (): Promise<ApiResponse<ParentProfileResponse>> => {
+  const resp = await apiClient.get<ApiResponse<ParentProfileResponse>>('/parent/profile');
+  return resp.data;
+};
+
+export const updateParentName = async (name: string): Promise<ApiResponse<ParentProfileResponse>> => {
+  const resp = await apiClient.put<ApiResponse<ParentProfileResponse>>('/parent/profile/name', { name });
+  return resp.data;
+};
+
+export const changeParentPin = async (data: ChangePinRequest): Promise<ApiResponse<void>> => {
+  const resp = await apiClient.put<ApiResponse<void>>('/parent/profile/pin', data);
+  return resp.data;
+};
+
+export const getParentPayments = async (studentId?: number): Promise<ApiResponse<PaymentResponse[]>> => {
+  const resp = await apiClient.get<ApiResponse<PaymentResponse[]>>('/parent/payments', {
+    params: studentId ? { studentId } : undefined,
+  });
+  return resp.data;
+};
+
+export const downloadParentReceipt = async (paymentId: number): Promise<void> => {
+  const response = await apiClient.get(`/parent/payments/${paymentId}/receipt`, {
+    responseType: 'blob',
+  });
+
+  const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', `SchoolPay-Receipt-${paymentId}.pdf`);
+  document.body.appendChild(link);
+  link.click();
+  link.parentNode?.removeChild(link);
+  window.URL.revokeObjectURL(url);
 };

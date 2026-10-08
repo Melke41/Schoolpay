@@ -16,6 +16,8 @@ import java.time.format.TextStyle;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
 @Service
 @RequiredArgsConstructor
 public class ParentService {
@@ -25,6 +27,7 @@ public class ParentService {
     private final FeeTypeRepository feeTypeRepository;
     private final PaymentRepository paymentRepository;
     private final StudentService studentService;
+    private final BCryptPasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
     public ParentDashboardResponse getParentDashboard(Long parentId) {
@@ -168,6 +171,119 @@ public class ParentService {
         }
 
         List<Payment> payments = paymentRepository.findByStudentId(studentId);
+        return payments.stream()
+                .sorted(Comparator
+                        .comparing(Payment::getYear, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Payment::getMonth, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Payment::getPaidAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(this::mapPaymentToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public ParentProfileResponse getParentProfile(Long parentId) {
+        Parent parent = parentRepository.findById(parentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
+
+        List<Student> students = studentRepository.findByParentIdAndIsActiveTrue(parentId);
+        List<LinkedStudentInfo> studentInfos = students.stream()
+                .map(s -> LinkedStudentInfo.builder()
+                        .studentId(s.getId())
+                        .studentName(s.getFullName())
+                        .grade(s.getGrade())
+                        .schoolId(s.getSchool() != null ? s.getSchool().getId() : null)
+                        .schoolName(s.getSchool() != null ? s.getSchool().getName() : null)
+                        .hasBus(s.getHasBus())
+                        .isActive(s.getIsActive())
+                        .build())
+                .collect(Collectors.toList());
+
+        List<Payment> allPayments = new ArrayList<>();
+        for (Student s : students) {
+            allPayments.addAll(paymentRepository.findByStudentId(s.getId()));
+        }
+
+        BigDecimal totalPaidAllTime = allPayments.stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .map(Payment::getAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        int totalPaymentsCount = (int) allPayments.stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .count();
+
+        return ParentProfileResponse.builder()
+                .id(parent.getId())
+                .name(parent.getName())
+                .phone(parent.getPhone())
+                .role("PARENT")
+                .isActive(parent.getIsActive())
+                .createdAt(parent.getCreatedAt())
+                .students(studentInfos)
+                .totalPaidAllTime(totalPaidAllTime)
+                .totalPaymentsCount(totalPaymentsCount)
+                .build();
+    }
+
+    @Transactional
+    public ParentProfileResponse updateParentName(Long parentId, String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new RuntimeException("Name cannot be empty");
+        }
+        Parent parent = parentRepository.findById(parentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
+        parent.setName(name.trim());
+        parentRepository.save(parent);
+        return getParentProfile(parentId);
+    }
+
+    @Transactional
+    public void changeParentPin(Long parentId, ChangePinRequest request) {
+        Parent parent = parentRepository.findById(parentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
+
+        if (!passwordEncoder.matches(request.getCurrentPin(), parent.getPinHash())) {
+            throw new RuntimeException("Current PIN is incorrect");
+        }
+
+        if (request.getNewPin().equals(request.getCurrentPin())) {
+            throw new RuntimeException("New PIN must be different from current PIN");
+        }
+
+        if (!request.getNewPin().equals(request.getConfirmPin())) {
+            throw new RuntimeException("New PIN and confirm PIN do not match");
+        }
+
+        if (request.getNewPin() == null || !request.getNewPin().matches("\\d{4}")) {
+            throw new RuntimeException("New PIN must be exactly 4 digits");
+        }
+
+        parent.setPinHash(passwordEncoder.encode(request.getNewPin()));
+        parentRepository.save(parent);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentResponse> getAllParentPayments(Long parentId, Long studentId) {
+        parentRepository.findById(parentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
+
+        List<Student> students = studentRepository.findByParentIdAndIsActiveTrue(parentId);
+        Set<Long> allowedStudentIds = students.stream().map(Student::getId).collect(Collectors.toSet());
+
+        List<Payment> payments;
+        if (studentId != null) {
+            if (!allowedStudentIds.contains(studentId)) {
+                throw new TenantAccessException("You do not have access to this student");
+            }
+            payments = paymentRepository.findByStudentId(studentId);
+        } else {
+            payments = new ArrayList<>();
+            for (Student s : students) {
+                payments.addAll(paymentRepository.findByStudentId(s.getId()));
+            }
+        }
+
         return payments.stream()
                 .sorted(Comparator
                         .comparing(Payment::getYear, Comparator.nullsLast(Comparator.reverseOrder()))

@@ -17,6 +17,7 @@ import { SuperAdminSchoolsPage } from './pages/superadmin/SuperAdminSchoolsPage'
 import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
+import { ParentProfilePage } from './pages/parent/ParentProfilePage';
 
 function App() {
   const initializeFromStorage = useAuthStore((state) => state.initializeFromStorage);
@@ -164,6 +165,14 @@ function App() {
             element={
               <ErrorBoundary>
                 <ParentHistoryPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="profile"
+            element={
+              <ErrorBoundary>
+                <ParentProfilePage />
               </ErrorBoundary>
             }
           />

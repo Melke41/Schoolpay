@@ -179,3 +179,21 @@ export interface StudentFeeStatusResponse {
   totalPaymentsCount: number;
 }
 
+export interface ParentProfileResponse {
+  id: number;
+  name: string;
+  phone: string;
+  role: 'PARENT';
+  isActive: boolean;
+  createdAt: string;
+  students: LinkedStudentInfo[];
+  totalPaidAllTime: number;
+  totalPaymentsCount: number;
+}
+
+export interface ChangePinRequest {
+  currentPin: string;
+  newPin: string;
+  confirmPin: string;
+}
+

@@ -1,12 +1,13 @@
 package com.schoolpay.controller;
 
-import com.schoolpay.dto.ApiResponse;
-import com.schoolpay.dto.ParentDashboardResponse;
-import com.schoolpay.dto.PaymentResponse;
-import com.schoolpay.dto.StudentFeeStatusResponse;
+import com.schoolpay.dto.*;
 import com.schoolpay.service.ParentService;
+import com.schoolpay.service.ReceiptService;
 import com.schoolpay.util.SecurityUtil;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,6 +19,7 @@ import java.util.List;
 public class ParentController {
 
     private final ParentService parentService;
+    private final ReceiptService receiptService;
     private final SecurityUtil securityUtil;
 
     @GetMapping("/dashboard")
@@ -39,5 +41,43 @@ public class ParentController {
         Long parentId = securityUtil.getCurrentParentId();
         List<PaymentResponse> payments = parentService.getStudentPaymentHistory(studentId, parentId);
         return ResponseEntity.ok(ApiResponse.success(payments, "Student payment history retrieved successfully"));
+    }
+
+    @GetMapping("/profile")
+    public ResponseEntity<ApiResponse<ParentProfileResponse>> getProfile() {
+        Long parentId = securityUtil.getCurrentParentId();
+        ParentProfileResponse profile = parentService.getParentProfile(parentId);
+        return ResponseEntity.ok(ApiResponse.success(profile, "Profile retrieved successfully"));
+    }
+
+    @PutMapping("/profile/name")
+    public ResponseEntity<ApiResponse<ParentProfileResponse>> updateName(@Valid @RequestBody UpdateProfileRequest request) {
+        Long parentId = securityUtil.getCurrentParentId();
+        ParentProfileResponse profile = parentService.updateParentName(parentId, request.getName());
+        return ResponseEntity.ok(ApiResponse.success(profile, "Name updated successfully"));
+    }
+
+    @PutMapping("/profile/pin")
+    public ResponseEntity<ApiResponse<Void>> changePin(@Valid @RequestBody ChangePinRequest request) {
+        Long parentId = securityUtil.getCurrentParentId();
+        parentService.changeParentPin(parentId, request);
+        return ResponseEntity.ok(ApiResponse.success(null, "PIN changed successfully"));
+    }
+
+    @GetMapping("/payments")
+    public ResponseEntity<ApiResponse<List<PaymentResponse>>> getAllPayments(@RequestParam(required = false) Long studentId) {
+        Long parentId = securityUtil.getCurrentParentId();
+        List<PaymentResponse> payments = parentService.getAllParentPayments(parentId, studentId);
+        return ResponseEntity.ok(ApiResponse.success(payments, "Payments retrieved successfully"));
+    }
+
+    @GetMapping("/payments/{paymentId}/receipt")
+    public ResponseEntity<byte[]> downloadReceipt(@PathVariable Long paymentId) {
+        Long parentId = securityUtil.getCurrentParentId();
+        byte[] pdf = receiptService.generateReceiptForParent(paymentId, parentId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=SchoolPay-Receipt-" + paymentId + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 }

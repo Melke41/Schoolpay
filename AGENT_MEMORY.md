@@ -291,6 +291,8 @@ All in /frontend/src/components/common/:
   PIN auth, auto-link students by phone, parent login page UI
 - feat: Phase 3 Step 2 — parent dashboard, student lookup, 
   current month fee status, payment history, mobile-first UI
+- feat: Phase 3 Step 3 — parent payment history page with filters, 
+  parent profile page with PIN change
 
 ---
 
@@ -298,7 +300,7 @@ All in /frontend/src/components/common/:
 - Phase 0: COMPLETE
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
-- Phase 3 (Parent Portal): IN PROGRESS (Steps 1-2 COMPLETE)
+- Phase 3 (Parent Portal): IN PROGRESS (Steps 1-3 COMPLETE)
 - Phase 4 (Notifications): NOT STARTED
 - Phase 5 (Subscription Billing): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
@@ -312,11 +314,11 @@ All in /frontend/src/components/common/:
 ## Phase 3: Parent Portal
 - Step 1: Parent auth — phone + PIN registration and login (COMPLETE)
 - Step 2: Student lookup & fee status — parent dashboard, fee breakdown, payment history (COMPLETE)
-- Step 3: Fee status view & search — parent searches child if unlinked (NEXT)
-- Step 4: Telebirr payment integration
+- Step 3: Payment history page with filters & parent profile page with PIN change (COMPLETE)
+- Step 4: Telebirr payment integration (NEXT)
 - Step 5: CBE Birr payment integration
 - Step 6: Payment confirmation + digital receipt view
-- Step 7: Payment history
+- Step 7: Payment history (PWA offline enhancements)
 - Step 8: PWA install prompt + offline support
 
 ### Important note for Phase 3:
