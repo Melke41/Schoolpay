@@ -10,6 +10,7 @@ import {
 import type { FeeStatusItem, PaymentResponse } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
+import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -363,7 +364,7 @@ export const ParentHomePage = () => {
                         <div className="text-right">
                           <p className="font-bold text-gray-900">ETB {formatCurrency(p.amount)}</p>
                           <div className="flex items-center justify-end gap-1.5 mt-0.5">
-                            <Badge variant="success">PAID</Badge>
+                            <PaymentStatusBadge status={p.status || 'PAID'} size="sm" />
                             <button
                               type="button"
                               onClick={() => setSelectedPaymentForReceipt(p)}

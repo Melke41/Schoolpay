@@ -71,6 +71,20 @@ public class ParentController {
         return ResponseEntity.ok(ApiResponse.success(payments, "Payments retrieved successfully"));
     }
 
+    @GetMapping("/payments/yearly-summary")
+    public ResponseEntity<ApiResponse<List<MonthlyTrendItem>>> getYearlySummary(@RequestParam Integer year) {
+        Long parentId = securityUtil.getCurrentParentId();
+        List<MonthlyTrendItem> summary = parentService.getYearlySummary(parentId, year);
+        return ResponseEntity.ok(ApiResponse.success(summary, "Yearly summary retrieved"));
+    }
+
+    @GetMapping("/payments/search")
+    public ResponseEntity<ApiResponse<List<PaymentResponse>>> searchPayments(@RequestParam String query) {
+        Long parentId = securityUtil.getCurrentParentId();
+        List<PaymentResponse> results = parentService.searchPayments(parentId, query);
+        return ResponseEntity.ok(ApiResponse.success(results, "Search results retrieved"));
+    }
+
     @GetMapping("/payments/{paymentId}/details")
     public ResponseEntity<ApiResponse<PaymentResponse>> getPaymentDetails(@PathVariable Long paymentId) {
         Long parentId = securityUtil.getCurrentParentId();

@@ -294,6 +294,79 @@ public class ParentService {
     }
 
     @Transactional(readOnly = true)
+    public List<MonthlyTrendItem> getYearlySummary(Long parentId, Integer year) {
+        parentRepository.findById(parentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
+
+        List<Student> students = studentRepository.findByParentIdAndIsActiveTrue(parentId);
+        List<Payment> allPayments = new ArrayList<>();
+        for (Student s : students) {
+            allPayments.addAll(paymentRepository.findByStudentId(s.getId()));
+        }
+
+        List<MonthlyTrendItem> result = new ArrayList<>();
+        for (int m = 1; m <= 12; m++) {
+            final int currentMonth = m;
+            List<Payment> monthPayments = allPayments.stream()
+                    .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                    .filter(p -> p.getYear() != null && p.getYear().equals(year))
+                    .filter(p -> p.getMonth() != null && p.getMonth().equals(currentMonth))
+                    .collect(Collectors.toList());
+
+            BigDecimal total = monthPayments.stream()
+                    .map(Payment::getAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            String monthName = Month.of(m).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+            result.add(MonthlyTrendItem.builder()
+                    .month(m)
+                    .year(year)
+                    .monthName(monthName)
+                    .totalCollected(total)
+                    .paymentCount(monthPayments.size())
+                    .build());
+        }
+
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentResponse> searchPayments(Long parentId, String query) {
+        parentRepository.findById(parentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
+
+        if (query == null || query.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        String lowerQuery = query.trim().toLowerCase();
+
+        List<Student> students = studentRepository.findByParentIdAndIsActiveTrue(parentId);
+        List<Payment> allPayments = new ArrayList<>();
+        for (Student s : students) {
+            allPayments.addAll(paymentRepository.findByStudentId(s.getId()));
+        }
+
+        return allPayments.stream()
+                .filter(p -> {
+                    boolean studentMatch = p.getStudent() != null
+                            && p.getStudent().getFullName() != null
+                            && p.getStudent().getFullName().toLowerCase().contains(lowerQuery);
+                    boolean feeMatch = p.getFeeType() != null
+                            && p.getFeeType().getName() != null
+                            && p.getFeeType().getName().toLowerCase().contains(lowerQuery);
+                    return studentMatch || feeMatch;
+                })
+                .sorted(Comparator
+                        .comparing(Payment::getPaidAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Payment::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(this::mapPaymentToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public PaymentResponse getPaymentDetails(Long paymentId, Long parentId) {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));

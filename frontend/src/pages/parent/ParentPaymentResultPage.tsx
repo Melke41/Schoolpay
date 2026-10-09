@@ -5,6 +5,7 @@ import { checkPaymentStatus } from '../../api/payments-parent';
 import { downloadParentReceipt } from '../../api/parent';
 import { Card, Button, PaymentMethodBadge, Skeleton } from '../../components/common';
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
+import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -168,6 +169,11 @@ export const ParentPaymentResultPage: React.FC = () => {
               <PaymentMethodBadge method={payment?.paymentMethod || 'TELEBIRR'} />
             </div>
 
+            <div className="flex justify-between items-center">
+              <span className="text-gray-500">Status:</span>
+              <PaymentStatusBadge status={payment?.status || (isSuccess ? 'PAID' : isFailed ? 'FAILED' : 'PENDING')} size="sm" />
+            </div>
+
             <div className="flex justify-between items-center pt-2 border-t border-gray-200">
               <span className="text-gray-700 font-bold">Amount:</span>
               <span className="font-extrabold text-emerald-700 text-base">
@@ -258,6 +264,10 @@ export const ParentPaymentResultPage: React.FC = () => {
           </p>
 
           <div className="my-5 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs text-left space-y-1.5">
+            <div className="flex justify-between items-center">
+              <span className="text-gray-500">Status:</span>
+              <PaymentStatusBadge status="FAILED" size="sm" />
+            </div>
             <div className="flex justify-between">
               <span className="text-gray-500">Reference:</span>
               <span className="font-mono text-gray-800 text-[11px]">{txRef || 'N/A'}</span>

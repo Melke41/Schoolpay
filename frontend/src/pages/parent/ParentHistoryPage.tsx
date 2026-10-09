@@ -1,10 +1,18 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuthStore } from '../../store/authStore';
-import { getParentPayments, downloadParentReceipt } from '../../api/parent';
+import {
+  getParentPaymentHistory,
+  getYearlySummary,
+  searchParentPayments,
+  downloadParentReceipt,
+} from '../../api/parent';
 import type { PaymentResponse } from '../../types';
-import { Button, Badge, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
+import { Button, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
+import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -12,23 +20,93 @@ const MONTH_NAMES = [
 ];
 
 export const ParentHistoryPage = () => {
+  const navigate = useNavigate();
   const { linkedStudents } = useAuthStore();
+
+  const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+
+  // Filters for normal history
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
+  const [filterYear, setFilterYear] = useState<number | null>(null);
+
+  // Search state with 400ms debounce
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const isSearching = debouncedQuery.trim().length > 0;
+
   const [downloadingPaymentId, setDownloadingPaymentId] = useState<number | null>(null);
   const [selectedPaymentForReceipt, setSelectedPaymentForReceipt] = useState<PaymentResponse | null>(null);
 
-  // TanStack Query v5 object syntax
-  const {
-    data: paymentsResponse,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['parent-payments', selectedStudentId],
-    queryFn: () => getParentPayments(selectedStudentId || undefined),
+  // Yearly Summary query for mini bar chart
+  const { data: yearlyData } = useQuery({
+    queryKey: ['parent-yearly-summary', selectedYear],
+    queryFn: () => getYearlySummary(selectedYear),
   });
 
-  const payments = useMemo(() => paymentsResponse?.data || [], [paymentsResponse]);
+  const hasChartData = yearlyData?.data?.data?.some(
+    (m) => m.totalCollected > 0
+  );
+
+  // Search query (only enabled when searching)
+  const {
+    data: searchData,
+    isLoading: searchLoading,
+    isError: searchError,
+    refetch: refetchSearch,
+  } = useQuery({
+    queryKey: ['parent-payment-search', debouncedQuery.trim()],
+    queryFn: () => searchParentPayments(debouncedQuery.trim()),
+    enabled: isSearching,
+  });
+
+  // History query (enabled when not searching)
+  const {
+    data: historyData,
+    isLoading: historyLoading,
+    isError: historyError,
+    refetch: refetchHistory,
+  } = useQuery({
+    queryKey: ['parent-history', selectedStudentId, selectedMonth, filterYear],
+    queryFn: () =>
+      getParentPaymentHistory({
+        studentId: selectedStudentId,
+        month: selectedMonth,
+        year: filterYear,
+      }),
+    enabled: !isSearching,
+  });
+
+  const rawHistoryList = useMemo(() => historyData?.data?.data || [], [historyData]);
+  const searchResults = useMemo(() => searchData?.data?.data || [], [searchData]);
+
+  // Filter history client-side for immediate responsive filtering
+  const filteredHistoryList = useMemo(() => {
+    return rawHistoryList.filter((p) => {
+      if (selectedMonth !== null) {
+        const pMonth = p.month || (p.paidAt ? new Date(p.paidAt).getMonth() + 1 : null);
+        if (pMonth !== selectedMonth) return false;
+      }
+      if (filterYear !== null) {
+        const pYear = p.year || (p.paidAt ? new Date(p.paidAt).getFullYear() : null);
+        if (pYear !== filterYear) return false;
+      }
+      return true;
+    });
+  }, [rawHistoryList, selectedMonth, filterYear]);
+
+  const payments = isSearching ? searchResults : filteredHistoryList;
+  const isLoading = isSearching ? searchLoading : historyLoading;
+  const isError = isSearching ? searchError : historyError;
 
   // Group payments by Month and Year (e.g. "October 2026")
   const groupedPayments = useMemo(() => {
@@ -72,6 +150,14 @@ export const ParentHistoryPage = () => {
     }
   };
 
+  const yearOptions = useMemo(() => {
+    const years: number[] = [];
+    for (let y = currentYear; y >= currentYear - 3; y--) {
+      years.push(y);
+    }
+    return years;
+  }, [currentYear]);
+
   return (
     <div className="space-y-4 max-w-lg mx-auto pb-6">
       {/* Page Title */}
@@ -80,34 +166,156 @@ export const ParentHistoryPage = () => {
         <p className="text-xs text-gray-500">Track receipts and payments for your children</p>
       </div>
 
-      {/* Filter by Child */}
-      {linkedStudents && linkedStudents.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+      {/* Yearly Overview Bar Chart Section (Step 7F) */}
+      {hasChartData && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4 mb-4 shadow-xs">
+          <div className="flex justify-between items-center mb-3">
+            <h3 className="font-semibold text-gray-800 text-sm">
+              {selectedYear} Overview
+            </h3>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedYear((y) => y - 1)}
+                className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 transition cursor-pointer text-sm font-semibold"
+                aria-label="Previous year"
+              >
+                ←
+              </button>
+              <span className="text-xs font-bold text-gray-700">{selectedYear}</span>
+              <button
+                type="button"
+                onClick={() => setSelectedYear((y) => y + 1)}
+                disabled={selectedYear >= currentYear}
+                className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer text-sm font-semibold"
+                aria-label="Next year"
+              >
+                →
+              </button>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={120}>
+            <BarChart data={yearlyData?.data?.data}>
+              <XAxis
+                dataKey="monthName"
+                tick={{ fontSize: 10 }}
+                tickFormatter={(v: string) => v.substring(0, 3)}
+              />
+              <YAxis hide />
+              <Tooltip
+                formatter={(v) => [`ETB ${Number(v || 0).toFixed(2)}`, 'Paid']}
+              />
+              <Bar dataKey="totalCollected" fill="#1A56DB" radius={4} />
+            </BarChart>
+          </ResponsiveContainer>
+          <p className="text-xs text-gray-500 text-center mt-2">
+            Monthly payment totals for {selectedYear}
+          </p>
+        </div>
+      )}
+
+      {/* Search Bar (Step 7E) */}
+      <div className="relative">
+        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search fees or student name..."
+          className="w-full pl-9 pr-8 py-2 bg-white border border-gray-200 rounded-xl text-xs placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition shadow-xs"
+        />
+        {searchQuery && (
           <button
             type="button"
-            onClick={() => setSelectedStudentId(null)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
-              selectedStudentId === null
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
-            }`}
+            onClick={() => setSearchQuery('')}
+            className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer text-xs"
+            aria-label="Clear search"
           >
-            All Children
+            ✕
           </button>
-          {linkedStudents.map((child) => (
-            <button
-              key={child.studentId}
-              type="button"
-              onClick={() => setSelectedStudentId(child.studentId)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${
-                selectedStudentId === child.studentId
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
-              }`}
+        )}
+      </div>
+
+      {/* Filters or Search Feedback */}
+      {isSearching ? (
+        <div className="flex items-center justify-between text-xs text-gray-500 px-1">
+          <span>
+            {searchResults.length} {searchResults.length === 1 ? 'result' : 'results'} for &ldquo;{debouncedQuery.trim()}&rdquo;
+          </span>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="text-blue-600 hover:text-blue-700 font-medium cursor-pointer"
+          >
+            Clear search
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {/* Filter Bar */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Student Filter */}
+            {linkedStudents && linkedStudents.length > 1 && (
+              <select
+                value={selectedStudentId ?? ''}
+                onChange={(e) => setSelectedStudentId(e.target.value ? Number(e.target.value) : null)}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              >
+                <option value="">All Children</option>
+                {linkedStudents.map((child) => (
+                  <option key={child.studentId} value={child.studentId}>
+                    {child.studentName}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* Month Filter */}
+            <select
+              value={selectedMonth ?? ''}
+              onChange={(e) => setSelectedMonth(e.target.value ? Number(e.target.value) : null)}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
             >
-              {child.studentName}
-            </button>
-          ))}
+              <option value="">All Months</option>
+              {MONTH_NAMES.map((name, idx) => (
+                <option key={name} value={idx + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
+
+            {/* Year Filter */}
+            <select
+              value={filterYear ?? ''}
+              onChange={(e) => setFilterYear(e.target.value ? Number(e.target.value) : null)}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+            >
+              <option value="">All Years</option>
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+
+            {(selectedStudentId !== null || selectedMonth !== null || filterYear !== null) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedStudentId(null);
+                  setSelectedMonth(null);
+                  setFilterYear(null);
+                }}
+                className="text-[11px] text-blue-600 hover:text-blue-800 font-medium ml-auto cursor-pointer"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -121,19 +329,44 @@ export const ParentHistoryPage = () => {
       ) : isError ? (
         <div className="py-8 text-center space-y-3">
           <p className="text-xs text-red-600 font-medium">Could not load payment history</p>
-          <Button variant="primary" size="sm" onClick={() => refetch()}>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              if (isSearching) {
+                refetchSearch();
+              } else {
+                refetchHistory();
+              }
+            }}
+          >
             Retry
           </Button>
         </div>
-      ) : groupedPayments.length === 0 ? (
+      ) : isSearching && searchResults.length === 0 ? (
+        /* Empty State for Search (Step 7H) */
         <EmptyState
-          icon="💳"
-          title="No payments recorded"
-          description={
-            selectedStudentId
-              ? 'No payments found for this student.'
-              : 'You have not made any payments yet.'
-          }
+          icon="🔍"
+          title={`No results for "${debouncedQuery.trim()}"`}
+          description="Try searching for a different fee type or student name"
+        />
+      ) : !isSearching && rawHistoryList.length === 0 ? (
+        /* Empty State when no payments exist at all (Step 7H) */
+        <EmptyState
+          icon="📋"
+          title="No payments yet"
+          description="Your payment history will appear here after you make your first payment"
+          action={{
+            label: 'Pay Now',
+            onClick: () => navigate('/parent/pay'),
+          }}
+        />
+      ) : !isSearching && filteredHistoryList.length === 0 ? (
+        /* Empty State when filter returns no results for period (Step 7H) */
+        <EmptyState
+          icon="📅"
+          title="No payments for this period"
+          description="No payments were recorded for the selected month and year"
         />
       ) : (
         <div className="space-y-5">
@@ -189,7 +422,7 @@ export const ParentHistoryPage = () => {
                           ETB {formatCurrency(payment.amount)}
                         </p>
                         <div className="mt-1 flex justify-end">
-                          <Badge variant="success">PAID</Badge>
+                          <PaymentStatusBadge status={payment.status || 'PAID'} size="sm" />
                         </div>
                       </div>
                     </div>

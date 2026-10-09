@@ -91,3 +91,33 @@ export const getPaymentDetails = async (paymentId: number): Promise<ApiResponse<
   const resp = await apiClient.get<ApiResponse<PaymentResponse>>(`/parent/payments/${paymentId}/details`);
   return resp.data;
 };
+
+export interface MonthlyTrendItem {
+  month: number;
+  year: number;
+  monthName: string;
+  totalCollected: number;
+  paymentCount: number;
+}
+
+export interface PaymentHistoryParams {
+  studentId?: number | null;
+  month?: number | null;
+  year?: number | null;
+}
+
+export const getYearlySummary = (year: number) =>
+  apiClient.get<ApiResponse<MonthlyTrendItem[]>>(
+    `/parent/payments/yearly-summary?year=${year}`);
+
+export const searchParentPayments = (query: string) =>
+  apiClient.get<ApiResponse<PaymentResponse[]>>(
+    `/parent/payments/search?query=${encodeURIComponent(query)}`);
+
+export const getParentPaymentHistory = (params?: PaymentHistoryParams) =>
+  apiClient.get<ApiResponse<PaymentResponse[]>>('/parent/payments', {
+    params: {
+      ...(params?.studentId ? { studentId: params.studentId } : {}),
+    },
+  });
+
