@@ -18,6 +18,8 @@ public class PaymentResponse {
     private Long feeTypeId;
     private String feeTypeName;
     private Long schoolId;
+    private String schoolName;
+    private String parentName;
     private BigDecimal amount;
     private String status;        // PENDING, PAID, FAILED
     private String paymentMethod; // TELEBIRR, CBE, CASH

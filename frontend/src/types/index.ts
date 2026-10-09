@@ -68,6 +68,8 @@ export interface PaymentResponse {
   feeTypeId: number;
   feeTypeName: string;
   schoolId: number;
+  schoolName?: string;
+  parentName?: string;
   amount: number;
   status: 'PENDING' | 'PAID' | 'FAILED';
   paymentMethod: 'TELEBIRR' | 'CBE' | 'CASH';

@@ -71,6 +71,13 @@ public class ParentController {
         return ResponseEntity.ok(ApiResponse.success(payments, "Payments retrieved successfully"));
     }
 
+    @GetMapping("/payments/{paymentId}/details")
+    public ResponseEntity<ApiResponse<PaymentResponse>> getPaymentDetails(@PathVariable Long paymentId) {
+        Long parentId = securityUtil.getCurrentParentId();
+        PaymentResponse payment = parentService.getPaymentDetails(paymentId, parentId);
+        return ResponseEntity.ok(ApiResponse.success(payment, "Payment details retrieved"));
+    }
+
     @GetMapping("/payments/{paymentId}/receipt")
     public ResponseEntity<byte[]> downloadReceipt(@PathVariable Long paymentId) {
         Long parentId = securityUtil.getCurrentParentId();

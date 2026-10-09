@@ -4,6 +4,7 @@ import { useAuthStore } from '../../store/authStore';
 import { getParentPayments, downloadParentReceipt } from '../../api/parent';
 import type { PaymentResponse } from '../../types';
 import { Button, Badge, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
+import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -14,6 +15,7 @@ export const ParentHistoryPage = () => {
   const { linkedStudents } = useAuthStore();
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [downloadingPaymentId, setDownloadingPaymentId] = useState<number | null>(null);
+  const [selectedPaymentForReceipt, setSelectedPaymentForReceipt] = useState<PaymentResponse | null>(null);
 
   // TanStack Query v5 object syntax
   const {
@@ -192,34 +194,48 @@ export const ParentHistoryPage = () => {
                       </div>
                     </div>
 
-                    {/* Receipt Download Action */}
+                    {/* Receipt Actions */}
                     <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between">
                       <span className="text-[10px] text-gray-400 font-mono">
                         Ref: SP-{payment.year}-{String(payment.id).padStart(6, '0')}
                       </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDownloadReceipt(payment.id)}
-                        disabled={downloadingPaymentId === payment.id}
-                        loading={downloadingPaymentId === payment.id}
-                        className="text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 py-1 px-2.5"
-                      >
-                        <svg
-                          className="w-3.5 h-3.5 mr-1"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedPaymentForReceipt(payment)}
+                          className="text-xs text-gray-700 hover:text-gray-900 hover:bg-gray-100 py-1 px-2.5"
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                          />
-                        </svg>
-                        Receipt PDF
-                      </Button>
+                          <svg className="w-3.5 h-3.5 mr-1 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                          View
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDownloadReceipt(payment.id)}
+                          disabled={downloadingPaymentId === payment.id}
+                          loading={downloadingPaymentId === payment.id}
+                          className="text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 py-1 px-2.5"
+                        >
+                          <svg
+                            className="w-3.5 h-3.5 mr-1"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                            />
+                          </svg>
+                          PDF
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -227,6 +243,15 @@ export const ParentHistoryPage = () => {
             </div>
           ))}
         </div>
+      )}
+
+      {/* Digital Receipt Modal */}
+      {selectedPaymentForReceipt && (
+        <ReceiptViewer
+          payment={selectedPaymentForReceipt}
+          isOpen={selectedPaymentForReceipt !== null}
+          onClose={() => setSelectedPaymentForReceipt(null)}
+        />
       )}
     </div>
   );

@@ -9,6 +9,7 @@ import {
 } from '../../api/parent';
 import type { FeeStatusItem, PaymentResponse } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
+import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -19,6 +20,7 @@ export const ParentHomePage = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
+  const [selectedPaymentForReceipt, setSelectedPaymentForReceipt] = useState<PaymentResponse | null>(null);
 
   // TanStack Query v5 object syntax
   const {
@@ -360,7 +362,16 @@ export const ParentHomePage = () => {
                         </div>
                         <div className="text-right">
                           <p className="font-bold text-gray-900">ETB {formatCurrency(p.amount)}</p>
-                          <Badge variant="success">PAID</Badge>
+                          <div className="flex items-center justify-end gap-1.5 mt-0.5">
+                            <Badge variant="success">PAID</Badge>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPaymentForReceipt(p)}
+                              className="text-[10px] text-blue-600 hover:text-blue-800 font-bold underline cursor-pointer"
+                            >
+                              Receipt
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -386,6 +397,15 @@ export const ParentHomePage = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Digital Receipt Modal */}
+      {selectedPaymentForReceipt && (
+        <ReceiptViewer
+          payment={selectedPaymentForReceipt}
+          isOpen={selectedPaymentForReceipt !== null}
+          onClose={() => setSelectedPaymentForReceipt(null)}
+        />
+      )}
     </div>
   );
 };

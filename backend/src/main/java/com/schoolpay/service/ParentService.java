@@ -293,6 +293,19 @@ public class ParentService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public PaymentResponse getPaymentDetails(Long paymentId, Long parentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+        if (payment.getStudent() == null || payment.getStudent().getParent() == null
+                || !payment.getStudent().getParent().getId().equals(parentId)) {
+            throw new TenantAccessException("You do not have access to this payment");
+        }
+
+        return mapPaymentToResponse(payment);
+    }
+
     private PaymentResponse mapPaymentToResponse(Payment p) {
         return PaymentResponse.builder()
                 .id(p.getId())
@@ -302,6 +315,8 @@ public class ParentService {
                 .feeTypeId(p.getFeeType() != null ? p.getFeeType().getId() : null)
                 .feeTypeName(p.getFeeType() != null ? p.getFeeType().getName() : null)
                 .schoolId(p.getSchool() != null ? p.getSchool().getId() : null)
+                .schoolName(p.getSchool() != null ? p.getSchool().getName() : null)
+                .parentName(p.getStudent() != null && p.getStudent().getParent() != null ? p.getStudent().getParent().getName() : null)
                 .amount(p.getAmount())
                 .status(p.getStatus())
                 .paymentMethod(p.getPaymentMethod())

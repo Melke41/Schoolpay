@@ -38,6 +38,7 @@ public class CbePaymentService {
     private final FeeTypeRepository feeTypeRepository;
     private final ParentRepository parentRepository;
     private final TxRefGenerator txRefGenerator;
+    private final NotificationService notificationService;
 
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
@@ -161,11 +162,30 @@ public class CbePaymentService {
             payment.setPaidAt(LocalDateTime.now());
             paymentRepository.save(payment);
             log.info("Payment {} confirmed as PAID via CBE webhook", payload.getTxRef());
+
+            if (payment.getStudent() != null && payment.getStudent().getParent() != null) {
+                notificationService.sendPaymentConfirmation(
+                        payment.getStudent().getParent().getPhone(),
+                        payment.getStudent().getFullName(),
+                        payment.getAmount(),
+                        payment.getFeeType() != null ? payment.getFeeType().getName() : "School Fee",
+                        getMonthName(payment.getMonth()) + " " + payment.getYear(),
+                        payment.getTxRef()
+                );
+            }
         } else if ("FAILED".equalsIgnoreCase(payload.getStatus())) {
             payment.setStatus("FAILED");
             paymentRepository.save(payment);
             log.warn("Payment {} failed via CBE webhook", payload.getTxRef());
         }
+    }
+
+    private String getMonthName(Integer month) {
+        if (month == null || month < 1 || month > 12) {
+            return "Month " + month;
+        }
+        return java.time.Month.of(month)
+                .getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH);
     }
 
     @Transactional(readOnly = true)
@@ -188,6 +208,8 @@ public class CbePaymentService {
                 .feeTypeId(payment.getFeeType() != null ? payment.getFeeType().getId() : null)
                 .feeTypeName(payment.getFeeType() != null ? payment.getFeeType().getName() : null)
                 .schoolId(payment.getSchool() != null ? payment.getSchool().getId() : null)
+                .schoolName(payment.getSchool() != null ? payment.getSchool().getName() : null)
+                .parentName(payment.getStudent() != null && payment.getStudent().getParent() != null ? payment.getStudent().getParent().getName() : null)
                 .amount(payment.getAmount())
                 .status(payment.getStatus())
                 .paymentMethod(payment.getPaymentMethod())

@@ -86,3 +86,8 @@ export const downloadParentReceipt = async (paymentId: number): Promise<void> =>
   link.parentNode?.removeChild(link);
   window.URL.revokeObjectURL(url);
 };
+
+export const getPaymentDetails = async (paymentId: number): Promise<ApiResponse<PaymentResponse>> => {
+  const resp = await apiClient.get<ApiResponse<PaymentResponse>>(`/parent/payments/${paymentId}/details`);
+  return resp.data;
+};
