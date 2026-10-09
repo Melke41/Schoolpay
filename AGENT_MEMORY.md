@@ -302,7 +302,7 @@ All in /frontend/src/components/common/:
 - Phase 0: COMPLETE
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
-- Phase 3 (Parent Portal): IN PROGRESS (Steps 1-7 COMPLETE)
+- Phase 3 (Parent Portal): COMPLETE (all 8 steps)
 - Phase 4 (Notifications): NOT STARTED
 - Phase 5 (Subscription Billing): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
@@ -313,7 +313,7 @@ All in /frontend/src/components/common/:
 
 ---
 
-## Phase 3: Parent Portal
+## Phase 3: Parent Portal (COMPLETE)
 - Step 1: Parent auth — phone + PIN registration and login (COMPLETE)
 - Step 2: Student lookup & fee status — parent dashboard, fee breakdown, payment history (COMPLETE)
 - Step 3: Payment history page with filters & parent profile page with PIN change (COMPLETE)
@@ -321,7 +321,11 @@ All in /frontend/src/components/common/:
 - Step 5: CBE Birr payment integration with sandbox mode and unified payment method badges (COMPLETE)
 - Step 6: Payment confirmation + digital receipt view, in-app receipt viewer, Web Share API, SMS stub (COMPLETE)
 - Step 7: Payment history refinements — yearly overview chart, search, payment status badges (COMPLETE)
-- Step 8: PWA install prompt + offline support (NEXT)
+- Step 8: PWA install prompt, offline support, service worker cache strategy, offline banner (COMPLETE)
+
+## Next Phase: Phase 4 — Notifications
+- Phase 4 Step 1: Africa's Talking SMS setup & integration
+
 
 ### Important note for Phase 3:
 - Telebirr merchant credentials not yet obtained

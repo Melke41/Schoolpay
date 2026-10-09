@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { Button } from '../common/Button';
+import { OfflineBanner } from '../common/OfflineBanner';
 
 export const AdminLayout = () => {
   const location = useLocation();
@@ -22,7 +23,10 @@ export const AdminLayout = () => {
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gray-50 flex flex-col relative">
+      {/* Offline Banner */}
+      <OfflineBanner />
+
       {/* Mobile Backdrop Overlay */}
       {sidebarOpen && (
         <div

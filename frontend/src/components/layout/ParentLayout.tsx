@@ -1,6 +1,8 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { Button } from '../common/Button';
+import { OfflineBanner } from '../common/OfflineBanner';
+import { InstallPrompt } from '../common/InstallPrompt';
 
 export const ParentLayout = () => {
   const location = useLocation();
@@ -14,7 +16,10 @@ export const ParentLayout = () => {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col max-w-[430px] mx-auto border-x border-gray-200">
+    <div className="min-h-screen bg-gray-50 flex flex-col max-w-[430px] mx-auto border-x border-gray-200 relative">
+      {/* Offline Banner */}
+      <OfflineBanner />
+
       {/* Top Bar */}
       <header className="bg-blue-600 text-white px-4 py-3 shadow-xs">
         <div className="flex justify-between items-center">
@@ -37,6 +42,9 @@ export const ParentLayout = () => {
       <main className="flex-1 p-4 overflow-y-auto">
         <Outlet />
       </main>
+
+      {/* PWA Install Prompt for Parents */}
+      <InstallPrompt />
 
       {/* Bottom Navigation */}
       <nav className="bg-white border-t border-gray-200 px-4 py-2 sticky bottom-0 z-30">

@@ -63,6 +63,20 @@ export const ParentPayPage: React.FC = () => {
   // Payment method state
   const [paymentMethod, setPaymentMethod] = useState<'TELEBIRR' | 'CBE'>('TELEBIRR');
 
+  // Network online/offline state
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
   // Sandbox modal and polling states
   const [sandboxModalOpen, setSandboxModalOpen] = useState(false);
   const [activeTxRef, setActiveTxRef] = useState<string | null>(null);
@@ -428,6 +442,14 @@ export const ParentPayPage: React.FC = () => {
           </div>
 
           <div className="mt-4">
+            {!isOnline && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+                <p className="text-amber-700 text-sm text-center font-medium">
+                  📵 Internet connection required to process payments
+                </p>
+              </div>
+            )}
+
             <Button
               variant="primary"
               size="lg"
@@ -436,8 +458,15 @@ export const ParentPayPage: React.FC = () => {
               }`}
               onClick={handlePay}
               loading={initiateMutation.isPending}
+              disabled={!isOnline || initiateMutation.isPending || !selectedFeeTypeId}
             >
-              Pay ETB {formatCurrency(selectedFee.amount)} with {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'}
+              {!isOnline
+                ? 'Payment requires internet'
+                : initiateMutation.isPending
+                  ? 'Processing...'
+                  : `Pay ETB ${formatCurrency(selectedFee.amount)} with ${
+                      paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'
+                    }`}
             </Button>
           </div>
         </Card>
