@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getAllSchools } from '../../api/schools';
+import { getSubscriptionSummary } from '../../api/subscriptions';
 import { useAuthStore } from '../../store/authStore';
 import { useNavigate } from 'react-router-dom';
 import type { School } from '../../types';
@@ -14,9 +15,14 @@ export const SuperAdminDashboardPage = () => {
     queryFn: getAllSchools,
   });
 
+  const { data: summaryData } = useQuery({
+    queryKey: ['subscription-summary'],
+    queryFn: getSubscriptionSummary,
+  });
+
+  const summary = summaryData?.data?.data;
   const schools: School[] = schoolsData?.data || [];
 
-  const totalSchools = schools.length;
   const activeSchools = schools.filter((s) => s.subscriptionStatus === 'ACTIVE').length;
   const trialSchools = schools.filter((s) => s.subscriptionStatus === 'TRIAL').length;
   const inactiveSchools = schools.filter((s) => s.subscriptionStatus === 'INACTIVE').length;
@@ -84,7 +90,7 @@ export const SuperAdminDashboardPage = () => {
         />
       )}
 
-      {/* Schools Overview Stats */}
+      {/* Schools & Subscription Overview Stats */}
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -92,34 +98,61 @@ export const SuperAdminDashboardPage = () => {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Total Schools */}
-          <Card className="border-gray-200" padding="sm">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Schools</p>
-            <p className="text-3xl font-bold text-gray-900 mt-1">{totalSchools}</p>
-            <p className="text-xs text-gray-400 mt-1">Registered institutions</p>
-          </Card>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Active Schools */}
+            <Card className="border-gray-200" padding="sm">
+              <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Active Schools</p>
+              <p className="text-3xl font-bold text-emerald-700 mt-1">{summary?.activeSchools ?? activeSchools}</p>
+              <p className="text-xs text-emerald-600/80 mt-1">Paid subscription</p>
+            </Card>
 
-          {/* Active Schools */}
-          <Card className="border-gray-200" padding="sm">
-            <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Active Schools</p>
-            <p className="text-3xl font-bold text-emerald-700 mt-1">{activeSchools}</p>
-            <p className="text-xs text-emerald-600/80 mt-1">Paid subscription</p>
-          </Card>
+            {/* Trial Schools */}
+            <Card className="border-gray-200" padding="sm">
+              <p className="text-xs font-semibold text-blue-700 uppercase tracking-wider">Trial Schools</p>
+              <p className="text-3xl font-bold text-blue-700 mt-1">{summary?.trialSchools ?? trialSchools}</p>
+              <p className="text-xs text-blue-600/80 mt-1">Evaluation period</p>
+            </Card>
 
-          {/* Trial Schools */}
-          <Card className="border-gray-200" padding="sm">
-            <p className="text-xs font-semibold text-blue-700 uppercase tracking-wider">Trial Schools</p>
-            <p className="text-3xl font-bold text-blue-700 mt-1">{trialSchools}</p>
-            <p className="text-xs text-blue-600/80 mt-1">Evaluation period</p>
-          </Card>
+            {/* Inactive Schools */}
+            <Card className="border-gray-200" padding="sm">
+              <p className="text-xs font-semibold text-rose-700 uppercase tracking-wider">Inactive Schools</p>
+              <p className="text-3xl font-bold text-rose-700 mt-1">{summary?.inactiveSchools ?? inactiveSchools}</p>
+              <p className="text-xs text-rose-600/80 mt-1">Suspended or expired</p>
+            </Card>
 
-          {/* Inactive Schools */}
-          <Card className="border-gray-200" padding="sm">
-            <p className="text-xs font-semibold text-rose-700 uppercase tracking-wider">Inactive Schools</p>
-            <p className="text-3xl font-bold text-rose-700 mt-1">{inactiveSchools}</p>
-            <p className="text-xs text-rose-600/80 mt-1">Suspended or expired</p>
-          </Card>
+            {/* Overdue */}
+            <Card className="border-gray-200" padding="sm">
+              <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Overdue</p>
+              <p className="text-3xl font-bold text-amber-700 mt-1">{summary?.overdueCount ?? 0}</p>
+              <p className="text-xs text-amber-600/80 mt-1">Action required</p>
+            </Card>
+          </div>
+
+          {/* Revenue Highlight Banner */}
+          <div className="bg-gradient-to-r from-blue-900 to-indigo-900 rounded-xl p-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-sm">
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-blue-200 uppercase tracking-wider">Subscription Revenue</p>
+              <div className="flex flex-wrap items-baseline gap-6">
+                <div>
+                  <span className="text-xs text-blue-200">Revenue This Month: </span>
+                  <span className="text-xl font-bold text-white">ETB {(summary?.totalRevenueThisMonth ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+                <div>
+                  <span className="text-xs text-blue-200">Revenue All Time: </span>
+                  <span className="text-xl font-bold text-emerald-400">ETB {(summary?.totalRevenueAllTime ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </div>
+              </div>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => navigate('/superadmin/subscriptions')}
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20"
+            >
+              Manage Subscriptions →
+            </Button>
+          </div>
         </div>
       )}
 

@@ -14,6 +14,7 @@ import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
 import { AdminProfilePage } from './pages/admin/AdminProfilePage';
 import { SuperAdminDashboardPage } from './pages/superadmin/SuperAdminDashboardPage';
 import { SuperAdminSchoolsPage } from './pages/superadmin/SuperAdminSchoolsPage';
+import { SuperAdminSubscriptionsPage } from './pages/superadmin/SuperAdminSubscriptionsPage';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
@@ -128,6 +129,14 @@ function App() {
             element={
               <ErrorBoundary>
                 <SuperAdminSchoolsPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="subscriptions"
+            element={
+              <ErrorBoundary>
+                <SuperAdminSubscriptionsPage />
               </ErrorBoundary>
             }
           />

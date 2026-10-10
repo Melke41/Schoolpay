@@ -26,6 +26,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import com.schoolpay.dto.SubscriptionResponse;
+import com.schoolpay.service.SubscriptionService;
+
+import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
 import java.util.List;
@@ -45,10 +49,12 @@ public class AdminController {
     private final ReceiptService receiptService;
     private final ReportService reportService;
     private final NotificationService notificationService;
+    private final SubscriptionService subscriptionService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
         Long schoolId = securityUtil.getCurrentSchoolId();
+        securityUtil.checkSchoolSubscription(schoolId);
         StudentResponse response = studentService.createStudent(request, schoolId);
         return ResponseEntity.ok(ApiResponse.success(response, "Student created successfully"));
     }
@@ -108,6 +114,7 @@ public class AdminController {
     @PostMapping("/fees")
     public ResponseEntity<ApiResponse<com.schoolpay.dto.FeeTypeResponse>> createFeeType(@Valid @RequestBody com.schoolpay.dto.CreateFeeTypeRequest request) {
         Long schoolId = securityUtil.getCurrentSchoolId();
+        securityUtil.checkSchoolSubscription(schoolId);
         com.schoolpay.dto.FeeTypeResponse resp = feeTypeService.createFeeType(request, schoolId);
         return ResponseEntity.ok(ApiResponse.success(resp, "Fee type created successfully"));
     }
@@ -144,6 +151,7 @@ public class AdminController {
     @PostMapping("/payments/cash")
     public ResponseEntity<ApiResponse<PaymentResponse>> recordCashPayment(@Valid @RequestBody RecordCashPaymentRequest request) {
         Long schoolId = securityUtil.getCurrentSchoolId();
+        securityUtil.checkSchoolSubscription(schoolId);
         Long adminId = securityUtil.getCurrentAdminId();
         PaymentResponse response = paymentService.recordCashPayment(request, schoolId, adminId);
         return ResponseEntity.ok(ApiResponse.success(response, "Cash payment recorded successfully"));
@@ -230,5 +238,16 @@ public class AdminController {
         Long schoolId = securityUtil.getCurrentSchoolId();
         String result = notificationService.sendSingleReminder(studentId, schoolId);
         return ResponseEntity.ok(ApiResponse.success(result, "Reminder sent"));
+    }
+
+    // Subscription status for current school
+    @GetMapping("/subscription/current")
+    public ResponseEntity<ApiResponse<SubscriptionResponse>> getCurrentSubscription() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        LocalDate now = LocalDate.now();
+        SubscriptionResponse sub = subscriptionService.getCurrentSubscription(
+                schoolId, now.getMonthValue(), now.getYear());
+        return ResponseEntity.ok(ApiResponse.success(
+                sub, "Current subscription retrieved"));
     }
 }

@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { getProfile, updateName, changePassword } from '../../api/profile';
 import type { ChangePasswordRequest } from '../../api/profile';
+import { getCurrentSubscription } from '../../api/subscriptions';
 import { useAuthStore } from '../../store/authStore';
 import { Button, Badge, Card, Skeleton, QueryError } from '../../components/common';
 
@@ -17,6 +18,14 @@ export const AdminProfilePage: React.FC = () => {
   });
 
   const profile = profileResponse?.data?.data;
+
+  const { data: subResponse } = useQuery({
+    queryKey: ['current-subscription'],
+    queryFn: getCurrentSubscription,
+    enabled: !!profile?.schoolName,
+  });
+
+  const currentSub = subResponse?.data?.data;
 
   // Inline Name Edit State
   const [isEditingName, setIsEditingName] = useState(false);
@@ -159,6 +168,17 @@ export const AdminProfilePage: React.FC = () => {
       return 'Recent';
     }
   }, [profile?.createdAt]);
+
+  const formatDate = (dateStr: string | null | undefined) => {
+    if (!dateStr) return '-';
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch {
+      return dateStr || '-';
+    }
+  };
 
   if (profileError) {
     return (
@@ -330,6 +350,59 @@ export const AdminProfilePage: React.FC = () => {
                     <p className="text-xs text-gray-400 mt-1">Contact: {profile.schoolPhone}</p>
                   )}
                 </div>
+
+                {/* Subscription Status Card */}
+                {currentSub && (
+                  <div className="bg-gradient-to-br from-gray-50 to-blue-50/40 rounded-xl p-3.5 border border-blue-100/70 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-blue-900">
+                        Subscription Status
+                      </span>
+                      {currentSub.status === 'PAID' && (
+                        <Badge variant="success">✓ Active</Badge>
+                      )}
+                      {currentSub.status === 'UNPAID' && profile.subscriptionStatus === 'TRIAL' && (
+                        <Badge variant="info">TRIAL</Badge>
+                      )}
+                      {currentSub.status === 'UNPAID' && profile.subscriptionStatus !== 'TRIAL' && (
+                        <Badge variant="warning">UNPAID</Badge>
+                      )}
+                      {currentSub.status === 'OVERDUE' && (
+                        <Badge variant="error">⚠ Overdue</Badge>
+                      )}
+                    </div>
+
+                    {currentSub.status === 'OVERDUE' ? (
+                      <div className="text-xs text-rose-700 bg-rose-50 p-2.5 rounded-lg border border-rose-100">
+                        <p className="font-semibold">Subscription Overdue</p>
+                        <p className="mt-0.5">Please contact SchoolPay support to renew your subscription.</p>
+                      </div>
+                    ) : (
+                      <div className="text-xs space-y-1.5 text-gray-600">
+                        {currentSub.dueDate && (
+                          <div className="flex justify-between">
+                            <span>Valid until:</span>
+                            <span className="font-semibold text-gray-800">
+                              {formatDate(currentSub.dueDate)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex justify-between">
+                          <span>Current Month:</span>
+                          <span className="font-semibold text-gray-800">
+                            ETB {currentSub.amount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center pt-1 border-t border-gray-200/50">
+                          <span>Status:</span>
+                          <span className={`font-semibold ${currentSub.status === 'PAID' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                            {currentSub.status === 'PAID' ? 'PAID ✓' : currentSub.status}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div className="text-sm text-gray-500 bg-gray-50 p-3 rounded-lg text-center">

@@ -298,6 +298,7 @@ All in /frontend/src/components/common/:
 - feat: Phase 4 Step 1 — Africa's Talking SMS integration, payment confirmation, welcome and reminder SMS, sandbox mode logging
 - feat: Phase 4 Step 2 — bulk and single SMS payment reminders, reminder result modal, reminder log tracking
 - feat: Phase 4 Step 3 — in-app notification center, notification bell with unread count, event-driven notifications
+- feat: Phase 4 Step 4 — subscription management, revenue tracking, scheduled overdue checks, subscription dashboard
 
 ---
 
@@ -306,7 +307,7 @@ All in /frontend/src/components/common/:
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
 - Phase 3 (Parent Portal): COMPLETE (all 8 steps)
-- Phase 4 (Notifications): IN PROGRESS (Steps 1-3 complete)
+- Phase 4 (Notifications): IN PROGRESS (Steps 1-4 complete)
 - Phase 5 (Subscription Billing): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
 - Phase 7 (Security Hardening): NOT STARTED
@@ -405,9 +406,40 @@ All in /frontend/src/components/common/:
       - Invalidates both query keys on read actions
       - Type-specific icons (💳 Payment, 📢 Reminder, 👤 Student, 💰 Fee, ⚠️ Subscription, 🔔 Default)
     - Embedded in `AdminLayout` top bar next to admin profile
-- Step 4: Parent OTP Login / Password Reset (NEXT)
-- Step 5: Receipt SMS Delivery
-- Step 6: Notification Templates & Multi-Language (Amharic/English)
+- Step 4: Subscription Management (COMPLETE)
+  - Backend:
+    - `Subscription` entity updated with `dueDate` and `notes`
+    - `SubscriptionRepository` with period lookups, status filtering, and `findLatestPerSchool()`
+    - `SubscriptionService`:
+      - `createMonthlySubscription(schoolId, month, year, amount)`
+      - `markSubscriptionPaid(id, notes)`: sets status=PAID, activates school status to ACTIVE, extends `subscriptionEndDate`, and dispatches notification
+      - `markSubscriptionOverdue(id)`: sets status=OVERDUE, sets school status to INACTIVE, sends warning SMS to school admin
+      - `generateMonthlySubscriptionsForAllSchools(month, year, defaultAmount)`: idempotent batch generator (default ETB 1500)
+      - `checkAndUpdateOverdue()`: flags past-due unpaid subscriptions
+      - `getCurrentSubscription(schoolId, month, year)`: provides real or synthetic UNPAID status
+      - `getSubscriptionSummary()`: dashboard aggregates for active, trial, inactive, overdue, monthly & lifetime revenue
+    - `ScheduledTasks` (`@EnableScheduling`):
+      - Daily 06:00 UTC (09:00 AM Addis Ababa): automated overdue checks
+      - 1st of month 05:00 UTC (08:00 AM Addis Ababa): automated monthly subscription generation
+    - Subscription Enforcement:
+      - `SecurityUtil.checkSchoolSubscription(schoolId)` protects write endpoints (`POST /api/admin/payments/cash`, `POST /api/admin/students`, `POST /api/admin/fees`)
+      - TRIAL schools always granted access; INACTIVE or expired subscriptions blocked; read endpoints (GET) never blocked
+    - `SubscriptionController` (`/api/superadmin/subscriptions`):
+      - `GET /summary`, `GET /`, `GET /school/{schoolId}`, `POST /generate`, `PUT /{id}/mark-paid`, `PUT /{id}/mark-overdue`, `GET /overdue`
+    - `AdminController`:
+      - `GET /api/admin/subscription/current`
+  - Frontend:
+    - `src/api/subscriptions.ts` (`getSubscriptionSummary`, `getAllSubscriptions`, `generateSubscriptions`, `markSubscriptionPaid`, `getCurrentSubscription`)
+    - `SuperAdminDashboardPage`: Active/Trial/Inactive/Overdue cards and Subscription Revenue highlight banner with navigation
+    - `SuperAdminSubscriptionsPage` (`/superadmin/subscriptions`):
+      - Real-time summary metrics & monthly/all-time revenue cards
+      - "Generate This Month's Subscriptions" button with pending states
+      - Subscriptions table with status badges (PAID, UNPAID, OVERDUE), filters by status/month/year, and "Mark Paid" modal with notes
+    - `AdminProfilePage`: Embedded subscription status card showing validity date, monthly fee, status badge, and overdue contact notice
+    - Navigation: Subscriptions route added to `App.tsx` and sidebar link added to `AdminLayout.tsx`
+- Step 5: Parent OTP Login / Password Reset (NEXT)
+- Step 6: Receipt SMS Delivery
+- Step 7: Notification Templates & Multi-Language (Amharic/English)
 
 ---
 
