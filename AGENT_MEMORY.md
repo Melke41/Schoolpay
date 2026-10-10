@@ -296,6 +296,7 @@ All in /frontend/src/components/common/:
 - feat: Phase 3 Step 4 — Telebirr payment integration with sandbox mode, 
   pay page, payment result page, webhook handler
 - feat: Phase 4 Step 1 — Africa's Talking SMS integration, payment confirmation, welcome and reminder SMS, sandbox mode logging
+- feat: Phase 4 Step 2 — bulk and single SMS payment reminders, reminder result modal, reminder log tracking
 
 ---
 
@@ -304,7 +305,7 @@ All in /frontend/src/components/common/:
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
 - Phase 3 (Parent Portal): COMPLETE (all 8 steps)
-- Phase 4 (Notifications): IN PROGRESS (Step 1 complete)
+- Phase 4 (Notifications): IN PROGRESS (Steps 1-2 complete)
 - Phase 5 (Subscription Billing): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
 - Phase 7 (Security Hardening): NOT STARTED
@@ -341,12 +342,33 @@ All in /frontend/src/components/common/:
     - `sendPaymentConfirmation(phone, studentName, amount, feeTypeName, period, txRef)`: triggers on cash payments and digital webhook payments
     - `sendPaymentReminder(phone, studentName, feeTypeName, amount, period)`: ready for reminder broadcasts
     - `sendRegistrationWelcome(phone, parentName, studentName)`: triggers on parent registration
-    - `sendOtp(phone, otp)`: ready for OTP login feature in Phase 4 Step 2
+    - `sendOtp(phone, otp)`: ready for OTP login feature in Phase 4
     - `sendSms(phone, message, type)`: core dispatch with sandbox logging and non-blocking try/catch
   - Super admin test endpoint: `GET /api/superadmin/sms/test?phone={phone}`
   - Frontend indicator: Super Admin dashboard shows SMS Notifications status card
-- Step 2: Parent OTP Login / Password Reset (NEXT)
-- Step 3: Fee Due / Payment Reminder Broadcasts
+- Step 2: SMS Payment Reminders — Bulk and Single (COMPLETE)
+  - Backend:
+    - `ReminderLog` entity & `ReminderLogRepository` tracking history of reminder blasts per school
+    - `NotificationService.sendBulkPaymentReminders(schoolId, month, year)`:
+      - Checks all active students and fee types (skipping BUS if not enrolled)
+      - Classifies students into: SENT (unpaid with parent account), SKIPPED (unpaid without parent account), PAID (all fees paid)
+      - Individual SMS failures wrapped safely in try/catch
+      - Persists `ReminderLog` with audit phone and timestamp
+      - Returns `ReminderResult` with counts and student-by-student details
+    - `NotificationService.sendSingleReminder(studentId, schoolId)`:
+      - Validates student tenant ownership
+      - Throws 400 Bad Request if student has no unpaid fees ("Student has no outstanding fees")
+      - Throws 400 Bad Request if student has no parent account ("Student has no linked parent account")
+      - Sends reminder SMS and returns confirmation message
+    - Endpoints in `AdminController`:
+      - `POST /api/admin/reminders/bulk?month={month}&year={year}`
+      - `POST /api/admin/reminders/student/{studentId}`
+  - Frontend:
+    - `src/api/reminders.ts` client with `sendBulkReminders` and `sendStudentReminder`
+    - `AdminPaymentsPage`: "📢 Send Reminders" button next to "Export Report" with pending state
+    - `Reminder Result Modal`: Displays summary counts (Reminders Sent, Skipped, Already Paid) and per-student detail breakdown table with SENT / SKIPPED / PAID badges
+    - `AdminStudentsPage`: Per-student `📢` button in table actions with isolated loading indicator and inline toast banners for success/error
+- Step 3: Parent OTP Login / Password Reset (NEXT)
 - Step 4: Receipt SMS Delivery
 - Step 5: In-App Notification Center
 - Step 6: Notification Templates & Multi-Language (Amharic/English)

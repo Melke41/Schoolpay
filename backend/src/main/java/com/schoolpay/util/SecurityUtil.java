@@ -87,4 +87,12 @@ public class SecurityUtil {
                 .map(a -> a.getAuthority())
                 .orElseThrow(() -> new UnauthorizedException("No role found"));
     }
+
+    public String getCurrentPhone() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return null;
+        }
+        return auth.getName();
+    }
 }

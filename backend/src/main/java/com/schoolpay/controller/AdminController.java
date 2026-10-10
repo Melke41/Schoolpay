@@ -9,8 +9,10 @@ import com.schoolpay.dto.PaymentSummaryResponse;
 import com.schoolpay.dto.RecordCashPaymentRequest;
 import com.schoolpay.dto.DashboardStatsResponse;
 import com.schoolpay.dto.StudentFeeStatusResponse;
+import com.schoolpay.dto.ReminderResult;
 import com.schoolpay.service.DashboardService;
 import com.schoolpay.service.FeeTypeService;
+import com.schoolpay.service.NotificationService;
 import com.schoolpay.service.PaymentService;
 import com.schoolpay.service.ReceiptService;
 import com.schoolpay.service.ReportService;
@@ -42,6 +44,7 @@ public class AdminController {
     private final DashboardService dashboardService;
     private final ReceiptService receiptService;
     private final ReportService reportService;
+    private final NotificationService notificationService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -209,5 +212,23 @@ public class AdminController {
         Long schoolId = securityUtil.getCurrentSchoolId();
         DashboardStatsResponse stats = dashboardService.getDashboardStats(schoolId);
         return ResponseEntity.ok(ApiResponse.success(stats, "Dashboard statistics retrieved successfully"));
+    }
+
+    // Reminders
+    @PostMapping("/reminders/bulk")
+    public ResponseEntity<ApiResponse<ReminderResult>> sendBulkReminders(
+            @RequestParam Integer month,
+            @RequestParam Integer year) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        ReminderResult result = notificationService.sendBulkPaymentReminders(schoolId, month, year);
+        return ResponseEntity.ok(ApiResponse.success(result, "Bulk reminders sent"));
+    }
+
+    @PostMapping("/reminders/student/{studentId}")
+    public ResponseEntity<ApiResponse<String>> sendStudentReminder(
+            @PathVariable Long studentId) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        String result = notificationService.sendSingleReminder(studentId, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(result, "Reminder sent"));
     }
 }

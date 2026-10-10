@@ -8,3 +8,4 @@ export * from './dashboard';
 export * from './profile';
 export * from './parent';
 export * from './payments-parent';
+export * from './reminders';

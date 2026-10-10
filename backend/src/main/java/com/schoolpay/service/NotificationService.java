@@ -4,13 +4,37 @@ import com.africastalking.AfricasTalking;
 import com.africastalking.SmsService;
 import com.africastalking.sms.Recipient;
 import com.schoolpay.config.SmsConfig;
+import com.schoolpay.dto.ReminderDetail;
+import com.schoolpay.dto.ReminderResult;
+import com.schoolpay.exception.ResourceNotFoundException;
+import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.model.FeeType;
+import com.schoolpay.model.Payment;
+import com.schoolpay.model.ReminderLog;
+import com.schoolpay.model.School;
+import com.schoolpay.model.Student;
+import com.schoolpay.repository.FeeTypeRepository;
+import com.schoolpay.repository.PaymentRepository;
+import com.schoolpay.repository.ReminderLogRepository;
+import com.schoolpay.repository.SchoolRepository;
+import com.schoolpay.repository.StudentRepository;
+import com.schoolpay.util.SecurityUtil;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Month;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -18,6 +42,24 @@ public class NotificationService {
 
     @Autowired
     private SmsConfig smsConfig;
+
+    @Autowired(required = false)
+    private StudentRepository studentRepository;
+
+    @Autowired(required = false)
+    private FeeTypeRepository feeTypeRepository;
+
+    @Autowired(required = false)
+    private PaymentRepository paymentRepository;
+
+    @Autowired(required = false)
+    private SchoolRepository schoolRepository;
+
+    @Autowired(required = false)
+    private ReminderLogRepository reminderLogRepository;
+
+    @Autowired(required = false)
+    private SecurityUtil securityUtil;
 
     @PostConstruct
     public void init() {
@@ -160,5 +202,185 @@ public class NotificationService {
             return "+" + phone;
         }
         return phone;
+    }
+
+    @Transactional
+    public ReminderResult sendBulkPaymentReminders(Long schoolId, Integer month, Integer year) {
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+
+        List<Student> activeStudents = studentRepository.findBySchoolIdAndIsActiveTrue(schoolId);
+        List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
+
+        String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        String period = monthName + " " + year;
+
+        int totalChecked = activeStudents.size();
+        int totalReminded = 0;
+        int totalSkipped = 0;
+        int totalAlreadyPaid = 0;
+        int totalWithUnpaidFees = 0;
+        List<ReminderDetail> details = new ArrayList<>();
+
+        for (Student student : activeStudents) {
+            boolean hasBus = Boolean.TRUE.equals(student.getHasBus());
+            List<FeeType> relevantFeeTypes = activeFeeTypes.stream()
+                    .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
+                    .collect(Collectors.toList());
+
+            List<Payment> payments = paymentRepository.findByStudentIdAndMonthAndYear(student.getId(), month, year);
+
+            List<String> unpaidFeeNames = new ArrayList<>();
+            BigDecimal totalOutstanding = BigDecimal.ZERO;
+
+            for (FeeType ft : relevantFeeTypes) {
+                boolean isPaid = payments.stream()
+                        .anyMatch(p -> "PAID".equalsIgnoreCase(p.getStatus())
+                                && p.getFeeType() != null
+                                && p.getFeeType().getId().equals(ft.getId()));
+                if (!isPaid) {
+                    unpaidFeeNames.add(ft.getName());
+                    totalOutstanding = totalOutstanding.add(ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
+                }
+            }
+
+            boolean hasParent = student.getParent() != null;
+            String parentPhone = (hasParent && student.getParent().getPhone() != null)
+                    ? student.getParent().getPhone()
+                    : null;
+
+            if (!unpaidFeeNames.isEmpty()) {
+                totalWithUnpaidFees++;
+                if (hasParent && parentPhone != null && !parentPhone.trim().isEmpty()) {
+                    String feeTypesStr = String.join(", ", unpaidFeeNames);
+                    try {
+                        sendPaymentReminder(parentPhone, student.getFullName(), feeTypesStr, totalOutstanding, period);
+                    } catch (Exception e) {
+                        log.error("Failed to send reminder for student {}: {}", student.getId(), e.getMessage());
+                    }
+                    totalReminded++;
+                    details.add(ReminderDetail.builder()
+                            .studentId(student.getId())
+                            .studentName(student.getFullName())
+                            .grade(student.getGrade())
+                            .parentPhone(parentPhone)
+                            .hasParentAccount(true)
+                            .unpaidFeeNames(unpaidFeeNames)
+                            .totalOutstanding(totalOutstanding)
+                            .reminderStatus("SENT")
+                            .build());
+                } else {
+                    totalSkipped++;
+                    details.add(ReminderDetail.builder()
+                            .studentId(student.getId())
+                            .studentName(student.getFullName())
+                            .grade(student.getGrade())
+                            .parentPhone(null)
+                            .hasParentAccount(false)
+                            .unpaidFeeNames(unpaidFeeNames)
+                            .totalOutstanding(totalOutstanding)
+                            .reminderStatus("SKIPPED")
+                            .build());
+                }
+            } else {
+                totalAlreadyPaid++;
+                details.add(ReminderDetail.builder()
+                        .studentId(student.getId())
+                        .studentName(student.getFullName())
+                        .grade(student.getGrade())
+                        .parentPhone(parentPhone)
+                        .hasParentAccount(hasParent)
+                        .unpaidFeeNames(Collections.emptyList())
+                        .totalOutstanding(BigDecimal.ZERO)
+                        .reminderStatus("PAID")
+                        .build());
+            }
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        String currentPhone = null;
+        try {
+            if (securityUtil != null) {
+                currentPhone = securityUtil.getCurrentPhone();
+            }
+        } catch (Exception ignored) {}
+
+        if (reminderLogRepository != null) {
+            ReminderLog reminderLog = ReminderLog.builder()
+                    .school(school)
+                    .month(month)
+                    .year(year)
+                    .totalReminded(totalReminded)
+                    .totalSkipped(totalSkipped)
+                    .sentByPhone(currentPhone)
+                    .sentAt(now)
+                    .build();
+            reminderLogRepository.save(reminderLog);
+        }
+
+        return ReminderResult.builder()
+                .month(month)
+                .year(year)
+                .monthName(monthName)
+                .schoolId(school.getId())
+                .schoolName(school.getName())
+                .totalStudentsChecked(totalChecked)
+                .totalWithUnpaidFees(totalWithUnpaidFees)
+                .totalReminded(totalReminded)
+                .totalSkipped(totalSkipped)
+                .totalAlreadyPaid(totalAlreadyPaid)
+                .details(details)
+                .sentAt(now)
+                .build();
+    }
+
+    public String sendSingleReminder(Long studentId, Long schoolId) {
+        Student student = studentRepository.findById(studentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+
+        if (student.getSchool() == null || !student.getSchool().getId().equals(schoolId)) {
+            throw new TenantAccessException("Student does not belong to this school");
+        }
+
+        LocalDate now = LocalDate.now();
+        int month = now.getMonthValue();
+        int year = now.getYear();
+        String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        String period = monthName + " " + year;
+
+        List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
+        boolean hasBus = Boolean.TRUE.equals(student.getHasBus());
+        List<FeeType> relevantFeeTypes = activeFeeTypes.stream()
+                .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
+                .collect(Collectors.toList());
+
+        List<Payment> payments = paymentRepository.findByStudentIdAndMonthAndYear(studentId, month, year);
+
+        List<String> unpaidFeeNames = new ArrayList<>();
+        BigDecimal totalOutstanding = BigDecimal.ZERO;
+
+        for (FeeType ft : relevantFeeTypes) {
+            boolean isPaid = payments.stream()
+                    .anyMatch(p -> "PAID".equalsIgnoreCase(p.getStatus())
+                            && p.getFeeType() != null
+                            && p.getFeeType().getId().equals(ft.getId()));
+            if (!isPaid) {
+                unpaidFeeNames.add(ft.getName());
+                totalOutstanding = totalOutstanding.add(ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
+            }
+        }
+
+        if (unpaidFeeNames.isEmpty()) {
+            throw new RuntimeException("Student has no outstanding fees");
+        }
+
+        if (student.getParent() == null || student.getParent().getPhone() == null || student.getParent().getPhone().trim().isEmpty()) {
+            throw new RuntimeException("Student has no linked parent account");
+        }
+
+        String feeTypesStr = String.join(", ", unpaidFeeNames);
+        sendPaymentReminder(student.getParent().getPhone(), student.getFullName(), feeTypesStr, totalOutstanding, period);
+
+        return "Reminder sent to parent (" + student.getParent().getPhone() + ")";
     }
 }

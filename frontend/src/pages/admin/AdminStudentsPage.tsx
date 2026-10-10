@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getStudents, getActiveStudents, createStudent, updateStudent, deactivateStudent, reactivateStudent } from '../../api/students';
+import { sendStudentReminder } from '../../api/reminders';
 import type { Student } from '../../types';
 import { useForm } from 'react-hook-form';
 import { StudentFeeStatusModal } from '../../components/admin/StudentFeeStatusModal';
@@ -18,6 +19,22 @@ export const AdminStudentsPage = () => {
   const [quickPayStudent, setQuickPayStudent] = useState<number | null>(null);
   const [quickPayFeeType, setQuickPayFeeType] = useState<number | null>(null);
   const [recordPaymentModalOpen, setRecordPaymentModalOpen] = useState(false);
+
+  const [remindingStudentId, setRemindingStudentId] = useState<number | null>(null);
+  const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  const handleRemind = async (studentId: number) => {
+    setRemindingStudentId(studentId);
+    try {
+      const res = await sendStudentReminder(studentId);
+      setToastMessage({ text: res.data.data || 'Reminder sent to parent', type: 'success' });
+    } catch (error: any) {
+      const msg = error?.response?.data?.message || error?.message || 'Failed to send reminder';
+      setToastMessage({ text: msg, type: 'error' });
+    } finally {
+      setRemindingStudentId(null);
+    }
+  };
 
   const handleQuickPay = (studentId: number, feeTypeId: number) => {
     setSelectedStudentId(null);
@@ -127,6 +144,32 @@ export const AdminStudentsPage = () => {
         </div>
       </Card>
 
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div
+          className={`p-4 rounded-lg text-sm flex items-center justify-between border ${
+            toastMessage.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-red-50 border-red-200 text-red-800'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-semibold">{toastMessage.type === 'success' ? '✓' : '✕'}</span>
+            <span>{toastMessage.text}</span>
+          </div>
+          <button
+            onClick={() => setToastMessage(null)}
+            className={`text-xs font-medium ml-4 ${
+              toastMessage.type === 'success'
+                ? 'text-emerald-700 hover:text-emerald-900'
+                : 'text-red-700 hover:text-red-900'
+            }`}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Error State */}
       {studentsQuery.error && (
         <QueryError
@@ -185,6 +228,16 @@ export const AdminStudentsPage = () => {
                         </Badge>
                       </td>
                       <td className="py-3.5 px-4 text-right space-x-2">
+                        {s.isActive && (
+                          <button
+                            title="Send payment reminder SMS"
+                            onClick={() => handleRemind(s.id)}
+                            disabled={remindingStudentId === s.id}
+                            className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded text-sm font-medium disabled:opacity-50 transition-colors"
+                          >
+                            {remindingStudentId === s.id ? '...' : '📢'}
+                          </button>
+                        )}
                         <Button
                           variant="ghost"
                           size="sm"

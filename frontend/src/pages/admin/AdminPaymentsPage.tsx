@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt, downloadMonthlyReport } from '../../api/payments';
+import { sendBulkReminders, type ReminderResult } from '../../api/reminders';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
 import type { RecordCashPaymentRequest } from '../../types';
@@ -23,6 +24,23 @@ export const AdminPaymentsPage = () => {
   const [modalError, setModalError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [exportingReport, setExportingReport] = useState(false);
+
+  const [showReminderModal, setShowReminderModal] = useState(false);
+  const [reminderResult, setReminderResult] = useState<ReminderResult | null>(null);
+  const [reminderError, setReminderError] = useState<string | null>(null);
+
+  const reminderMutation = useMutation({
+    mutationFn: () => sendBulkReminders(month, year),
+    onSuccess: (response) => {
+      setReminderResult(response.data.data);
+      setShowReminderModal(true);
+      setReminderError(null);
+    },
+    onError: (error: any) => {
+      const msg = error?.response?.data?.message || error?.message || 'Failed to send reminders';
+      setReminderError(msg);
+    },
+  });
 
   const handleDownloadReceipt = async (paymentId: number) => {
     setDownloadingId(paymentId);
@@ -201,6 +219,14 @@ export const AdminPaymentsPage = () => {
             Export Report
           </Button>
 
+          <button
+            onClick={() => reminderMutation.mutate()}
+            disabled={reminderMutation.isPending}
+            className="flex items-center justify-center gap-2 px-4 py-2 border border-amber-500 text-amber-600 rounded-lg hover:bg-amber-50 disabled:opacity-50 text-sm font-medium transition-colors w-full sm:w-auto"
+          >
+            {reminderMutation.isPending ? 'Sending...' : '📢 Send Reminders'}
+          </button>
+
           <Button
             variant="primary"
             size="md"
@@ -260,6 +286,22 @@ export const AdminPaymentsPage = () => {
           <button
             onClick={() => setSuccessMessage(null)}
             className="text-emerald-700 hover:text-emerald-900 text-xs font-medium ml-4"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Reminder Error Notification */}
+      {reminderError && (
+        <div className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg text-sm flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold">✕</span>
+            <span>{reminderError}</span>
+          </div>
+          <button
+            onClick={() => setReminderError(null)}
+            className="text-red-700 hover:text-red-900 text-xs font-medium ml-4"
           >
             Dismiss
           </button>
@@ -448,6 +490,79 @@ export const AdminPaymentsPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Reminder Results Modal */}
+      {showReminderModal && reminderResult && (
+        <Modal
+          isOpen={showReminderModal}
+          onClose={() => setShowReminderModal(false)}
+          title={`Reminder Results — ${reminderResult.monthName} ${reminderResult.year}`}
+        >
+          <div className="space-y-4">
+            {/* Counts Header */}
+            <div className="grid grid-cols-3 gap-2 p-3 bg-gray-50 rounded-lg text-center border border-gray-100">
+              <div className="p-2 bg-emerald-50 rounded border border-emerald-100">
+                <div className="text-xs text-emerald-600 font-medium">✅ Reminders Sent</div>
+                <div className="text-xl font-bold text-emerald-700">{reminderResult.totalReminded}</div>
+              </div>
+              <div className="p-2 bg-amber-50 rounded border border-amber-100">
+                <div className="text-xs text-amber-600 font-medium">⏭ Skipped (no app)</div>
+                <div className="text-xl font-bold text-amber-700">{reminderResult.totalSkipped}</div>
+              </div>
+              <div className="p-2 bg-blue-50 rounded border border-blue-100">
+                <div className="text-xs text-blue-600 font-medium">✓ Already Paid</div>
+                <div className="text-xl font-bold text-blue-700">{reminderResult.totalAlreadyPaid}</div>
+              </div>
+            </div>
+
+            {/* Details List */}
+            <div>
+              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Details</h4>
+              <div className="max-h-64 overflow-y-auto divide-y divide-gray-100 border border-gray-100 rounded-lg">
+                {reminderResult.details.map((detail) => (
+                  <div key={detail.studentId} className="p-3 flex items-center justify-between text-sm hover:bg-gray-50/50">
+                    <div>
+                      <div className="font-medium text-gray-900">{detail.studentName}</div>
+                      <div className="text-xs text-gray-500">
+                        {detail.reminderStatus === 'PAID' && 'All fees paid'}
+                        {detail.reminderStatus === 'SKIPPED' && 'No parent account'}
+                        {detail.reminderStatus === 'SENT' && (
+                          <span>
+                            {detail.unpaidFeeNames.join(', ')} · ETB {Number(detail.totalOutstanding).toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div>
+                      {detail.reminderStatus === 'SENT' && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">
+                          ✅ SENT
+                        </span>
+                      )}
+                      {detail.reminderStatus === 'SKIPPED' && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">
+                          ⏭ SKIPPED
+                        </span>
+                      )}
+                      {detail.reminderStatus === 'PAID' && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">
+                          ✓ PAID
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <Button variant="secondary" size="md" onClick={() => setShowReminderModal(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };
