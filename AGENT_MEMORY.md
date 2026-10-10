@@ -295,6 +295,7 @@ All in /frontend/src/components/common/:
   parent profile page with PIN change
 - feat: Phase 3 Step 4 — Telebirr payment integration with sandbox mode, 
   pay page, payment result page, webhook handler
+- feat: Phase 4 Step 1 — Africa's Talking SMS integration, payment confirmation, welcome and reminder SMS, sandbox mode logging
 
 ---
 
@@ -303,7 +304,7 @@ All in /frontend/src/components/common/:
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
 - Phase 3 (Parent Portal): COMPLETE (all 8 steps)
-- Phase 4 (Notifications): NOT STARTED
+- Phase 4 (Notifications): IN PROGRESS (Step 1 complete)
 - Phase 5 (Subscription Billing): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
 - Phase 7 (Security Hardening): NOT STARTED
@@ -323,16 +324,32 @@ All in /frontend/src/components/common/:
 - Step 7: Payment history refinements — yearly overview chart, search, payment status badges (COMPLETE)
 - Step 8: PWA install prompt, offline support, service worker cache strategy, offline banner (COMPLETE)
 
-## Next Phase: Phase 4 — Notifications
-- Phase 4 Step 1: Africa's Talking SMS setup & integration
+---
 
-
-### Important note for Phase 3:
-- Telebirr merchant credentials not yet obtained
-- Steps 4 and 5 will use mock/sandbox mode first
-- Real credentials plugged in when merchant registration complete
-- Parent login uses phone + PIN (not password)
-- Parent portal is mobile-first design (max-width 430px)
+## Phase 4: Notifications (IN PROGRESS)
+- Step 1: Africa's Talking SMS setup & integration (COMPLETE)
+  - Africa's Talking Java SDK integrated via JitPack repository (`com.github.AfricasTalkingLtd.africastalking-java:core:v3.5.3`)
+  - SMS Config:
+    - Africa's Talking sandbox works with `username=sandbox` (default)
+    - Production requires `AT_USERNAME` and `AT_API_KEY` env vars
+    - Sender ID configured via `sms.africastalking.sender-id=${AT_SENDER_ID:SchoolPay}`
+  - Phone format handling:
+    - `09xx` → `+2519xx`
+    - `07xx` → `+2517xx`
+    - `+251...` and `251...` preserved / formatted with leading `+`
+  - NotificationService methods:
+    - `sendPaymentConfirmation(phone, studentName, amount, feeTypeName, period, txRef)`: triggers on cash payments and digital webhook payments
+    - `sendPaymentReminder(phone, studentName, feeTypeName, amount, period)`: ready for reminder broadcasts
+    - `sendRegistrationWelcome(phone, parentName, studentName)`: triggers on parent registration
+    - `sendOtp(phone, otp)`: ready for OTP login feature in Phase 4 Step 2
+    - `sendSms(phone, message, type)`: core dispatch with sandbox logging and non-blocking try/catch
+  - Super admin test endpoint: `GET /api/superadmin/sms/test?phone={phone}`
+  - Frontend indicator: Super Admin dashboard shows SMS Notifications status card
+- Step 2: Parent OTP Login / Password Reset (NEXT)
+- Step 3: Fee Due / Payment Reminder Broadcasts
+- Step 4: Receipt SMS Delivery
+- Step 5: In-App Notification Center
+- Step 6: Notification Templates & Multi-Language (Amharic/English)
 
 ---
 

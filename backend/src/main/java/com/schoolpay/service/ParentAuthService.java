@@ -27,6 +27,7 @@ public class ParentAuthService {
     private final StudentRepository studentRepository;
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final NotificationService notificationService;
 
     @Transactional
     public ParentAuthResponse registerParent(ParentRegisterRequest request) {
@@ -66,6 +67,13 @@ public class ParentAuthService {
         if (!matchingStudents.isEmpty()) {
             studentRepository.saveAll(matchingStudents);
         }
+
+        // Send welcome SMS
+        notificationService.sendRegistrationWelcome(
+            parent.getPhone(),
+            parent.getName(),
+            matchingStudents.isEmpty() ? "your child" : matchingStudents.get(0).getFullName()
+        );
 
         // Generate JWT token (schoolId = 0L for parents)
         String token = jwtUtil.generateToken(parent.getPhone(), 0L, "PARENT", parent.getId());

@@ -18,7 +18,10 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Month;
+import java.time.format.TextStyle;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -30,6 +33,7 @@ public class PaymentService {
     private final StudentRepository studentRepository;
     private final FeeTypeRepository feeTypeRepository;
     private final AdminRepository adminRepository;
+    private final NotificationService notificationService;
 
     public PaymentResponse recordCashPayment(RecordCashPaymentRequest request, Long schoolId, Long adminId) {
         Student student = studentRepository.findById(request.getStudentId())
@@ -77,6 +81,21 @@ public class PaymentService {
                 .build();
 
         Payment saved = paymentRepository.save(payment);
+
+        // Notify parent of cash payment recorded
+        if (student.getParent() != null && student.getParent().getPhone() != null) {
+            String monthName = Month.of(request.getMonth())
+                .getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            notificationService.sendPaymentConfirmation(
+                student.getParent().getPhone(),
+                student.getFullName(),
+                payment.getAmount(),
+                feeType.getName(),
+                monthName + " " + request.getYear(),
+                "CASH-" + saved.getId()
+            );
+        }
+
         return mapToResponse(saved);
     }
 

@@ -34,6 +34,7 @@ class PaymentServiceTest {
     private StudentRepository studentRepository;
     private FeeTypeRepository feeTypeRepository;
     private AdminRepository adminRepository;
+    private com.schoolpay.service.NotificationService notificationService;
     private PaymentService paymentService;
 
     private School school;
@@ -47,8 +48,9 @@ class PaymentServiceTest {
         studentRepository = Mockito.mock(StudentRepository.class);
         feeTypeRepository = Mockito.mock(FeeTypeRepository.class);
         adminRepository = Mockito.mock(AdminRepository.class);
+        notificationService = Mockito.mock(com.schoolpay.service.NotificationService.class);
 
-        paymentService = new PaymentService(paymentRepository, studentRepository, feeTypeRepository, adminRepository);
+        paymentService = new PaymentService(paymentRepository, studentRepository, feeTypeRepository, adminRepository, notificationService);
 
         school = School.builder().id(10L).name("Test School").build();
 

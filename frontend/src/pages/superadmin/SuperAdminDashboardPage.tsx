@@ -123,6 +123,22 @@ export const SuperAdminDashboardPage = () => {
         </div>
       )}
 
+      {/* SMS Notifications Status Card */}
+      <div className="bg-white rounded-xl p-4 border border-gray-200 shadow-xs">
+        <h3 className="font-semibold text-gray-800 mb-3 text-sm">
+          SMS Notifications
+        </h3>
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+          <span className="text-sm text-gray-600">
+            Sandbox mode — SMS logged, not sent
+          </span>
+        </div>
+        <p className="text-xs text-gray-400 mt-2">
+          Configure AT_USERNAME and AT_API_KEY env vars to enable real SMS delivery
+        </p>
+      </div>
+
       {/* Compact Schools List Table */}
       <Card padding="none" className="border-gray-200 overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex items-center justify-between">

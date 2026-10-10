@@ -21,10 +21,12 @@ public class SuperAdminController {
 
     private final SchoolService schoolService;
     private final AdminService adminService;
+    private final com.schoolpay.service.NotificationService notificationService;
 
-    public SuperAdminController(SchoolService schoolService, AdminService adminService) {
+    public SuperAdminController(SchoolService schoolService, AdminService adminService, com.schoolpay.service.NotificationService notificationService) {
         this.schoolService = schoolService;
         this.adminService = adminService;
+        this.notificationService = notificationService;
     }
 
     // Schools endpoints
@@ -77,5 +79,18 @@ public class SuperAdminController {
     public ResponseEntity<ApiResponse<AdminResponse>> toggleAdminActive(@PathVariable Long id) {
         AdminResponse adminResponse = adminService.toggleAdminActive(id);
         return ResponseEntity.ok(ApiResponse.success(adminResponse, "Admin status updated successfully"));
+    }
+
+    // GET /api/superadmin/sms/test
+    // Super admin only — sends a test SMS to verify config
+    // Query param: phone (the number to test with)
+    @GetMapping("/sms/test")
+    public ResponseEntity<ApiResponse<String>> testSms(@RequestParam String phone) {
+        notificationService.sendSms(phone,
+            "SchoolPay SMS test — if you receive this, SMS is configured correctly!",
+            "test");
+        return ResponseEntity.ok(ApiResponse.success(
+            "SMS sent (check logs in sandbox mode)",
+            "Test SMS dispatched"));
     }
 }
