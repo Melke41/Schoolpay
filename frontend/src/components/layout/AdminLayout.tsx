@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { Button } from '../common/Button';
 import { OfflineBanner } from '../common/OfflineBanner';
+import { NotificationBell } from '../admin/NotificationBell';
 
 export const AdminLayout = () => {
   const location = useLocation();
@@ -213,18 +214,21 @@ export const AdminLayout = () => {
               </h2>
             </div>
 
-            <Link
-              to="/admin/profile"
-              className="flex items-center space-x-3 hover:opacity-85 transition cursor-pointer p-1 rounded-lg"
-              title="View Profile"
-            >
-              <span className="text-sm font-medium text-gray-700 hidden sm:inline-block">
-                {user?.name}
-              </span>
-              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-xs">
-                {user?.name?.charAt(0) || 'A'}
-              </div>
-            </Link>
+            <div className="flex items-center gap-3">
+              <NotificationBell />
+              <Link
+                to="/admin/profile"
+                className="flex items-center space-x-3 hover:opacity-85 transition cursor-pointer p-1 rounded-lg"
+                title="View Profile"
+              >
+                <span className="text-sm font-medium text-gray-700 hidden sm:inline-block">
+                  {user?.name}
+                </span>
+                <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-xs">
+                  {user?.name?.charAt(0) || 'A'}
+                </div>
+              </Link>
+            </div>
           </div>
         </header>
 

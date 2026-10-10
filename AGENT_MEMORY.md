@@ -297,6 +297,7 @@ All in /frontend/src/components/common/:
   pay page, payment result page, webhook handler
 - feat: Phase 4 Step 1 — Africa's Talking SMS integration, payment confirmation, welcome and reminder SMS, sandbox mode logging
 - feat: Phase 4 Step 2 — bulk and single SMS payment reminders, reminder result modal, reminder log tracking
+- feat: Phase 4 Step 3 — in-app notification center, notification bell with unread count, event-driven notifications
 
 ---
 
@@ -305,7 +306,7 @@ All in /frontend/src/components/common/:
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
 - Phase 3 (Parent Portal): COMPLETE (all 8 steps)
-- Phase 4 (Notifications): IN PROGRESS (Steps 1-2 complete)
+- Phase 4 (Notifications): IN PROGRESS (Steps 1-3 complete)
 - Phase 5 (Subscription Billing): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
 - Phase 7 (Security Hardening): NOT STARTED
@@ -368,9 +369,44 @@ All in /frontend/src/components/common/:
     - `AdminPaymentsPage`: "📢 Send Reminders" button next to "Export Report" with pending state
     - `Reminder Result Modal`: Displays summary counts (Reminders Sent, Skipped, Already Paid) and per-student detail breakdown table with SENT / SKIPPED / PAID badges
     - `AdminStudentsPage`: Per-student `📢` button in table actions with isolated loading indicator and inline toast banners for success/error
-- Step 3: Parent OTP Login / Password Reset (NEXT)
-- Step 4: Receipt SMS Delivery
-- Step 5: In-App Notification Center
+- Step 3: In-App Notification Center (COMPLETE)
+  - Backend:
+    - `Notification` entity extending `BaseEntity` (`school`, `type`, `title`, `message`, `isRead`, `referenceId`, `referenceType`)
+    - Types: `PAYMENT_RECEIVED`, `REMINDER_SENT`, `STUDENT_ADDED`, `FEE_CONFIGURED`, `SUBSCRIPTION_EXPIRING`
+    - `NotificationRepository`:
+      - `findTop20BySchoolIdOrderByCreatedAtDesc(schoolId)`
+      - `findBySchoolIdAndIsReadFalse(schoolId)`
+      - `countBySchoolIdAndIsReadFalse(schoolId)`
+    - `NotificationCenterService`:
+      - `createNotification(schoolId, type, title, message, referenceId, referenceType)`: non-blocking fire-and-forget
+      - `getNotifications(schoolId)`: maps top 20 to DTO with backend `timeAgo` ("Just now", "X minutes ago", "X hours ago", "X days ago")
+      - `getUnreadCount(schoolId)`: returns active unread badge count
+      - `markAllAsRead(schoolId)`: bulk updates unread to read
+      - `markAsRead(notificationId, schoolId)`: scoped to school tenant
+    - `NotificationController` (`/api/admin/notifications`):
+      - `GET /` — top 20 notifications
+      - `GET /unread-count` — badge counter
+      - `PUT /mark-all-read` — mark all as read
+      - `PUT /{id}/read` — mark single notification as read
+    - Event triggers integrated:
+      - `PaymentService.recordCashPayment()` → `PAYMENT_RECEIVED`
+      - `TelebirrPaymentService.handleWebhook()` → `PAYMENT_RECEIVED`
+      - `CbePaymentService.handleWebhook()` → `PAYMENT_RECEIVED`
+      - `StudentService.createStudent()` → `STUDENT_ADDED`
+      - `NotificationService.sendBulkPaymentReminders()` → `REMINDER_SENT`
+  - Frontend:
+    - `src/api/notifications.ts` (`getNotifications`, `getUnreadCount`, `markAllAsRead`, `markAsRead`)
+    - `NotificationBell` component:
+      - Polls unread count every 30 seconds (`refetchInterval: 30000`)
+      - Fetches notifications only when dropdown is open (`enabled: isOpen`)
+      - Red badge with unread count (e.g. 9+)
+      - Blue highlight for unread notifications, white for read
+      - Mark all as read button and per-item click to mark as read
+      - Invalidates both query keys on read actions
+      - Type-specific icons (💳 Payment, 📢 Reminder, 👤 Student, 💰 Fee, ⚠️ Subscription, 🔔 Default)
+    - Embedded in `AdminLayout` top bar next to admin profile
+- Step 4: Parent OTP Login / Password Reset (NEXT)
+- Step 5: Receipt SMS Delivery
 - Step 6: Notification Templates & Multi-Language (Amharic/English)
 
 ---

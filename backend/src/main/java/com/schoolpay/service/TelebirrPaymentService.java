@@ -39,6 +39,7 @@ public class TelebirrPaymentService {
     private final ParentRepository parentRepository;
     private final TxRefGenerator txRefGenerator;
     private final NotificationService notificationService;
+    private final NotificationCenterService notificationCenterService;
 
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
@@ -171,6 +172,20 @@ public class TelebirrPaymentService {
                         payment.getFeeType() != null ? payment.getFeeType().getName() : "School Fee",
                         getMonthName(payment.getMonth()) + " " + payment.getYear(),
                         payment.getTxRef()
+                );
+            }
+
+            if (notificationCenterService != null && payment.getSchool() != null) {
+                notificationCenterService.createNotification(
+                    payment.getSchool().getId(),
+                    "PAYMENT_RECEIVED",
+                    "Telebirr Payment Confirmed",
+                    String.format("%s paid ETB %.2f for %s via Telebirr",
+                        payment.getStudent() != null ? payment.getStudent().getFullName() : "Student",
+                        payment.getAmount(),
+                        payment.getFeeType() != null ? payment.getFeeType().getName() : "Fee"),
+                    payment.getId(),
+                    "PAYMENT"
                 );
             }
         } else if ("FAILED".equalsIgnoreCase(payload.getStatus())) {

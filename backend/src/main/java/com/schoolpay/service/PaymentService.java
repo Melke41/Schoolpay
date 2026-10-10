@@ -13,7 +13,7 @@ import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.repository.FeeTypeRepository;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.StudentRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -26,7 +26,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
@@ -34,6 +33,32 @@ public class PaymentService {
     private final FeeTypeRepository feeTypeRepository;
     private final AdminRepository adminRepository;
     private final NotificationService notificationService;
+    private final NotificationCenterService notificationCenterService;
+
+    @Autowired
+    public PaymentService(
+            PaymentRepository paymentRepository,
+            StudentRepository studentRepository,
+            FeeTypeRepository feeTypeRepository,
+            AdminRepository adminRepository,
+            NotificationService notificationService,
+            @Autowired(required = false) NotificationCenterService notificationCenterService) {
+        this.paymentRepository = paymentRepository;
+        this.studentRepository = studentRepository;
+        this.feeTypeRepository = feeTypeRepository;
+        this.adminRepository = adminRepository;
+        this.notificationService = notificationService;
+        this.notificationCenterService = notificationCenterService;
+    }
+
+    public PaymentService(
+            PaymentRepository paymentRepository,
+            StudentRepository studentRepository,
+            FeeTypeRepository feeTypeRepository,
+            AdminRepository adminRepository,
+            NotificationService notificationService) {
+        this(paymentRepository, studentRepository, feeTypeRepository, adminRepository, notificationService, null);
+    }
 
     public PaymentResponse recordCashPayment(RecordCashPaymentRequest request, Long schoolId, Long adminId) {
         Student student = studentRepository.findById(request.getStudentId())
@@ -93,6 +118,20 @@ public class PaymentService {
                 feeType.getName(),
                 monthName + " " + request.getYear(),
                 "CASH-" + saved.getId()
+            );
+        }
+
+        if (notificationCenterService != null) {
+            notificationCenterService.createNotification(
+                schoolId,
+                "PAYMENT_RECEIVED",
+                "Payment Received",
+                String.format("%s paid ETB %.2f for %s",
+                    student.getFullName(),
+                    payment.getAmount(),
+                    feeType.getName()),
+                saved.getId(),
+                "PAYMENT"
             );
         }
 

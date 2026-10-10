@@ -61,6 +61,9 @@ public class NotificationService {
     @Autowired(required = false)
     private SecurityUtil securityUtil;
 
+    @Autowired(required = false)
+    private NotificationCenterService notificationCenterService;
+
     @PostConstruct
     public void init() {
         try {
@@ -316,6 +319,18 @@ public class NotificationService {
                     .sentAt(now)
                     .build();
             reminderLogRepository.save(reminderLog);
+        }
+
+        if (notificationCenterService != null) {
+            notificationCenterService.createNotification(
+                schoolId,
+                "REMINDER_SENT",
+                "Payment Reminders Sent",
+                String.format("Reminders sent to %d parents for %s %d",
+                    totalReminded, monthName, year),
+                null,
+                "REMINDER"
+            );
         }
 
         return ReminderResult.builder()

@@ -16,7 +16,7 @@ import com.schoolpay.repository.FeeTypeRepository;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -27,13 +27,35 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class StudentService {
 
     private final SchoolRepository schoolRepository;
     private final StudentRepository studentRepository;
     private final FeeTypeRepository feeTypeRepository;
     private final PaymentRepository paymentRepository;
+    private final NotificationCenterService notificationCenterService;
+
+    @Autowired
+    public StudentService(
+            SchoolRepository schoolRepository,
+            StudentRepository studentRepository,
+            FeeTypeRepository feeTypeRepository,
+            PaymentRepository paymentRepository,
+            @Autowired(required = false) NotificationCenterService notificationCenterService) {
+        this.schoolRepository = schoolRepository;
+        this.studentRepository = studentRepository;
+        this.feeTypeRepository = feeTypeRepository;
+        this.paymentRepository = paymentRepository;
+        this.notificationCenterService = notificationCenterService;
+    }
+
+    public StudentService(
+            SchoolRepository schoolRepository,
+            StudentRepository studentRepository,
+            FeeTypeRepository feeTypeRepository,
+            PaymentRepository paymentRepository) {
+        this(schoolRepository, studentRepository, feeTypeRepository, paymentRepository, null);
+    }
 
     public StudentResponse createStudent(CreateStudentRequest request, Long schoolId) {
         School school = schoolRepository.findById(schoolId)
@@ -50,6 +72,20 @@ public class StudentService {
                 .build();
 
         Student saved = studentRepository.save(student);
+
+        if (notificationCenterService != null) {
+            notificationCenterService.createNotification(
+                schoolId,
+                "STUDENT_ADDED",
+                "New Student Added",
+                String.format("%s (Grade %s) has been added",
+                    saved.getFullName(),
+                    saved.getGrade()),
+                saved.getId(),
+                "STUDENT"
+            );
+        }
+
         return mapToResponse(saved);
     }
 
