@@ -15,7 +15,7 @@ answered here.
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
 - Founder: Melke (GitHub: Melke41)
-- Stage: Active development — Phase 2 complete, Phase 3 next
+- Stage: Active development — Phase 5 COMPLETE (all 3 steps), Phase 6 (Reports & Analytics) next
 
 ---
 
@@ -180,13 +180,17 @@ npm run dev
 - GET /api/superadmin/schools
 - GET /api/superadmin/schools/{id}
 - PUT /api/superadmin/schools/{id}/subscription
+- POST /api/superadmin/schools/{schoolId}/start-trial
 - POST /api/superadmin/admins
 - GET /api/superadmin/admins
 - GET /api/superadmin/admins/school/{schoolId}
 - PUT /api/superadmin/admins/{id}/toggle
+- GET /api/superadmin/subscriptions/{id}/invoice (returns PDF bytes)
+- GET /api/superadmin/subscriptions/analytics/revenue
 
 ### Admin (/api/admin/**):
 - GET /api/admin/dashboard/stats
+- GET /api/admin/trial/status
 - POST /api/admin/students
 - GET /api/admin/students
 - GET /api/admin/students/active
@@ -210,6 +214,8 @@ npm run dev
 - GET /api/admin/subscription/payment/status/{txRef}
 - POST /api/admin/subscription/payment/webhook (public)
 - POST /api/admin/subscription/payment/sandbox/confirm/{txRef} (public)
+- GET /api/admin/subscription/history
+- GET /api/admin/subscription/invoice/{subscriptionId} (returns PDF bytes)
 
 ### Profile (/api/profile/**):
 - GET /api/profile
@@ -310,6 +316,8 @@ All in /frontend/src/components/common/:
 - feat: Phase 4 Step 4 — subscription management, revenue tracking, scheduled overdue checks, subscription dashboard
 - feat: Phase 4 Step 5 — notification preferences for admins and parents, subscription expiry warnings, Phase 4 COMPLETE
 - feat: Phase 5 Step 1 — school subscription payment flow, SPY txRef prefix, sandbox confirm, revenue tracking
+- feat: Phase 5 Step 2 — subscription invoice PDF generation, payment history, super admin revenue analytics
+- feat: Phase 5 Step 3 — trial management, trial banner, subscription widget on dashboard, Phase 5 COMPLETE
 
 ---
 
@@ -319,8 +327,8 @@ All in /frontend/src/components/common/:
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
 - Phase 3 (Parent Portal): COMPLETE (all 8 steps)
 - Phase 4 (Notifications): COMPLETE (all 5 steps)
-- Phase 5 (Subscription Billing): IN PROGRESS (Step 1 complete)
-- Phase 6 (Reports & Analytics): NOT STARTED
+- Phase 5 (Subscription Billing): COMPLETE (all 3 steps)
+- Phase 6 (Reports & Analytics): NEXT
 - Phase 7 (Security Hardening): NOT STARTED
 - Phase 8 (DevOps & Deployment): NOT STARTED
 - Phase 9 (Multi-School Onboarding): NOT STARTED
@@ -477,7 +485,7 @@ All in /frontend/src/components/common/:
 
 ---
 
-## Phase 5: Subscription Billing (IN PROGRESS)
+## Phase 5: Subscription Billing (COMPLETE)
 - Step 1: School Subscription Payment Flow (COMPLETE)
   - Backend:
     - `PaymentConfig` updated with `schoolpayMerchantPhone`, `schoolpayMerchantAccount`, `schoolpayAccountName`
@@ -500,7 +508,7 @@ All in /frontend/src/components/common/:
     - `SuperAdminSubscriptionsPage`: added Revenue Overview card displaying This Month, All Time, and Pending collections
     - Routes added in `App.tsx`: `/admin/subscription/pay`, `/admin/subscription/payment/result`, `/admin/subscription/payment/sandbox`
 
-- **Phase 5 Step 2 Complete (Subscription Invoice Generation & History):**
+- Step 2: Subscription Invoice Generation & History (COMPLETE)
   - Backend:
     - `SubscriptionInvoiceService`: professional A4 PDF tax invoice generation via OpenPDF (`SP-INV-%06d`). Strictly restricted to `PAID` subscriptions and verifies tenant isolation for school admins.
     - `SubscriptionPaymentController`:
@@ -518,6 +526,35 @@ All in /frontend/src/components/common/:
     - `AdminProfilePage`: added "View History" button in subscription card next to "Pay Now"
     - `SuperAdminSubscriptionsPage`: added Recharts monthly revenue bar chart with year switcher (`← {year} →`) and row-level "Invoice ↓" download buttons
     - Registered `/admin/subscription/history` route in `App.tsx`
+
+- Step 3: Trial Management & Phase 5 Completion (COMPLETE)
+  - Backend:
+    - `SubscriptionService`:
+      - `startTrial(schoolId)`: resets `subscriptionEndDate` to 30 days from today, sets `subscriptionStatus = "TRIAL"`, dispatches welcome notification, returns `SchoolResponse`
+      - `getTrialStatus(schoolId)`: returns `TrialStatusResponse` with `daysRemaining`, `isExpired`, and custom status message. Returns null if school is not `TRIAL`.
+      - `convertTrialToPaid(schoolId, subscriptionId)`: logs trial-to-paid conversion event when subscription payment is confirmed.
+    - `SubscriptionPaymentService`: automatically triggers `convertTrialToPaid` upon successful subscription payment confirmation.
+    - DTO: `TrialStatusResponse` (`schoolId`, `schoolName`, `trialEndDate`, `daysRemaining`, `isExpired`, `message`)
+    - Endpoints:
+      - `GET /api/admin/trial/status`: returns trial status for logged-in school admin
+      - `POST /api/superadmin/schools/{schoolId}/start-trial`: super admin manually starts or resets trial for a school
+  - Frontend:
+    - `src/api/subscriptions.ts`: added `TrialStatusResponse`, `getTrialStatus()`, `startSchoolTrial(schoolId)`
+    - `TrialBanner` (`src/components/admin/TrialBanner.tsx`):
+      - Top banner for schools in TRIAL status
+      - Urgent state (amber, ≤ 7 days remaining)
+      - Expired state (red, isExpired = true) with "Subscribe Now" button
+      - Rendered in `AdminLayout` strictly for `SCHOOL_ADMIN` (never for `SUPER_ADMIN`)
+      - Automatically disappears after subscription payment via query invalidation
+    - `AdminDashboardPage`: Subscription widget at the bottom showing billing period, status badge, and direct payment link for unpaid/overdue subscriptions
+    - `SuperAdminSchoolsPage`:
+      - Tabs: All | Active | Trial | Inactive
+      - Trial schools display days remaining badge (amber / red expired)
+      - "Restart Trial" action for inactive schools and "Reset 30 Days" for trial schools
+  - Verification:
+    - All backend unit and integration tests passing (`mvn test`)
+    - TypeScript compilation zero errors (`npm run build`)
+    - End-to-end API verification confirmed via PowerShell
 
 ---
 

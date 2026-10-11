@@ -7,6 +7,7 @@ import com.schoolpay.dto.CreateSchoolRequest;
 import com.schoolpay.dto.SchoolResponse;
 import com.schoolpay.service.AdminService;
 import com.schoolpay.service.SchoolService;
+import com.schoolpay.service.SubscriptionService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,11 +23,15 @@ public class SuperAdminController {
     private final SchoolService schoolService;
     private final AdminService adminService;
     private final com.schoolpay.service.NotificationService notificationService;
+    private final SubscriptionService subscriptionService;
 
-    public SuperAdminController(SchoolService schoolService, AdminService adminService, com.schoolpay.service.NotificationService notificationService) {
+    public SuperAdminController(SchoolService schoolService, AdminService adminService,
+                                com.schoolpay.service.NotificationService notificationService,
+                                SubscriptionService subscriptionService) {
         this.schoolService = schoolService;
         this.adminService = adminService;
         this.notificationService = notificationService;
+        this.subscriptionService = subscriptionService;
     }
 
     // Schools endpoints
@@ -54,6 +59,13 @@ public class SuperAdminController {
             @RequestParam String status) {
         SchoolResponse schoolResponse = schoolService.updateSchoolSubscription(id, status);
         return ResponseEntity.ok(ApiResponse.success(schoolResponse, "Subscription updated successfully"));
+    }
+
+    // POST /api/superadmin/schools/{schoolId}/start-trial
+    @PostMapping("/schools/{schoolId}/start-trial")
+    public ResponseEntity<ApiResponse<SchoolResponse>> startTrial(@PathVariable Long schoolId) {
+        SchoolResponse school = subscriptionService.startTrial(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(school, "Trial started successfully"));
     }
 
     // Admins endpoints

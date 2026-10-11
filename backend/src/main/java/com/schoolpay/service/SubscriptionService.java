@@ -1,8 +1,10 @@
 package com.schoolpay.service;
 
 import com.schoolpay.dto.MonthlyRevenueItem;
+import com.schoolpay.dto.SchoolResponse;
 import com.schoolpay.dto.SubscriptionResponse;
 import com.schoolpay.dto.SubscriptionSummary;
+import com.schoolpay.dto.TrialStatusResponse;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.model.Admin;
 import com.schoolpay.model.School;
@@ -20,7 +22,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -403,5 +407,79 @@ public class SubscriptionService {
                 .notes(s.getNotes())
                 .createdAt(s.getCreatedAt())
                 .build();
+    }
+
+    @Transactional
+    public SchoolResponse startTrial(Long schoolId) {
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+
+        LocalDate trialEnd = LocalDate.now().plusDays(30);
+        school.setSubscriptionEndDate(trialEnd);
+        school.setSubscriptionStatus("TRIAL");
+        school = schoolRepository.save(school);
+
+        if (notificationCenterService != null) {
+            try {
+                notificationCenterService.createNotification(
+                        school.getId(),
+                        "TRIAL_STARTED",
+                        "Free Trial Started",
+                        String.format("Your 30-day free trial has started! Trial ends on %s.",
+                                trialEnd.format(DateTimeFormatter.ofPattern("MMMM d, yyyy"))),
+                        school.getId(),
+                        "SCHOOL"
+                );
+            } catch (Exception e) {
+                log.warn("Failed to create trial started notification: {}", e.getMessage());
+            }
+        }
+
+        return SchoolResponse.builder()
+                .id(school.getId())
+                .name(school.getName())
+                .logoUrl(school.getLogoUrl())
+                .address(school.getAddress())
+                .phone(school.getPhone())
+                .subscriptionStatus(school.getSubscriptionStatus())
+                .subscriptionEndDate(school.getSubscriptionEndDate())
+                .createdAt(school.getCreatedAt())
+                .build();
+    }
+
+    public TrialStatusResponse getTrialStatus(Long schoolId) {
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+
+        if (!"TRIAL".equalsIgnoreCase(school.getSubscriptionStatus())) {
+            return null;
+        }
+
+        LocalDate now = LocalDate.now();
+        LocalDate endDate = school.getSubscriptionEndDate() != null ? school.getSubscriptionEndDate() : now;
+        long daysBetween = ChronoUnit.DAYS.between(now, endDate);
+        long daysRemaining = Math.max(0, daysBetween);
+        boolean isExpired = endDate.isBefore(now);
+
+        String message;
+        if (isExpired) {
+            long daysAgo = Math.max(0, ChronoUnit.DAYS.between(endDate, now));
+            message = String.format("Trial expired %d day%s ago", daysAgo, daysAgo == 1 ? "" : "s");
+        } else {
+            message = String.format("Trial ends in %d day%s", daysRemaining, daysRemaining == 1 ? "" : "s");
+        }
+
+        return TrialStatusResponse.builder()
+                .schoolId(school.getId())
+                .schoolName(school.getName())
+                .trialEndDate(school.getSubscriptionEndDate())
+                .daysRemaining(daysRemaining)
+                .isExpired(isExpired)
+                .message(message)
+                .build();
+    }
+
+    public void convertTrialToPaid(Long schoolId, Long subscriptionId) {
+        log.info("School {} converted from TRIAL to PAID subscription {}", schoolId, subscriptionId);
     }
 }

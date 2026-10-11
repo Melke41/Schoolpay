@@ -102,6 +102,7 @@ export const SubscriptionPaymentPage: React.FC = () => {
 
             queryClient.invalidateQueries({ queryKey: ['current-subscription'] });
             queryClient.invalidateQueries({ queryKey: ['admin-profile'] });
+            queryClient.invalidateQueries({ queryKey: ['trial-status'] });
 
             navigate(
               `/admin/subscription/payment/result?txRef=${activeTxRef}&status=success`

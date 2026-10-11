@@ -4,6 +4,7 @@ import { useAuthStore } from '../../store/authStore';
 import { Button } from '../common/Button';
 import { OfflineBanner } from '../common/OfflineBanner';
 import { NotificationBell } from '../admin/NotificationBell';
+import { TrialBanner } from '../admin/TrialBanner';
 
 export const AdminLayout = () => {
   const location = useLocation();
@@ -261,6 +262,9 @@ export const AdminLayout = () => {
             </div>
           </div>
         </header>
+
+        {/* Trial Banner — only for SCHOOL_ADMIN */}
+        {!isSuperAdmin && <TrialBanner />}
 
         {/* Page Content */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8">

@@ -63,3 +63,23 @@ export const markSubscriptionOverdue = (
 export const getCurrentSubscription = () =>
   apiClient.get<ApiResponse<SubscriptionResponse>>(
     '/admin/subscription/current');
+
+export type SchoolResponse = import('../types').School;
+
+export interface TrialStatusResponse {
+  schoolId: number;
+  schoolName: string;
+  trialEndDate: string;
+  daysRemaining: number;
+  isExpired: boolean;
+  message: string;
+}
+
+export const getTrialStatus = () =>
+  apiClient.get<ApiResponse<TrialStatusResponse | null>>(
+    '/admin/trial/status');
+
+export const startSchoolTrial = (schoolId: number) =>
+  apiClient.post<ApiResponse<SchoolResponse>>(
+    `/superadmin/schools/${schoolId}/start-trial`);
+

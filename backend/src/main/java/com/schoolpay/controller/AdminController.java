@@ -27,6 +27,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.schoolpay.dto.SubscriptionResponse;
+import com.schoolpay.dto.TrialStatusResponse;
 import com.schoolpay.service.SubscriptionService;
 
 import java.time.LocalDate;
@@ -249,5 +250,14 @@ public class AdminController {
                 schoolId, now.getMonthValue(), now.getYear());
         return ResponseEntity.ok(ApiResponse.success(
                 sub, "Current subscription retrieved"));
+    }
+
+    // GET /api/admin/trial/status
+    @GetMapping("/trial/status")
+    public ResponseEntity<ApiResponse<TrialStatusResponse>> getTrialStatus() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        TrialStatusResponse status = subscriptionService.getTrialStatus(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(
+                status, "Trial status retrieved"));
     }
 }

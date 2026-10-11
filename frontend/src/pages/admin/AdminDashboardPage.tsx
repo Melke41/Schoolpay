@@ -13,8 +13,9 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { getCurrentSubscription } from '../../api/subscriptions';
 import type { MonthTrend, DashboardStatsResponse, RecentPayment } from '../../types';
-import { Button, Card, Skeleton, EmptyState, QueryError, PaymentMethodBadge } from '../../components/common';
+import { Button, Badge, Card, Skeleton, EmptyState, QueryError, PaymentMethodBadge } from '../../components/common';
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -64,6 +65,14 @@ export const AdminDashboardPage = () => {
     queryFn: getDashboardStats,
     refetchInterval: 60000,
   });
+
+  const { data: subData } = useQuery({
+    queryKey: ['current-subscription'],
+    queryFn: getCurrentSubscription,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const subscription = subData?.data?.data;
 
   const stats: DashboardStatsResponse | undefined = data?.data;
 
@@ -355,6 +364,56 @@ export const AdminDashboardPage = () => {
           </div>
         </Card>
       </div>
+
+      {/* Subscription Status Widget */}
+      {subscription && (
+        <div
+          className={`rounded-xl p-4 border ${
+            subscription.status === 'PAID'
+              ? 'bg-green-50 border-green-200'
+              : subscription.status === 'OVERDUE'
+                ? 'bg-red-50 border-red-200'
+                : 'bg-amber-50 border-amber-200'
+          }`}
+        >
+          <div className="flex justify-between items-center">
+            <div>
+              <p className="text-sm font-medium text-gray-800">
+                SchoolPay Subscription
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {subscription.billingPeriod}
+              </p>
+            </div>
+            <div className="text-right">
+              <Badge
+                variant={
+                  subscription.status === 'PAID'
+                    ? 'success'
+                    : subscription.status === 'OVERDUE'
+                      ? 'error'
+                      : 'warning'
+                }
+              >
+                {subscription.status}
+              </Badge>
+              {subscription.status !== 'PAID' && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/admin/subscription/pay?subscriptionId=${subscription.id}`
+                    )
+                  }
+                  className="block mt-1 text-xs text-blue-600 hover:underline cursor-pointer"
+                >
+                  Pay ETB {subscription.amount?.toLocaleString()} →
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

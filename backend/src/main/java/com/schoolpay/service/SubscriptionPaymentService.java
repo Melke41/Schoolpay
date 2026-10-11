@@ -119,6 +119,8 @@ public class SubscriptionPaymentService {
         schoolRepository.save(school);
         subscriptionRepository.save(subscription);
 
+        subscriptionService.convertTrialToPaid(school.getId(), subscription.getId());
+
         String period = subscriptionService.getBillingPeriod(
                 subscription.getBillingMonth(), subscription.getBillingYear());
 
