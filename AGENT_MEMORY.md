@@ -206,6 +206,10 @@ npm run dev
 - GET /api/admin/payments/summary
 - GET /api/admin/payments/{paymentId}/receipt (returns PDF bytes)
 - GET /api/admin/reports/monthly (returns Excel bytes)
+- POST /api/admin/subscription/pay
+- GET /api/admin/subscription/payment/status/{txRef}
+- POST /api/admin/subscription/payment/webhook (public)
+- POST /api/admin/subscription/payment/sandbox/confirm/{txRef} (public)
 
 ### Profile (/api/profile/**):
 - GET /api/profile
@@ -305,6 +309,7 @@ All in /frontend/src/components/common/:
 - feat: Phase 4 Step 3 — in-app notification center, notification bell with unread count, event-driven notifications
 - feat: Phase 4 Step 4 — subscription management, revenue tracking, scheduled overdue checks, subscription dashboard
 - feat: Phase 4 Step 5 — notification preferences for admins and parents, subscription expiry warnings, Phase 4 COMPLETE
+- feat: Phase 5 Step 1 — school subscription payment flow, SPY txRef prefix, sandbox confirm, revenue tracking
 
 ---
 
@@ -314,7 +319,7 @@ All in /frontend/src/components/common/:
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
 - Phase 3 (Parent Portal): COMPLETE (all 8 steps)
 - Phase 4 (Notifications): COMPLETE (all 5 steps)
-- Phase 5 (Subscription Billing — parent-side payment to SchoolPay): NOT STARTED
+- Phase 5 (Subscription Billing): IN PROGRESS (Step 1 complete)
 - Phase 6 (Reports & Analytics): NOT STARTED
 - Phase 7 (Security Hardening): NOT STARTED
 - Phase 8 (DevOps & Deployment): NOT STARTED
@@ -469,6 +474,31 @@ All in /frontend/src/components/common/:
     - `src/api/notifications.ts`: `getNotificationPreferences`, `updateNotificationPreferences`
     - `AdminProfilePage`: Notification preferences card with toggles for payment received, student added, reminder sent, subscription expiring
     - `ParentProfilePage`: SMS preferences card with toggles for payment confirmations, payment reminders, general updates
+
+---
+
+## Phase 5: Subscription Billing (IN PROGRESS)
+- Step 1: School Subscription Payment Flow (COMPLETE)
+  - Backend:
+    - `PaymentConfig` updated with `schoolpayMerchantPhone`, `schoolpayMerchantAccount`, `schoolpayAccountName`
+    - DTOs: `SubscriptionPaymentRequest` (`subscriptionId`, `paymentMethod`), `SubscriptionPaymentInitResponse`
+    - `SubscriptionPaymentService`:
+      - `initiateSubscriptionPayment(request, schoolId)`: validates tenant ownership, prevents duplicate payment on PAID subscriptions, generates `SPY-{schoolId}-{subscriptionId}-{uuid8}` txRef, saves PENDING note, returns checkoutUrl
+      - `confirmSubscriptionPayment(txRef)`: marks subscription PAID, sets `paidAt`, sets `school.subscriptionStatus = "ACTIVE"` and extends `school.subscriptionEndDate` to end of next month, creates in-app notification and sends SMS to school admin
+      - `getSubscriptionPaymentStatus(txRef, schoolId)`: queries status with tenant isolation
+    - `SubscriptionPaymentController` (`/api/admin/subscription`):
+      - `POST /pay`: initiates subscription payment
+      - `GET /payment/status/{txRef}`: checks payment status
+      - `POST /payment/webhook`: public webhook endpoint
+      - `POST /payment/sandbox/confirm/{txRef}`: public sandbox simulation endpoint
+    - `SecurityConfig`: public access permitted for subscription webhook & sandbox confirm endpoints
+  - Frontend:
+    - `src/api/subscription-payment.ts`: `initiateSubscriptionPayment`, `getSubscriptionPaymentStatus`, `sandboxConfirmSubscription`
+    - `SubscriptionPaymentPage` (`/admin/subscription/pay`): invoice card with breakdown, SchoolPay merchant details, Telebirr & CBE selector, sandbox payment modal with real-time polling
+    - `SubscriptionPaymentResultPage` (`/admin/subscription/payment/result`): confirmation receipt view, validity notice, back to dashboard
+    - `AdminProfilePage`: subscription status card updated with "Pay Now" button when UNPAID or OVERDUE
+    - `SuperAdminSubscriptionsPage`: added Revenue Overview card displaying This Month, All Time, and Pending collections
+    - Routes added in `App.tsx`: `/admin/subscription/pay`, `/admin/subscription/payment/result`, `/admin/subscription/payment/sandbox`
 
 ---
 

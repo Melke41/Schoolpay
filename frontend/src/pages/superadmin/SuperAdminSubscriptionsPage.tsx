@@ -149,6 +149,59 @@ export const SuperAdminSubscriptionsPage = () => {
         </div>
       ) : (
         <div className="space-y-4">
+          {/* Revenue Overview Card */}
+          <Card className="border-gray-200 bg-white shadow-sm" padding="md">
+            <div className="border-b border-gray-100 pb-3 mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                  Revenue Overview
+                </h2>
+                <p className="text-sm font-bold text-gray-900 mt-0.5">
+                  SchoolPay Subscription Collections
+                </p>
+              </div>
+              <Badge variant="info">Platform Tier: ETB 1,500 / mo</Badge>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+              <div className="pt-2 md:pt-0">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  This Month ({summary?.currentMonthName || 'Current'})
+                </span>
+                <p className="text-2xl font-black text-blue-600 mt-1">
+                  ETB {(summary?.totalRevenueThisMonth ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  ({summary?.paidThisMonth ?? 0} {summary?.paidThisMonth === 1 ? 'school' : 'schools'} × ETB 1,500)
+                </p>
+              </div>
+
+              <div className="pt-2 md:pt-0 md:pl-4">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  All Time
+                </span>
+                <p className="text-2xl font-black text-emerald-600 mt-1">
+                  ETB {(summary?.totalRevenueAllTime ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Lifetime subscription revenue
+                </p>
+              </div>
+
+              <div className="pt-2 md:pt-0 md:pl-4">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Pending Collections
+                </span>
+                <p className="text-2xl font-black text-amber-600 mt-1">
+                  ETB {((summary?.unpaidThisMonth ?? 0) * 1500).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  ({summary?.unpaidThisMonth ?? 0} {summary?.unpaidThisMonth === 1 ? 'school' : 'schools'} awaiting payment)
+                </p>
+              </div>
+            </div>
+          </Card>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="border-gray-200" padding="sm">
               <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Active Schools</p>

@@ -1,0 +1,176 @@
+package com.schoolpay.service;
+
+import com.schoolpay.config.PaymentConfig;
+import com.schoolpay.dto.SubscriptionPaymentInitResponse;
+import com.schoolpay.dto.SubscriptionPaymentRequest;
+import com.schoolpay.dto.SubscriptionResponse;
+import com.schoolpay.exception.ResourceNotFoundException;
+import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.model.Admin;
+import com.schoolpay.model.School;
+import com.schoolpay.model.Subscription;
+import com.schoolpay.repository.AdminRepository;
+import com.schoolpay.repository.SchoolRepository;
+import com.schoolpay.repository.SubscriptionRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@Slf4j
+public class SubscriptionPaymentService {
+
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+
+    @Autowired
+    private SchoolRepository schoolRepository;
+
+    @Autowired
+    private AdminRepository adminRepository;
+
+    @Autowired
+    private PaymentConfig paymentConfig;
+
+    @Autowired
+    private SubscriptionService subscriptionService;
+
+    @Autowired(required = false)
+    private NotificationCenterService notificationCenterService;
+
+    @Autowired(required = false)
+    private NotificationService notificationService;
+
+    @Transactional
+    public SubscriptionPaymentInitResponse initiateSubscriptionPayment(
+            SubscriptionPaymentRequest request, Long schoolId) {
+
+        Subscription subscription = subscriptionRepository.findById(request.getSubscriptionId())
+                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found"));
+
+        if (subscription.getSchool() == null || !subscription.getSchool().getId().equals(schoolId)) {
+            throw new TenantAccessException("Unauthorized access to subscription");
+        }
+
+        if ("PAID".equalsIgnoreCase(subscription.getStatus())) {
+            throw new RuntimeException("This subscription is already paid");
+        }
+
+        // Format: SPY-{schoolId}-{subscriptionId}-{uuid8}
+        String uuid8 = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String txRef = String.format("SPY-%d-%d-%s", schoolId, subscription.getId(), uuid8);
+
+        subscription.setNotes("Payment initiated: " + txRef);
+        subscriptionRepository.save(subscription);
+
+        boolean sandbox = paymentConfig.isSandboxMode();
+        String checkoutUrl = String.format(
+                "http://localhost:5173/admin/subscription/payment/sandbox?txRef=%s&amount=%s",
+                txRef,
+                subscription.getAmount()
+        );
+
+        String period = subscriptionService.getBillingPeriod(
+                subscription.getBillingMonth(), subscription.getBillingYear());
+
+        log.info("Subscription payment initiated: txRef={}, schoolId={}, amount={}",
+                txRef, schoolId, subscription.getAmount());
+
+        return SubscriptionPaymentInitResponse.builder()
+                .txRef(txRef)
+                .checkoutUrl(checkoutUrl)
+                .amount(subscription.getAmount())
+                .currency("ETB")
+                .period(period)
+                .schoolName(subscription.getSchool().getName())
+                .paymentMethod(request.getPaymentMethod())
+                .status("PENDING")
+                .sandboxMode(sandbox)
+                .subscriptionId(subscription.getId())
+                .build();
+    }
+
+    @Transactional
+    public SubscriptionResponse confirmSubscriptionPayment(String txRef) {
+        Subscription subscription = subscriptionRepository.findByNotesContaining(txRef)
+                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found for txRef: " + txRef));
+
+        subscription.setStatus("PAID");
+        subscription.setPaidAt(LocalDateTime.now());
+        subscription.setNotes("Payment confirmed: " + txRef);
+
+        School school = subscription.getSchool();
+        school.setSubscriptionStatus("ACTIVE");
+
+        // subscriptionEndDate = last day of next month
+        YearMonth nextMonth = YearMonth.of(subscription.getBillingYear(), subscription.getBillingMonth()).plusMonths(1);
+        LocalDate candidateEndDate = nextMonth.atEndOfMonth();
+        LocalDate nowNextMonthEnd = YearMonth.now().plusMonths(1).atEndOfMonth();
+        LocalDate endDate = candidateEndDate.isAfter(nowNextMonthEnd) ? candidateEndDate : nowNextMonthEnd;
+        school.setSubscriptionEndDate(endDate);
+
+        schoolRepository.save(school);
+        subscriptionRepository.save(subscription);
+
+        String period = subscriptionService.getBillingPeriod(
+                subscription.getBillingMonth(), subscription.getBillingYear());
+
+        // In-app notification
+        if (notificationCenterService != null) {
+            try {
+                notificationCenterService.createNotification(
+                        school.getId(),
+                        "SUBSCRIPTION",
+                        "Subscription Confirmed",
+                        "Subscription payment confirmed for " + period,
+                        subscription.getId(),
+                        "SUBSCRIPTION"
+                );
+            } catch (Exception e) {
+                log.warn("Failed to create in-app notification: {}", e.getMessage());
+            }
+        }
+
+        // Send SMS to school admins
+        if (notificationService != null && adminRepository != null) {
+            try {
+                List<Admin> admins = adminRepository.findBySchoolId(school.getId());
+                for (Admin admin : admins) {
+                    if (admin.getPhone() != null && !admin.getPhone().isBlank()) {
+                        notificationService.sendSms(
+                                admin.getPhone(),
+                                "SchoolPay: Your subscription for " + period + " has been confirmed. Thank you!",
+                                "subscription_confirmation"
+                        );
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Failed to send subscription confirmation SMS: {}", e.getMessage());
+            }
+        }
+
+        log.info("Subscription payment confirmed: txRef={}, schoolId={}, period={}",
+                txRef, school.getId(), period);
+
+        return subscriptionService.toResponse(subscription);
+    }
+
+    @Transactional(readOnly = true)
+    public SubscriptionResponse getSubscriptionPaymentStatus(String txRef, Long schoolId) {
+        Subscription subscription = subscriptionRepository.findByNotesContaining(txRef)
+                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found for txRef: " + txRef));
+
+        if (subscription.getSchool() == null || !subscription.getSchool().getId().equals(schoolId)) {
+            throw new TenantAccessException("Unauthorized access to subscription");
+        }
+
+        return subscriptionService.toResponse(subscription);
+    }
+}

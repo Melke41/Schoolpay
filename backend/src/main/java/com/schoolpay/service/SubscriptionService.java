@@ -339,12 +339,12 @@ public class SubscriptionService {
                 .build();
     }
 
-    private String getBillingPeriod(Integer month, Integer year) {
+    public String getBillingPeriod(Integer month, Integer year) {
         if (month == null || year == null) return "";
         return Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + year;
     }
 
-    private SubscriptionResponse toResponse(Subscription s) {
+    public SubscriptionResponse toResponse(Subscription s) {
         return SubscriptionResponse.builder()
                 .id(s.getId())
                 .schoolId(s.getSchool() != null ? s.getSchool().getId() : null)

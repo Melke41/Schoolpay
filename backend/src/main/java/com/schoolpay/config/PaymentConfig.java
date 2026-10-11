@@ -25,4 +25,9 @@ public class PaymentConfig {
     private String cbeNotifyUrl;
     private String cbeReturnUrl;
     private boolean cbeSandboxMode = true;
+
+    // SchoolPay's own merchant account for receiving subscriptions
+    private String schoolpayMerchantPhone; // Your Telebirr number
+    private String schoolpayMerchantAccount; // Your CBE account
+    private String schoolpayAccountName;    // "SchoolPay Ethiopia"
 }

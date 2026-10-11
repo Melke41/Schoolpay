@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { getProfile, updateName, changePassword } from '../../api/profile';
@@ -10,6 +11,7 @@ import { useAuthStore } from '../../store/authStore';
 import { Button, Badge, Card, Skeleton, QueryError, Toggle } from '../../components/common';
 
 export const AdminProfilePage: React.FC = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, setUser } = useAuthStore();
 
@@ -438,6 +440,18 @@ export const AdminProfilePage: React.FC = () => {
                           </span>
                         </div>
                       </div>
+                    )}
+
+                    {(currentSub.status === 'UNPAID' || currentSub.status === 'OVERDUE') && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/admin/subscription/pay?subscriptionId=${currentSub.id}`)
+                        }
+                        className="w-full mt-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition cursor-pointer"
+                      >
+                        Pay ETB {currentSub.amount?.toLocaleString()} Now
+                      </button>
                     )}
                   </div>
                 )}

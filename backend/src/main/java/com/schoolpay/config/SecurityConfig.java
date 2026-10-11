@@ -42,7 +42,9 @@ public class SecurityConfig {
                     "/api/payments/webhook/telebirr",
                     "/api/payments/webhook/cbe",
                     "/api/payments/sandbox/confirm/**",
-                    "/api/payments/sandbox/confirm/cbe/**").permitAll()
+                    "/api/payments/sandbox/confirm/cbe/**",
+                    "/api/admin/subscription/payment/webhook",
+                    "/api/admin/subscription/payment/sandbox/confirm/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                 .requestMatchers("/api/profile/**").authenticated()
                 .requestMatchers("/api/admin/**").hasAnyRole(SCHOOL_ADMIN, SUPER_ADMIN)

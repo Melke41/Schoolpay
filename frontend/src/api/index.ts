@@ -11,3 +11,4 @@ export * from './payments-parent';
 export * from './reminders';
 export * from './notifications';
 export * from './subscriptions';
+export * from './subscription-payment';
