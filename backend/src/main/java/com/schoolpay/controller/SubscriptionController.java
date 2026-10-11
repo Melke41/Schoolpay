@@ -1,10 +1,14 @@
 package com.schoolpay.controller;
 
 import com.schoolpay.dto.ApiResponse;
+import com.schoolpay.dto.MonthlyRevenueItem;
 import com.schoolpay.dto.SubscriptionResponse;
 import com.schoolpay.dto.SubscriptionSummary;
+import com.schoolpay.service.SubscriptionInvoiceService;
 import com.schoolpay.service.SubscriptionService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +25,9 @@ public class SubscriptionController {
 
     @Autowired
     private SubscriptionService subscriptionService;
+
+    @Autowired
+    private SubscriptionInvoiceService subscriptionInvoiceService;
 
     @GetMapping("/summary")
     public ResponseEntity<ApiResponse<SubscriptionSummary>> getSubscriptionSummary() {
@@ -88,5 +95,24 @@ public class SubscriptionController {
     public ResponseEntity<ApiResponse<List<SubscriptionResponse>>> getOverdueSubscriptions() {
         List<SubscriptionResponse> subscriptions = subscriptionService.getOverdueSubscriptions();
         return ResponseEntity.ok(ApiResponse.success(subscriptions, "Overdue subscriptions retrieved successfully"));
+    }
+
+    @GetMapping("/analytics/revenue")
+    public ResponseEntity<ApiResponse<List<MonthlyRevenueItem>>> getRevenueAnalytics(
+            @RequestParam(required = false) Integer year) {
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        List<MonthlyRevenueItem> analytics = subscriptionService.getRevenueByMonth(targetYear);
+        return ResponseEntity.ok(ApiResponse.success(
+                analytics, "Revenue analytics retrieved"));
+    }
+
+    @GetMapping("/{id}/invoice")
+    public ResponseEntity<byte[]> downloadInvoice(@PathVariable Long id) {
+        byte[] pdfBytes = subscriptionInvoiceService.generateInvoice(id, null);
+        String invoiceNumber = String.format("SP-INV-%06d", id);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"SchoolPay-Invoice-" + invoiceNumber + ".pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 }

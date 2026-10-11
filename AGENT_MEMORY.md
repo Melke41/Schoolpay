@@ -500,6 +500,25 @@ All in /frontend/src/components/common/:
     - `SuperAdminSubscriptionsPage`: added Revenue Overview card displaying This Month, All Time, and Pending collections
     - Routes added in `App.tsx`: `/admin/subscription/pay`, `/admin/subscription/payment/result`, `/admin/subscription/payment/sandbox`
 
+- **Phase 5 Step 2 Complete (Subscription Invoice Generation & History):**
+  - Backend:
+    - `SubscriptionInvoiceService`: professional A4 PDF tax invoice generation via OpenPDF (`SP-INV-%06d`). Strictly restricted to `PAID` subscriptions and verifies tenant isolation for school admins.
+    - `SubscriptionPaymentController`:
+      - `GET /api/admin/subscription/invoice/{subscriptionId}`: downloads PDF invoice for caller's school
+      - `GET /api/admin/subscription/history`: returns subscriptions for caller's school ordered by year desc, month desc
+    - `SubscriptionController`:
+      - `GET /api/superadmin/subscriptions/{id}/invoice`: super admin downloads any school's invoice
+      - `GET /api/superadmin/subscriptions/analytics/revenue`: returns 12-month revenue breakdown for requested year (defaults to current year)
+    - `SubscriptionService.getRevenueByMonth(year)`: aggregates monthly revenue, paid/unpaid/overdue school counts
+    - `MonthlyRevenueItem` DTO created
+  - Frontend:
+    - `src/api/subscription-payment.ts`: `MonthlyRevenueItem`, `downloadSubscriptionInvoice`, `getSubscriptionHistory`, `getRevenueAnalytics`
+    - `SubscriptionHistoryPage` (`/admin/subscription/history`): full subscription history table with status badges (PAID, UNPAID, OVERDUE), invoice download for settled payments, and "Pay Now" button for outstanding items
+    - `AdminLayout`: added "Billing" link in sidebar strictly for `SCHOOL_ADMIN`
+    - `AdminProfilePage`: added "View History" button in subscription card next to "Pay Now"
+    - `SuperAdminSubscriptionsPage`: added Recharts monthly revenue bar chart with year switcher (`← {year} →`) and row-level "Invoice ↓" download buttons
+    - Registered `/admin/subscription/history` route in `App.tsx`
+
 ---
 
 ## Known Issues & Fixes Applied

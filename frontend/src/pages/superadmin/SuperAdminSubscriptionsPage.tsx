@@ -8,6 +8,8 @@ import {
 } from '../../api/subscriptions';
 import type { SubscriptionResponse } from '../../api/subscriptions';
 import { Button, Badge, Card, Skeleton, EmptyState, QueryError } from '../../components/common';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
+import { getRevenueAnalytics, downloadSubscriptionInvoice } from '../../api/subscription-payment';
 
 export const SuperAdminSubscriptionsPage = () => {
   const queryClient = useQueryClient();
@@ -15,6 +17,8 @@ export const SuperAdminSubscriptionsPage = () => {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [selectedMonth, setSelectedMonth] = useState<number | undefined>(undefined);
   const [selectedYear, setSelectedYear] = useState<number | undefined>(undefined);
+  const [analyticsYear, setAnalyticsYear] = useState<number>(new Date().getFullYear());
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
 
   // Mark Paid Modal state
   const [payingSub, setPayingSub] = useState<SubscriptionResponse | null>(null);
@@ -25,6 +29,11 @@ export const SuperAdminSubscriptionsPage = () => {
   const { data: summaryData, isLoading: isSummaryLoading } = useQuery({
     queryKey: ['subscription-summary'],
     queryFn: getSubscriptionSummary,
+  });
+
+  const { data: analyticsData } = useQuery({
+    queryKey: ['revenue-analytics', analyticsYear],
+    queryFn: () => getRevenueAnalytics(analyticsYear),
   });
 
   const {
@@ -97,6 +106,17 @@ export const SuperAdminSubscriptionsPage = () => {
         return <Badge variant="error">OVERDUE</Badge>;
       default:
         return <Badge variant="neutral">{status}</Badge>;
+    }
+  };
+
+  const handleDownloadInvoice = async (id: number) => {
+    try {
+      setDownloadingId(id);
+      await downloadSubscriptionInvoice(id, true);
+    } catch (err: unknown) {
+      console.error('Failed to download invoice:', err);
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -256,6 +276,60 @@ export const SuperAdminSubscriptionsPage = () => {
         </div>
       )}
 
+      {/* Revenue Analytics Chart */}
+      <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+        <div className="flex justify-between items-center mb-4">
+          <div>
+            <h3 className="font-semibold text-gray-800">
+              Revenue — {analyticsYear}
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Monthly SchoolPay subscription collections
+            </p>
+          </div>
+          <div className="flex gap-2 items-center bg-gray-50 px-3 py-1 rounded-lg border border-gray-200">
+            <button
+              type="button"
+              onClick={() => setAnalyticsYear((y) => y - 1)}
+              className="p-1 hover:bg-gray-200 rounded text-gray-600 cursor-pointer font-bold"
+              title="Previous Year"
+            >
+              ←
+            </button>
+            <span className="text-sm font-semibold text-gray-800 px-2">{analyticsYear}</span>
+            <button
+              type="button"
+              onClick={() => setAnalyticsYear((y) => y + 1)}
+              disabled={analyticsYear >= new Date().getFullYear()}
+              className="p-1 hover:bg-gray-200 rounded text-gray-600 cursor-pointer font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Next Year"
+            >
+              →
+            </button>
+          </div>
+        </div>
+        <ResponsiveContainer width="100%" height={220}>
+          <BarChart data={analyticsData?.data?.data || []}>
+            <XAxis
+              dataKey="monthName"
+              tickFormatter={(v: string) => (v ? v.substring(0, 3) : '')}
+              tick={{ fontSize: 11 }}
+            />
+            <YAxis
+              tickFormatter={(v: number) => `${v / 1000}k`}
+              tick={{ fontSize: 11 }}
+            />
+            <Tooltip
+              formatter={(v) => [
+                `ETB ${(Number(v) || 0).toLocaleString()}`,
+                'Revenue',
+              ]}
+            />
+            <Bar dataKey="totalRevenue" fill="#1A56DB" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
       {/* Error state */}
       {error && (
         <QueryError
@@ -384,20 +458,32 @@ export const SuperAdminSubscriptionsPage = () => {
                       {sub.notes || '-'}
                     </td>
                     <td className="py-3.5 px-4 text-right">
-                      {sub.status !== 'PAID' ? (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            setPayingSub(sub);
-                            setPaymentNotes('');
-                          }}
-                        >
-                          Mark Paid
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-emerald-600 font-medium">✓ Settled</span>
-                      )}
+                      <div className="flex items-center justify-end gap-2">
+                        {sub.status === 'PAID' && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadInvoice(sub.id)}
+                            disabled={downloadingId === sub.id}
+                            className="text-blue-600 hover:text-blue-800 text-sm font-medium transition cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
+                          >
+                            {downloadingId === sub.id ? 'Downloading...' : 'Invoice ↓'}
+                          </button>
+                        )}
+                        {sub.status !== 'PAID' ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              setPayingSub(sub);
+                              setPaymentNotes('');
+                            }}
+                          >
+                            Mark Paid
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-emerald-600 font-medium">✓ Settled</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

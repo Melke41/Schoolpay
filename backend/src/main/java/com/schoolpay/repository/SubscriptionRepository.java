@@ -33,4 +33,6 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     List<Subscription> findAllByOrderByBillingYearDescBillingMonthDescCreatedAtDesc();
 
     Optional<Subscription> findByNotesContaining(String txRef);
+
+    List<Subscription> findByBillingYear(Integer year);
 }

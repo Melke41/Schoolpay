@@ -442,17 +442,26 @@ export const AdminProfilePage: React.FC = () => {
                       </div>
                     )}
 
-                    {(currentSub.status === 'UNPAID' || currentSub.status === 'OVERDUE') && (
+                    <div className="flex gap-2 mt-3">
+                      {(currentSub.status === 'UNPAID' || currentSub.status === 'OVERDUE') && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/admin/subscription/pay?subscriptionId=${currentSub.id}`)
+                          }
+                          className="flex-1 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition cursor-pointer"
+                        >
+                          Pay ETB {currentSub.amount?.toLocaleString()} Now
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() =>
-                          navigate(`/admin/subscription/pay?subscriptionId=${currentSub.id}`)
-                        }
-                        className="w-full mt-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition cursor-pointer"
+                        onClick={() => navigate('/admin/subscription/history')}
+                        className="flex-1 py-2 border border-gray-200 text-gray-600 hover:text-gray-800 hover:border-gray-300 rounded-lg text-sm transition cursor-pointer"
                       >
-                        Pay ETB {currentSub.amount?.toLocaleString()} Now
+                        View History
                       </button>
-                    )}
+                    </div>
                   </div>
                 )}
               </div>

@@ -1,5 +1,6 @@
 package com.schoolpay.service;
 
+import com.schoolpay.dto.MonthlyRevenueItem;
 import com.schoolpay.dto.SubscriptionResponse;
 import com.schoolpay.dto.SubscriptionSummary;
 import com.schoolpay.exception.ResourceNotFoundException;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -342,6 +344,48 @@ public class SubscriptionService {
     public String getBillingPeriod(Integer month, Integer year) {
         if (month == null || year == null) return "";
         return Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + year;
+    }
+
+    public List<MonthlyRevenueItem> getRevenueByMonth(Integer year) {
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        List<Subscription> yearSubs = subscriptionRepository.findByBillingYear(targetYear);
+
+        List<MonthlyRevenueItem> result = new ArrayList<>();
+        for (int m = 1; m <= 12; m++) {
+            final int monthVal = m;
+            List<Subscription> monthSubs = yearSubs.stream()
+                    .filter(s -> Objects.equals(s.getBillingMonth(), monthVal))
+                    .collect(Collectors.toList());
+
+            BigDecimal totalRevenue = BigDecimal.ZERO;
+            int paidSchools = 0;
+            int unpaidSchools = 0;
+            int overdueSchools = 0;
+
+            for (Subscription s : monthSubs) {
+                if ("PAID".equalsIgnoreCase(s.getStatus())) {
+                    paidSchools++;
+                    if (s.getAmount() != null) {
+                        totalRevenue = totalRevenue.add(s.getAmount());
+                    }
+                } else if ("UNPAID".equalsIgnoreCase(s.getStatus())) {
+                    unpaidSchools++;
+                } else if ("OVERDUE".equalsIgnoreCase(s.getStatus())) {
+                    overdueSchools++;
+                }
+            }
+
+            result.add(MonthlyRevenueItem.builder()
+                    .month(monthVal)
+                    .year(targetYear)
+                    .monthName(Month.of(monthVal).getDisplayName(TextStyle.FULL, Locale.ENGLISH))
+                    .totalRevenue(totalRevenue)
+                    .paidSchools(paidSchools)
+                    .unpaidSchools(unpaidSchools)
+                    .overdueSchools(overdueSchools)
+                    .build());
+        }
+        return result;
     }
 
     public SubscriptionResponse toResponse(Subscription s) {
