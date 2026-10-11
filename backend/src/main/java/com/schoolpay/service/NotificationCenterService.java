@@ -16,13 +16,26 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.schoolpay.model.Admin;
+import com.schoolpay.repository.AdminRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 @Service
 @Slf4j
-@RequiredArgsConstructor
 public class NotificationCenterService {
 
-    private final NotificationRepository notificationRepository;
-    private final SchoolRepository schoolRepository;
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
+    private SchoolRepository schoolRepository;
+
+    @Autowired(required = false)
+    private AdminRepository adminRepository;
+
+    @Autowired(required = false)
+    private NotificationPreferenceService preferenceService;
 
     public void createNotification(
             Long schoolId,
@@ -35,6 +48,19 @@ public class NotificationCenterService {
             if (schoolId == null) return;
             School school = schoolRepository.findById(schoolId).orElse(null);
             if (school == null) return;
+
+            // Check if school admins opted out of this notification type
+            if (adminRepository != null && preferenceService != null) {
+                List<Admin> admins = adminRepository.findBySchoolId(schoolId);
+                if (!admins.isEmpty()) {
+                    boolean anyWants = admins.stream()
+                            .anyMatch(a -> preferenceService.shouldNotifyAdmin(a.getId(), type));
+                    if (!anyWants) {
+                        log.info("Notification [{}] skipped — admin has opted out", type);
+                        return;
+                    }
+                }
+            }
 
             Notification notification = Notification.builder()
                     .school(school)

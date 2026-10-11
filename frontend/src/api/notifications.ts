@@ -30,3 +30,23 @@ export const markAllAsRead = () =>
 export const markAsRead = (id: number) =>
   apiClient.put<ApiResponse<null>>(
     `/admin/notifications/${id}/read`);
+
+export interface NotificationPreferenceResponse {
+  notifyPaymentReceived?: boolean;
+  notifyStudentAdded?: boolean;
+  notifyReminderSent?: boolean;
+  notifySubscriptionExpiring?: boolean;
+  smsPaymentConfirmation?: boolean;
+  smsPaymentReminder?: boolean;
+  smsGeneralUpdates?: boolean;
+}
+
+export const getNotificationPreferences = () =>
+  apiClient.get<ApiResponse<NotificationPreferenceResponse>>(
+    '/profile/notification-preferences');
+
+export const updateNotificationPreferences = (
+  data: Partial<NotificationPreferenceResponse>
+) => apiClient.put<ApiResponse<NotificationPreferenceResponse>>(
+  '/profile/notification-preferences', data);
+

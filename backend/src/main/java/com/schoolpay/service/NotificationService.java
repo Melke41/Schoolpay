@@ -64,6 +64,12 @@ public class NotificationService {
     @Autowired(required = false)
     private NotificationCenterService notificationCenterService;
 
+    @Autowired(required = false)
+    private com.schoolpay.repository.ParentRepository parentRepository;
+
+    @Autowired(required = false)
+    private NotificationPreferenceService preferenceService;
+
     @PostConstruct
     public void init() {
         try {
@@ -108,6 +114,14 @@ public class NotificationService {
             String feeTypeName,
             BigDecimal amount,
             String period) {
+
+        if (parentRepository != null && preferenceService != null) {
+            java.util.Optional<com.schoolpay.model.Parent> parentOpt = parentRepository.findByPhone(phone);
+            if (parentOpt.isPresent() && !preferenceService.shouldSendSmsToParent(parentOpt.get().getId(), "payment_reminder")) {
+                log.info("SMS reminder skipped — parent {} has opted out", phone);
+                return;
+            }
+        }
 
         String message = String.format(
             "SchoolPay Reminder: %s has outstanding fee " +
@@ -255,6 +269,22 @@ public class NotificationService {
             if (!unpaidFeeNames.isEmpty()) {
                 totalWithUnpaidFees++;
                 if (hasParent && parentPhone != null && !parentPhone.trim().isEmpty()) {
+                    if (preferenceService != null && student.getParent() != null
+                            && !preferenceService.shouldSendSmsToParent(student.getParent().getId(), "payment_reminder")) {
+                        log.info("SMS reminder skipped for student {} — parent {} opted out", student.getId(), parentPhone);
+                        totalSkipped++;
+                        details.add(ReminderDetail.builder()
+                                .studentId(student.getId())
+                                .studentName(student.getFullName())
+                                .grade(student.getGrade())
+                                .parentPhone(parentPhone)
+                                .hasParentAccount(true)
+                                .unpaidFeeNames(unpaidFeeNames)
+                                .totalOutstanding(totalOutstanding)
+                                .reminderStatus("SKIPPED")
+                                .build());
+                        continue;
+                    }
                     String feeTypesStr = String.join(", ", unpaidFeeNames);
                     try {
                         sendPaymentReminder(parentPhone, student.getFullName(), feeTypesStr, totalOutstanding, period);

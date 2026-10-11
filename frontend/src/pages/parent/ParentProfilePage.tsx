@@ -4,7 +4,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/authStore';
 import { getParentProfile, updateParentName, changeParentPin } from '../../api/parent';
 import type { ChangePinRequest, LinkedStudentInfo } from '../../types';
-import { Card, Button, Badge, Skeleton } from '../../components/common';
+import { Card, Button, Badge, Skeleton, Toggle } from '../../components/common';
+import { getNotificationPreferences, updateNotificationPreferences } from '../../api/notifications';
+import type { NotificationPreferenceResponse } from '../../api/notifications';
 
 interface PinBoxProps {
   label: string;
@@ -224,6 +226,40 @@ export const ParentProfilePage = () => {
     });
   };
 
+  // SMS Notification Preferences
+  const { data: prefResponse } = useQuery({
+    queryKey: ['parent-notification-preferences'],
+    queryFn: getNotificationPreferences,
+  });
+
+  const [prefs, setPrefs] = useState<NotificationPreferenceResponse>({
+    smsPaymentConfirmation: true,
+    smsPaymentReminder: true,
+    smsGeneralUpdates: true,
+  });
+
+  const [prefSaveSuccess, setPrefSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    if (prefResponse?.data?.data) {
+      setPrefs({
+        smsPaymentConfirmation: prefResponse.data.data.smsPaymentConfirmation ?? true,
+        smsPaymentReminder: prefResponse.data.data.smsPaymentReminder ?? true,
+        smsGeneralUpdates: prefResponse.data.data.smsGeneralUpdates ?? true,
+      });
+    }
+  }, [prefResponse?.data?.data]);
+
+  const updatePrefMutation = useMutation({
+    mutationFn: (newPrefs: NotificationPreferenceResponse) =>
+      updateNotificationPreferences(newPrefs),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['parent-notification-preferences'] });
+      setPrefSaveSuccess(true);
+      setTimeout(() => setPrefSaveSuccess(false), 3000);
+    },
+  });
+
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -435,6 +471,65 @@ export const ParentProfilePage = () => {
             </Button>
           </div>
         </form>
+      </Card>
+
+      {/* SMS Preferences Card */}
+      <Card className="border-gray-200" padding="md">
+        <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+          SMS Preferences
+        </h2>
+        <p className="text-xs text-gray-500 mb-4">
+          Choose which SMS notifications you receive on your phone
+        </p>
+
+        {prefSaveSuccess && (
+          <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg font-medium flex items-center gap-2">
+            <span>✓</span>
+            <span>SMS preferences saved successfully.</span>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          <div className="divide-y divide-gray-100">
+            <Toggle
+              label="Payment confirmations"
+              description="Receive SMS when your fee payment is recorded"
+              checked={prefs.smsPaymentConfirmation ?? true}
+              onChange={(checked) =>
+                setPrefs((prev) => ({ ...prev, smsPaymentConfirmation: checked }))
+              }
+            />
+            <Toggle
+              label="Payment reminders"
+              description="Receive SMS reminders before or after fee due dates"
+              checked={prefs.smsPaymentReminder ?? true}
+              onChange={(checked) =>
+                setPrefs((prev) => ({ ...prev, smsPaymentReminder: checked }))
+              }
+            />
+            <Toggle
+              label="General updates"
+              description="Receive announcements and school update messages"
+              checked={prefs.smsGeneralUpdates ?? true}
+              onChange={(checked) =>
+                setPrefs((prev) => ({ ...prev, smsGeneralUpdates: checked }))
+              }
+            />
+          </div>
+
+          <div className="pt-2">
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              className="w-full justify-center"
+              loading={updatePrefMutation.isPending}
+              onClick={() => updatePrefMutation.mutate(prefs)}
+            >
+              Save Preferences
+            </Button>
+          </div>
+        </div>
       </Card>
 
       {/* Logout Card */}

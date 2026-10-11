@@ -74,6 +74,9 @@ User: postgres.ieclkebrnyhvdtfzjthl
 - fee_types
 - payments
 - subscriptions
+- notifications
+- reminder_logs
+- notification_preferences
 
 ### Multi-tenancy:
 - Every table has school_id column
@@ -208,6 +211,8 @@ npm run dev
 - GET /api/profile
 - PUT /api/profile/name
 - PUT /api/profile/password
+- GET /api/profile/notification-preferences
+- PUT /api/profile/notification-preferences
 
 ---
 
@@ -299,6 +304,7 @@ All in /frontend/src/components/common/:
 - feat: Phase 4 Step 2 — bulk and single SMS payment reminders, reminder result modal, reminder log tracking
 - feat: Phase 4 Step 3 — in-app notification center, notification bell with unread count, event-driven notifications
 - feat: Phase 4 Step 4 — subscription management, revenue tracking, scheduled overdue checks, subscription dashboard
+- feat: Phase 4 Step 5 — notification preferences for admins and parents, subscription expiry warnings, Phase 4 COMPLETE
 
 ---
 
@@ -307,8 +313,8 @@ All in /frontend/src/components/common/:
 - Phase 1 (Steps 1-6): COMPLETE — fully tested
 - Phase 2 (Steps 1-6): COMPLETE — fully tested
 - Phase 3 (Parent Portal): COMPLETE (all 8 steps)
-- Phase 4 (Notifications): IN PROGRESS (Steps 1-4 complete)
-- Phase 5 (Subscription Billing): NOT STARTED
+- Phase 4 (Notifications): COMPLETE (all 5 steps)
+- Phase 5 (Subscription Billing — parent-side payment to SchoolPay): NOT STARTED
 - Phase 6 (Reports & Analytics): NOT STARTED
 - Phase 7 (Security Hardening): NOT STARTED
 - Phase 8 (DevOps & Deployment): NOT STARTED
@@ -329,7 +335,7 @@ All in /frontend/src/components/common/:
 
 ---
 
-## Phase 4: Notifications (IN PROGRESS)
+## Phase 4: Notifications (COMPLETE)
 - Step 1: Africa's Talking SMS setup & integration (COMPLETE)
   - Africa's Talking Java SDK integrated via JitPack repository (`com.github.AfricasTalkingLtd.africastalking-java:core:v3.5.3`)
   - SMS Config:
@@ -437,9 +443,32 @@ All in /frontend/src/components/common/:
       - Subscriptions table with status badges (PAID, UNPAID, OVERDUE), filters by status/month/year, and "Mark Paid" modal with notes
     - `AdminProfilePage`: Embedded subscription status card showing validity date, monthly fee, status badge, and overdue contact notice
     - Navigation: Subscriptions route added to `App.tsx` and sidebar link added to `AdminLayout.tsx`
-- Step 5: Parent OTP Login / Password Reset (NEXT)
-- Step 6: Receipt SMS Delivery
-- Step 7: Notification Templates & Multi-Language (Amharic/English)
+- Step 5: Notification Preferences & Cleanup (COMPLETE)
+  - Backend:
+    - `NotificationPreference` entity (`admin`, `parent`, `notifyPaymentReceived`, `notifyStudentAdded`, `notifyReminderSent`, `notifySubscriptionExpiring`, `smsPaymentConfirmation`, `smsPaymentReminder`, `smsGeneralUpdates`)
+    - Opt-out model: all preferences default to true on creation and never null in DB
+    - `NotificationPreferenceRepository` with `findByAdminId` and `findByParentId`
+    - `NotificationPreferenceService`:
+      - `getAdminPreferences`, `updateAdminPreferences`
+      - `getParentPreferences`, `updateParentPreferences`
+      - `shouldNotifyAdmin(adminId, type)`: evaluated before creating notification
+      - `shouldSendSmsToParent(parentId, type)`: evaluated before sending SMS
+    - Preference enforcement:
+      - `NotificationCenterService.createNotification`: checks admin preferences before persisting notifications
+      - `NotificationService.sendPaymentReminder`: checks parent preference before sending reminder SMS
+      - `NotificationService.sendBulkPaymentReminders`: skips opted-out parents
+    - Automated Subscription Expiry Warning:
+      - `ScheduledTasks.checkExpiringSubscriptions`: runs daily at 06:00 UTC (09:00 AM Addis Ababa)
+      - Identifies schools expiring in exactly 7 days
+      - Dispatches in-app warning notification and sends warning SMS to school admins
+    - Endpoints in `ProfileController`:
+      - `GET /api/profile/notification-preferences`
+      - `PUT /api/profile/notification-preferences`
+  - Frontend:
+    - `src/components/common/Toggle.tsx`: reusable modern toggle switch component
+    - `src/api/notifications.ts`: `getNotificationPreferences`, `updateNotificationPreferences`
+    - `AdminProfilePage`: Notification preferences card with toggles for payment received, student added, reminder sent, subscription expiring
+    - `ParentProfilePage`: SMS preferences card with toggles for payment confirmations, payment reminders, general updates
 
 ---
 

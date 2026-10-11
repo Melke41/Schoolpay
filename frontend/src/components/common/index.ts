@@ -11,3 +11,4 @@ export * from './ProtectedRoute';
 export * from './PaymentMethodBadge';
 export * from './InstallPrompt';
 export * from './OfflineBanner';
+export * from './Toggle';

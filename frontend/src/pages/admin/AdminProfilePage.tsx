@@ -4,8 +4,10 @@ import { useForm } from 'react-hook-form';
 import { getProfile, updateName, changePassword } from '../../api/profile';
 import type { ChangePasswordRequest } from '../../api/profile';
 import { getCurrentSubscription } from '../../api/subscriptions';
+import { getNotificationPreferences, updateNotificationPreferences } from '../../api/notifications';
+import type { NotificationPreferenceResponse } from '../../api/notifications';
 import { useAuthStore } from '../../store/authStore';
-import { Button, Badge, Card, Skeleton, QueryError } from '../../components/common';
+import { Button, Badge, Card, Skeleton, QueryError, Toggle } from '../../components/common';
 
 export const AdminProfilePage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -26,6 +28,42 @@ export const AdminProfilePage: React.FC = () => {
   });
 
   const currentSub = subResponse?.data?.data;
+
+  // Notification Preferences
+  const { data: prefResponse } = useQuery({
+    queryKey: ['admin-notification-preferences'],
+    queryFn: getNotificationPreferences,
+  });
+
+  const [prefs, setPrefs] = useState<NotificationPreferenceResponse>({
+    notifyPaymentReceived: true,
+    notifyStudentAdded: true,
+    notifyReminderSent: true,
+    notifySubscriptionExpiring: true,
+  });
+
+  useEffect(() => {
+    if (prefResponse?.data?.data) {
+      setPrefs({
+        notifyPaymentReceived: prefResponse.data.data.notifyPaymentReceived ?? true,
+        notifyStudentAdded: prefResponse.data.data.notifyStudentAdded ?? true,
+        notifyReminderSent: prefResponse.data.data.notifyReminderSent ?? true,
+        notifySubscriptionExpiring: prefResponse.data.data.notifySubscriptionExpiring ?? true,
+      });
+    }
+  }, [prefResponse?.data?.data]);
+
+  const [prefSaveSuccess, setPrefSaveSuccess] = useState(false);
+
+  const updatePrefMutation = useMutation({
+    mutationFn: (newPrefs: NotificationPreferenceResponse) =>
+      updateNotificationPreferences(newPrefs),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-notification-preferences'] });
+      setPrefSaveSuccess(true);
+      setTimeout(() => setPrefSaveSuccess(false), 3000);
+    },
+  });
 
   // Inline Name Edit State
   const [isEditingName, setIsEditingName] = useState(false);
@@ -419,186 +457,261 @@ export const AdminProfilePage: React.FC = () => {
             </div>
           </Card>
 
-          {/* Right Section — Change Password Card */}
-          <Card className="lg:col-span-7 border-gray-200 space-y-6" padding="md">
-            <div className="border-b border-gray-100 pb-4">
-              <h2 className="text-lg font-bold text-gray-900">Change Password</h2>
-              <p className="text-sm text-gray-500 mt-1">
-                Ensure your account is using a long, random password to stay secure.
-              </p>
-            </div>
-
-            {/* Success Banner */}
-            {passwordSuccessMessage && (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-                <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>{passwordSuccessMessage}</span>
+          {/* Right Section — Forms */}
+          <div className="lg:col-span-7 space-y-6">
+            <Card className="border-gray-200 space-y-6" padding="md">
+              <div className="border-b border-gray-100 pb-4">
+                <h2 className="text-lg font-bold text-gray-900">Change Password</h2>
+                <p className="text-sm text-gray-500 mt-1">
+                  Ensure your account is using a long, random password to stay secure.
+                </p>
               </div>
-            )}
 
-            {/* Error Banner */}
-            {passwordErrorMessage && (
-              <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-                <svg className="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-                <span>{passwordErrorMessage}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit(onSubmitPassword)} className="space-y-5">
-              {/* Current Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Current Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showCurrentPw ? 'text' : 'password'}
-                    {...register('currentPassword', {
-                      required: 'Current password is required',
-                    })}
-                    placeholder="Enter current password"
-                    className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCurrentPw(!showCurrentPw)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
-                    tabIndex={-1}
-                  >
-                    {showCurrentPw ? (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    )}
-                  </button>
+              {/* Success Banner */}
+              {passwordSuccessMessage && (
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+                  <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>{passwordSuccessMessage}</span>
                 </div>
-                {errors.currentPassword && (
-                  <p className="text-xs text-rose-600 mt-1">{errors.currentPassword.message}</p>
-                )}
-              </div>
+              )}
 
-              {/* New Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  New Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showNewPw ? 'text' : 'password'}
-                    {...register('newPassword', {
-                      required: 'New password is required',
-                      minLength: {
-                        value: 8,
-                        message: 'New password must be at least 8 characters',
-                      },
-                    })}
-                    placeholder="Enter new password (min. 8 characters)"
-                    className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPw(!showNewPw)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
-                    tabIndex={-1}
-                  >
-                    {showNewPw ? (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    )}
-                  </button>
+              {/* Error Banner */}
+              {passwordErrorMessage && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+                  <svg className="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                  <span>{passwordErrorMessage}</span>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">Must be at least 8 characters</p>
-                {errors.newPassword && (
-                  <p className="text-xs text-rose-600 mt-1">{errors.newPassword.message}</p>
-                )}
+              )}
 
-                {/* Password Strength Indicator */}
-                {passwordStrength && (
-                  <div className="mt-3 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500">Password strength:</span>
-                      <span className={`font-semibold ${passwordStrength.textColor}`}>
-                        {passwordStrength.label}
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${passwordStrength.color}`}
-                        style={{ width: passwordStrength.percent }}
-                      />
-                    </div>
+              <form onSubmit={handleSubmit(onSubmitPassword)} className="space-y-5">
+                {/* Current Password */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Current Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showCurrentPw ? 'text' : 'password'}
+                      {...register('currentPassword', {
+                        required: 'Current password is required',
+                      })}
+                      placeholder="Enter current password"
+                      className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPw(!showCurrentPw)}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                      tabIndex={-1}
+                    >
+                      {showCurrentPw ? (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      )}
+                    </button>
                   </div>
-                )}
-              </div>
-
-              {/* Confirm New Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Confirm New Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showConfirmPw ? 'text' : 'password'}
-                    {...register('confirmPassword', {
-                      required: 'Confirm password is required',
-                      validate: (val) =>
-                        val === watchNewPassword || 'New password and confirm password do not match',
-                    })}
-                    placeholder="Re-enter new password"
-                    className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPw(!showConfirmPw)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
-                    tabIndex={-1}
-                  >
-                    {showConfirmPw ? (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    )}
-                  </button>
+                  {errors.currentPassword && (
+                    <p className="text-xs text-rose-600 mt-1">{errors.currentPassword.message}</p>
+                  )}
                 </div>
-                {errors.confirmPassword && (
-                  <p className="text-xs text-rose-600 mt-1">{errors.confirmPassword.message}</p>
-                )}
+
+                {/* New Password */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    New Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showNewPw ? 'text' : 'password'}
+                      {...register('newPassword', {
+                        required: 'New password is required',
+                        minLength: {
+                          value: 8,
+                          message: 'New password must be at least 8 characters',
+                        },
+                      })}
+                      placeholder="Enter new password (min. 8 characters)"
+                      className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPw(!showNewPw)}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                      tabIndex={-1}
+                    >
+                      {showNewPw ? (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">Must be at least 8 characters</p>
+                  {errors.newPassword && (
+                    <p className="text-xs text-rose-600 mt-1">{errors.newPassword.message}</p>
+                  )}
+
+                  {/* Password Strength Indicator */}
+                  {passwordStrength && (
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-gray-500">Password strength:</span>
+                        <span className={`font-semibold ${passwordStrength.textColor}`}>
+                          {passwordStrength.label}
+                        </span>
+                      </div>
+                      <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-300 ${passwordStrength.color}`}
+                          style={{ width: passwordStrength.percent }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Confirm New Password */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Confirm New Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showConfirmPw ? 'text' : 'password'}
+                      {...register('confirmPassword', {
+                        required: 'Confirm password is required',
+                        validate: (val) =>
+                          val === watchNewPassword || 'New password and confirm password do not match',
+                      })}
+                      placeholder="Re-enter new password"
+                      className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPw(!showConfirmPw)}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                      tabIndex={-1}
+                    >
+                      {showConfirmPw ? (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {errors.confirmPassword && (
+                    <p className="text-xs text-rose-600 mt-1">{errors.confirmPassword.message}</p>
+                  )}
+                </div>
+
+                {/* Submit Button */}
+                <div className="pt-2">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    loading={changePasswordMutation.isPending}
+                    className="w-full sm:w-auto"
+                  >
+                    Change Password
+                  </Button>
+                </div>
+              </form>
+            </Card>
+
+            {/* Notification Preferences Card */}
+            <Card className="border-gray-200 space-y-6" padding="md">
+              <div className="border-b border-gray-100 pb-4">
+                <h2 className="text-lg font-bold text-gray-900">Notification Preferences</h2>
+                <p className="text-sm text-gray-500 mt-1">
+                  Choose which alerts and activities you want to receive in your notification feed.
+                </p>
               </div>
 
-              {/* Submit Button */}
-              <div className="pt-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  loading={changePasswordMutation.isPending}
-                  className="w-full sm:w-auto"
-                >
-                  Change Password
-                </Button>
+              {prefSaveSuccess && (
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+                  <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                  <span>Notification preferences saved successfully.</span>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                <div className="text-xs font-semibold tracking-wider text-gray-400 uppercase">
+                  In-App Notifications
+                </div>
+
+                <div className="divide-y divide-gray-100">
+                  <Toggle
+                    label="Payment received"
+                    description="Notify when a parent or cash payment is successfully recorded"
+                    checked={prefs.notifyPaymentReceived ?? true}
+                    onChange={(checked) =>
+                      setPrefs((prev) => ({ ...prev, notifyPaymentReceived: checked }))
+                    }
+                  />
+                  <Toggle
+                    label="Student added"
+                    description="Notify when a new student is registered to the school"
+                    checked={prefs.notifyStudentAdded ?? true}
+                    onChange={(checked) =>
+                      setPrefs((prev) => ({ ...prev, notifyStudentAdded: checked }))
+                    }
+                  />
+                  <Toggle
+                    label="Reminder sent"
+                    description="Notify when single or bulk payment reminders are dispatched"
+                    checked={prefs.notifyReminderSent ?? true}
+                    onChange={(checked) =>
+                      setPrefs((prev) => ({ ...prev, notifyReminderSent: checked }))
+                    }
+                  />
+                  <Toggle
+                    label="Subscription expiring"
+                    description="Receive warning alerts when school platform subscription is nearing expiry"
+                    checked={prefs.notifySubscriptionExpiring ?? true}
+                    onChange={(checked) =>
+                      setPrefs((prev) => ({ ...prev, notifySubscriptionExpiring: checked }))
+                    }
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    loading={updatePrefMutation.isPending}
+                    onClick={() => updatePrefMutation.mutate(prefs)}
+                    className="w-full sm:w-auto"
+                  >
+                    Save Preferences
+                  </Button>
+                </div>
               </div>
-            </form>
-          </Card>
+            </Card>
+          </div>
         </div>
       )}
     </div>

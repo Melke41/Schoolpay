@@ -1,5 +1,11 @@
 package com.schoolpay.config;
 
+import com.schoolpay.model.Admin;
+import com.schoolpay.model.School;
+import com.schoolpay.repository.AdminRepository;
+import com.schoolpay.repository.SchoolRepository;
+import com.schoolpay.service.NotificationCenterService;
+import com.schoolpay.service.NotificationService;
 import com.schoolpay.service.SubscriptionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +14,8 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 @Component
 @Slf4j
@@ -15,6 +23,18 @@ public class ScheduledTasks {
 
     @Autowired
     private SubscriptionService subscriptionService;
+
+    @Autowired(required = false)
+    private SchoolRepository schoolRepository;
+
+    @Autowired(required = false)
+    private AdminRepository adminRepository;
+
+    @Autowired(required = false)
+    private NotificationCenterService notificationCenterService;
+
+    @Autowired(required = false)
+    private NotificationService notificationService;
 
     // Run every day at 9:00 AM Ethiopia time (UTC+3 -> 6:00 AM UTC)
     @Scheduled(cron = "0 0 6 * * *", zone = "UTC")
@@ -35,5 +55,61 @@ public class ScheduledTasks {
                 new BigDecimal("1500.00") // default ETB 1500/month
         );
         log.info("Generated {} subscription records", generated);
+    }
+
+    // Run every day at 9:00 AM Ethiopia time (UTC+3 -> 6:00 AM UTC)
+    // Check for subscriptions expiring in 7 days
+    @Scheduled(cron = "0 0 6 * * *", zone = "UTC")
+    public void checkExpiringSubscriptions() {
+        if (schoolRepository == null) return;
+        LocalDate warningDate = LocalDate.now().plusDays(7);
+        log.info("Checking schools expiring on {}...", warningDate);
+
+        List<School> expiringSchools = schoolRepository.findBySubscriptionEndDate(warningDate);
+
+        for (School school : expiringSchools) {
+            if ("TERMINATED".equalsIgnoreCase(school.getSubscriptionStatus()) ||
+                    "INACTIVE".equalsIgnoreCase(school.getSubscriptionStatus())) {
+                continue;
+            }
+
+            // Create in-app notification
+            if (notificationCenterService != null) {
+                try {
+                    notificationCenterService.createNotification(
+                            school.getId(),
+                            "SUBSCRIPTION_EXPIRING",
+                            "Subscription Expiring Soon",
+                            "Your SchoolPay subscription expires on " +
+                                    warningDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy")) +
+                                    ". Please renew to avoid service interruption.",
+                            null,
+                            "SUBSCRIPTION"
+                    );
+                } catch (Exception e) {
+                    log.error("Failed to create expiry notification: {}", e.getMessage());
+                }
+            }
+
+            // Send SMS to school admin
+            if (adminRepository != null && notificationService != null) {
+                try {
+                    List<Admin> admins = adminRepository.findBySchoolId(school.getId());
+                    for (Admin admin : admins) {
+                        if (admin.getPhone() != null) {
+                            notificationService.sendSms(
+                                    admin.getPhone(),
+                                    "SchoolPay: Your subscription expires on " + warningDate + ". Contact us to renew.",
+                                    "subscription_warning"
+                            );
+                        }
+                    }
+                } catch (Exception e) {
+                    log.error("Failed to send expiry SMS: {}", e.getMessage());
+                }
+            }
+
+            log.info("Expiry warning sent for school: {}", school.getName());
+        }
     }
 }
