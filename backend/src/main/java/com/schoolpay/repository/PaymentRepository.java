@@ -16,5 +16,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByTxRef(String txRef);
     boolean existsByStudentIdAndFeeTypeIdAndMonthAndYear(Long studentId, Long feeTypeId, Integer month, Integer year);
     boolean existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(Long studentId, Long feeTypeId, Integer month, Integer year, String status);
+    List<Payment> findBySchoolIdAndYear(Long schoolId, Integer year);
+    List<Payment> findByYear(Integer year);
     Optional<Payment> findFirstByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(Long studentId, Long feeTypeId, Integer month, Integer year, String status);
 }

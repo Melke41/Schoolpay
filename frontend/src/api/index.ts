@@ -12,3 +12,4 @@ export * from './reminders';
 export * from './notifications';
 export * from './subscriptions';
 export * from './subscription-payment';
+export * from './analytics';

@@ -5,7 +5,9 @@ import com.schoolpay.dto.ApiResponse;
 import com.schoolpay.dto.CreateAdminRequest;
 import com.schoolpay.dto.CreateSchoolRequest;
 import com.schoolpay.dto.SchoolResponse;
+import com.schoolpay.dto.SystemAnalyticsResponse;
 import com.schoolpay.service.AdminService;
+import com.schoolpay.service.AnalyticsService;
 import com.schoolpay.service.SchoolService;
 import com.schoolpay.service.SubscriptionService;
 import jakarta.validation.Valid;
@@ -13,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -24,14 +27,17 @@ public class SuperAdminController {
     private final AdminService adminService;
     private final com.schoolpay.service.NotificationService notificationService;
     private final SubscriptionService subscriptionService;
+    private final AnalyticsService analyticsService;
 
     public SuperAdminController(SchoolService schoolService, AdminService adminService,
                                 com.schoolpay.service.NotificationService notificationService,
-                                SubscriptionService subscriptionService) {
+                                SubscriptionService subscriptionService,
+                                AnalyticsService analyticsService) {
         this.schoolService = schoolService;
         this.adminService = adminService;
         this.notificationService = notificationService;
         this.subscriptionService = subscriptionService;
+        this.analyticsService = analyticsService;
     }
 
     // Schools endpoints
@@ -104,5 +110,16 @@ public class SuperAdminController {
         return ResponseEntity.ok(ApiResponse.success(
             "SMS sent (check logs in sandbox mode)",
             "Test SMS dispatched"));
+    }
+
+    // GET /api/superadmin/analytics
+    // Query param: year (default current year)
+    // Returns ApiResponse<SystemAnalyticsResponse>
+    @GetMapping("/analytics")
+    public ResponseEntity<ApiResponse<SystemAnalyticsResponse>> getSystemAnalytics(
+            @RequestParam(required = false) Integer year) {
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        SystemAnalyticsResponse analytics = analyticsService.getSystemAnalytics(targetYear);
+        return ResponseEntity.ok(ApiResponse.success(analytics, "System analytics retrieved"));
     }
 }

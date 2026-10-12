@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.schoolpay.dto.SubscriptionResponse;
 import com.schoolpay.dto.TrialStatusResponse;
+import com.schoolpay.dto.SchoolAnalyticsResponse;
 import com.schoolpay.service.SubscriptionService;
 
 import java.time.LocalDate;
@@ -51,6 +52,7 @@ public class AdminController {
     private final ReportService reportService;
     private final NotificationService notificationService;
     private final SubscriptionService subscriptionService;
+    private final com.schoolpay.service.AnalyticsService analyticsService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -259,5 +261,17 @@ public class AdminController {
         TrialStatusResponse status = subscriptionService.getTrialStatus(schoolId);
         return ResponseEntity.ok(ApiResponse.success(
                 status, "Trial status retrieved"));
+    }
+
+    // GET /api/admin/analytics
+    // Query param: year (default current year)
+    // Returns ApiResponse<SchoolAnalyticsResponse>
+    @GetMapping("/analytics")
+    public ResponseEntity<ApiResponse<SchoolAnalyticsResponse>> getAnalytics(
+            @RequestParam(required = false) Integer year) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        SchoolAnalyticsResponse analytics = analyticsService.getSchoolAnalytics(schoolId, targetYear);
+        return ResponseEntity.ok(ApiResponse.success(analytics, "Analytics retrieved"));
     }
 }

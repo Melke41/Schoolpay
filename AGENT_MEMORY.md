@@ -15,7 +15,7 @@ answered here.
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
 - Founder: Melke (GitHub: Melke41)
-- Stage: Active development — Phase 5 COMPLETE (all 3 steps), Phase 6 (Reports & Analytics) next
+- Stage: Active development — Phase 6 Step 1 (Advanced Analytics Dashboard) COMPLETE, Phase 6 Step 2 next
 
 ---
 
@@ -555,6 +555,49 @@ All in /frontend/src/components/common/:
     - All backend unit and integration tests passing (`mvn test`)
     - TypeScript compilation zero errors (`npm run build`)
     - End-to-end API verification confirmed via PowerShell
+
+---
+
+## Phase 6: Reports & Analytics
+- Step 1: Advanced Analytics Dashboard (COMPLETE)
+  - Backend:
+    - DTOs created:
+      - `SchoolAnalyticsResponse`: KPIs (collectionRateThisMonth, totalStudentsPaidThisMonth, totalCollectedThisMonth, totalCollectedThisYear, totalPaymentsThisYear), monthlyTrend, feeTypeBreakdown, methodBreakdown, topUnpaidStudents, peakPaymentDays
+      - `MonthlyCollectionData`: month, monthName, totalCollected, paymentCount, studentsPaid, collectionRate
+      - `FeeTypeBreakdown`: feeTypeName, feeTypeCategory, totalCollected, paymentCount, percentage
+      - `PaymentMethodBreakdown`: method (CASH, TELEBIRR, CBE), count, totalAmount, percentage
+      - `OutstandingStudentSummary`: studentId, studentName, grade, totalOutstanding, unpaidFeesCount
+      - `PeakDayData`: dayOfMonth, paymentCount, totalAmount
+      - `SystemAnalyticsResponse`: totalSchools, totalStudents, totalPaymentsThisYear, totalVolumeThisYear, totalRevenueThisYear, systemMonthlyTrend, topSchools, activeSchoolsCount, trialSchoolsCount
+      - `SchoolPerformanceData`: schoolId, schoolName, totalStudents, totalCollectedThisYear, collectionRate, subscriptionStatus
+    - `PaymentRepository`: added `findBySchoolIdAndYear(schoolId, year)` and `findByYear(year)`
+    - `AnalyticsService`:
+      - `getSchoolAnalytics(schoolId, year)`: computes collection rate for month/year, 12-month trend with 0-value defaults, fee type breakdown summing to 100%, payment method breakdown omitting 0-payment methods, top 5 unpaid students this month, and peak payment days (1-31).
+      - `getSystemAnalytics(year)`: computes multi-tenant KPIs, system-wide monthly volume trend, school rankings by volume, active/trial counts.
+    - Endpoints:
+      - `GET /api/admin/analytics?year={year}` in `AdminController`
+      - `GET /api/superadmin/analytics?year={year}` in `SuperAdminController`
+  - Frontend:
+    - `src/api/analytics.ts`: exported `getSchoolAnalytics(year)` and `getSystemAnalytics(year)` with strict TypeScript interfaces
+    - `AdminAnalyticsPage` (`/admin/analytics`):
+      - Year switcher: `← {year-1} [{year}] {year+1} →`
+      - 4 KPI cards: Collection Rate, Students Paid, Collected This Month, Full Year Total
+      - Recharts AreaChart: 12-month collection progression with formatted ETB tooltips
+      - Fee type breakdown progress bars (Grade tuition, Bus fee, etc.)
+      - Payment method breakdown (Cash, Telebirr, CBE Birr) with colored indicators and percentage bars
+      - Outstanding students table with direct "Remind" action
+      - Peak payment days distribution bar chart
+    - `SuperAdminAnalyticsPage` (`/superadmin/analytics`):
+      - System KPIs: Total Schools, Enrolled Students, Processed Volume, SaaS Subscription Revenue
+      - Platform-wide monthly payment volume AreaChart
+      - Top performing schools ranked by collection volume with collection progress bars
+      - Institutional status breakdown (Active, Trial, Inactive)
+    - Navigation & Routes:
+      - `AdminLayout`: added "Analytics" link for both School Admin and Super Admin
+      - `App.tsx`: registered `/admin/analytics` and `/superadmin/analytics` routes
+  - Verification:
+    - Backend REST API verified via PowerShell for both school admin and super admin
+    - `npm run build` completed with zero TypeScript errors
 
 ---
 

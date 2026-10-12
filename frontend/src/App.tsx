@@ -18,6 +18,8 @@ import { SuperAdminSubscriptionsPage } from './pages/superadmin/SuperAdminSubscr
 import { SubscriptionPaymentPage } from './pages/admin/SubscriptionPaymentPage';
 import { SubscriptionPaymentResultPage } from './pages/admin/SubscriptionPaymentResultPage';
 import { SubscriptionHistoryPage } from './pages/admin/SubscriptionHistoryPage';
+import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
+import { SuperAdminAnalyticsPage } from './pages/superadmin/SuperAdminAnalyticsPage';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
@@ -98,6 +100,14 @@ function App() {
             }
           />
           <Route
+            path="analytics"
+            element={
+              <ErrorBoundary>
+                <AdminAnalyticsPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
             path="profile"
             element={
               <ErrorBoundary>
@@ -172,6 +182,14 @@ function App() {
             element={
               <ErrorBoundary>
                 <SuperAdminSubscriptionsPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="analytics"
+            element={
+              <ErrorBoundary>
+                <SuperAdminAnalyticsPage />
               </ErrorBoundary>
             }
           />
