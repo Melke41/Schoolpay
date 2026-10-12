@@ -12,4 +12,5 @@ import java.util.Optional;
 public interface SchoolRepository extends JpaRepository<School, Long> {
     Optional<School> findByPhone(String phone);
     List<School> findBySubscriptionEndDate(LocalDate date);
+    List<School> findBySubscriptionStatusIn(List<String> statuses);
 }

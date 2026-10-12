@@ -21,6 +21,7 @@ import { SubscriptionHistoryPage } from './pages/admin/SubscriptionHistoryPage';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 import { SuperAdminAnalyticsPage } from './pages/superadmin/SuperAdminAnalyticsPage';
+import { SuperAdminReportsPage } from './pages/superadmin/SuperAdminReportsPage';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
@@ -199,6 +200,14 @@ function App() {
             element={
               <ErrorBoundary>
                 <SuperAdminAnalyticsPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="reports"
+            element={
+              <ErrorBoundary>
+                <SuperAdminReportsPage />
               </ErrorBoundary>
             }
           />

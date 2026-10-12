@@ -37,6 +37,8 @@ import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.PdfWriter;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfPCell;
+import com.schoolpay.model.Subscription;
+import com.schoolpay.repository.SubscriptionRepository;
 import com.schoolpay.exception.TenantAccessException;
 import com.schoolpay.util.PdfReportBuilder;
 
@@ -49,6 +51,7 @@ public class ReportService {
     private final PaymentRepository paymentRepository;
     private final StudentRepository studentRepository;
     private final FeeTypeRepository feeTypeRepository;
+    private final SubscriptionRepository subscriptionRepository;
     private final PdfReportBuilder pdfBuilder;
 
     public MonthlyReportData buildReportData(Long schoolId, Integer month, Integer year, Long adminId) {
@@ -2004,5 +2007,737 @@ public class ReportService {
         } catch (Exception e) {
             throw new RuntimeException("Failed to generate Fee Collection Summary Excel: " + e.getMessage(), e);
         }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 5. SUPER ADMIN: SYSTEM PAYMENT SUMMARY REPORT
+    // ─────────────────────────────────────────────────────────────────────────────
+    public byte[] generateSystemSummary(Integer month, Integer year, String format) {
+        List<Payment> monthPayments = paymentRepository.findByMonthAndYear(month, year).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .sorted(Comparator.comparing(Payment::getPaidAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+        List<School> schools = schoolRepository.findAll();
+
+        if ("pdf".equalsIgnoreCase(format)) {
+            return buildSystemSummaryPdf(month, year, monthPayments, schools);
+        } else {
+            return buildSystemSummaryExcel(month, year, monthPayments, schools);
+        }
+    }
+
+    private byte[] buildSystemSummaryPdf(Integer month, Integer year, List<Payment> monthPayments, List<School> schools) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            Document document = new Document(PageSize.A4, 25, 25, 25, 25);
+            PdfWriter.getInstance(document, baos);
+            document.open();
+
+            float usableWidth = PageSize.A4.getWidth() - 50;
+            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+            document.add(pdfBuilder.createHeaderBand(
+                    "SchoolPay Platform Administration",
+                    "System Payment Summary — Executive Report",
+                    monthName + " " + year, usableWidth));
+
+            long activeSchoolsCount = schools.stream()
+                    .filter(s -> "ACTIVE".equalsIgnoreCase(s.getSubscriptionStatus()) || "TRIAL".equalsIgnoreCase(s.getSubscriptionStatus()))
+                    .count();
+
+            BigDecimal totalVolume = monthPayments.stream()
+                    .map(Payment::getAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // KPI Grid
+            PdfPTable kpiTable = new PdfPTable(4);
+            kpiTable.setWidthPercentage(100);
+            kpiTable.setSpacingBefore(12);
+
+            String[] kpiTitles = {"Total Schools", "Active / Trial", "Payments Processed", "Total Volume (ETB)"};
+            String[] kpiValues = {
+                    String.valueOf(schools.size()),
+                    String.valueOf(activeSchoolsCount),
+                    String.valueOf(monthPayments.size()),
+                    "ETB " + formatAmount(totalVolume)
+            };
+
+            for (int i = 0; i < 4; i++) {
+                PdfPCell box = new PdfPCell();
+                box.setBackgroundColor(PdfReportBuilder.LIGHT_BLUE);
+                box.setPadding(8);
+                box.setBorder(Rectangle.NO_BORDER);
+                box.addElement(new Paragraph(kpiTitles[i], pdfBuilder.smallFont()));
+                box.addElement(new Paragraph(kpiValues[i], pdfBuilder.boldFont()));
+                kpiTable.addCell(box);
+            }
+            document.add(kpiTable);
+
+            // Top 3 schools by collection volume
+            Paragraph pTop = new Paragraph("Top 3 Schools by Collection Volume", pdfBuilder.boldFont());
+            pTop.setSpacingBefore(12);
+            pTop.setSpacingAfter(4);
+            document.add(pTop);
+
+            Map<Long, BigDecimal> volumeBySchool = monthPayments.stream()
+                    .filter(p -> p.getSchool() != null)
+                    .collect(Collectors.groupingBy(
+                            p -> p.getSchool().getId(),
+                            Collectors.reducing(BigDecimal.ZERO, p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO, BigDecimal::add)
+                    ));
+
+            List<School> topSchools = schools.stream()
+                    .sorted((s1, s2) -> volumeBySchool.getOrDefault(s2.getId(), BigDecimal.ZERO)
+                            .compareTo(volumeBySchool.getOrDefault(s1.getId(), BigDecimal.ZERO)))
+                    .limit(3)
+                    .collect(Collectors.toList());
+
+            String[] topHeaders = {"Rank", "School Name", "Status", "Volume Collected (ETB)"};
+            float[] topWidths = {1f, 3f, 2f, 2.5f};
+            PdfPTable topTable = pdfBuilder.createDataTable(topHeaders, topWidths);
+
+            for (int i = 0; i < topSchools.size(); i++) {
+                School s = topSchools.get(i);
+                BigDecimal vol = volumeBySchool.getOrDefault(s.getId(), BigDecimal.ZERO);
+                pdfBuilder.addDataRow(topTable, new String[]{
+                        "#" + (i + 1),
+                        s.getName(),
+                        s.getSubscriptionStatus() != null ? s.getSubscriptionStatus() : "TRIAL",
+                        "ETB " + formatAmount(vol)
+                }, i);
+            }
+            document.add(topTable);
+
+            // Bottom 3 schools by collection rate
+            Paragraph pBottom = new Paragraph("Bottom 3 Schools by Collection Rate (Follow-up Needed)", pdfBuilder.boldFont());
+            pBottom.setSpacingBefore(12);
+            pBottom.setSpacingAfter(4);
+            document.add(pBottom);
+
+            List<SchoolPerformanceItem> perfList = computeSchoolsPerformance(month, year, schools, monthPayments);
+            List<SchoolPerformanceItem> bottomSchools = perfList.stream()
+                    .sorted(Comparator.comparingDouble(p -> p.collectionRate))
+                    .limit(3)
+                    .collect(Collectors.toList());
+
+            String[] botHeaders = {"School Name", "Active Students", "Expected (ETB)", "Collected (ETB)", "Rate %"};
+            float[] botWidths = {3f, 1.5f, 2f, 2f, 1.2f};
+            PdfPTable botTable = pdfBuilder.createDataTable(botHeaders, botWidths);
+
+            for (int i = 0; i < bottomSchools.size(); i++) {
+                SchoolPerformanceItem item = bottomSchools.get(i);
+                pdfBuilder.addDataRow(botTable, new String[]{
+                        item.schoolName,
+                        String.valueOf(item.activeStudents),
+                        "ETB " + formatAmount(item.expected),
+                        "ETB " + formatAmount(item.collected),
+                        item.collectionRate + "%"
+                }, i);
+            }
+            document.add(botTable);
+
+            document.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate System Summary PDF: " + e.getMessage(), e);
+        }
+    }
+
+    private byte[] buildSystemSummaryExcel(Integer month, Integer year, List<Payment> monthPayments, List<School> schools) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
+            CellStyle headerNavy = createHeaderStyle(wb, true, colorMap);
+            CellStyle regEven = createDataRowStyle(wb, false, false, colorMap);
+            CellStyle regOdd = createDataRowStyle(wb, true, false, colorMap);
+            CellStyle currEven = createDataRowStyle(wb, false, true, colorMap);
+            CellStyle currOdd = createDataRowStyle(wb, true, true, colorMap);
+            CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
+            CellStyle totalValue = createTotalValueStyle(wb, colorMap);
+
+            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+            // ── SHEET 1: All Payments ───────────────────────────────────────────
+            XSSFSheet sheet1 = wb.createSheet("All Payments");
+            sheet1.setDisplayGridlines(true);
+            buildHeaderBlock(sheet1, "Platform", "System-Wide Payments Log",
+                    monthName + " " + year + " · " + monthPayments.size() + " Total Processed Payments", wb, colorMap, 8);
+
+            String[] s1Headers = {"#", "School", "Student", "Grade", "Fee Type", "Amount (ETB)", "Method", "Paid At"};
+            buildTableHeader(sheet1, 4, s1Headers, headerNavy);
+
+            int rIdx = 5;
+            BigDecimal grandTotal = BigDecimal.ZERO;
+            for (int i = 0; i < monthPayments.size(); i++) {
+                Payment p = monthPayments.get(i);
+                boolean isOdd = (i % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet1.createRow(rIdx++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(i + 1);
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(p.getSchool() != null ? p.getSchool().getName() : "-");
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(p.getStudent() != null ? p.getStudent().getFullName() : "-");
+                row.getCell(2).setCellStyle(rStyle);
+
+                row.createCell(3).setCellValue(p.getStudent() != null ? p.getStudent().getGrade() : "-");
+                row.getCell(3).setCellStyle(rStyle);
+
+                row.createCell(4).setCellValue(p.getFeeType() != null ? p.getFeeType().getName() : "-");
+                row.getCell(4).setCellStyle(rStyle);
+
+                BigDecimal amt = p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO;
+                grandTotal = grandTotal.add(amt);
+                row.createCell(5).setCellValue(amt.doubleValue());
+                row.getCell(5).setCellStyle(cStyle);
+
+                row.createCell(6).setCellValue(p.getPaymentMethod() != null ? p.getPaymentMethod() : "CASH");
+                row.getCell(6).setCellStyle(rStyle);
+
+                row.createCell(7).setCellValue(formatPaidAt(p.getPaidAt()));
+                row.getCell(7).setCellStyle(rStyle);
+            }
+
+            Row s1Total = sheet1.createRow(rIdx);
+            s1Total.setHeightInPoints(22);
+            for (int col = 0; col < 5; col++) {
+                Cell c = s1Total.createCell(col);
+                c.setCellStyle(totalLabel);
+                if (col == 0) c.setCellValue("System Grand Total (" + monthPayments.size() + " payments)");
+            }
+            sheet1.addMergedRegion(new CellRangeAddress(rIdx, rIdx, 0, 4));
+            Cell s1Val = s1Total.createCell(5);
+            s1Val.setCellValue(grandTotal.doubleValue());
+            s1Val.setCellStyle(totalValue);
+            for (int col = 6; col < 8; col++) {
+                Cell c = s1Total.createCell(col);
+                c.setCellStyle(totalLabel);
+            }
+
+            // ── SHEET 2: School-by-school summary ───────────────────────────────
+            XSSFSheet sheet2 = wb.createSheet("School Summary");
+            sheet2.setDisplayGridlines(true);
+            buildHeaderBlock(sheet2, "Platform", "School-by-School Collection Summary",
+                    monthName + " " + year + " · " + schools.size() + " Schools", wb, colorMap, 6);
+
+            String[] s2Headers = {"#", "School", "Active Students", "Total Collected (ETB)", "Collection Rate", "Subscription Status"};
+            buildTableHeader(sheet2, 4, s2Headers, headerNavy);
+
+            List<SchoolPerformanceItem> perfList = computeSchoolsPerformance(month, year, schools, monthPayments);
+            int rIdx2 = 5;
+            BigDecimal sumCollected = BigDecimal.ZERO;
+            int sumStudents = 0;
+
+            for (int i = 0; i < perfList.size(); i++) {
+                SchoolPerformanceItem item = perfList.get(i);
+                sumCollected = sumCollected.add(item.collected);
+                sumStudents += item.activeStudents;
+
+                boolean isOdd = (i % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet2.createRow(rIdx2++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(i + 1);
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(item.schoolName);
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(item.activeStudents);
+                row.getCell(2).setCellStyle(rStyle);
+
+                row.createCell(3).setCellValue(item.collected.doubleValue());
+                row.getCell(3).setCellStyle(cStyle);
+
+                row.createCell(4).setCellValue(item.collectionRate + "%");
+                row.getCell(4).setCellStyle(rStyle);
+
+                row.createCell(5).setCellValue(item.subscriptionStatus);
+                row.getCell(5).setCellStyle(rStyle);
+            }
+
+            Row s2Total = sheet2.createRow(rIdx2);
+            s2Total.setHeightInPoints(22);
+            Cell s2L0 = s2Total.createCell(0);
+            s2L0.setCellValue("All Schools Total");
+            s2L0.setCellStyle(totalLabel);
+            Cell s2L1 = s2Total.createCell(1);
+            s2L1.setCellStyle(totalLabel);
+            sheet2.addMergedRegion(new CellRangeAddress(rIdx2, rIdx2, 0, 1));
+            Cell s2Students = s2Total.createCell(2);
+            s2Students.setCellValue(sumStudents);
+            s2Students.setCellStyle(totalLabel);
+            Cell s2Val = s2Total.createCell(3);
+            s2Val.setCellValue(sumCollected.doubleValue());
+            s2Val.setCellStyle(totalValue);
+            for (int c = 4; c < 6; c++) {
+                Cell tc = s2Total.createCell(c);
+                tc.setCellStyle(totalLabel);
+            }
+
+            for (int i = 0; i < 8; i++) sheet1.autoSizeColumn(i);
+            for (int i = 0; i < 6; i++) sheet2.autoSizeColumn(i);
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate System Summary Excel: " + e.getMessage(), e);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 6. SUPER ADMIN: SUBSCRIPTION REVENUE REPORT
+    // ─────────────────────────────────────────────────────────────────────────────
+    public byte[] generateRevenueReport(Integer year, String format) {
+        List<Subscription> paidSubs = subscriptionRepository.findByBillingYear(year).stream()
+                .filter(s -> "PAID".equalsIgnoreCase(s.getStatus()))
+                .sorted(Comparator.comparing(Subscription::getBillingMonth, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Subscription::getPaidAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+
+        if ("pdf".equalsIgnoreCase(format)) {
+            return buildRevenueReportPdf(year, paidSubs);
+        } else {
+            return buildRevenueReportExcel(year, paidSubs);
+        }
+    }
+
+    private byte[] buildRevenueReportPdf(Integer year, List<Subscription> paidSubs) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            Document document = new Document(PageSize.A4, 25, 25, 25, 25);
+            PdfWriter.getInstance(document, baos);
+            document.open();
+
+            float usableWidth = PageSize.A4.getWidth() - 50;
+            document.add(pdfBuilder.createHeaderBand(
+                    "SchoolPay SaaS Platform",
+                    "Subscription Revenue Report " + year,
+                    "Annual B2B Platform Revenue", usableWidth));
+
+            BigDecimal grandTotal = paidSubs.stream()
+                    .map(Subscription::getAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            long distinctSchools = paidSubs.stream()
+                    .filter(s -> s.getSchool() != null)
+                    .map(s -> s.getSchool().getId())
+                    .distinct()
+                    .count();
+
+            BigDecimal avgPerSchool = distinctSchools > 0
+                    ? grandTotal.divide(BigDecimal.valueOf(distinctSchools), 2, java.math.RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+
+            // KPI Grid
+            PdfPTable kpiTable = new PdfPTable(3);
+            kpiTable.setWidthPercentage(100);
+            kpiTable.setSpacingBefore(12);
+
+            String[] kpiTitles = {"Paid Invoices", "Total Revenue (ETB)", "Average per School"};
+            String[] kpiValues = {
+                    String.valueOf(paidSubs.size()),
+                    "ETB " + formatAmount(grandTotal),
+                    "ETB " + formatAmount(avgPerSchool)
+            };
+
+            for (int i = 0; i < 3; i++) {
+                PdfPCell box = new PdfPCell();
+                box.setBackgroundColor(PdfReportBuilder.LIGHT_BLUE);
+                box.setPadding(8);
+                box.setBorder(Rectangle.NO_BORDER);
+                box.addElement(new Paragraph(kpiTitles[i], pdfBuilder.smallFont()));
+                box.addElement(new Paragraph(kpiValues[i], pdfBuilder.boldFont()));
+                kpiTable.addCell(box);
+            }
+            document.add(kpiTable);
+
+            // Monthly breakdown table
+            Paragraph pMonth = new Paragraph("Monthly Revenue Progression", pdfBuilder.boldFont());
+            pMonth.setSpacingBefore(12);
+            pMonth.setSpacingAfter(4);
+            document.add(pMonth);
+
+            String[] headers = {"Month", "Paid Invoices", "Revenue (ETB)"};
+            float[] widths = {2.5f, 1.5f, 2.5f};
+            PdfPTable table = pdfBuilder.createDataTable(headers, widths);
+
+            for (int m = 1; m <= 12; m++) {
+                final int mNum = m;
+                List<Subscription> mSubs = paidSubs.stream()
+                        .filter(s -> s.getBillingMonth() != null && s.getBillingMonth() == mNum)
+                        .collect(Collectors.toList());
+
+                BigDecimal mRev = mSubs.stream()
+                        .map(Subscription::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                String mName = Month.of(mNum).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+                pdfBuilder.addDataRow(table, new String[]{
+                        mName,
+                        String.valueOf(mSubs.size()),
+                        "ETB " + formatAmount(mRev)
+                }, m - 1);
+            }
+
+            pdfBuilder.addTotalRow(table, "Full Year SaaS Revenue (" + paidSubs.size() + " invoices)",
+                    "ETB " + formatAmount(grandTotal), 3);
+            document.add(table);
+
+            document.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Revenue Report PDF: " + e.getMessage(), e);
+        }
+    }
+
+    private byte[] buildRevenueReportExcel(Integer year, List<Subscription> paidSubs) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
+            CellStyle headerNavy = createHeaderStyle(wb, true, colorMap);
+            CellStyle regEven = createDataRowStyle(wb, false, false, colorMap);
+            CellStyle regOdd = createDataRowStyle(wb, true, false, colorMap);
+            CellStyle currEven = createDataRowStyle(wb, false, true, colorMap);
+            CellStyle currOdd = createDataRowStyle(wb, true, true, colorMap);
+            CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
+            CellStyle totalValue = createTotalValueStyle(wb, colorMap);
+
+            BigDecimal grandTotal = paidSubs.stream()
+                    .map(Subscription::getAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // ── SHEET 1: All Subscriptions ──────────────────────────────────────
+            XSSFSheet sheet1 = wb.createSheet("All Subscriptions");
+            sheet1.setDisplayGridlines(true);
+            buildHeaderBlock(sheet1, "Platform", "SaaS Subscription Payments Log",
+                    "Year " + year + " · " + paidSubs.size() + " Paid Invoices", wb, colorMap, 6);
+
+            String[] s1Headers = {"#", "School", "Period", "Amount (ETB)", "Paid Date", "Payment Method"};
+            buildTableHeader(sheet1, 4, s1Headers, headerNavy);
+
+            int rIdx = 5;
+            for (int i = 0; i < paidSubs.size(); i++) {
+                Subscription sub = paidSubs.get(i);
+                boolean isOdd = (i % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet1.createRow(rIdx++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(i + 1);
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(sub.getSchool() != null ? sub.getSchool().getName() : "-");
+                row.getCell(1).setCellStyle(rStyle);
+
+                String period = (sub.getBillingMonth() != null ? Month.of(sub.getBillingMonth()).getDisplayName(TextStyle.SHORT, Locale.ENGLISH) : "")
+                        + " " + (sub.getBillingYear() != null ? sub.getBillingYear() : "");
+                row.createCell(2).setCellValue(period);
+                row.getCell(2).setCellStyle(rStyle);
+
+                BigDecimal amt = sub.getAmount() != null ? sub.getAmount() : BigDecimal.ZERO;
+                row.createCell(3).setCellValue(amt.doubleValue());
+                row.getCell(3).setCellStyle(cStyle);
+
+                row.createCell(4).setCellValue(formatPaidAt(sub.getPaidAt()));
+                row.getCell(4).setCellStyle(rStyle);
+
+                String method = sub.getNotes() != null && sub.getNotes().contains("TELEBIRR") ? "TELEBIRR" : "Electronic / Telebirr";
+                row.createCell(5).setCellValue(method);
+                row.getCell(5).setCellStyle(rStyle);
+            }
+
+            Row s1Total = sheet1.createRow(rIdx);
+            s1Total.setHeightInPoints(22);
+            for (int col = 0; col < 3; col++) {
+                Cell c = s1Total.createCell(col);
+                c.setCellStyle(totalLabel);
+                if (col == 0) c.setCellValue("Total Paid Subscriptions (" + paidSubs.size() + " invoices)");
+            }
+            sheet1.addMergedRegion(new CellRangeAddress(rIdx, rIdx, 0, 2));
+            Cell s1Val = s1Total.createCell(3);
+            s1Val.setCellValue(grandTotal.doubleValue());
+            s1Val.setCellStyle(totalValue);
+            for (int col = 4; col < 6; col++) {
+                Cell c = s1Total.createCell(col);
+                c.setCellStyle(totalLabel);
+            }
+
+            // ── SHEET 2: Monthly Totals ─────────────────────────────────────────
+            XSSFSheet sheet2 = wb.createSheet("Monthly Totals");
+            sheet2.setDisplayGridlines(true);
+            buildHeaderBlock(sheet2, "Platform", "Annual SaaS Revenue Breakdown",
+                    "Year " + year + " · 12 Months Progression", wb, colorMap, 4);
+
+            String[] s2Headers = {"Month", "Paid Invoices", "Revenue (ETB)", "Cumulative Revenue (ETB)"};
+            buildTableHeader(sheet2, 4, s2Headers, headerNavy);
+
+            int rIdx2 = 5;
+            BigDecimal cumRev = BigDecimal.ZERO;
+
+            for (int m = 1; m <= 12; m++) {
+                final int mNum = m;
+                List<Subscription> mSubs = paidSubs.stream()
+                        .filter(s -> s.getBillingMonth() != null && s.getBillingMonth() == mNum)
+                        .collect(Collectors.toList());
+
+                BigDecimal mRev = mSubs.stream()
+                        .map(Subscription::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                cumRev = cumRev.add(mRev);
+
+                boolean isOdd = (m % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet2.createRow(rIdx2++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(Month.of(mNum).getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(mSubs.size());
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(mRev.doubleValue());
+                row.getCell(2).setCellStyle(cStyle);
+
+                row.createCell(3).setCellValue(cumRev.doubleValue());
+                row.getCell(3).setCellStyle(cStyle);
+            }
+
+            Row s2Total = sheet2.createRow(rIdx2);
+            s2Total.setHeightInPoints(22);
+            Cell s2L0 = s2Total.createCell(0);
+            s2L0.setCellValue("Full Year Total");
+            s2L0.setCellStyle(totalLabel);
+            Cell s2L1 = s2Total.createCell(1);
+            s2L1.setCellValue(paidSubs.size());
+            s2L1.setCellStyle(totalLabel);
+            Cell s2Val = s2Total.createCell(2);
+            s2Val.setCellValue(grandTotal.doubleValue());
+            s2Val.setCellStyle(totalValue);
+            Cell s2Cum = s2Total.createCell(3);
+            s2Cum.setCellValue(grandTotal.doubleValue());
+            s2Cum.setCellStyle(totalValue);
+
+            for (int i = 0; i < 6; i++) sheet1.autoSizeColumn(i);
+            for (int i = 0; i < 4; i++) sheet2.autoSizeColumn(i);
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Revenue Report Excel: " + e.getMessage(), e);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 7. SUPER ADMIN: SCHOOLS PERFORMANCE REPORT
+    // ─────────────────────────────────────────────────────────────────────────────
+    public byte[] generateSchoolsPerformanceReport(Integer month, Integer year, String format) {
+        List<Payment> monthPayments = paymentRepository.findByMonthAndYear(month, year).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .collect(Collectors.toList());
+        List<School> schools = schoolRepository.findAll();
+
+        List<SchoolPerformanceItem> perfList = computeSchoolsPerformance(month, year, schools, monthPayments);
+        // Sorted by collection rate descending (rule: non-negotiable)
+        perfList.sort((a, b) -> Double.compare(b.collectionRate, a.collectionRate));
+
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
+            CellStyle headerNavy = createHeaderStyle(wb, true, colorMap);
+            CellStyle regEven = createDataRowStyle(wb, false, false, colorMap);
+            CellStyle regOdd = createDataRowStyle(wb, true, false, colorMap);
+            CellStyle currEven = createDataRowStyle(wb, false, true, colorMap);
+            CellStyle currOdd = createDataRowStyle(wb, true, true, colorMap);
+            CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
+            CellStyle totalValue = createTotalValueStyle(wb, colorMap);
+
+            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+            XSSFSheet sheet = wb.createSheet("Schools Performance");
+            sheet.setDisplayGridlines(true);
+            buildHeaderBlock(sheet, "Platform", "All Schools Collection Performance",
+                    monthName + " " + year + " · Ranked by Collection Rate (Descending)", wb, colorMap, 8);
+
+            String[] headers = {"#", "School", "Total Students", "Active", "Paid This Month", "Unpaid", "Collection Rate", "Subscription Status"};
+            buildTableHeader(sheet, 4, headers, headerNavy);
+
+            int rIdx = 5;
+            int totalActiveStudents = 0;
+            int totalPaidStudents = 0;
+            int totalUnpaidStudents = 0;
+            BigDecimal totalCollected = BigDecimal.ZERO;
+
+            for (int i = 0; i < perfList.size(); i++) {
+                SchoolPerformanceItem item = perfList.get(i);
+                totalActiveStudents += item.activeStudents;
+                totalPaidStudents += item.paidStudents;
+                totalUnpaidStudents += item.unpaidStudents;
+                totalCollected = totalCollected.add(item.collected);
+
+                boolean isOdd = (i % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+
+                Row row = sheet.createRow(rIdx++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(i + 1);
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(item.schoolName);
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(item.totalStudents);
+                row.getCell(2).setCellStyle(rStyle);
+
+                row.createCell(3).setCellValue(item.activeStudents);
+                row.getCell(3).setCellStyle(rStyle);
+
+                row.createCell(4).setCellValue(item.paidStudents);
+                row.getCell(4).setCellStyle(rStyle);
+
+                row.createCell(5).setCellValue(item.unpaidStudents);
+                row.getCell(5).setCellStyle(rStyle);
+
+                row.createCell(6).setCellValue(item.collectionRate + "%");
+                row.getCell(6).setCellStyle(rStyle);
+
+                row.createCell(7).setCellValue(item.subscriptionStatus);
+                row.getCell(7).setCellStyle(rStyle);
+            }
+
+            Row totalRow = sheet.createRow(rIdx);
+            totalRow.setHeightInPoints(22);
+            Cell t0 = totalRow.createCell(0);
+            t0.setCellValue("All Schools Combined");
+            t0.setCellStyle(totalLabel);
+            Cell t1 = totalRow.createCell(1);
+            t1.setCellStyle(totalLabel);
+            sheet.addMergedRegion(new CellRangeAddress(rIdx, rIdx, 0, 1));
+            Cell t2 = totalRow.createCell(2);
+            t2.setCellValue(perfList.stream().mapToInt(p -> p.totalStudents).sum());
+            t2.setCellStyle(totalLabel);
+            Cell t3 = totalRow.createCell(3);
+            t3.setCellValue(totalActiveStudents);
+            t3.setCellStyle(totalLabel);
+            Cell t4 = totalRow.createCell(4);
+            t4.setCellValue(totalPaidStudents);
+            t4.setCellStyle(totalLabel);
+            Cell t5 = totalRow.createCell(5);
+            t5.setCellValue(totalUnpaidStudents);
+            t5.setCellStyle(totalLabel);
+            Cell t6 = totalRow.createCell(6);
+            t6.setCellStyle(totalLabel);
+            Cell t7 = totalRow.createCell(7);
+            t7.setCellStyle(totalLabel);
+
+            for (int i = 0; i < 8; i++) sheet.autoSizeColumn(i);
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Schools Performance Excel: " + e.getMessage(), e);
+        }
+    }
+
+    private static class SchoolPerformanceItem {
+        final Long schoolId;
+        final String schoolName;
+        final int totalStudents;
+        final int activeStudents;
+        final int paidStudents;
+        final int unpaidStudents;
+        final BigDecimal expected;
+        final BigDecimal collected;
+        final double collectionRate;
+        final String subscriptionStatus;
+
+        SchoolPerformanceItem(Long schoolId, String schoolName, int totalStudents, int activeStudents,
+                              int paidStudents, int unpaidStudents, BigDecimal expected, BigDecimal collected,
+                              double collectionRate, String subscriptionStatus) {
+            this.schoolId = schoolId;
+            this.schoolName = schoolName;
+            this.totalStudents = totalStudents;
+            this.activeStudents = activeStudents;
+            this.paidStudents = paidStudents;
+            this.unpaidStudents = unpaidStudents;
+            this.expected = expected;
+            this.collected = collected;
+            this.collectionRate = collectionRate;
+            this.subscriptionStatus = subscriptionStatus;
+        }
+    }
+
+    private List<SchoolPerformanceItem> computeSchoolsPerformance(Integer month, Integer year,
+                                                                 List<School> schools, List<Payment> monthPayments) {
+        List<SchoolPerformanceItem> result = new ArrayList<>();
+
+        for (School s : schools) {
+            List<Student> allStudents = studentRepository.findBySchoolId(s.getId());
+            List<Student> activeStudents = studentRepository.findBySchoolIdAndIsActiveTrue(s.getId());
+            List<FeeType> activeFees = feeTypeRepository.findBySchoolIdAndIsActiveTrue(s.getId());
+
+            BigDecimal expected = BigDecimal.ZERO;
+            for (Student st : activeStudents) {
+                boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
+                for (FeeType ft : activeFees) {
+                    if (hasBus || !"BUS".equalsIgnoreCase(ft.getType())) {
+                        if (ft.getAmount() != null) expected = expected.add(ft.getAmount());
+                    }
+                }
+            }
+
+            List<Payment> sPayments = monthPayments.stream()
+                    .filter(p -> p.getSchool() != null && s.getId().equals(p.getSchool().getId()))
+                    .collect(Collectors.toList());
+
+            BigDecimal collected = sPayments.stream()
+                    .map(Payment::getAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            double rate = expected.compareTo(BigDecimal.ZERO) > 0
+                    ? Math.min(100.0, Math.round((collected.doubleValue() / expected.doubleValue()) * 1000.0) / 10.0)
+                    : 0.0;
+
+            Set<Long> paidStudentIds = sPayments.stream()
+                    .filter(p -> p.getStudent() != null)
+                    .map(p -> p.getStudent().getId())
+                    .collect(Collectors.toSet());
+
+            int paidCount = paidStudentIds.size();
+            int unpaidCount = Math.max(0, activeStudents.size() - paidCount);
+
+            result.add(new SchoolPerformanceItem(
+                    s.getId(),
+                    s.getName(),
+                    allStudents.size(),
+                    activeStudents.size(),
+                    paidCount,
+                    unpaidCount,
+                    expected,
+                    collected,
+                    rate,
+                    s.getSubscriptionStatus() != null ? s.getSubscriptionStatus() : "TRIAL"
+            ));
+        }
+
+        return result;
     }
 }

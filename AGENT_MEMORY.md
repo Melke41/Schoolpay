@@ -15,7 +15,7 @@ answered here.
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
 - Founder: Melke (GitHub: Melke41)
-- Stage: Active development — Phase 6 Step 2 (Advanced Reporting & Data Exports) COMPLETE, Phase 6 Step 3 next
+- Stage: Active development — Phase 6 COMPLETE (all 3 steps), Phase 7 (Security Hardening) NEXT
 
 ---
 
@@ -187,6 +187,10 @@ npm run dev
 - PUT /api/superadmin/admins/{id}/toggle
 - GET /api/superadmin/subscriptions/{id}/invoice (returns PDF bytes)
 - GET /api/superadmin/subscriptions/analytics/revenue
+- GET /api/superadmin/analytics
+- GET /api/superadmin/reports/system-summary (returns Excel or PDF bytes)
+- GET /api/superadmin/reports/revenue (returns Excel or PDF bytes)
+- GET /api/superadmin/reports/schools-performance (returns Excel bytes)
 
 ### Admin (/api/admin/**):
 - GET /api/admin/dashboard/stats
@@ -210,6 +214,11 @@ npm run dev
 - GET /api/admin/payments/summary
 - GET /api/admin/payments/{paymentId}/receipt (returns PDF bytes)
 - GET /api/admin/reports/monthly (returns Excel bytes)
+- GET /api/admin/reports/annual (returns Excel or PDF bytes)
+- GET /api/admin/reports/student/{id} (returns Excel or PDF bytes)
+- GET /api/admin/reports/outstanding (returns Excel or PDF bytes)
+- GET /api/admin/reports/fee-summary (returns Excel or PDF bytes)
+- GET /api/admin/analytics
 - POST /api/admin/subscription/pay
 - GET /api/admin/subscription/payment/status/{txRef}
 - POST /api/admin/subscription/payment/webhook (public)
@@ -328,8 +337,8 @@ All in /frontend/src/components/common/:
 - Phase 3 (Parent Portal): COMPLETE (all 8 steps)
 - Phase 4 (Notifications): COMPLETE (all 5 steps)
 - Phase 5 (Subscription Billing): COMPLETE (all 3 steps)
-- Phase 6 (Reports & Analytics): NEXT
-- Phase 7 (Security Hardening): NOT STARTED
+- Phase 6 (Reports & Analytics): COMPLETE (all 3 steps)
+- Phase 7 (Security Hardening): NEXT
 - Phase 8 (DevOps & Deployment): NOT STARTED
 - Phase 9 (Multi-School Onboarding): NOT STARTED
 - Phase 10 (Flutter Mobile App): NOT STARTED
@@ -633,6 +642,38 @@ All in /frontend/src/components/common/:
   - Verification:
     - All 4 report types downloaded and verified via PowerShell for both Excel (.xlsx) and PDF.
     - `npm run build` compiles with zero TypeScript errors.
+- Step 3: Scheduled Reports, Super Admin Reports & Phase 6 Completion (COMPLETE)
+  - Backend:
+    - `ScheduledTasks.generateMonthlyReports()`:
+      - Runs on 1st of every month at 7:00 AM Ethiopia time (`0 0 4 1 * *` UTC).
+      - Checks active and trial schools, generates in-app notifications for admins, and sends SMS notifications.
+    - `SchoolRepository`: Added `findBySubscriptionStatusIn(List<String> statuses)`.
+    - `ReportConfig`: Added `@ConfigurationProperties(prefix = "reports")` for `reports.auto-generate`, `reports.notify-admins`, `reports.default-format`.
+    - `PaymentRepository`: Added `findByMonthAndYear(month, year)`.
+    - `ReportService`:
+      - `generateSystemSummary(month, year, format)`:
+        - Excel (2 sheets): "All Payments" across all schools and "School Summary" school-by-school collection stats.
+        - PDF: 1-page executive summary with KPI grid, Top 3 schools by volume, Bottom 3 schools by collection rate.
+      - `generateRevenueReport(year, format)`:
+        - Only includes PAID subscriptions (revenue rule).
+        - Excel (2 sheets): "All Subscriptions" invoice log and "Monthly Totals" progression.
+        - PDF: Executive revenue breakdown, monthly table, and average per school.
+      - `generateSchoolsPerformanceReport(month, year, format)`:
+        - Excel (1 sheet): School ranking sorted by collection rate descending (`DESC`), showing student counts, paid/unpaid, and rates.
+    - `SuperAdminController`:
+      - `GET /api/superadmin/reports/system-summary?month={month}&year={year}&format={xlsx|pdf}`
+      - `GET /api/superadmin/reports/revenue?year={year}&format={xlsx|pdf}`
+      - `GET /api/superadmin/reports/schools-performance?month={month}&year={year}&format={xlsx}`
+  - Frontend:
+    - `src/api/payments.ts`: Exported `downloadSystemSummary`, `downloadRevenueReport`, and `downloadSchoolsPerformance`.
+    - `SuperAdminReportsPage` (`/superadmin/reports`): Dedicated super admin reports hub with Month/Year filters, System Payment Summary (Excel & PDF), School Performance Report (Excel), and Annual Revenue Report (Excel & PDF) with per-button loading states.
+    - `AdminLayout`: Added "Reports" navigation link for Super Admin.
+    - `App.tsx`: Registered `/superadmin/reports` route.
+  - Verification:
+    - Verified all 4 super admin report downloads via PowerShell (System summary Excel/PDF, Revenue Excel/PDF, Schools performance Excel).
+    - Verified existing school admin report endpoints continue working.
+    - All 38 backend unit and integration tests passing (`mvnw test`).
+    - Frontend production bundle build (`npm run build`) passing with zero TypeScript errors.
 
 ---
 

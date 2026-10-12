@@ -44,6 +44,7 @@ class ReportServiceTest {
         paymentRepository = Mockito.mock(PaymentRepository.class);
         studentRepository = Mockito.mock(StudentRepository.class);
         feeTypeRepository = Mockito.mock(FeeTypeRepository.class);
+        SubscriptionRepository subscriptionRepository = Mockito.mock(SubscriptionRepository.class);
 
         reportService = new ReportService(
                 schoolRepository,
@@ -51,6 +52,7 @@ class ReportServiceTest {
                 paymentRepository,
                 studentRepository,
                 feeTypeRepository,
+                subscriptionRepository,
                 new com.schoolpay.util.PdfReportBuilder()
         );
 

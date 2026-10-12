@@ -158,4 +158,57 @@ export const downloadFeeSummary = async (
   );
 };
 
+export const downloadSystemSummary = async (
+  month: number,
+  year: number,
+  format: 'xlsx' | 'pdf'
+): Promise<void> => {
+  const response = await apiClient.get(
+    `/superadmin/reports/system-summary?month=${month}&year=${year}&format=${format}`,
+    { responseType: 'blob' }
+  );
+  const ext = format;
+  const mime = format === 'xlsx'
+    ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    : 'application/pdf';
+  triggerDownload(
+    response.data,
+    `SchoolPay-System-Summary-${month}-${year}.${ext}`,
+    mime
+  );
+};
+
+export const downloadRevenueReport = async (
+  year: number,
+  format: 'xlsx' | 'pdf'
+): Promise<void> => {
+  const response = await apiClient.get(
+    `/superadmin/reports/revenue?year=${year}&format=${format}`,
+    { responseType: 'blob' }
+  );
+  triggerDownload(
+    response.data,
+    `SchoolPay-Revenue-${year}.${format}`,
+    format === 'xlsx'
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : 'application/pdf'
+  );
+};
+
+export const downloadSchoolsPerformance = async (
+  month: number,
+  year: number
+): Promise<void> => {
+  const response = await apiClient.get(
+    `/superadmin/reports/schools-performance?month=${month}&year=${year}&format=xlsx`,
+    { responseType: 'blob' }
+  );
+  triggerDownload(
+    response.data,
+    `SchoolPay-Schools-Performance-${month}-${year}.xlsx`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
+};
+
+
 

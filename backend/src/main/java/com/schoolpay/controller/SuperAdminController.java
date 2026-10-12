@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.schoolpay.service.ReportService;
+import org.springframework.http.HttpHeaders;
+
 @RestController
 @RequestMapping("/api/superadmin")
 @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -28,16 +31,19 @@ public class SuperAdminController {
     private final com.schoolpay.service.NotificationService notificationService;
     private final SubscriptionService subscriptionService;
     private final AnalyticsService analyticsService;
+    private final ReportService reportService;
 
     public SuperAdminController(SchoolService schoolService, AdminService adminService,
                                 com.schoolpay.service.NotificationService notificationService,
                                 SubscriptionService subscriptionService,
-                                AnalyticsService analyticsService) {
+                                AnalyticsService analyticsService,
+                                ReportService reportService) {
         this.schoolService = schoolService;
         this.adminService = adminService;
         this.notificationService = notificationService;
         this.subscriptionService = subscriptionService;
         this.analyticsService = analyticsService;
+        this.reportService = reportService;
     }
 
     // Schools endpoints
@@ -121,5 +127,64 @@ public class SuperAdminController {
         int targetYear = year != null ? year : LocalDate.now().getYear();
         SystemAnalyticsResponse analytics = analyticsService.getSystemAnalytics(targetYear);
         return ResponseEntity.ok(ApiResponse.success(analytics, "System analytics retrieved"));
+    }
+
+    // GET /api/superadmin/reports/system-summary
+    @GetMapping("/reports/system-summary")
+    public ResponseEntity<byte[]> getSystemSummary(
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "xlsx") String format) {
+        LocalDate now = LocalDate.now();
+        int targetMonth = month != null ? month : now.getMonthValue();
+        int targetYear = year != null ? year : now.getYear();
+        byte[] bytes = reportService.generateSystemSummary(targetMonth, targetYear, format);
+        String ext = "pdf".equalsIgnoreCase(format) ? "pdf" : "xlsx";
+        String mediaType = "pdf".equalsIgnoreCase(format) ? "application/pdf"
+                : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        String filename = String.format("SchoolPay-System-Summary-%d-%d.%s", targetMonth, targetYear, ext);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_TYPE, mediaType)
+                .body(bytes);
+    }
+
+    // GET /api/superadmin/reports/revenue
+    @GetMapping("/reports/revenue")
+    public ResponseEntity<byte[]> getRevenueReport(
+            @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "xlsx") String format) {
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        byte[] bytes = reportService.generateRevenueReport(targetYear, format);
+        String ext = "pdf".equalsIgnoreCase(format) ? "pdf" : "xlsx";
+        String mediaType = "pdf".equalsIgnoreCase(format) ? "application/pdf"
+                : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        String filename = String.format("SchoolPay-Revenue-%d.%s", targetYear, ext);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_TYPE, mediaType)
+                .body(bytes);
+    }
+
+    // GET /api/superadmin/reports/schools-performance
+    @GetMapping("/reports/schools-performance")
+    public ResponseEntity<byte[]> getSchoolsPerformanceReport(
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "xlsx") String format) {
+        LocalDate now = LocalDate.now();
+        int targetMonth = month != null ? month : now.getMonthValue();
+        int targetYear = year != null ? year : now.getYear();
+        byte[] bytes = reportService.generateSchoolsPerformanceReport(targetMonth, targetYear, format);
+        String ext = "xlsx";
+        String mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        String filename = String.format("SchoolPay-Schools-Performance-%d-%d.%s", targetMonth, targetYear, ext);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_TYPE, mediaType)
+                .body(bytes);
     }
 }

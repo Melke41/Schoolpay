@@ -4,6 +4,7 @@ import com.schoolpay.model.Admin;
 import com.schoolpay.model.School;
 import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.repository.SchoolRepository;
+import com.schoolpay.service.ReportService;
 import com.schoolpay.service.NotificationCenterService;
 import com.schoolpay.service.NotificationService;
 import com.schoolpay.service.SubscriptionService;
@@ -15,7 +16,10 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 @Component
 @Slf4j
@@ -23,6 +27,9 @@ public class ScheduledTasks {
 
     @Autowired
     private SubscriptionService subscriptionService;
+
+    @Autowired(required = false)
+    private ReportService reportService;
 
     @Autowired(required = false)
     private SchoolRepository schoolRepository;
@@ -110,6 +117,68 @@ public class ScheduledTasks {
             }
 
             log.info("Expiry warning sent for school: {}", school.getName());
+        }
+    }
+
+    // Run on 1st of every month at 7:00 AM Ethiopia time (UTC+3 -> 4:00 AM UTC)
+    // Generates previous month's summary notification
+    @Scheduled(cron = "0 0 4 1 * *", zone = "UTC")
+    public void generateMonthlyReports() {
+        LocalDate lastMonth = LocalDate.now().minusMonths(1);
+        Integer month = lastMonth.getMonthValue();
+        Integer year = lastMonth.getYear();
+        String monthName = lastMonth.getMonth()
+                .getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+        log.info("Generating monthly reports for {}/{}", month, year);
+
+        if (schoolRepository == null) return;
+        List<School> activeSchools = schoolRepository
+                .findBySubscriptionStatusIn(
+                        Arrays.asList("ACTIVE", "TRIAL"));
+
+        for (School school : activeSchools) {
+            try {
+                // Create in-app notification for school admins
+                if (notificationCenterService != null) {
+                    notificationCenterService.createNotification(
+                            school.getId(),
+                            "REMINDER_SENT",
+                            "Monthly Report Ready",
+                            String.format(
+                                    "%s %d payment report is ready. " +
+                                    "Download it from Reports page.",
+                                    monthName, year),
+                            null,
+                            "REPORT"
+                    );
+                }
+
+                // Send SMS to school admin
+                if (adminRepository != null && notificationService != null) {
+                    List<Admin> admins = adminRepository
+                            .findBySchoolId(school.getId());
+                    for (Admin admin : admins) {
+                        if (admin.getPhone() != null) {
+                            notificationService.sendSms(
+                                    admin.getPhone(),
+                                    String.format(
+                                            "SchoolPay: Your %s %d payment " +
+                                            "report is ready. Login to " +
+                                            "SchoolPay to download it.",
+                                            monthName, year),
+                                    "monthly_report_ready"
+                            );
+                        }
+                    }
+                }
+
+                log.info("Monthly report notification sent for school: {}", school.getName());
+
+            } catch (Exception e) {
+                log.error("Failed to notify school {} for monthly report: {}",
+                        school.getName(), e.getMessage());
+            }
         }
     }
 }
