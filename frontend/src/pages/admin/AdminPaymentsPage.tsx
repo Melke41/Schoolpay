@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt, downloadMonthlyReport } from '../../api/payments';
+import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt, downloadMonthlyReport, downloadOutstandingReport, downloadFeeSummary } from '../../api/payments';
 import { sendBulkReminders, type ReminderResult } from '../../api/reminders';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
@@ -23,7 +23,7 @@ export const AdminPaymentsPage = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
-  const [exportingReport, setExportingReport] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
 
   const [showReminderModal, setShowReminderModal] = useState(false);
   const [reminderResult, setReminderResult] = useState<ReminderResult | null>(null);
@@ -50,17 +50,6 @@ export const AdminPaymentsPage = () => {
       console.error('Failed to download receipt:', error);
     } finally {
       setDownloadingId(null);
-    }
-  };
-
-  const handleExportReport = async () => {
-    setExportingReport(true);
-    try {
-      await downloadMonthlyReport(month, year);
-    } catch (error) {
-      console.error('Failed to export report:', error);
-    } finally {
-      setExportingReport(false);
     }
   };
 
@@ -208,16 +197,49 @@ export const AdminPaymentsPage = () => {
             />
           </div>
 
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={handleExportReport}
-            disabled={exportingReport}
-            loading={exportingReport}
-            className="w-full sm:w-auto"
-          >
-            Export Report
-          </Button>
+          <div className="relative w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setShowExportMenu(!showExportMenu)}
+              className="flex items-center justify-center gap-2 px-4 py-2 border border-blue-600 text-blue-600 bg-white hover:bg-blue-50 rounded-lg text-sm font-medium transition shadow-xs w-full sm:w-auto"
+            >
+              Export ▾
+            </button>
+            {showExportMenu && (
+              <div className="absolute right-0 top-11 bg-white rounded-lg shadow-lg border border-gray-100 z-20 min-w-[170px] py-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadMonthlyReport(month, year);
+                    setShowExportMenu(false);
+                  }}
+                  className="w-full px-4 py-2 text-sm text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+                >
+                  <span>📊</span> Excel Report
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadOutstandingReport(month, year, 'pdf');
+                    setShowExportMenu(false);
+                  }}
+                  className="w-full px-4 py-2 text-sm text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+                >
+                  <span>📋</span> Outstanding PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadFeeSummary(month, year, 'pdf');
+                    setShowExportMenu(false);
+                  }}
+                  className="w-full px-4 py-2 text-sm text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+                >
+                  <span>📈</span> Summary PDF
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             onClick={() => reminderMutation.mutate()}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getStudents, getActiveStudents, createStudent, updateStudent, deactivateStudent, reactivateStudent } from '../../api/students';
+import { downloadStudentLedger } from '../../api/payments';
 import { sendStudentReminder } from '../../api/reminders';
 import type { Student } from '../../types';
 import { useForm } from 'react-hook-form';
@@ -228,6 +229,13 @@ export const AdminStudentsPage = () => {
                         </Badge>
                       </td>
                       <td className="py-3.5 px-4 text-right space-x-2">
+                        <button
+                          onClick={() => downloadStudentLedger(s.id, 'xlsx')}
+                          className="p-1.5 text-gray-500 hover:text-gray-700 text-xs rounded hover:bg-gray-100 transition-colors"
+                          title="Download payment ledger"
+                        >
+                          📋
+                        </button>
                         {s.isActive && (
                           <button
                             title="Send payment reminder SMS"

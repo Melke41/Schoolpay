@@ -28,6 +28,18 @@ import java.time.format.TextStyle;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import com.lowagie.text.Document;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.Element;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Rectangle;
+import com.lowagie.text.pdf.PdfWriter;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfPCell;
+import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.util.PdfReportBuilder;
+
 @Service
 @RequiredArgsConstructor
 public class ReportService {
@@ -37,6 +49,7 @@ public class ReportService {
     private final PaymentRepository paymentRepository;
     private final StudentRepository studentRepository;
     private final FeeTypeRepository feeTypeRepository;
+    private final PdfReportBuilder pdfBuilder;
 
     public MonthlyReportData buildReportData(Long schoolId, Integer month, Integer year, Long adminId) {
         School school = schoolRepository.findById(schoolId)
@@ -816,5 +829,1180 @@ public class ReportService {
         nf.setMinimumFractionDigits(2);
         nf.setMaximumFractionDigits(2);
         return nf.format(amount);
+    }
+
+    private void buildHeaderBlock(XSSFSheet sheet, String schoolName, String title, String subtitle,
+                                  XSSFWorkbook wb, IndexedColorMap colorMap, int colSpan) {
+        CellStyle titleStyle = createTitleStyle(wb, new int[]{10, 22, 40}, colorMap);
+        CellStyle subStyle = createSubtitleStyle(wb);
+
+        Row r0 = sheet.createRow(0);
+        r0.setHeightInPoints(18);
+        Cell c00 = r0.createCell(0);
+        c00.setCellValue("SchoolPay — " + schoolName);
+        c00.setCellStyle(subStyle);
+
+        Row r1 = sheet.createRow(1);
+        r1.setHeightInPoints(28);
+        Cell c10 = r1.createCell(0);
+        c10.setCellValue(title);
+        c10.setCellStyle(titleStyle);
+        for (int c = 1; c < colSpan; c++) {
+            r1.createCell(c).setCellStyle(titleStyle);
+        }
+        if (colSpan > 1) {
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, colSpan - 1));
+        }
+
+        Row r2 = sheet.createRow(2);
+        r2.setHeightInPoints(18);
+        Cell c20 = r2.createCell(0);
+        c20.setCellValue(subtitle);
+        c20.setCellStyle(subStyle);
+        for (int c = 1; c < colSpan; c++) {
+            r2.createCell(c).setCellStyle(subStyle);
+        }
+        if (colSpan > 1) {
+            sheet.addMergedRegion(new CellRangeAddress(2, 2, 0, colSpan - 1));
+        }
+
+        sheet.createRow(3).setHeightInPoints(8);
+    }
+
+    private void buildTableHeader(XSSFSheet sheet, int rowNum, String[] headers, CellStyle headerStyle) {
+        Row row = sheet.createRow(rowNum);
+        row.setHeightInPoints(24);
+        for (int c = 0; c < headers.length; c++) {
+            Cell cell = row.createCell(c);
+            cell.setCellValue(headers[c]);
+            cell.setCellStyle(headerStyle);
+        }
+    }
+
+    private CellStyle createTotalLabelStyle(Workbook wb, IndexedColorMap colorMap) {
+        return createGrandTotalStyle(wb, false, colorMap);
+    }
+
+    private CellStyle createTotalValueStyle(Workbook wb, IndexedColorMap colorMap) {
+        return createGrandTotalStyle(wb, true, colorMap);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 1. ANNUAL PAYMENT REPORT
+    // ─────────────────────────────────────────────────────────────────────────────
+    public byte[] generateAnnualReport(Long schoolId, Integer year, String format) {
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+
+        List<Payment> yearPayments = paymentRepository.findBySchoolIdAndYear(schoolId, year).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .sorted(Comparator.comparing(Payment::getMonth, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Payment::getPaidAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+
+        if ("pdf".equalsIgnoreCase(format)) {
+            return buildAnnualReportPdf(school, year, yearPayments);
+        } else {
+            return buildAnnualReportExcel(school, year, yearPayments);
+        }
+    }
+
+    private byte[] buildAnnualReportPdf(School school, Integer year, List<Payment> payments) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            Document document = new Document(PageSize.A4, 30, 30, 30, 30);
+            PdfWriter.getInstance(document, baos);
+            document.open();
+
+            float usableWidth = PageSize.A4.getWidth() - 60;
+            document.add(pdfBuilder.createHeaderBand(
+                    school.getName(), "Annual Payment Report", "Academic Year " + year, usableWidth));
+            document.add(new Paragraph(" "));
+
+            // Section 1: Monthly Breakdown
+            Paragraph p1 = new Paragraph("1. Monthly Collection Breakdown", pdfBuilder.boldFont());
+            p1.setSpacingBefore(5);
+            p1.setSpacingAfter(4);
+            document.add(p1);
+
+            String[] monthHeaders = {"Month", "Payments Count", "Total Collected (ETB)"};
+            float[] monthWidths = {2f, 1.5f, 2f};
+            PdfPTable monthTable = pdfBuilder.createDataTable(monthHeaders, monthWidths);
+
+            BigDecimal grandTotal = BigDecimal.ZERO;
+            long totalCount = 0;
+
+            for (int m = 1; m <= 12; m++) {
+                final int mNum = m;
+                List<Payment> mPayments = payments.stream()
+                        .filter(p -> p.getMonth() != null && p.getMonth() == mNum)
+                        .collect(Collectors.toList());
+
+                BigDecimal mCollected = mPayments.stream()
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                grandTotal = grandTotal.add(mCollected);
+                totalCount += mPayments.size();
+
+                String mName = Month.of(mNum).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+                pdfBuilder.addDataRow(monthTable, new String[]{
+                        mName,
+                        String.valueOf(mPayments.size()),
+                        "ETB " + formatAmount(mCollected)
+                }, m - 1);
+            }
+
+            pdfBuilder.addTotalRow(monthTable, "Full Year Grand Total (" + totalCount + " payments)",
+                    "ETB " + formatAmount(grandTotal), 3);
+            document.add(monthTable);
+
+            // Section 2: Fee Type Summary
+            Paragraph p2 = new Paragraph("2. Fee Type Summary", pdfBuilder.boldFont());
+            p2.setSpacingBefore(12);
+            p2.setSpacingAfter(4);
+            document.add(p2);
+
+            String[] feeHeaders = {"Fee Type", "Category", "Payments Count", "Total Collected (ETB)"};
+            float[] feeWidths = {2.5f, 1.5f, 1.5f, 2f};
+            PdfPTable feeTable = pdfBuilder.createDataTable(feeHeaders, feeWidths);
+
+            Map<Long, List<Payment>> byFeeType = payments.stream()
+                    .filter(p -> p.getFeeType() != null)
+                    .collect(Collectors.groupingBy(p -> p.getFeeType().getId()));
+
+            int feeRowIdx = 0;
+            for (Map.Entry<Long, List<Payment>> entry : byFeeType.entrySet()) {
+                FeeType ft = entry.getValue().get(0).getFeeType();
+                String name = ft != null ? ft.getName() : "Fee Type #" + entry.getKey();
+                String category = ft != null && ft.getType() != null ? ft.getType() : "TUITION";
+                BigDecimal collected = entry.getValue().stream()
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                pdfBuilder.addDataRow(feeTable, new String[]{
+                        name,
+                        formatCategory(category),
+                        String.valueOf(entry.getValue().size()),
+                        "ETB " + formatAmount(collected)
+                }, feeRowIdx++);
+            }
+
+            pdfBuilder.addTotalRow(feeTable, "Total All Fee Types", "ETB " + formatAmount(grandTotal), 4);
+            document.add(feeTable);
+
+            document.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Annual Report PDF: " + e.getMessage(), e);
+        }
+    }
+
+    private byte[] buildAnnualReportExcel(School school, Integer year, List<Payment> payments) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
+            CellStyle headerNavy = createHeaderStyle(wb, true, colorMap);
+            CellStyle regEven = createDataRowStyle(wb, false, false, colorMap);
+            CellStyle regOdd = createDataRowStyle(wb, true, false, colorMap);
+            CellStyle currEven = createDataRowStyle(wb, false, true, colorMap);
+            CellStyle currOdd = createDataRowStyle(wb, true, true, colorMap);
+            CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
+            CellStyle totalValue = createTotalValueStyle(wb, colorMap);
+
+            // ── SHEET 1: All Payments ───────────────────────────────────────────
+            XSSFSheet sheet1 = wb.createSheet("All Payments");
+            sheet1.setDisplayGridlines(true);
+            buildHeaderBlock(sheet1, school.getName(), "Annual Payment Detail Report",
+                    "Academic Year " + year + " · " + payments.size() + " Total Payments", wb, colorMap, 10);
+
+            String[] s1Headers = {"#", "Receipt No", "Student Name", "Grade", "Fee Type", "Category", "Amount (ETB)", "Method", "Month", "Paid At"};
+            buildTableHeader(sheet1, 4, s1Headers, headerNavy);
+
+            int rIdx = 5;
+            BigDecimal grandTotal = BigDecimal.ZERO;
+            for (int i = 0; i < payments.size(); i++) {
+                Payment p = payments.get(i);
+                boolean isOdd = (i % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet1.createRow(rIdx++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(i + 1);
+                row.getCell(0).setCellStyle(rStyle);
+
+                String rNo = String.format("SP-%d-%06d", p.getYear() != null ? p.getYear() : year, p.getId());
+                row.createCell(1).setCellValue(rNo);
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(p.getStudent() != null ? p.getStudent().getFullName() : "-");
+                row.getCell(2).setCellStyle(rStyle);
+
+                row.createCell(3).setCellValue(p.getStudent() != null ? p.getStudent().getGrade() : "-");
+                row.getCell(3).setCellStyle(rStyle);
+
+                row.createCell(4).setCellValue(p.getFeeType() != null ? p.getFeeType().getName() : "-");
+                row.getCell(4).setCellStyle(rStyle);
+
+                row.createCell(5).setCellValue(p.getFeeType() != null ? formatCategory(p.getFeeType().getType()) : "-");
+                row.getCell(5).setCellStyle(rStyle);
+
+                BigDecimal amt = p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO;
+                grandTotal = grandTotal.add(amt);
+                row.createCell(6).setCellValue(amt.doubleValue());
+                row.getCell(6).setCellStyle(cStyle);
+
+                row.createCell(7).setCellValue(p.getPaymentMethod() != null ? p.getPaymentMethod() : "CASH");
+                row.getCell(7).setCellStyle(rStyle);
+
+                String mName = p.getMonth() != null ? Month.of(p.getMonth()).getDisplayName(TextStyle.SHORT, Locale.ENGLISH) : "-";
+                row.createCell(8).setCellValue(mName);
+                row.getCell(8).setCellStyle(rStyle);
+
+                row.createCell(9).setCellValue(formatPaidAt(p.getPaidAt()));
+                row.getCell(9).setCellStyle(rStyle);
+            }
+
+            // Sheet 1 Total row
+            Row s1Total = sheet1.createRow(rIdx);
+            s1Total.setHeightInPoints(22);
+            for (int col = 0; col < 6; col++) {
+                Cell c = s1Total.createCell(col);
+                c.setCellStyle(totalLabel);
+                if (col == 0) c.setCellValue("Grand Total (" + payments.size() + " payments)");
+            }
+            sheet1.addMergedRegion(new CellRangeAddress(rIdx, rIdx, 0, 5));
+            Cell s1TotalVal = s1Total.createCell(6);
+            s1TotalVal.setCellValue(grandTotal.doubleValue());
+            s1TotalVal.setCellStyle(totalValue);
+            for (int col = 7; col < 10; col++) {
+                Cell c = s1Total.createCell(col);
+                c.setCellStyle(totalLabel);
+            }
+
+            // ── SHEET 2: Monthly Summary ────────────────────────────────────────
+            XSSFSheet sheet2 = wb.createSheet("Monthly Summary");
+            sheet2.setDisplayGridlines(true);
+            buildHeaderBlock(sheet2, school.getName(), "Monthly Collection Summary",
+                    "Academic Year " + year + " · 12 Months Breakdown", wb, colorMap, 3);
+
+            String[] s2Headers = {"Month", "Payments Count", "Total Collected (ETB)"};
+            buildTableHeader(sheet2, 4, s2Headers, headerNavy);
+
+            int rIdx2 = 5;
+            for (int m = 1; m <= 12; m++) {
+                final int mNum = m;
+                List<Payment> mPayments = payments.stream()
+                        .filter(p -> p.getMonth() != null && p.getMonth() == mNum)
+                        .collect(Collectors.toList());
+
+                BigDecimal mCollected = mPayments.stream()
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                boolean isOdd = (m % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet2.createRow(rIdx2++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(Month.of(mNum).getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(mPayments.size());
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(mCollected.doubleValue());
+                row.getCell(2).setCellStyle(cStyle);
+            }
+
+            Row s2Total = sheet2.createRow(rIdx2);
+            s2Total.setHeightInPoints(22);
+            Cell s2Label = s2Total.createCell(0);
+            s2Label.setCellValue("Full Year Total");
+            s2Label.setCellStyle(totalLabel);
+            Cell s2Count = s2Total.createCell(1);
+            s2Count.setCellValue(payments.size());
+            s2Count.setCellStyle(totalLabel);
+            Cell s2Val = s2Total.createCell(2);
+            s2Val.setCellValue(grandTotal.doubleValue());
+            s2Val.setCellStyle(totalValue);
+
+            // ── SHEET 3: Fee Type Summary ───────────────────────────────────────
+            XSSFSheet sheet3 = wb.createSheet("Fee Type Summary");
+            sheet3.setDisplayGridlines(true);
+            buildHeaderBlock(sheet3, school.getName(), "Fee Type Collection Summary",
+                    "Academic Year " + year + " · Revenue by Fee Type", wb, colorMap, 4);
+
+            String[] s3Headers = {"Fee Type", "Category", "Payments Count", "Total Collected (ETB)"};
+            buildTableHeader(sheet3, 4, s3Headers, headerNavy);
+
+            int rIdx3 = 5;
+            Map<Long, List<Payment>> byFeeType = payments.stream()
+                    .filter(p -> p.getFeeType() != null)
+                    .collect(Collectors.groupingBy(p -> p.getFeeType().getId()));
+
+            int feeIdx = 0;
+            for (Map.Entry<Long, List<Payment>> entry : byFeeType.entrySet()) {
+                FeeType ft = entry.getValue().get(0).getFeeType();
+                String name = ft != null ? ft.getName() : "Fee Type #" + entry.getKey();
+                String category = ft != null && ft.getType() != null ? ft.getType() : "TUITION";
+                BigDecimal collected = entry.getValue().stream()
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                boolean isOdd = (feeIdx % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet3.createRow(rIdx3++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(name);
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(formatCategory(category));
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(entry.getValue().size());
+                row.getCell(2).setCellStyle(rStyle);
+
+                row.createCell(3).setCellValue(collected.doubleValue());
+                row.getCell(3).setCellStyle(cStyle);
+                feeIdx++;
+            }
+
+            Row s3Total = sheet3.createRow(rIdx3);
+            s3Total.setHeightInPoints(22);
+            for (int col = 0; col < 3; col++) {
+                Cell c = s3Total.createCell(col);
+                c.setCellStyle(totalLabel);
+                if (col == 0) c.setCellValue("Total All Fee Types");
+            }
+            sheet3.addMergedRegion(new CellRangeAddress(rIdx3, rIdx3, 0, 2));
+            Cell s3Val = s3Total.createCell(3);
+            s3Val.setCellValue(grandTotal.doubleValue());
+            s3Val.setCellStyle(totalValue);
+
+            // Auto-size columns
+            for (int i = 0; i < 10; i++) sheet1.autoSizeColumn(i);
+            for (int i = 0; i < 3; i++) sheet2.autoSizeColumn(i);
+            for (int i = 0; i < 4; i++) sheet3.autoSizeColumn(i);
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Annual Report Excel: " + e.getMessage(), e);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 2. STUDENT LEDGER REPORT
+    // ─────────────────────────────────────────────────────────────────────────────
+    public byte[] generateStudentLedger(Long studentId, Long schoolId, String format) {
+        Student student = studentRepository.findByIdAndSchoolId(studentId, schoolId)
+                .orElseThrow(() -> new TenantAccessException("Student not found or access denied"));
+
+        School school = student.getSchool();
+        List<Payment> studentPayments = paymentRepository.findByStudentId(studentId).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .sorted(Comparator.comparing(Payment::getYear, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Payment::getMonth, Comparator.nullsLast(Comparator.reverseOrder())))
+                .collect(Collectors.toList());
+
+        if ("pdf".equalsIgnoreCase(format)) {
+            return buildStudentLedgerPdf(school, student, studentPayments);
+        } else {
+            return buildStudentLedgerExcel(school, student, studentPayments);
+        }
+    }
+
+    private byte[] buildStudentLedgerPdf(School school, Student student, List<Payment> payments) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            Document document = new Document(PageSize.A4, 30, 30, 30, 30);
+            PdfWriter.getInstance(document, baos);
+            document.open();
+
+            float usableWidth = PageSize.A4.getWidth() - 60;
+            document.add(pdfBuilder.createHeaderBand(
+                    school != null ? school.getName() : "SchoolPay",
+                    "Student Payment Ledger",
+                    student.getFullName() + " · Grade " + student.getGrade(),
+                    usableWidth));
+            document.add(new Paragraph(" "));
+
+            // Student profile meta table
+            PdfPTable metaTable = new PdfPTable(2);
+            metaTable.setWidthPercentage(100);
+            metaTable.setWidths(new float[]{1f, 1f});
+
+            BigDecimal totalPaid = payments.stream()
+                    .map(Payment::getAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            PdfPCell c1 = new PdfPCell();
+            c1.setBorder(Rectangle.NO_BORDER);
+            c1.addElement(new Paragraph("Student: " + student.getFullName(), pdfBuilder.boldFont()));
+            c1.addElement(new Paragraph("Grade: " + student.getGrade(), pdfBuilder.bodyFont()));
+            c1.addElement(new Paragraph("Bus Enrolled: " + (Boolean.TRUE.equals(student.getHasBus()) ? "Yes" : "No"), pdfBuilder.bodyFont()));
+            metaTable.addCell(c1);
+
+            PdfPCell c2 = new PdfPCell();
+            c2.setBorder(Rectangle.NO_BORDER);
+            c2.addElement(new Paragraph("Parent: " + student.getParentName(), pdfBuilder.boldFont()));
+            c2.addElement(new Paragraph("Phone: " + student.getParentPhone(), pdfBuilder.bodyFont()));
+            c2.addElement(new Paragraph("Total Paid All Time: ETB " + formatAmount(totalPaid), pdfBuilder.boldFont()));
+            metaTable.addCell(c2);
+
+            document.add(metaTable);
+            document.add(new Paragraph(" "));
+
+            Paragraph histTitle = new Paragraph("Payment History (" + payments.size() + " transactions)", pdfBuilder.boldFont());
+            histTitle.setSpacingBefore(5);
+            histTitle.setSpacingAfter(4);
+            document.add(histTitle);
+
+            String[] headers = {"Receipt No", "Fee Type", "Period", "Method", "Paid At", "Amount (ETB)"};
+            float[] widths = {2f, 2.5f, 1.5f, 1.5f, 2f, 2f};
+            PdfPTable table = pdfBuilder.createDataTable(headers, widths);
+
+            for (int i = 0; i < payments.size(); i++) {
+                Payment p = payments.get(i);
+                String rNo = String.format("SP-%d-%06d", p.getYear() != null ? p.getYear() : 2025, p.getId());
+                String feeName = p.getFeeType() != null ? p.getFeeType().getName() : "-";
+                String period = (p.getMonth() != null ? Month.of(p.getMonth()).getDisplayName(TextStyle.SHORT, Locale.ENGLISH) : "")
+                        + " " + (p.getYear() != null ? p.getYear() : "");
+                String method = p.getPaymentMethod() != null ? p.getPaymentMethod() : "CASH";
+                String paidAt = formatPaidAt(p.getPaidAt());
+                String amt = "ETB " + formatAmount(p.getAmount());
+
+                pdfBuilder.addDataRow(table, new String[]{rNo, feeName, period, method, paidAt, amt}, i);
+            }
+
+            pdfBuilder.addTotalRow(table, "Total Paid All Time", "ETB " + formatAmount(totalPaid), 6);
+            document.add(table);
+
+            document.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Student Ledger PDF: " + e.getMessage(), e);
+        }
+    }
+
+    private byte[] buildStudentLedgerExcel(School school, Student student, List<Payment> payments) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
+            CellStyle headerNavy = createHeaderStyle(wb, true, colorMap);
+            CellStyle regEven = createDataRowStyle(wb, false, false, colorMap);
+            CellStyle regOdd = createDataRowStyle(wb, true, false, colorMap);
+            CellStyle currEven = createDataRowStyle(wb, false, true, colorMap);
+            CellStyle currOdd = createDataRowStyle(wb, true, true, colorMap);
+            CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
+            CellStyle totalValue = createTotalValueStyle(wb, colorMap);
+
+            BigDecimal totalPaid = payments.stream()
+                    .map(Payment::getAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            // ── SHEET 1: Payment History ────────────────────────────────────────
+            XSSFSheet sheet1 = wb.createSheet("Payment History");
+            sheet1.setDisplayGridlines(true);
+            buildHeaderBlock(sheet1, school != null ? school.getName() : "SchoolPay",
+                    "Student Payment Ledger: " + student.getFullName(),
+                    "Grade: " + student.getGrade() + " · Parent: " + student.getParentName() + " (" + student.getParentPhone() + ")",
+                    wb, colorMap, 8);
+
+            String[] s1Headers = {"#", "Receipt No", "Fee Type", "Month", "Year", "Amount (ETB)", "Method", "Paid At"};
+            buildTableHeader(sheet1, 4, s1Headers, headerNavy);
+
+            int rIdx = 5;
+            for (int i = 0; i < payments.size(); i++) {
+                Payment p = payments.get(i);
+                boolean isOdd = (i % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet1.createRow(rIdx++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(i + 1);
+                row.getCell(0).setCellStyle(rStyle);
+
+                String rNo = String.format("SP-%d-%06d", p.getYear() != null ? p.getYear() : 2025, p.getId());
+                row.createCell(1).setCellValue(rNo);
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(p.getFeeType() != null ? p.getFeeType().getName() : "-");
+                row.getCell(2).setCellStyle(rStyle);
+
+                String mName = p.getMonth() != null ? Month.of(p.getMonth()).getDisplayName(TextStyle.SHORT, Locale.ENGLISH) : "-";
+                row.createCell(3).setCellValue(mName);
+                row.getCell(3).setCellStyle(rStyle);
+
+                row.createCell(4).setCellValue(p.getYear() != null ? p.getYear() : 0);
+                row.getCell(4).setCellStyle(rStyle);
+
+                BigDecimal amt = p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO;
+                row.createCell(5).setCellValue(amt.doubleValue());
+                row.getCell(5).setCellStyle(cStyle);
+
+                row.createCell(6).setCellValue(p.getPaymentMethod() != null ? p.getPaymentMethod() : "CASH");
+                row.getCell(6).setCellStyle(rStyle);
+
+                row.createCell(7).setCellValue(formatPaidAt(p.getPaidAt()));
+                row.getCell(7).setCellStyle(rStyle);
+            }
+
+            Row s1Total = sheet1.createRow(rIdx);
+            s1Total.setHeightInPoints(22);
+            for (int col = 0; col < 5; col++) {
+                Cell c = s1Total.createCell(col);
+                c.setCellStyle(totalLabel);
+                if (col == 0) c.setCellValue("Total Paid All Time (" + payments.size() + " payments)");
+            }
+            sheet1.addMergedRegion(new CellRangeAddress(rIdx, rIdx, 0, 4));
+            Cell s1TotalVal = s1Total.createCell(5);
+            s1TotalVal.setCellValue(totalPaid.doubleValue());
+            s1TotalVal.setCellStyle(totalValue);
+            for (int col = 6; col < 8; col++) {
+                Cell c = s1Total.createCell(col);
+                c.setCellStyle(totalLabel);
+            }
+
+            // ── SHEET 2: Summary ────────────────────────────────────────────────
+            XSSFSheet sheet2 = wb.createSheet("Summary");
+            sheet2.setDisplayGridlines(true);
+            buildHeaderBlock(sheet2, school != null ? school.getName() : "SchoolPay",
+                    "Student Ledger Summary: " + student.getFullName(),
+                    "Total Lifetime Contributions", wb, colorMap, 3);
+
+            String[] s2Headers = {"Fee Type", "Payments Count", "Total Paid (ETB)"};
+            buildTableHeader(sheet2, 4, s2Headers, headerNavy);
+
+            int rIdx2 = 5;
+            Map<Long, List<Payment>> byFee = payments.stream()
+                    .filter(p -> p.getFeeType() != null)
+                    .collect(Collectors.groupingBy(p -> p.getFeeType().getId()));
+
+            int feeIdx = 0;
+            for (Map.Entry<Long, List<Payment>> entry : byFee.entrySet()) {
+                FeeType ft = entry.getValue().get(0).getFeeType();
+                String name = ft != null ? ft.getName() : "Fee Type #" + entry.getKey();
+                BigDecimal collected = entry.getValue().stream()
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                boolean isOdd = (feeIdx % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet2.createRow(rIdx2++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(name);
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(entry.getValue().size());
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(collected.doubleValue());
+                row.getCell(2).setCellStyle(cStyle);
+                feeIdx++;
+            }
+
+            Row s2Total = sheet2.createRow(rIdx2);
+            s2Total.setHeightInPoints(22);
+            Cell s2Label = s2Total.createCell(0);
+            s2Label.setCellValue("Total Paid All Time");
+            s2Label.setCellStyle(totalLabel);
+            Cell s2Count = s2Total.createCell(1);
+            s2Count.setCellValue(payments.size());
+            s2Count.setCellStyle(totalLabel);
+            Cell s2Val = s2Total.createCell(2);
+            s2Val.setCellValue(totalPaid.doubleValue());
+            s2Val.setCellStyle(totalValue);
+
+            for (int i = 0; i < 8; i++) sheet1.autoSizeColumn(i);
+            for (int i = 0; i < 3; i++) sheet2.autoSizeColumn(i);
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Student Ledger Excel: " + e.getMessage(), e);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 3. OUTSTANDING FEES REPORT
+    // ─────────────────────────────────────────────────────────────────────────────
+    public byte[] generateOutstandingFeesReport(Long schoolId, Integer month, Integer year, String format) {
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+
+        List<Student> activeStudents = studentRepository.findBySchoolIdAndIsActiveTrue(schoolId);
+        List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
+        List<Payment> monthPayments = paymentRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .collect(Collectors.toList());
+
+        List<OutstandingItem> outstandingList = new ArrayList<>();
+        BigDecimal totalOutstanding = BigDecimal.ZERO;
+
+        for (Student st : activeStudents) {
+            boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
+            List<FeeType> relevantFees = activeFeeTypes.stream()
+                    .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
+                    .collect(Collectors.toList());
+
+            for (FeeType ft : relevantFees) {
+                boolean isPaid = monthPayments.stream().anyMatch(p ->
+                        p.getStudent() != null && st.getId().equals(p.getStudent().getId())
+                                && p.getFeeType() != null && ft.getId().equals(p.getFeeType().getId())
+                );
+
+                if (!isPaid) {
+                    BigDecimal due = ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO;
+                    totalOutstanding = totalOutstanding.add(due);
+                    outstandingList.add(new OutstandingItem(
+                            st.getFullName(),
+                            st.getGrade(),
+                            st.getParentName(),
+                            st.getParentPhone(),
+                            ft.getName(),
+                            due,
+                            "UNPAID",
+                            "Overdue"
+                    ));
+                }
+            }
+        }
+
+        if ("pdf".equalsIgnoreCase(format)) {
+            return buildOutstandingReportPdf(school, month, year, outstandingList, totalOutstanding);
+        } else {
+            return buildOutstandingReportExcel(school, month, year, outstandingList, totalOutstanding);
+        }
+    }
+
+    private static class OutstandingItem {
+        final String studentName;
+        final String grade;
+        final String parentName;
+        final String parentPhone;
+        final String feeTypeName;
+        final BigDecimal amountDue;
+        final String status;
+        final String daysOverdue;
+
+        OutstandingItem(String studentName, String grade, String parentName, String parentPhone,
+                        String feeTypeName, BigDecimal amountDue, String status, String daysOverdue) {
+            this.studentName = studentName;
+            this.grade = grade;
+            this.parentName = parentName;
+            this.parentPhone = parentPhone;
+            this.feeTypeName = feeTypeName;
+            this.amountDue = amountDue;
+            this.status = status;
+            this.daysOverdue = daysOverdue;
+        }
+    }
+
+    private byte[] buildOutstandingReportPdf(School school, Integer month, Integer year,
+                                             List<OutstandingItem> list, BigDecimal totalOutstanding) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            Document document = new Document(PageSize.A4, 30, 30, 30, 30);
+            PdfWriter.getInstance(document, baos);
+            document.open();
+
+            float usableWidth = PageSize.A4.getWidth() - 60;
+            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+            document.add(pdfBuilder.createHeaderBand(
+                    school.getName(), "Outstanding Fees Report", monthName + " " + year, usableWidth));
+            document.add(new Paragraph(" "));
+
+            // Summary banner
+            long distinctStudents = list.stream().map(i -> i.studentName).distinct().count();
+            Paragraph summaryP = new Paragraph(
+                    String.format("%d Pending Fees across %d Students · Total Outstanding: ETB %s",
+                            list.size(), distinctStudents, formatAmount(totalOutstanding)),
+                    pdfBuilder.boldFont());
+            summaryP.setSpacingBefore(4);
+            summaryP.setSpacingAfter(8);
+            document.add(summaryP);
+
+            String[] headers = {"Student Name", "Grade", "Parent Phone", "Fee Type", "Amount Due (ETB)"};
+            float[] widths = {2.5f, 1f, 2f, 2.5f, 2f};
+            PdfPTable table = pdfBuilder.createDataTable(headers, widths);
+
+            for (int i = 0; i < list.size(); i++) {
+                OutstandingItem item = list.get(i);
+                pdfBuilder.addDataRow(table, new String[]{
+                        item.studentName,
+                        item.grade,
+                        item.parentPhone,
+                        item.feeTypeName,
+                        "ETB " + formatAmount(item.amountDue)
+                }, i);
+            }
+
+            pdfBuilder.addTotalRow(table, "Total Outstanding Fees", "ETB " + formatAmount(totalOutstanding), 5);
+            document.add(table);
+
+            document.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Outstanding Fees PDF: " + e.getMessage(), e);
+        }
+    }
+
+    private byte[] buildOutstandingReportExcel(School school, Integer month, Integer year,
+                                               List<OutstandingItem> list, BigDecimal totalOutstanding) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
+            CellStyle headerNavy = createHeaderStyle(wb, true, colorMap);
+            CellStyle regEven = createDataRowStyle(wb, false, false, colorMap);
+            CellStyle regOdd = createDataRowStyle(wb, true, false, colorMap);
+            CellStyle currEven = createDataRowStyle(wb, false, true, colorMap);
+            CellStyle currOdd = createDataRowStyle(wb, true, true, colorMap);
+            CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
+            CellStyle totalValue = createTotalValueStyle(wb, colorMap);
+
+            XSSFSheet sheet = wb.createSheet("Outstanding Fees");
+            sheet.setDisplayGridlines(true);
+            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+            buildHeaderBlock(sheet, school.getName(), "Outstanding Fees Follow-up Report",
+                    monthName + " " + year + " · " + list.size() + " Unpaid Fees (Parent Call List)", wb, colorMap, 8);
+
+            String[] headers = {"#", "Student Name", "Grade", "Parent Name", "Parent Phone", "Fee Type", "Amount Due (ETB)", "Status"};
+            buildTableHeader(sheet, 4, headers, headerNavy);
+
+            int rIdx = 5;
+            for (int i = 0; i < list.size(); i++) {
+                OutstandingItem item = list.get(i);
+                boolean isOdd = (i % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet.createRow(rIdx++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(i + 1);
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(item.studentName);
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(item.grade);
+                row.getCell(2).setCellStyle(rStyle);
+
+                row.createCell(3).setCellValue(item.parentName);
+                row.getCell(3).setCellStyle(rStyle);
+
+                row.createCell(4).setCellValue(item.parentPhone);
+                row.getCell(4).setCellStyle(rStyle);
+
+                row.createCell(5).setCellValue(item.feeTypeName);
+                row.getCell(5).setCellStyle(rStyle);
+
+                row.createCell(6).setCellValue(item.amountDue != null ? item.amountDue.doubleValue() : 0.0);
+                row.getCell(6).setCellStyle(cStyle);
+
+                row.createCell(7).setCellValue(item.status);
+                row.getCell(7).setCellStyle(rStyle);
+            }
+
+            Row totalRow = sheet.createRow(rIdx);
+            totalRow.setHeightInPoints(22);
+            for (int col = 0; col < 6; col++) {
+                Cell c = totalRow.createCell(col);
+                c.setCellStyle(totalLabel);
+                if (col == 0) c.setCellValue("Total Outstanding (" + list.size() + " fees)");
+            }
+            sheet.addMergedRegion(new CellRangeAddress(rIdx, rIdx, 0, 5));
+            Cell valCell = totalRow.createCell(6);
+            valCell.setCellValue(totalOutstanding.doubleValue());
+            valCell.setCellStyle(totalValue);
+            Cell stCell = totalRow.createCell(7);
+            stCell.setCellStyle(totalLabel);
+
+            for (int i = 0; i < 8; i++) sheet.autoSizeColumn(i);
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Outstanding Fees Excel: " + e.getMessage(), e);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 4. FEE COLLECTION SUMMARY (MANAGEMENT REPORT)
+    // ─────────────────────────────────────────────────────────────────────────────
+    public byte[] generateFeeCollectionSummary(Long schoolId, Integer month, Integer year, String format) {
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+
+        List<Student> activeStudents = studentRepository.findBySchoolIdAndIsActiveTrue(schoolId);
+        List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
+        List<Payment> monthPayments = paymentRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .collect(Collectors.toList());
+
+        // Calculate expected revenue
+        BigDecimal totalExpected = BigDecimal.ZERO;
+        for (Student st : activeStudents) {
+            boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
+            for (FeeType ft : activeFeeTypes) {
+                if (hasBus || !"BUS".equalsIgnoreCase(ft.getType())) {
+                    if (ft.getAmount() != null) {
+                        totalExpected = totalExpected.add(ft.getAmount());
+                    }
+                }
+            }
+        }
+
+        BigDecimal totalCollected = monthPayments.stream()
+                .map(Payment::getAmount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        double collectionRate = totalExpected.compareTo(BigDecimal.ZERO) > 0
+                ? Math.min(100.0, Math.round((totalCollected.doubleValue() / totalExpected.doubleValue()) * 1000.0) / 10.0)
+                : 0.0;
+
+        if ("pdf".equalsIgnoreCase(format)) {
+            return buildFeeCollectionSummaryPdf(school, month, year, activeStudents, activeFeeTypes,
+                    monthPayments, totalExpected, totalCollected, collectionRate);
+        } else {
+            return buildFeeCollectionSummaryExcel(school, month, year, activeStudents, activeFeeTypes,
+                    monthPayments, totalExpected, totalCollected, collectionRate);
+        }
+    }
+
+    private byte[] buildFeeCollectionSummaryPdf(School school, Integer month, Integer year,
+                                                List<Student> activeStudents, List<FeeType> activeFeeTypes,
+                                                List<Payment> monthPayments, BigDecimal totalExpected,
+                                                BigDecimal totalCollected, double collectionRate) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            // 1 page executive summary
+            Document document = new Document(PageSize.A4, 25, 25, 25, 25);
+            PdfWriter.getInstance(document, baos);
+            document.open();
+
+            float usableWidth = PageSize.A4.getWidth() - 50;
+            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+            document.add(pdfBuilder.createHeaderBand(
+                    school.getName(), "Fee Collection Summary — Executive Report",
+                    monthName + " " + year, usableWidth));
+
+            // Key Metrics 4-Box Grid
+            PdfPTable kpiTable = new PdfPTable(4);
+            kpiTable.setWidthPercentage(100);
+            kpiTable.setSpacingBefore(12);
+
+            String[] kpiTitles = {"Active Students", "Expected Revenue", "Total Collected", "Collection Rate"};
+            String[] kpiValues = {
+                    String.valueOf(activeStudents.size()),
+                    "ETB " + formatAmount(totalExpected),
+                    "ETB " + formatAmount(totalCollected),
+                    collectionRate + "%"
+            };
+
+            for (int i = 0; i < 4; i++) {
+                PdfPCell box = new PdfPCell();
+                box.setBackgroundColor(PdfReportBuilder.LIGHT_BLUE);
+                box.setPadding(8);
+                box.setBorder(Rectangle.NO_BORDER);
+                box.addElement(new Paragraph(kpiTitles[i], pdfBuilder.smallFont()));
+                box.addElement(new Paragraph(kpiValues[i], pdfBuilder.boldFont()));
+                kpiTable.addCell(box);
+            }
+            document.add(kpiTable);
+
+            // Fee Type Breakdown Table
+            Paragraph pFee = new Paragraph("Fee Type Collection Breakdown", pdfBuilder.boldFont());
+            pFee.setSpacingBefore(12);
+            pFee.setSpacingAfter(4);
+            document.add(pFee);
+
+            String[] feeHeaders = {"Fee Type", "Category", "Expected (ETB)", "Collected (ETB)", "Rate %"};
+            float[] feeWidths = {2.5f, 1.5f, 2f, 2f, 1.2f};
+            PdfPTable feeTable = pdfBuilder.createDataTable(feeHeaders, feeWidths);
+
+            int feeRowIdx = 0;
+            for (FeeType ft : activeFeeTypes) {
+                long eligibleCount = activeStudents.stream()
+                        .filter(st -> Boolean.TRUE.equals(st.getHasBus()) || !"BUS".equalsIgnoreCase(ft.getType()))
+                        .count();
+                BigDecimal expectedFt = ft.getAmount() != null
+                        ? ft.getAmount().multiply(BigDecimal.valueOf(eligibleCount))
+                        : BigDecimal.ZERO;
+
+                BigDecimal collectedFt = monthPayments.stream()
+                        .filter(p -> p.getFeeType() != null && ft.getId().equals(p.getFeeType().getId()))
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                double rate = expectedFt.compareTo(BigDecimal.ZERO) > 0
+                        ? Math.min(100.0, Math.round((collectedFt.doubleValue() / expectedFt.doubleValue()) * 1000.0) / 10.0)
+                        : 0.0;
+
+                pdfBuilder.addDataRow(feeTable, new String[]{
+                        ft.getName(),
+                        formatCategory(ft.getType()),
+                        "ETB " + formatAmount(expectedFt),
+                        "ETB " + formatAmount(collectedFt),
+                        rate + "%"
+                }, feeRowIdx++);
+            }
+            pdfBuilder.addTotalRow(feeTable, "Total All Fees", "ETB " + formatAmount(totalCollected), 5);
+            document.add(feeTable);
+
+            // Grade Level Breakdown Table
+            Paragraph pGrade = new Paragraph("Class / Grade Collection Performance", pdfBuilder.boldFont());
+            pGrade.setSpacingBefore(12);
+            pGrade.setSpacingAfter(4);
+            document.add(pGrade);
+
+            String[] gradeHeaders = {"Grade / Class", "Students", "Expected (ETB)", "Collected (ETB)", "Rate %"};
+            float[] gradeWidths = {2f, 1.2f, 2f, 2f, 1.2f};
+            PdfPTable gradeTable = pdfBuilder.createDataTable(gradeHeaders, gradeWidths);
+
+            Map<String, List<Student>> byGrade = activeStudents.stream()
+                    .collect(Collectors.groupingBy(Student::getGrade, TreeMap::new, Collectors.toList()));
+
+            int gradeRowIdx = 0;
+            for (Map.Entry<String, List<Student>> entry : byGrade.entrySet()) {
+                String gradeName = entry.getKey();
+                List<Student> gStudents = entry.getValue();
+
+                BigDecimal gExpected = BigDecimal.ZERO;
+                for (Student st : gStudents) {
+                    boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
+                    for (FeeType ft : activeFeeTypes) {
+                        if (hasBus || !"BUS".equalsIgnoreCase(ft.getType())) {
+                            if (ft.getAmount() != null) gExpected = gExpected.add(ft.getAmount());
+                        }
+                    }
+                }
+
+                Set<Long> studentIds = gStudents.stream().map(Student::getId).collect(Collectors.toSet());
+                BigDecimal gCollected = monthPayments.stream()
+                        .filter(p -> p.getStudent() != null && studentIds.contains(p.getStudent().getId()))
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                double rate = gExpected.compareTo(BigDecimal.ZERO) > 0
+                        ? Math.min(100.0, Math.round((gCollected.doubleValue() / gExpected.doubleValue()) * 1000.0) / 10.0)
+                        : 0.0;
+
+                pdfBuilder.addDataRow(gradeTable, new String[]{
+                        gradeName,
+                        String.valueOf(gStudents.size()),
+                        "ETB " + formatAmount(gExpected),
+                        "ETB " + formatAmount(gCollected),
+                        rate + "%"
+                }, gradeRowIdx++);
+            }
+            pdfBuilder.addTotalRow(gradeTable, "Total All Classes", "ETB " + formatAmount(totalCollected), 5);
+            document.add(gradeTable);
+
+            document.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Fee Collection Summary PDF: " + e.getMessage(), e);
+        }
+    }
+
+    private byte[] buildFeeCollectionSummaryExcel(School school, Integer month, Integer year,
+                                                  List<Student> activeStudents, List<FeeType> activeFeeTypes,
+                                                  List<Payment> monthPayments, BigDecimal totalExpected,
+                                                  BigDecimal totalCollected, double collectionRate) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
+            CellStyle headerNavy = createHeaderStyle(wb, true, colorMap);
+            CellStyle regEven = createDataRowStyle(wb, false, false, colorMap);
+            CellStyle regOdd = createDataRowStyle(wb, true, false, colorMap);
+            CellStyle currEven = createDataRowStyle(wb, false, true, colorMap);
+            CellStyle currOdd = createDataRowStyle(wb, true, true, colorMap);
+            CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
+            CellStyle totalValue = createTotalValueStyle(wb, colorMap);
+
+            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+
+            // ── SHEET 1: Summary stats ──────────────────────────────────────────
+            XSSFSheet sheet1 = wb.createSheet("Summary Stats");
+            sheet1.setDisplayGridlines(true);
+            buildHeaderBlock(sheet1, school.getName(), "Fee Collection Management Summary",
+                    monthName + " " + year + " · Collection Rate: " + collectionRate + "%", wb, colorMap, 5);
+
+            String[] s1Headers = {"Fee Type", "Category", "Expected (ETB)", "Collected (ETB)", "Collection Rate"};
+            buildTableHeader(sheet1, 4, s1Headers, headerNavy);
+
+            int rIdx = 5;
+            for (int i = 0; i < activeFeeTypes.size(); i++) {
+                FeeType ft = activeFeeTypes.get(i);
+                long eligibleCount = activeStudents.stream()
+                        .filter(st -> Boolean.TRUE.equals(st.getHasBus()) || !"BUS".equalsIgnoreCase(ft.getType()))
+                        .count();
+                BigDecimal expectedFt = ft.getAmount() != null
+                        ? ft.getAmount().multiply(BigDecimal.valueOf(eligibleCount))
+                        : BigDecimal.ZERO;
+
+                BigDecimal collectedFt = monthPayments.stream()
+                        .filter(p -> p.getFeeType() != null && ft.getId().equals(p.getFeeType().getId()))
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                double rate = expectedFt.compareTo(BigDecimal.ZERO) > 0
+                        ? Math.min(100.0, Math.round((collectedFt.doubleValue() / expectedFt.doubleValue()) * 1000.0) / 10.0)
+                        : 0.0;
+
+                boolean isOdd = (i % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet1.createRow(rIdx++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(ft.getName());
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(formatCategory(ft.getType()));
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(expectedFt.doubleValue());
+                row.getCell(2).setCellStyle(cStyle);
+
+                row.createCell(3).setCellValue(collectedFt.doubleValue());
+                row.getCell(3).setCellStyle(cStyle);
+
+                row.createCell(4).setCellValue(rate + "%");
+                row.getCell(4).setCellStyle(rStyle);
+            }
+
+            Row s1Total = sheet1.createRow(rIdx);
+            s1Total.setHeightInPoints(22);
+            Cell s1Label = s1Total.createCell(0);
+            s1Label.setCellValue("Total / Overall");
+            s1Label.setCellStyle(totalLabel);
+            Cell s1Blank = s1Total.createCell(1);
+            s1Blank.setCellStyle(totalLabel);
+            Cell s1Exp = s1Total.createCell(2);
+            s1Exp.setCellValue(totalExpected.doubleValue());
+            s1Exp.setCellStyle(totalValue);
+            Cell s1Col = s1Total.createCell(3);
+            s1Col.setCellValue(totalCollected.doubleValue());
+            s1Col.setCellStyle(totalValue);
+            Cell s1Rate = s1Total.createCell(4);
+            s1Rate.setCellValue(collectionRate + "%");
+            s1Rate.setCellStyle(totalLabel);
+
+            // ── SHEET 2: Class breakdown ────────────────────────────────────────
+            XSSFSheet sheet2 = wb.createSheet("Class Breakdown");
+            sheet2.setDisplayGridlines(true);
+            buildHeaderBlock(sheet2, school.getName(), "Class / Grade Collection Performance",
+                    monthName + " " + year, wb, colorMap, 5);
+
+            String[] s2Headers = {"Grade / Class", "Students", "Expected (ETB)", "Collected (ETB)", "Collection Rate"};
+            buildTableHeader(sheet2, 4, s2Headers, headerNavy);
+
+            int rIdx2 = 5;
+            Map<String, List<Student>> byGrade = activeStudents.stream()
+                    .collect(Collectors.groupingBy(Student::getGrade, TreeMap::new, Collectors.toList()));
+
+            int gIdx = 0;
+            for (Map.Entry<String, List<Student>> entry : byGrade.entrySet()) {
+                String gradeName = entry.getKey();
+                List<Student> gStudents = entry.getValue();
+
+                BigDecimal gExpected = BigDecimal.ZERO;
+                for (Student st : gStudents) {
+                    boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
+                    for (FeeType ft : activeFeeTypes) {
+                        if (hasBus || !"BUS".equalsIgnoreCase(ft.getType())) {
+                            if (ft.getAmount() != null) gExpected = gExpected.add(ft.getAmount());
+                        }
+                    }
+                }
+
+                Set<Long> studentIds = gStudents.stream().map(Student::getId).collect(Collectors.toSet());
+                BigDecimal gCollected = monthPayments.stream()
+                        .filter(p -> p.getStudent() != null && studentIds.contains(p.getStudent().getId()))
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                double rate = gExpected.compareTo(BigDecimal.ZERO) > 0
+                        ? Math.min(100.0, Math.round((gCollected.doubleValue() / gExpected.doubleValue()) * 1000.0) / 10.0)
+                        : 0.0;
+
+                boolean isOdd = (gIdx % 2 == 1);
+                CellStyle rStyle = isOdd ? regOdd : regEven;
+                CellStyle cStyle = isOdd ? currOdd : currEven;
+
+                Row row = sheet2.createRow(rIdx2++);
+                row.setHeightInPoints(20);
+
+                row.createCell(0).setCellValue(gradeName);
+                row.getCell(0).setCellStyle(rStyle);
+
+                row.createCell(1).setCellValue(gStudents.size());
+                row.getCell(1).setCellStyle(rStyle);
+
+                row.createCell(2).setCellValue(gExpected.doubleValue());
+                row.getCell(2).setCellStyle(cStyle);
+
+                row.createCell(3).setCellValue(gCollected.doubleValue());
+                row.getCell(3).setCellStyle(cStyle);
+
+                row.createCell(4).setCellValue(rate + "%");
+                row.getCell(4).setCellStyle(rStyle);
+                gIdx++;
+            }
+
+            Row s2Total = sheet2.createRow(rIdx2);
+            s2Total.setHeightInPoints(22);
+            Cell s2Label = s2Total.createCell(0);
+            s2Label.setCellValue("Total All Classes");
+            s2Label.setCellStyle(totalLabel);
+            Cell s2Count = s2Total.createCell(1);
+            s2Count.setCellValue(activeStudents.size());
+            s2Count.setCellStyle(totalLabel);
+            Cell s2Exp = s2Total.createCell(2);
+            s2Exp.setCellValue(totalExpected.doubleValue());
+            s2Exp.setCellStyle(totalValue);
+            Cell s2Col = s2Total.createCell(3);
+            s2Col.setCellValue(totalCollected.doubleValue());
+            s2Col.setCellStyle(totalValue);
+            Cell s2Rate = s2Total.createCell(4);
+            s2Rate.setCellValue(collectionRate + "%");
+            s2Rate.setCellStyle(totalLabel);
+
+            for (int i = 0; i < 5; i++) sheet1.autoSizeColumn(i);
+            for (int i = 0; i < 5; i++) sheet2.autoSizeColumn(i);
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate Fee Collection Summary Excel: " + e.getMessage(), e);
+        }
     }
 }

@@ -43,6 +43,23 @@ export const downloadReceipt = async (paymentId: number): Promise<void> => {
   window.URL.revokeObjectURL(url);
 };
 
+// Helper function
+export const triggerDownload = (
+  data: BlobPart, 
+  filename: string, 
+  mimeType: string
+) => {
+  const url = window.URL.createObjectURL(
+    new Blob([data], { type: mimeType }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.parentNode?.removeChild(link);
+  window.URL.revokeObjectURL(url);
+};
+
 export const downloadMonthlyReport = async (
   month: number,
   year: number
@@ -59,19 +76,86 @@ export const downloadMonthlyReport = async (
   ];
   const monthName = monthNames[month - 1] || `Month-${month}`;
 
-  const url = window.URL.createObjectURL(
-    new Blob([response.data], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    })
+  triggerDownload(
+    response.data,
+    `SchoolPay-Report-${monthName}-${year}.xlsx`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   );
+};
 
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `SchoolPay-Report-${monthName}-${year}.xlsx`);
-  document.body.appendChild(link);
-  link.click();
-  link.parentNode?.removeChild(link);
-  window.URL.revokeObjectURL(url);
+export const downloadAnnualReport = async (
+  year: number, 
+  format: 'xlsx' | 'pdf'
+): Promise<void> => {
+  const response = await apiClient.get(
+    `/admin/reports/annual?year=${year}&format=${format}`,
+    { responseType: 'blob' }
+  );
+  const ext = format === 'xlsx' ? 'xlsx' : 'pdf';
+  const mime = format === 'xlsx'
+    ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    : 'application/pdf';
+  triggerDownload(
+    response.data, 
+    `SchoolPay-Annual-Report-${year}.${ext}`, 
+    mime
+  );
+};
+
+export const downloadStudentLedger = async (
+  studentId: number,
+  format: 'xlsx' | 'pdf'
+): Promise<void> => {
+  const response = await apiClient.get(
+    `/admin/reports/student/${studentId}?format=${format}`,
+    { responseType: 'blob' }
+  );
+  const ext = format === 'xlsx' ? 'xlsx' : 'pdf';
+  triggerDownload(
+    response.data,
+    `SchoolPay-Student-Ledger.${ext}`,
+    format === 'xlsx'
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : 'application/pdf'
+  );
+};
+
+export const downloadOutstandingReport = async (
+  month: number, 
+  year: number,
+  format: 'xlsx' | 'pdf'
+): Promise<void> => {
+  const response = await apiClient.get(
+    `/admin/reports/outstanding?month=${month}&year=${year}&format=${format}`,
+    { responseType: 'blob' }
+  );
+  const ext = format === 'xlsx' ? 'xlsx' : 'pdf';
+  triggerDownload(
+    response.data,
+    `SchoolPay-Outstanding-${month}-${year}.${ext}`,
+    format === 'xlsx'
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : 'application/pdf'
+  );
+};
+
+export const downloadFeeSummary = async (
+  month: number,
+  year: number,
+  format: 'xlsx' | 'pdf'
+): Promise<void> => {
+  const response = await apiClient.get(
+    `/admin/reports/fee-summary?month=${month}&year=${year}&format=${format}`,
+    { responseType: 'blob' }
+  );
+  const ext = format === 'xlsx' ? 'xlsx' : 'pdf';
+  triggerDownload(
+    response.data,
+    `SchoolPay-Fee-Summary-${month}-${year}.${ext}`,
+    format === 'xlsx'
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      : 'application/pdf'
+  );
 };
 
 

@@ -15,7 +15,7 @@ answered here.
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
 - Founder: Melke (GitHub: Melke41)
-- Stage: Active development — Phase 6 Step 1 (Advanced Analytics Dashboard) COMPLETE, Phase 6 Step 2 next
+- Stage: Active development — Phase 6 Step 2 (Advanced Reporting & Data Exports) COMPLETE, Phase 6 Step 3 next
 
 ---
 
@@ -598,6 +598,41 @@ All in /frontend/src/components/common/:
   - Verification:
     - Backend REST API verified via PowerShell for both school admin and super admin
     - `npm run build` completed with zero TypeScript errors
+- Step 2: Advanced Reporting & Data Exports (COMPLETE)
+  - Backend:
+    - `PdfReportBuilder` (`com.schoolpay.util.PdfReportBuilder`): OpenPDF component with navy header band, alternating row data tables, total rows, standard palette (NAVY, BLUE, LIGHT_BLUE, GRAY, ACCENT), and typography helpers.
+    - `ReportService`:
+      - `generateAnnualReport(schoolId, year, format)`:
+        - Excel (3 sheets): "All Payments" (detailed transactions), "Monthly Summary" (subtotals per month across all 12 months), "Fee Type Summary" (subtotals per fee type).
+        - PDF: Header band with school name & year, monthly collection breakdown table, grand total, and fee type summary table.
+      - `generateStudentLedger(studentId, schoolId, format)`:
+        - Verifies student belongs to school (`findByIdAndSchoolId` multi-tenant check).
+        - Excel (2 sheets): "Payment History" (all payments), "Summary" (lifetime subtotal per fee type and total paid).
+        - PDF: Student/parent profile header, detailed payment history table, lifetime balance statement.
+      - `generateOutstandingFeesReport(schoolId, month, year, format)`:
+        - Cross-references active students with active fee types (respecting bus enrolled flag) and month payments.
+        - Excel (1 sheet): Student Name, Grade, Parent Name, Parent Phone, Fee Type, Amount Due, Status.
+        - PDF: Header, summary banner with total count and outstanding amount, and student phone call follow-up table.
+      - `generateFeeCollectionSummary(schoolId, month, year, format)`:
+        - Executive management report for school directors.
+        - Excel (2 sheets): "Summary Stats" (rates per fee type), "Class Breakdown" (rates per grade).
+        - PDF: 1-page executive summary with 4 KPI boxes (Students, Expected, Collected, Collection Rate %), fee breakdown table, and class performance table.
+    - `AdminController`:
+      - `GET /api/admin/reports/annual?year={year}&format={xlsx|pdf}`
+      - `GET /api/admin/reports/student/{studentId}?format={xlsx|pdf}`
+      - `GET /api/admin/reports/outstanding?month={month}&year={year}&format={xlsx|pdf}`
+      - `GET /api/admin/reports/fee-summary?month={month}&year={year}&format={xlsx|pdf}`
+      - Includes proper Content-Type headers (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` and `application/pdf`) and attachment Content-Disposition filenames.
+  - Frontend:
+    - `src/api/payments.ts`: Added `triggerDownload`, `downloadAnnualReport`, `downloadStudentLedger`, `downloadOutstandingReport`, `downloadFeeSummary`, refactored `downloadMonthlyReport`.
+    - `AdminReportsPage` (`/admin/reports`): Dedicated reports page with 3 card sections: Annual Reports (year selector), Monthly Reports (month & year selectors), Student Reports (student selector dropdown). Each report has Excel (.xlsx) and PDF download buttons with per-button loading spinners and toast notifications.
+    - `AdminLayout`: Added "Reports" link to sidebar for School Admin.
+    - `App.tsx`: Registered `/admin/reports` route.
+    - `AdminPaymentsPage`: Replaced single Export Report button with dropdown (Excel Report, Outstanding PDF, Summary PDF).
+    - `AdminStudentsPage`: Added `📋` ledger download button next to each student row.
+  - Verification:
+    - All 4 report types downloaded and verified via PowerShell for both Excel (.xlsx) and PDF.
+    - `npm run build` compiles with zero TypeScript errors.
 
 ---
 

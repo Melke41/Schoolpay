@@ -274,4 +274,86 @@ public class AdminController {
         SchoolAnalyticsResponse analytics = analyticsService.getSchoolAnalytics(schoolId, targetYear);
         return ResponseEntity.ok(ApiResponse.success(analytics, "Analytics retrieved"));
     }
+
+    // GET /api/admin/reports/annual
+    @GetMapping("/reports/annual")
+    public ResponseEntity<byte[]> getAnnualReport(
+            @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "xlsx") String format) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        int targetYear = year != null ? year : LocalDate.now().getYear();
+        byte[] bytes = reportService.generateAnnualReport(schoolId, targetYear, format);
+        String ext = "pdf".equalsIgnoreCase(format) ? "pdf" : "xlsx";
+        String mediaType = "pdf".equalsIgnoreCase(format) ? "application/pdf"
+                : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        String filename = String.format("SchoolPay-Annual-Report-%d.%s", targetYear, ext);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_TYPE, mediaType)
+                .body(bytes);
+    }
+
+    // GET /api/admin/reports/student/{studentId}
+    @GetMapping("/reports/student/{studentId}")
+    public ResponseEntity<byte[]> getStudentLedger(
+            @PathVariable Long studentId,
+            @RequestParam(defaultValue = "xlsx") String format) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        byte[] bytes = reportService.generateStudentLedger(studentId, schoolId, format);
+        String ext = "pdf".equalsIgnoreCase(format) ? "pdf" : "xlsx";
+        String mediaType = "pdf".equalsIgnoreCase(format) ? "application/pdf"
+                : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        String filename = String.format("SchoolPay-Student-Ledger-%d.%s", studentId, ext);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_TYPE, mediaType)
+                .body(bytes);
+    }
+
+    // GET /api/admin/reports/outstanding
+    @GetMapping("/reports/outstanding")
+    public ResponseEntity<byte[]> getOutstandingReport(
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "xlsx") String format) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        LocalDate now = LocalDate.now();
+        int targetMonth = month != null ? month : now.getMonthValue();
+        int targetYear = year != null ? year : now.getYear();
+        byte[] bytes = reportService.generateOutstandingFeesReport(schoolId, targetMonth, targetYear, format);
+        String ext = "pdf".equalsIgnoreCase(format) ? "pdf" : "xlsx";
+        String mediaType = "pdf".equalsIgnoreCase(format) ? "application/pdf"
+                : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        String filename = String.format("SchoolPay-Outstanding-Fees-%d-%d.%s", targetMonth, targetYear, ext);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_TYPE, mediaType)
+                .body(bytes);
+    }
+
+    // GET /api/admin/reports/fee-summary
+    @GetMapping("/reports/fee-summary")
+    public ResponseEntity<byte[]> getFeeSummary(
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(defaultValue = "pdf") String format) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        LocalDate now = LocalDate.now();
+        int targetMonth = month != null ? month : now.getMonthValue();
+        int targetYear = year != null ? year : now.getYear();
+        byte[] bytes = reportService.generateFeeCollectionSummary(schoolId, targetMonth, targetYear, format);
+        String ext = "xlsx".equalsIgnoreCase(format) ? "xlsx" : "pdf";
+        String mediaType = "xlsx".equalsIgnoreCase(format)
+                ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                : "application/pdf";
+        String filename = String.format("SchoolPay-Fee-Summary-%d-%d.%s", targetMonth, targetYear, ext);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .header(HttpHeaders.CONTENT_TYPE, mediaType)
+                .body(bytes);
+    }
 }

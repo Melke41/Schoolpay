@@ -50,7 +50,8 @@ class ReportServiceTest {
                 adminRepository,
                 paymentRepository,
                 studentRepository,
-                feeTypeRepository
+                feeTypeRepository,
+                new com.schoolpay.util.PdfReportBuilder()
         );
 
         school = new School();
