@@ -14,7 +14,7 @@ answered here.
 - Purpose: Enables parents in Ethiopia to pay school fees 
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
-- Stage: Active development — Phase 7 Step 1 COMPLETE (JWT refresh tokens, silent refresh, token rotation, secure logout)
+- Stage: Active development — Phase 7 Step 2 COMPLETE (Rate Limiting, Brute Force Protection, Lockout, 429 Handling)
 
 ---
 
@@ -696,6 +696,26 @@ All in /frontend/src/components/common/:
     - `src/types/index.ts`: added `refreshToken` to `AuthResponse` and `ParentAuthResponse`.
     - `src/api/client.ts`: silent token refresh with request queuing on 401 using `POST /api/auth/refresh`; avoids refresh loops on login/refresh calls; forces cleanup and redirection to `/login` if refresh fails or no refresh token exists.
     - `src/store/authStore.ts`: updated `login` to store `schoolpay_refresh_token`; updated `logout` to notify `/api/auth/logout` server-side and purge local storage; updated `initializeFromStorage`.
+    - `npm run build`: verified clean compilation with zero TypeScript errors.
+- Step 2: Rate Limiting & Brute Force Protection (COMPLETE)
+  - Backend:
+    - Added `bucket4j-core` (7.6.0) dependency.
+    - `RateLimitConfig`: `@ConfigurationProperties(prefix = "rate-limit")` with configurable thresholds for `login` (5 req / 15 min), `api` (100 req / 1 min), and `refresh` (10 req / 1 min).
+    - `LoginAttempt` entity: persists login attempts with `identifier` (phone/IP), `attemptType` (ADMIN, PARENT, REFRESH), `success`, `ipAddress`, and `attemptedAt`.
+    - `LoginAttemptRepository`: `countFailedAttempts` within configurable window, `deleteByAttemptedAtBefore`, and `findByIdentifierOrderByAttemptedAtDesc`.
+    - `RateLimitService`:
+      - Token bucket checks for login (`checkLoginRateLimit`), general API (`checkApiRateLimit`), and token refresh (`checkRefreshRateLimit`).
+      - Account lockout check (`checkAccountLocked`) backed by DB queries over the configured window.
+      - Never exposes attempt counts in failure messages.
+      - Automatic daily cleanup of buckets and old attempt logs.
+    - `RateLimitFilter`: `@Order(1)` OncePerRequestFilter protecting non-public API endpoints by client IP, returning HTTP 429 when rate limit is exceeded.
+    - `AuthController`: Injected `RateLimitService`, extracted client IP (respecting `X-Forwarded-For`), applied rate limits to `/login`, `/parent-login`, `/parent-register`, and `/refresh`.
+    - `GlobalExceptionHandler`: Formats all rate limit and account lockout errors as HTTP 429 Too Many Requests with standard `ApiResponse`.
+    - `ScheduledTasks`: Added daily `cleanupLoginAttempts()` task at 03:00 UTC (`0 0 3 * * *`).
+    - Added comprehensive unit tests in `RateLimitServiceTest`. Backend test suite: 51 tests, 100% passing.
+  - Frontend:
+    - `client.ts`: Intercepts HTTP 429 responses and marks error with `isRateLimited: true` without retrying.
+    - `LoginPage.tsx`: Updated error catching and styling to display dedicated orange banner with hourglass icon (`⏳`) when rate limited (HTTP 429).
     - `npm run build`: verified clean compilation with zero TypeScript errors.
 
 ---

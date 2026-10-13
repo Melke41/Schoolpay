@@ -1,5 +1,6 @@
 package com.schoolpay.exception;
 
+import com.schoolpay.dto.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -13,6 +14,12 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRateLimitExceeded(RateLimitExceededException ex) {
+        return ResponseEntity.status(429)
+                .body(ApiResponse.rateLimitExceeded(ex.getMessage()));
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleResourceNotFound(ResourceNotFoundException ex) {
         Map<String, String> body = new HashMap<>();
@@ -22,7 +29,13 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<Map<String, String>> handleUnauthorized(UnauthorizedException ex) {
+    public ResponseEntity<?> handleUnauthorized(UnauthorizedException ex) {
+        if (ex.getMessage() != null && (
+                ex.getMessage().contains("Too many") ||
+                ex.getMessage().contains("temporarily locked"))) {
+            return ResponseEntity.status(429)
+                    .body(ApiResponse.rateLimitExceeded(ex.getMessage()));
+        }
         Map<String, String> body = new HashMap<>();
         body.put("error", "Unauthorized");
         body.put("message", ex.getMessage());
@@ -55,7 +68,14 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<Map<String, String>> handleRuntimeException(RuntimeException ex) {
+    public ResponseEntity<?> handleRuntimeException(RuntimeException ex) {
+        String message = ex.getMessage();
+        if (message != null && (
+                message.contains("Too many") ||
+                message.contains("temporarily locked"))) {
+            return ResponseEntity.status(429)
+                    .body(ApiResponse.rateLimitExceeded(message));
+        }
         Map<String, String> body = new HashMap<>();
         body.put("error", "Bad Request");
         body.put("message", ex.getMessage());

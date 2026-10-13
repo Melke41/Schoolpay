@@ -30,9 +30,14 @@ public class ParentAuthService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
     private final RefreshTokenService refreshTokenService;
+    private final RateLimitService rateLimitService;
 
     @Transactional
-    public ParentAuthResponse registerParent(ParentRegisterRequest request) {
+    public ParentAuthResponse registerParent(ParentRegisterRequest request, String ipAddress) {
+        if (rateLimitService != null) {
+            rateLimitService.checkLoginRateLimit(request.getPhone());
+        }
+
         // Check if phone already registered
         if (parentRepository.existsByPhone(request.getPhone())) {
             throw new RuntimeException("Phone number already registered");
@@ -101,20 +106,47 @@ public class ParentAuthService {
                 .build();
     }
 
+    public ParentAuthResponse registerParent(ParentRegisterRequest request) {
+        return registerParent(request, null);
+    }
+
     @Transactional
-    public ParentAuthResponse loginParent(ParentLoginRequest request) {
+    public ParentAuthResponse loginParent(ParentLoginRequest request, String ipAddress) {
+        // Check account lockout first
+        if (rateLimitService != null) {
+            rateLimitService.checkAccountLocked(request.getPhone());
+            // Check rate limit bucket
+            rateLimitService.checkLoginRateLimit(request.getPhone());
+        }
+
         // Find parent by phone
         Parent parent = parentRepository.findByPhone(request.getPhone())
-                .orElseThrow(() -> new UnauthorizedException("Invalid phone or PIN"));
+                .orElseThrow(() -> {
+                    if (rateLimitService != null) {
+                        rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
+                    }
+                    return new UnauthorizedException("Invalid phone or PIN");
+                });
 
         // If parent.isActive = false
         if (!Boolean.TRUE.equals(parent.getIsActive())) {
+            if (rateLimitService != null) {
+                rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
+            }
             throw new UnauthorizedException("Account is deactivated");
         }
 
         // Verify PIN using BCrypt.matches
         if (!passwordEncoder.matches(request.getPin(), parent.getPinHash())) {
+            if (rateLimitService != null) {
+                rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
+            }
             throw new UnauthorizedException("Invalid phone or PIN");
+        }
+
+        // Record successful attempt
+        if (rateLimitService != null) {
+            rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", true, ipAddress);
         }
 
         // Link any matching students by phone that might not be linked yet
@@ -154,6 +186,10 @@ public class ParentAuthService {
                 .phone(parent.getPhone())
                 .students(studentInfos)
                 .build();
+    }
+
+    public ParentAuthResponse loginParent(ParentLoginRequest request) {
+        return loginParent(request, null);
     }
 
     @Transactional(readOnly = true)

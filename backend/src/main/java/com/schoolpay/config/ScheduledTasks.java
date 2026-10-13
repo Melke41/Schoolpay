@@ -5,9 +5,10 @@ import com.schoolpay.model.School;
 import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.repository.RefreshTokenRepository;
 import com.schoolpay.repository.SchoolRepository;
-import com.schoolpay.service.ReportService;
 import com.schoolpay.service.NotificationCenterService;
 import com.schoolpay.service.NotificationService;
+import com.schoolpay.service.RateLimitService;
+import com.schoolpay.service.ReportService;
 import com.schoolpay.service.SubscriptionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +49,9 @@ public class ScheduledTasks {
     @Autowired(required = false)
     private RefreshTokenRepository refreshTokenRepository;
 
+    @Autowired(required = false)
+    private RateLimitService rateLimitService;
+
     // Clean up expired refresh tokens daily
     @Scheduled(cron = "0 0 2 * * *", zone = "UTC")
     public void cleanupExpiredTokens() {
@@ -56,6 +60,16 @@ public class ScheduledTasks {
             refreshTokenRepository.deleteByExpiresAtBefore(LocalDateTime.now());
         }
         log.info("Expired refresh tokens cleaned up");
+    }
+
+    // Clean up old login attempts daily at 3 AM UTC
+    @Scheduled(cron = "0 0 3 * * *", zone = "UTC")
+    public void cleanupLoginAttempts() {
+        log.info("Cleaning up old login attempt records...");
+        if (rateLimitService != null) {
+            rateLimitService.cleanupOldData();
+        }
+        log.info("Login attempt cleanup complete");
     }
 
     // Run every day at 9:00 AM Ethiopia time (UTC+3 -> 6:00 AM UTC)

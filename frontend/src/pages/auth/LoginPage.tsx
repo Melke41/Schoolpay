@@ -5,7 +5,10 @@ import { loginAdmin, loginParent, registerParent } from '../../api/auth';
 import { Button, Card, Input } from '../../components/common';
 
 interface ApiErrorResponse {
+  isRateLimited?: boolean;
+  message?: string;
   response?: {
+    status?: number;
     data?: {
       message?: string;
     };
@@ -173,7 +176,13 @@ export const LoginPage = () => {
       }
     } catch (err: unknown) {
       const errObj = err as ApiErrorResponse;
-      setError(errObj.response?.data?.message || 'Invalid phone or password');
+      if (errObj.isRateLimited || errObj.response?.status === 429) {
+        setError(
+          'Too many login attempts. Please wait 15 minutes before trying again.'
+        );
+      } else {
+        setError(errObj.response?.data?.message || errObj.message || 'Invalid phone or password');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -207,7 +216,13 @@ export const LoginPage = () => {
       }
     } catch (err: unknown) {
       const errObj = err as ApiErrorResponse;
-      setError(errObj.response?.data?.message || 'Invalid phone or PIN');
+      if (errObj.isRateLimited || errObj.response?.status === 429) {
+        setError(
+          'Too many login attempts. Please wait 15 minutes before trying again.'
+        );
+      } else {
+        setError(errObj.response?.data?.message || errObj.message || 'Invalid phone or PIN');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -255,7 +270,13 @@ export const LoginPage = () => {
       }
     } catch (err: unknown) {
       const errObj = err as ApiErrorResponse;
-      setError(errObj.response?.data?.message || 'Registration failed');
+      if (errObj.isRateLimited || errObj.response?.status === 429) {
+        setError(
+          'Too many login attempts. Please wait 15 minutes before trying again.'
+        );
+      } else {
+        setError(errObj.response?.data?.message || errObj.message || 'Registration failed');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -309,7 +330,14 @@ export const LoginPage = () => {
         </div>
 
         {error && (
-          <div className="mb-5 p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200 text-center font-medium">
+          <div
+            className={`mb-5 p-3 rounded-lg text-sm text-center font-medium ${
+              error.includes('Too many') || error.includes('temporarily locked')
+                ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                : 'bg-red-50 text-red-700 border border-red-200'
+            }`}
+          >
+            {(error.includes('Too many') || error.includes('temporarily locked')) && '⏳ '}
             {error}
           </div>
         )}

@@ -46,6 +46,17 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Handle 429 Rate Limit
+    if (error.response?.status === 429) {
+      return Promise.reject({
+        ...error,
+        isRateLimited: true,
+        message:
+          error.response.data?.message ||
+          'Too many requests. Please wait before trying again.',
+      });
+    }
+
     // If 401 and not already retrying and not 
     // the refresh/login endpoint itself
     if (error.response?.status === 401 &&

@@ -8,6 +8,7 @@ import com.schoolpay.model.RefreshToken;
 import com.schoolpay.model.School;
 import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.service.AuthService;
+import com.schoolpay.service.RateLimitService;
 import com.schoolpay.service.RefreshTokenService;
 import com.schoolpay.util.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class AuthServiceTest {
@@ -28,6 +30,7 @@ class AuthServiceTest {
     private JwtUtil jwtUtil;
     private BCryptPasswordEncoder passwordEncoder;
     private RefreshTokenService refreshTokenService;
+    private RateLimitService rateLimitService;
     private AuthService authService;
 
     @BeforeEach
@@ -36,7 +39,8 @@ class AuthServiceTest {
         jwtUtil = Mockito.mock(JwtUtil.class);
         passwordEncoder = new BCryptPasswordEncoder();
         refreshTokenService = Mockito.mock(RefreshTokenService.class);
-        authService = new AuthService(adminRepository, jwtUtil, passwordEncoder, refreshTokenService);
+        rateLimitService = Mockito.mock(RateLimitService.class);
+        authService = new AuthService(adminRepository, jwtUtil, passwordEncoder, refreshTokenService, rateLimitService);
     }
 
     @Test
