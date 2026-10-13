@@ -35,6 +35,12 @@ public class StudentService {
     private final PaymentRepository paymentRepository;
     private final NotificationCenterService notificationCenterService;
 
+    @Autowired(required = false)
+    private AuditLogService auditLogService;
+
+    @Autowired(required = false)
+    private com.schoolpay.util.SecurityUtil securityUtil;
+
     @Autowired
     public StudentService(
             SchoolRepository schoolRepository,
@@ -86,7 +92,27 @@ public class StudentService {
             );
         }
 
-        return mapToResponse(saved);
+        StudentResponse response = mapToResponse(saved);
+        if (auditLogService != null) {
+            String actorPhone = null;
+            String actorRole = "SCHOOL_ADMIN";
+            Long actorId = null;
+            try {
+                if (securityUtil != null) {
+                    actorPhone = securityUtil.getCurrentPhone();
+                    actorRole = securityUtil.getCurrentRole();
+                    actorId = securityUtil.getCurrentAdminId();
+                }
+            } catch (Exception ignored) {}
+
+            auditLogService.logStudentAction(
+                actorPhone, actorRole, actorId, schoolId,
+                "STUDENT_CREATED", saved.getId(),
+                null, response, "system"
+            );
+        }
+
+        return response;
     }
 
     public List<StudentResponse> getStudentsBySchool(Long schoolId) {
@@ -141,9 +167,32 @@ public class StudentService {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
         verifyTenant(student, schoolId);
+
+        StudentResponse before = mapToResponse(student);
         student.setIsActive(false);
         Student saved = studentRepository.save(student);
-        return mapToResponse(saved);
+        StudentResponse after = mapToResponse(saved);
+
+        if (auditLogService != null) {
+            String actorPhone = null;
+            String actorRole = "SCHOOL_ADMIN";
+            Long actorId = null;
+            try {
+                if (securityUtil != null) {
+                    actorPhone = securityUtil.getCurrentPhone();
+                    actorRole = securityUtil.getCurrentRole();
+                    actorId = securityUtil.getCurrentAdminId();
+                }
+            } catch (Exception ignored) {}
+
+            auditLogService.logStudentAction(
+                actorPhone, actorRole, actorId, schoolId,
+                "STUDENT_DEACTIVATED", studentId,
+                before, after, "system"
+            );
+        }
+
+        return after;
     }
 
     public StudentResponse reactivateStudent(Long studentId, Long schoolId) {

@@ -30,17 +30,21 @@ public class AuthController {
     private final RefreshTokenService refreshTokenService;
     private final RefreshTokenRepository refreshTokenRepository;
     private final RateLimitService rateLimitService;
+    private final com.schoolpay.service.AuditLogService auditLogService;
 
     public AuthController(AuthService authService,
                           ParentAuthService parentAuthService,
                           RefreshTokenService refreshTokenService,
                           RefreshTokenRepository refreshTokenRepository,
-                          RateLimitService rateLimitService) {
+                          RateLimitService rateLimitService,
+                          @org.springframework.beans.factory.annotation.Autowired(required = false)
+                          com.schoolpay.service.AuditLogService auditLogService) {
         this.authService = authService;
         this.parentAuthService = parentAuthService;
         this.refreshTokenService = refreshTokenService;
         this.refreshTokenRepository = refreshTokenRepository;
         this.rateLimitService = rateLimitService;
+        this.auditLogService = auditLogService;
     }
 
     @PostMapping("/login")
@@ -108,6 +112,12 @@ public class AuthController {
             refreshTokenRepository.findByToken(refreshTokenValue).ifPresent(t -> {
                 t.setIsRevoked(true);
                 refreshTokenRepository.save(t);
+                if (auditLogService != null) {
+                    auditLogService.logAuthEvent(
+                        t.getUserPhone(), t.getUserRole(),
+                        t.getUserId(), "LOGOUT",
+                        getClientIp(request), true, null);
+                }
             });
         }
         return ResponseEntity.ok(ApiResponse.success(null, "Logged out successfully"));

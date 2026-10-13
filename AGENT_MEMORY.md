@@ -14,7 +14,7 @@ answered here.
 - Purpose: Enables parents in Ethiopia to pay school fees 
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
-- Stage: Active development — Phase 7 Step 2 COMPLETE (Rate Limiting, Brute Force Protection, Lockout, 429 Handling)
+- Stage: Active development — Phase 7 Step 3 COMPLETE (Audit Logging with Async Writes, Action Tracking, Audit Log Viewer Pages)
 
 ---
 
@@ -76,6 +76,9 @@ User: postgres.ieclkebrnyhvdtfzjthl
 - notifications
 - reminder_logs
 - notification_preferences
+- refresh_tokens
+- login_attempts
+- audit_logs
 
 ### Multi-tenancy:
 - Every table has school_id column
@@ -716,6 +719,37 @@ All in /frontend/src/components/common/:
   - Frontend:
     - `client.ts`: Intercepts HTTP 429 responses and marks error with `isRateLimited: true` without retrying.
     - `LoginPage.tsx`: Updated error catching and styling to display dedicated orange banner with hourglass icon (`⏳`) when rate limited (HTTP 429).
+    - `npm run build`: verified clean compilation with zero TypeScript errors.
+- Step 3: Audit Logging (COMPLETE)
+  - Backend:
+    - Added `@EnableAsync` to `SchoolpayApplication.java`.
+    - `AuditLog` entity: persists immutable audit records without extending `BaseEntity` (`loggedAt` initialized via `@PrePersist`). Fields: `actorPhone`, `actorRole`, `actorId`, `schoolId`, `action`, `resourceType`, `resourceId`, `beforeState` (TEXT JSON), `afterState` (TEXT JSON), `ipAddress`, `userAgent`, `description`, `success`, `errorMessage`, `loggedAt`. Audit logs are strictly immutable once written — no update/delete endpoints.
+    - `AuditLogRepository`: includes `findTop50BySchoolIdOrderByLoggedAtDesc`, `findByActorPhoneOrderByLoggedAtDesc`, `findByResourceTypeAndResourceId`, `findTop100ByOrderByLoggedAtDesc`, `findBySchoolAndDateRange`.
+    - `AuditLogService`:
+      - Core `@Async` method `log(...)`: asynchronous, fire-and-forget; catches exceptions and logs ERROR to prevent breaking the main request thread. Serializes states to JSON via `ObjectMapper`.
+      - Convenience helper methods: `logPayment()`, `logStudentAction()`, `logAuthEvent()`, `logAdminAction()`.
+      - Query methods: `getSchoolAuditLogs(schoolId)` (last 50), `getAllAuditLogs()` (last 100 for super admin), `getResourceHistory(type, id)` (payment disputes).
+      - Server-side relative time calculation via `getTimeAgo(loggedAt)` ("Just now", "Xm ago", "Xh ago", "Xd ago").
+    - Wired audit logging across key system events:
+      - `PaymentService.recordCashPayment()` → `PAYMENT_RECORDED`
+      - `AuthService.loginAdmin()` → `LOGIN_SUCCESS` / `LOGIN_FAILED`
+      - `ParentAuthService.loginParent()` → `LOGIN_SUCCESS` / `LOGIN_FAILED`
+      - `AuthController.logout()` → `LOGOUT`
+      - `StudentService.createStudent()` → `STUDENT_CREATED`
+      - `StudentService.deactivateStudent()` → `STUDENT_DEACTIVATED` (capturing before and after JSON states)
+      - `AdminService.changePassword()` → `PASSWORD_CHANGED`
+      - `SuperAdminController.createSchool()` → `SCHOOL_CREATED`
+      - `SuperAdminController.createAdmin()` → `ADMIN_CREATED`
+    - Endpoints:
+      - `GET /api/admin/audit-logs`: retrieves top 50 school audit logs.
+      - `GET /api/admin/audit-logs/payment/{paymentId}`: dispute resolution audit trail for payment.
+      - `GET /api/superadmin/audit-logs`: retrieves top 100 system-wide audit logs across all schools.
+    - Added unit tests in `AuditLogServiceTest`. Backend test suite: 55 tests, 100% passing.
+  - Frontend:
+    - `src/api/audit.ts`: typed client methods `getAuditLogs`, `getSuperAdminAuditLogs`, `getPaymentAuditLogs`.
+    - `AuditLogPage.tsx` (`/admin/audit-logs`): School admin audit viewer with 30s auto-refresh (`refetchInterval: 30000`), resource filtering (`PAYMENT`, `STUDENT`, `FEE_TYPE`, `ADMIN`, `AUTH`, `REPORT`), search filter, visual badges (green ✓, red ✗, colored resource chips), relative timestamps (`timeAgo`).
+    - `SuperAdminAuditPage.tsx` (`/superadmin/audit-logs`): Global system-wide audit log page with school identifier tag.
+    - `AdminLayout.tsx`: Added "Audit Log" navigation links to both School Admin and Super Admin sidebars.
     - `npm run build`: verified clean compilation with zero TypeScript errors.
 
 ---

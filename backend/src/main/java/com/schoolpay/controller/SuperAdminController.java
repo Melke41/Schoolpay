@@ -10,7 +10,12 @@ import com.schoolpay.service.AdminService;
 import com.schoolpay.service.AnalyticsService;
 import com.schoolpay.service.SchoolService;
 import com.schoolpay.service.SubscriptionService;
+import com.schoolpay.dto.AuditLogResponse;
+import com.schoolpay.service.AuditLogService;
+import com.schoolpay.util.SecurityUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -33,6 +38,12 @@ public class SuperAdminController {
     private final AnalyticsService analyticsService;
     private final ReportService reportService;
 
+    @Autowired(required = false)
+    private AuditLogService auditLogService;
+
+    @Autowired(required = false)
+    private SecurityUtil securityUtil;
+
     public SuperAdminController(SchoolService schoolService, AdminService adminService,
                                 com.schoolpay.service.NotificationService notificationService,
                                 SubscriptionService subscriptionService,
@@ -46,10 +57,30 @@ public class SuperAdminController {
         this.reportService = reportService;
     }
 
+    // GET /api/superadmin/audit-logs
+    @GetMapping("/audit-logs")
+    public ResponseEntity<ApiResponse<List<AuditLogResponse>>> getAllAuditLogs() {
+        List<AuditLogResponse> logs = auditLogService != null
+                ? auditLogService.getAllAuditLogs()
+                : List.of();
+        return ResponseEntity.ok(ApiResponse.success(logs, "Audit logs retrieved"));
+    }
+
     // Schools endpoints
     @PostMapping("/schools")
-    public ResponseEntity<ApiResponse<SchoolResponse>> createSchool(@Valid @RequestBody CreateSchoolRequest request) {
+    public ResponseEntity<ApiResponse<SchoolResponse>> createSchool(
+            @Valid @RequestBody CreateSchoolRequest request,
+            HttpServletRequest httpRequest) {
         SchoolResponse schoolResponse = schoolService.createSchool(request);
+        if (auditLogService != null) {
+            String actorPhone = securityUtil != null ? securityUtil.getCurrentPhone() : null;
+            Long actorId = securityUtil != null ? securityUtil.getCurrentAdminId() : null;
+            String ipAddress = getClientIp(httpRequest);
+            auditLogService.logAdminAction(
+                actorPhone, "SUPER_ADMIN", actorId, null,
+                "SCHOOL_CREATED", "SCHOOL", schoolResponse.getId(),
+                null, schoolResponse, ipAddress);
+        }
         return ResponseEntity.ok(ApiResponse.success(schoolResponse, "School created successfully"));
     }
 
@@ -82,8 +113,19 @@ public class SuperAdminController {
 
     // Admins endpoints
     @PostMapping("/admins")
-    public ResponseEntity<ApiResponse<AdminResponse>> createAdmin(@Valid @RequestBody CreateAdminRequest request) {
+    public ResponseEntity<ApiResponse<AdminResponse>> createAdmin(
+            @Valid @RequestBody CreateAdminRequest request,
+            HttpServletRequest httpRequest) {
         AdminResponse adminResponse = adminService.createAdmin(request);
+        if (auditLogService != null) {
+            String actorPhone = securityUtil != null ? securityUtil.getCurrentPhone() : null;
+            Long actorId = securityUtil != null ? securityUtil.getCurrentAdminId() : null;
+            String ipAddress = getClientIp(httpRequest);
+            auditLogService.logAdminAction(
+                actorPhone, "SUPER_ADMIN", actorId, adminResponse.getSchoolId(),
+                "ADMIN_CREATED", "ADMIN", adminResponse.getId(),
+                null, adminResponse, ipAddress);
+        }
         return ResponseEntity.ok(ApiResponse.success(adminResponse, "Admin created successfully"));
     }
 
@@ -186,5 +228,14 @@ public class SuperAdminController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .header(HttpHeaders.CONTENT_TYPE, mediaType)
                 .body(bytes);
+    }
+
+    private String getClientIp(HttpServletRequest request) {
+        if (request == null) return "system";
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        if (xForwardedFor != null && !xForwardedFor.isEmpty()) {
+            return xForwardedFor.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }

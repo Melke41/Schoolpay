@@ -22,6 +22,9 @@ public class AdminService {
     private final SchoolRepository schoolRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditLogService auditLogService;
+
     public AdminResponse createAdmin(CreateAdminRequest request) {
         // Check if phone already exists
         if (adminRepository.findByPhone(request.getPhone()).isPresent()) {
@@ -104,6 +107,15 @@ public class AdminService {
 
         admin.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         adminRepository.save(admin);
+
+        if (auditLogService != null) {
+            auditLogService.logAdminAction(
+                admin.getPhone(), admin.getRole(), 
+                admin.getId(), 
+                admin.getSchool() != null ? admin.getSchool().getId() : null,
+                "PASSWORD_CHANGED", "ADMIN", admin.getId(),
+                null, null, "system");
+        }
     }
 
     private com.schoolpay.dto.AdminProfileResponse mapToProfileResponse(Admin admin) {

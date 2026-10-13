@@ -8,6 +8,7 @@ import com.schoolpay.model.Admin;
 import com.schoolpay.model.RefreshToken;
 import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.util.JwtUtil;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -19,17 +20,29 @@ public class AuthService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final RateLimitService rateLimitService;
+    private final AuditLogService auditLogService;
+
+    @Autowired
+    public AuthService(AdminRepository adminRepository,
+                       JwtUtil jwtUtil,
+                       BCryptPasswordEncoder passwordEncoder,
+                       RefreshTokenService refreshTokenService,
+                       RateLimitService rateLimitService,
+                       @Autowired(required = false) AuditLogService auditLogService) {
+        this.adminRepository = adminRepository;
+        this.jwtUtil = jwtUtil;
+        this.passwordEncoder = passwordEncoder;
+        this.refreshTokenService = refreshTokenService;
+        this.rateLimitService = rateLimitService;
+        this.auditLogService = auditLogService;
+    }
 
     public AuthService(AdminRepository adminRepository,
                        JwtUtil jwtUtil,
                        BCryptPasswordEncoder passwordEncoder,
                        RefreshTokenService refreshTokenService,
                        RateLimitService rateLimitService) {
-        this.adminRepository = adminRepository;
-        this.jwtUtil = jwtUtil;
-        this.passwordEncoder = passwordEncoder;
-        this.refreshTokenService = refreshTokenService;
-        this.rateLimitService = rateLimitService;
+        this(adminRepository, jwtUtil, passwordEncoder, refreshTokenService, rateLimitService, null);
     }
 
     public AuthResponse loginAdmin(AdminLoginRequest request, String ipAddress) {
@@ -46,12 +59,26 @@ public class AuthService {
                         if (rateLimitService != null) {
                             rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", false, ipAddress);
                         }
+                        if (auditLogService != null) {
+                            auditLogService.logAuthEvent(
+                                request.getPhone(), "UNKNOWN",
+                                null, "LOGIN_FAILED", 
+                                ipAddress, false, 
+                                "Invalid credentials");
+                        }
                         return new UnauthorizedException("Invalid phone or password");
                     });
 
             if (!admin.getIsActive()) {
                 if (rateLimitService != null) {
                     rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", false, ipAddress);
+                }
+                if (auditLogService != null) {
+                    auditLogService.logAuthEvent(
+                        request.getPhone(), admin.getRole(),
+                        admin.getId(), "LOGIN_FAILED", 
+                        ipAddress, false, 
+                        "Account deactivated");
                 }
                 throw new UnauthorizedException("Invalid phone or password");
             }
@@ -61,12 +88,25 @@ public class AuthService {
                 if (rateLimitService != null) {
                     rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", false, ipAddress);
                 }
+                if (auditLogService != null) {
+                    auditLogService.logAuthEvent(
+                        request.getPhone(), admin.getRole(),
+                        admin.getId(), "LOGIN_FAILED", 
+                        ipAddress, false, 
+                        "Invalid credentials");
+                }
                 throw new UnauthorizedException("Invalid phone or password");
             }
 
             // Record successful attempt
             if (rateLimitService != null) {
                 rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", true, ipAddress);
+            }
+            if (auditLogService != null) {
+                auditLogService.logAuthEvent(
+                    admin.getPhone(), admin.getRole(),
+                    admin.getId(), "LOGIN_SUCCESS", 
+                    ipAddress, true, null);
             }
 
             Long schoolId = admin.getSchool() != null ? admin.getSchool().getId() : 0L;

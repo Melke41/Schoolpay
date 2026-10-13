@@ -34,6 +34,7 @@ public class PaymentService {
     private final AdminRepository adminRepository;
     private final NotificationService notificationService;
     private final NotificationCenterService notificationCenterService;
+    private final AuditLogService auditLogService;
 
     @Autowired
     public PaymentService(
@@ -42,13 +43,15 @@ public class PaymentService {
             FeeTypeRepository feeTypeRepository,
             AdminRepository adminRepository,
             NotificationService notificationService,
-            @Autowired(required = false) NotificationCenterService notificationCenterService) {
+            @Autowired(required = false) NotificationCenterService notificationCenterService,
+            @Autowired(required = false) AuditLogService auditLogService) {
         this.paymentRepository = paymentRepository;
         this.studentRepository = studentRepository;
         this.feeTypeRepository = feeTypeRepository;
         this.adminRepository = adminRepository;
         this.notificationService = notificationService;
         this.notificationCenterService = notificationCenterService;
+        this.auditLogService = auditLogService;
     }
 
     public PaymentService(
@@ -57,7 +60,7 @@ public class PaymentService {
             FeeTypeRepository feeTypeRepository,
             AdminRepository adminRepository,
             NotificationService notificationService) {
-        this(paymentRepository, studentRepository, feeTypeRepository, adminRepository, notificationService, null);
+        this(paymentRepository, studentRepository, feeTypeRepository, adminRepository, notificationService, null, null);
     }
 
     public PaymentResponse recordCashPayment(RecordCashPaymentRequest request, Long schoolId, Long adminId) {
@@ -132,6 +135,19 @@ public class PaymentService {
                     feeType.getName()),
                 saved.getId(),
                 "PAYMENT"
+            );
+        }
+
+        if (auditLogService != null) {
+            String adminPhone = admin != null ? admin.getPhone() : null;
+            auditLogService.logPayment(
+                adminPhone,
+                "SCHOOL_ADMIN",
+                adminId,
+                schoolId,
+                saved.getId(),
+                "Cash payment recorded: ETB " + payment.getAmount() + " for " + student.getFullName(),
+                "system"
             );
         }
 

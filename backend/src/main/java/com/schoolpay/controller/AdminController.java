@@ -29,7 +29,9 @@ import org.springframework.web.bind.annotation.*;
 import com.schoolpay.dto.SubscriptionResponse;
 import com.schoolpay.dto.TrialStatusResponse;
 import com.schoolpay.dto.SchoolAnalyticsResponse;
+import com.schoolpay.dto.AuditLogResponse;
 import com.schoolpay.service.SubscriptionService;
+import com.schoolpay.service.AuditLogService;
 
 import java.time.LocalDate;
 import java.time.Month;
@@ -53,6 +55,7 @@ public class AdminController {
     private final NotificationService notificationService;
     private final SubscriptionService subscriptionService;
     private final com.schoolpay.service.AnalyticsService analyticsService;
+    private final AuditLogService auditLogService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -355,5 +358,23 @@ public class AdminController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .header(HttpHeaders.CONTENT_TYPE, mediaType)
                 .body(bytes);
+    }
+
+    // GET /api/admin/audit-logs
+    // Returns last 50 audit logs for this school
+    @GetMapping("/audit-logs")
+    public ResponseEntity<ApiResponse<List<AuditLogResponse>>> getAuditLogs() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        List<AuditLogResponse> logs = auditLogService.getSchoolAuditLogs(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(logs, "Audit logs retrieved"));
+    }
+
+    // GET /api/admin/audit-logs/payment/{paymentId}
+    // Payment history for dispute resolution
+    @GetMapping("/audit-logs/payment/{paymentId}")
+    public ResponseEntity<ApiResponse<List<AuditLogResponse>>> getPaymentAuditLog(
+            @PathVariable Long paymentId) {
+        List<AuditLogResponse> logs = auditLogService.getResourceHistory("PAYMENT", paymentId);
+        return ResponseEntity.ok(ApiResponse.success(logs, "Payment audit log retrieved"));
     }
 }

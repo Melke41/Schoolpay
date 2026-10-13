@@ -13,3 +13,4 @@ export * from './notifications';
 export * from './subscriptions';
 export * from './subscription-payment';
 export * from './analytics';
+export * from './audit';

@@ -31,6 +31,7 @@ public class ParentAuthService {
     private final NotificationService notificationService;
     private final RefreshTokenService refreshTokenService;
     private final RateLimitService rateLimitService;
+    private final AuditLogService auditLogService;
 
     @Transactional
     public ParentAuthResponse registerParent(ParentRegisterRequest request, String ipAddress) {
@@ -125,6 +126,13 @@ public class ParentAuthService {
                     if (rateLimitService != null) {
                         rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
                     }
+                    if (auditLogService != null) {
+                        auditLogService.logAuthEvent(
+                            request.getPhone(), "PARENT",
+                            null, "LOGIN_FAILED", 
+                            ipAddress, false, 
+                            "Invalid phone or PIN");
+                    }
                     return new UnauthorizedException("Invalid phone or PIN");
                 });
 
@@ -132,6 +140,13 @@ public class ParentAuthService {
         if (!Boolean.TRUE.equals(parent.getIsActive())) {
             if (rateLimitService != null) {
                 rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
+            }
+            if (auditLogService != null) {
+                auditLogService.logAuthEvent(
+                    request.getPhone(), "PARENT",
+                    parent.getId(), "LOGIN_FAILED", 
+                    ipAddress, false, 
+                    "Account deactivated");
             }
             throw new UnauthorizedException("Account is deactivated");
         }
@@ -141,12 +156,25 @@ public class ParentAuthService {
             if (rateLimitService != null) {
                 rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
             }
+            if (auditLogService != null) {
+                auditLogService.logAuthEvent(
+                    request.getPhone(), "PARENT",
+                    parent.getId(), "LOGIN_FAILED", 
+                    ipAddress, false, 
+                    "Invalid phone or PIN");
+            }
             throw new UnauthorizedException("Invalid phone or PIN");
         }
 
         // Record successful attempt
         if (rateLimitService != null) {
             rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", true, ipAddress);
+        }
+        if (auditLogService != null) {
+            auditLogService.logAuthEvent(
+                parent.getPhone(), "PARENT",
+                parent.getId(), "LOGIN_SUCCESS", 
+                ipAddress, true, null);
         }
 
         // Link any matching students by phone that might not be linked yet
