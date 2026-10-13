@@ -14,7 +14,7 @@ answered here.
 - Purpose: Enables parents in Ethiopia to pay school fees 
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
-- Stage: Active development — Phase 7 Step 3 COMPLETE (Audit Logging with Async Writes, Action Tracking, Audit Log Viewer Pages)
+- Stage: Active development — Phase 7 Step 4 COMPLETE (Input Sanitization, Security Headers, OWASP Top 10 Hardening, SQL Injection Audit)
 
 ---
 
@@ -751,6 +751,54 @@ All in /frontend/src/components/common/:
     - `SuperAdminAuditPage.tsx` (`/superadmin/audit-logs`): Global system-wide audit log page with school identifier tag.
     - `AdminLayout.tsx`: Added "Audit Log" navigation links to both School Admin and Super Admin sidebars.
     - `npm run build`: verified clean compilation with zero TypeScript errors.
+- Step 4: Input Sanitization & Security Headers (COMPLETE)
+  - Backend:
+    - Added `org.jsoup:jsoup:1.17.2` for HTML/XSS sanitization.
+    - `InputSanitizer.java` utility:
+      - `sanitizeText(input)`: strips HTML and script tags using Jsoup Safelist.none(), normalizes whitespace.
+      - `sanitizePhone(phone)`: strictly validates Ethiopian formats (`09XXXXXXXX`, `07XXXXXXXX`, `+2519XXXXXXXX`, `+2517XXXXXXXX`), rejecting non-conforming characters and SQL injection payloads with `IllegalArgumentException`.
+      - `sanitizeName(name)`: allows letters, spaces, apostrophes, hyphens, and dots (2-100 characters); rejects numbers and script payloads.
+      - `sanitizeGrade(grade)`: validates grade length <= 20 and strips tags.
+      - `sanitizeAmount(amount)`: validates positive value, cap of 100,000 ETB, rounds to 2 decimal places with `HALF_UP`.
+      - `sanitizeNotes(notes)`: strips tags and caps length at 500 characters.
+      - `validateYear(year)`: enforces 2020 <= year <= currentYear + 1.
+      - `validateMonth(month)`: enforces 1 <= month <= 12.
+    - Applied input sanitization and validation across core services:
+      - `StudentService.createStudent()`: sanitizes `fullName`, `grade`, `parentName`, `parentPhone`.
+      - `FeeTypeService.createFeeType()`: sanitizes `name`, `amount`, validates academic year.
+      - `AuthService.loginAdmin()`: sanitizes `phone`.
+      - `ParentAuthService.registerParent()`: sanitizes `name`, `phone`, validates 4-digit PIN.
+      - `PaymentService.recordCashPayment()`: validates `month` and `year`.
+      - `SchoolService.createSchool()`: sanitizes `name`, `address`, `phone`.
+    - `SecurityConfig.java`: configured security headers DSL:
+      - Clickjacking protection: `.frameOptions(frame -> frame.deny())`.
+      - Content Security Policy (CSP): restricts default, script, style, image, font, and connect sources.
+      - HSTS: 1 year (`maxAgeInSeconds(31536000)`), includes subdomains.
+      - MIME sniffing: `.contentTypeOptions(Customizer.withDefaults())`.
+      - Referrer policy: `STRICT_ORIGIN_WHEN_CROSS_ORIGIN`.
+    - `PermissionsPolicyFilter.java`: `@Component @Order(2) OncePerRequestFilter` setting:
+      - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=()`
+      - `X-Content-Type-Options: nosniff`
+      - `X-Frame-Options: DENY`
+      - `Cache-Control: no-store, no-cache, must-revalidate`
+    - SQL injection audit: audited all JPA repositories (`PaymentRepository`, `AuditLogRepository`, `NotificationRepository`, `SubscriptionRepository`, `RefreshTokenRepository`, `LoginAttemptRepository`) confirming 100% parameterized queries using `@Param` and 0 string concatenations.
+    - `SqlInjectionAuditTest.java`: automated verification of input sanitization, phone validation, amount validation, year validation. Total backend tests: 60 tests, 100% passing.
+  - Frontend:
+    - `index.html`: added security and cache control meta tags (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cache-Control: no-store, no-cache`).
+    - `Input.tsx`: added client-side validation helpers `validateEthiopianPhone`, `validateAmount`, and `validateName`.
+    - Integrated client-side validation across form pages:
+      - `AdminStudentsPage.tsx` (`parentPhone`, `fullName`, `parentName`)
+      - `LoginPage.tsx` (`phone`)
+      - `AdminFeesPage.tsx` (`amount`)
+      - `SuperAdminSchoolsPage.tsx` (`phone`, `name`)
+    - `npm run build`: verified clean compilation with zero TypeScript errors.
+  - Verification:
+    - End-to-end API tests verified via PowerShell:
+      - Security headers present on responses (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Permissions-Policy`, `CSP`).
+      - Malicious `<script>` tags in student creation stripped cleanly or rejected.
+      - SQL injection payloads in phone field rejected with HTTP 400.
+      - Negative fee amounts rejected with HTTP 400.
+
 
 ---
 

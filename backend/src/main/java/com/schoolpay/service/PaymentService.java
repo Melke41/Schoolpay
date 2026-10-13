@@ -36,6 +36,9 @@ public class PaymentService {
     private final NotificationCenterService notificationCenterService;
     private final AuditLogService auditLogService;
 
+    @Autowired(required = false)
+    private com.schoolpay.util.InputSanitizer inputSanitizer;
+
     @Autowired
     public PaymentService(
             PaymentRepository paymentRepository,
@@ -64,6 +67,11 @@ public class PaymentService {
     }
 
     public PaymentResponse recordCashPayment(RecordCashPaymentRequest request, Long schoolId, Long adminId) {
+        if (inputSanitizer != null) {
+            inputSanitizer.validateMonth(request.getMonth());
+            inputSanitizer.validateYear(request.getYear());
+        }
+
         Student student = studentRepository.findById(request.getStudentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
 

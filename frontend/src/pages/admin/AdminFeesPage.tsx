@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getAllFees, createFeeType, deactivateFeeType, reactivateFeeType } from '../../api/fees';
 import type { FeeType } from '../../types';
 import { useForm } from 'react-hook-form';
-import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError } from '../../components/common';
+import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError, validateAmount } from '../../components/common';
 
 export const AdminFeesPage = () => {
   const queryClient = useQueryClient();
@@ -41,7 +41,7 @@ export const AdminFeesPage = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['fees'] }),
   });
 
-  const { register, handleSubmit, reset } = useForm<Partial<FeeType>>();
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<Partial<FeeType>>();
 
   const onSubmit = (data: Partial<FeeType>) => {
     createMut.mutate({
@@ -187,7 +187,11 @@ export const AdminFeesPage = () => {
 
           <Input
             label="Amount (ETB)"
-            {...register('amount', { required: true })}
+            {...register('amount', {
+              required: 'Amount is required',
+              validate: (val) => validateAmount(val ?? '') || true,
+            })}
+            error={errors.amount?.message}
             placeholder="e.g. 1500.00"
             type="number"
             step="0.01"

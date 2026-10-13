@@ -4,7 +4,7 @@ import apiClient from '../../api/client';
 import { getAllSchools } from '../../api/schools';
 import { startSchoolTrial } from '../../api/subscriptions';
 import type { School } from '../../types';
-import { Button, Card, Input, Badge, Skeleton } from '../../components/common';
+import { Button, Card, Input, Badge, Skeleton, validateEthiopianPhone, validateName } from '../../components/common';
 
 export const SuperAdminSchoolsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -42,6 +42,19 @@ export const SuperAdminSchoolsPage: React.FC = () => {
 
   const createSchool = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nameErr = validateName(schoolForm.name);
+    if (nameErr) {
+      setMessage({ text: nameErr, isError: true });
+      return;
+    }
+    if (schoolForm.phone) {
+      const phoneErr = validateEthiopianPhone(schoolForm.phone);
+      if (phoneErr) {
+        setMessage({ text: phoneErr, isError: true });
+        return;
+      }
+    }
+
     setSchoolLoading(true);
     setMessage(null);
     try {
@@ -61,6 +74,17 @@ export const SuperAdminSchoolsPage: React.FC = () => {
 
   const createAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nameErr = validateName(adminForm.name);
+    if (nameErr) {
+      setMessage({ text: nameErr, isError: true });
+      return;
+    }
+    const phoneErr = validateEthiopianPhone(adminForm.phone);
+    if (phoneErr) {
+      setMessage({ text: phoneErr, isError: true });
+      return;
+    }
+
     setAdminLoading(true);
     setMessage(null);
     try {

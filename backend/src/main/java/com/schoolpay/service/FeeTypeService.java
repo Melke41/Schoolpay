@@ -21,14 +21,33 @@ public class FeeTypeService {
     private final FeeTypeRepository feeTypeRepository;
     private final SchoolRepository schoolRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.schoolpay.util.InputSanitizer inputSanitizer;
+
     public FeeTypeResponse createFeeType(CreateFeeTypeRequest request, Long schoolId) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
 
+        String name = request.getName();
+        java.math.BigDecimal amount = request.getAmount();
+        if (inputSanitizer != null) {
+            name = inputSanitizer.sanitizeText(request.getName());
+            amount = inputSanitizer.sanitizeAmount(request.getAmount());
+            if (request.getAcademicYear() != null && request.getAcademicYear().contains("-")) {
+                try {
+                    inputSanitizer.validateYear(Integer.parseInt(request.getAcademicYear().split("-")[0].trim()));
+                } catch (NumberFormatException ignored) {}
+            } else if (request.getAcademicYear() != null && !request.getAcademicYear().isBlank()) {
+                try {
+                    inputSanitizer.validateYear(Integer.parseInt(request.getAcademicYear().trim()));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+
         FeeType fee = FeeType.builder()
                 .school(school)
-                .name(request.getName())
-                .amount(request.getAmount())
+                .name(name)
+                .amount(amount)
                 .type(request.getType())
                 .academicYear(request.getAcademicYear())
                 .isActive(true)

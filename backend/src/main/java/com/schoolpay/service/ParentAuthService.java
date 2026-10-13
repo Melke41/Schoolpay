@@ -33,14 +33,24 @@ public class ParentAuthService {
     private final RateLimitService rateLimitService;
     private final AuditLogService auditLogService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.schoolpay.util.InputSanitizer inputSanitizer;
+
     @Transactional
     public ParentAuthResponse registerParent(ParentRegisterRequest request, String ipAddress) {
+        String name = request.getName();
+        String phone = request.getPhone();
+        if (inputSanitizer != null) {
+            name = inputSanitizer.sanitizeName(request.getName());
+            phone = inputSanitizer.sanitizePhone(request.getPhone());
+        }
+
         if (rateLimitService != null) {
-            rateLimitService.checkLoginRateLimit(request.getPhone());
+            rateLimitService.checkLoginRateLimit(phone);
         }
 
         // Check if phone already registered
-        if (parentRepository.existsByPhone(request.getPhone())) {
+        if (parentRepository.existsByPhone(phone)) {
             throw new RuntimeException("Phone number already registered");
         }
 
@@ -51,7 +61,7 @@ public class ParentAuthService {
 
         // Verify pin is exactly 4 digits
         if (request.getPin() == null || !request.getPin().matches("\\d{4}")) {
-            throw new RuntimeException("PIN must be exactly 4 digits");
+            throw new IllegalArgumentException("PIN must be exactly 4 digits");
         }
 
         // Hash PIN with BCrypt
@@ -59,8 +69,8 @@ public class ParentAuthService {
 
         // Create Parent entity
         Parent parent = Parent.builder()
-                .phone(request.getPhone())
-                .name(request.getName())
+                .phone(phone)
+                .name(name)
                 .pinHash(pinHash)
                 .isActive(true)
                 .build();
@@ -113,15 +123,20 @@ public class ParentAuthService {
 
     @Transactional
     public ParentAuthResponse loginParent(ParentLoginRequest request, String ipAddress) {
+        String phone = request.getPhone();
+        if (inputSanitizer != null) {
+            phone = inputSanitizer.sanitizePhone(request.getPhone());
+        }
+
         // Check account lockout first
         if (rateLimitService != null) {
-            rateLimitService.checkAccountLocked(request.getPhone());
+            rateLimitService.checkAccountLocked(phone);
             // Check rate limit bucket
-            rateLimitService.checkLoginRateLimit(request.getPhone());
+            rateLimitService.checkLoginRateLimit(phone);
         }
 
         // Find parent by phone
-        Parent parent = parentRepository.findByPhone(request.getPhone())
+        Parent parent = parentRepository.findByPhone(phone)
                 .orElseThrow(() -> {
                     if (rateLimitService != null) {
                         rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);

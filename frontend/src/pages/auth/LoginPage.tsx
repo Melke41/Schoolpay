@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { loginAdmin, loginParent, registerParent } from '../../api/auth';
 import { Button, Card, Input } from '../../components/common';
+import { validateEthiopianPhone, validateName } from '../../components/common/Input';
 
 interface ApiErrorResponse {
   isRateLimited?: boolean;
@@ -157,6 +158,12 @@ export const LoginPage = () => {
       return;
     }
 
+    const phoneErr = validateEthiopianPhone(adminPhone);
+    if (phoneErr) {
+      setError(phoneErr);
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 
@@ -194,6 +201,13 @@ export const LoginPage = () => {
       setError('Phone number is required');
       return;
     }
+
+    const phoneErr = validateEthiopianPhone(parentPhone);
+    if (phoneErr) {
+      setError(phoneErr);
+      return;
+    }
+
     if (parentPin.length !== 4) {
       setError('PIN must be exactly 4 digits');
       return;
@@ -230,14 +244,18 @@ export const LoginPage = () => {
 
   const handleParentRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!registerName.trim()) {
-      setError('Name is required');
+    const nameErr = validateName(registerName);
+    if (nameErr) {
+      setError(nameErr);
       return;
     }
-    if (!registerPhone.trim()) {
-      setError('Phone number is required');
+
+    const phoneErr = validateEthiopianPhone(registerPhone);
+    if (phoneErr) {
+      setError(phoneErr);
       return;
     }
+
     if (registerPin.length !== 4) {
       setError('PIN must be exactly 4 digits');
       return;

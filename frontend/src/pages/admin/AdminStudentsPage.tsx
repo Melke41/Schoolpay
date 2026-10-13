@@ -7,7 +7,7 @@ import type { Student } from '../../types';
 import { useForm } from 'react-hook-form';
 import { StudentFeeStatusModal } from '../../components/admin/StudentFeeStatusModal';
 import { RecordPaymentModal } from '../../components/admin/RecordPaymentModal';
-import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError } from '../../components/common';
+import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError, validateEthiopianPhone, validateName } from '../../components/common';
 
 export const AdminStudentsPage = () => {
   const queryClient = useQueryClient();
@@ -78,7 +78,7 @@ export const AdminStudentsPage = () => {
     return list.filter(s => s.fullName.toLowerCase().includes(search.toLowerCase()));
   }, [studentsQuery.data, search]);
 
-  const { register, handleSubmit, reset } = useForm<Partial<Student>>();
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<Partial<Student>>();
 
   useEffect(() => {
     if (!showModal) {
@@ -300,25 +300,38 @@ export const AdminStudentsPage = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
             label="Full Name"
-            {...register('fullName', { required: true })}
+            {...register('fullName', {
+              required: 'Full name is required',
+              validate: (val) => validateName(val || '') || true,
+            })}
+            error={errors.fullName?.message}
             placeholder="e.g. Abebe Bikila"
             defaultValue={editing?.fullName}
           />
           <Input
             label="Grade"
-            {...register('grade', { required: true })}
+            {...register('grade', { required: 'Grade is required' })}
+            error={errors.grade?.message}
             placeholder="e.g. Grade 5"
             defaultValue={editing?.grade}
           />
           <Input
             label="Parent Name"
-            {...register('parentName', { required: true })}
+            {...register('parentName', {
+              required: 'Parent name is required',
+              validate: (val) => validateName(val || '') || true,
+            })}
+            error={errors.parentName?.message}
             placeholder="e.g. Bikila Kebede"
             defaultValue={editing?.parentName}
           />
           <Input
             label="Parent Phone"
-            {...register('parentPhone', { required: true })}
+            {...register('parentPhone', {
+              required: 'Parent phone is required',
+              validate: (val) => validateEthiopianPhone(val || '') || true,
+            })}
+            error={errors.parentPhone?.message}
             placeholder="e.g. 0911000000"
             defaultValue={editing?.parentPhone}
           />

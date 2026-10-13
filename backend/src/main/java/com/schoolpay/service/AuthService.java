@@ -22,6 +22,9 @@ public class AuthService {
     private final RateLimitService rateLimitService;
     private final AuditLogService auditLogService;
 
+    @Autowired(required = false)
+    private com.schoolpay.util.InputSanitizer inputSanitizer;
+
     @Autowired
     public AuthService(AdminRepository adminRepository,
                        JwtUtil jwtUtil,
@@ -46,15 +49,20 @@ public class AuthService {
     }
 
     public AuthResponse loginAdmin(AdminLoginRequest request, String ipAddress) {
+        String phone = request.getPhone();
+        if (inputSanitizer != null) {
+            phone = inputSanitizer.sanitizePhone(request.getPhone());
+        }
+
         // Check account lockout first
         if (rateLimitService != null) {
-            rateLimitService.checkAccountLocked(request.getPhone());
+            rateLimitService.checkAccountLocked(phone);
             // Check rate limit bucket
-            rateLimitService.checkLoginRateLimit(request.getPhone());
+            rateLimitService.checkLoginRateLimit(phone);
         }
 
         try {
-            Admin admin = adminRepository.findByPhone(request.getPhone())
+            Admin admin = adminRepository.findByPhone(phone)
                     .orElseThrow(() -> {
                         if (rateLimitService != null) {
                             rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", false, ipAddress);

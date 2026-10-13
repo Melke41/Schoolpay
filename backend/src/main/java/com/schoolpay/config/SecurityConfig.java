@@ -66,7 +66,34 @@ public class SecurityConfig {
                 })
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterAfter(tenantFilter, JwtAuthFilter.class);
+            .addFilterAfter(tenantFilter, JwtAuthFilter.class)
+            .headers(headers -> headers
+                // Prevent clickjacking
+                .frameOptions(frame -> frame.deny())
+                // XSS Protection (CSP handles this modern standard)
+                .xssProtection(xss -> xss.disable())
+                // Content Security Policy
+                .contentSecurityPolicy(csp -> csp
+                    .policyDirectives(
+                        "default-src 'self'; " +
+                        "script-src 'self' 'unsafe-inline'; " +
+                        "style-src 'self' 'unsafe-inline'; " +
+                        "img-src 'self' data:; " +
+                        "font-src 'self'; " +
+                        "connect-src 'self' " +
+                        "http://localhost:8080 " +
+                        "https://*.supabase.co; " +
+                        "frame-ancestors 'none'"))
+                // HSTS — force HTTPS
+                .httpStrictTransportSecurity(hsts -> hsts
+                    .includeSubDomains(true)
+                    .maxAgeInSeconds(31536000))
+                // Prevent MIME sniffing
+                .contentTypeOptions(Customizer.withDefaults())
+                // Referrer Policy
+                .referrerPolicy(referrer -> referrer
+                    .policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+            );
 
         return http.build();
     }

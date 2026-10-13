@@ -41,6 +41,9 @@ public class StudentService {
     @Autowired(required = false)
     private com.schoolpay.util.SecurityUtil securityUtil;
 
+    @Autowired(required = false)
+    private com.schoolpay.util.InputSanitizer inputSanitizer;
+
     @Autowired
     public StudentService(
             SchoolRepository schoolRepository,
@@ -67,12 +70,18 @@ public class StudentService {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
 
+        // Sanitize inputs
+        String fullName = inputSanitizer != null ? inputSanitizer.sanitizeName(request.getFullName()) : request.getFullName();
+        String grade = inputSanitizer != null ? inputSanitizer.sanitizeGrade(request.getGrade()) : request.getGrade();
+        String parentName = inputSanitizer != null ? inputSanitizer.sanitizeName(request.getParentName()) : request.getParentName();
+        String parentPhone = inputSanitizer != null ? inputSanitizer.sanitizePhone(request.getParentPhone()) : request.getParentPhone();
+
         Student student = Student.builder()
                 .school(school)
-                .fullName(request.getFullName())
-                .grade(request.getGrade())
-                .parentName(request.getParentName())
-                .parentPhone(request.getParentPhone())
+                .fullName(fullName)
+                .grade(grade)
+                .parentName(parentName)
+                .parentPhone(parentPhone)
                 .hasBus(request.getHasBus() != null ? request.getHasBus() : false)
                 .isActive(true)
                 .build();

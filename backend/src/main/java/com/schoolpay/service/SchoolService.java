@@ -19,11 +19,25 @@ public class SchoolService {
 
     private final SchoolRepository schoolRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.schoolpay.util.InputSanitizer inputSanitizer;
+
     public SchoolResponse createSchool(CreateSchoolRequest request) {
+        String name = request.getName();
+        String address = request.getAddress();
+        String phone = request.getPhone();
+        if (inputSanitizer != null) {
+            name = inputSanitizer.sanitizeName(request.getName());
+            address = inputSanitizer.sanitizeText(request.getAddress());
+            phone = request.getPhone() != null
+                ? inputSanitizer.sanitizePhone(request.getPhone())
+                : null;
+        }
+
         School school = School.builder()
-                .name(request.getName())
-                .address(request.getAddress())
-                .phone(request.getPhone())
+                .name(name)
+                .address(address)
+                .phone(phone)
                 .logoUrl(request.getLogoUrl())
                 .subscriptionStatus("TRIAL")
                 .subscriptionEndDate(LocalDate.now().plusDays(30))
