@@ -51,4 +51,15 @@ class JwtUtilTest {
 
         assertFalse(jwtUtil.validateToken(badToken));
     }
+
+    @Test
+    void generateRefreshToken_returnsSecureRandomString() {
+        String refreshToken1 = jwtUtil.generateRefreshToken();
+        String refreshToken2 = jwtUtil.generateRefreshToken();
+
+        assertNotNull(refreshToken1);
+        assertNotNull(refreshToken2);
+        assertNotEquals(refreshToken1, refreshToken2);
+        assertTrue(refreshToken1.length() >= 64);
+    }
 }

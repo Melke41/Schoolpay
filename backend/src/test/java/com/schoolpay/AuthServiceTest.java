@@ -4,9 +4,11 @@ import com.schoolpay.dto.AdminLoginRequest;
 import com.schoolpay.dto.AuthResponse;
 import com.schoolpay.exception.UnauthorizedException;
 import com.schoolpay.model.Admin;
+import com.schoolpay.model.RefreshToken;
 import com.schoolpay.model.School;
 import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.service.AuthService;
+import com.schoolpay.service.RefreshTokenService;
 import com.schoolpay.util.JwtUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,7 @@ class AuthServiceTest {
     private AdminRepository adminRepository;
     private JwtUtil jwtUtil;
     private BCryptPasswordEncoder passwordEncoder;
+    private RefreshTokenService refreshTokenService;
     private AuthService authService;
 
     @BeforeEach
@@ -32,7 +35,8 @@ class AuthServiceTest {
         adminRepository = Mockito.mock(AdminRepository.class);
         jwtUtil = Mockito.mock(JwtUtil.class);
         passwordEncoder = new BCryptPasswordEncoder();
-        authService = new AuthService(adminRepository, jwtUtil, passwordEncoder);
+        refreshTokenService = Mockito.mock(RefreshTokenService.class);
+        authService = new AuthService(adminRepository, jwtUtil, passwordEncoder, refreshTokenService);
     }
 
     @Test
@@ -47,12 +51,16 @@ class AuthServiceTest {
                 .school(School.builder().id(99L).build())
                 .build();
 
+        RefreshToken refreshToken = RefreshToken.builder().token("refresh-token-value").build();
+
         when(adminRepository.findByPhone(eq("5551234"))).thenReturn(Optional.of(admin));
         when(jwtUtil.generateToken(eq("5551234"), eq(99L), eq("SUPER_ADMIN"), eq(1L))).thenReturn("token-value");
+        when(refreshTokenService.createRefreshToken(eq("5551234"), eq("SUPER_ADMIN"), eq(99L), eq(1L))).thenReturn(refreshToken);
 
         AuthResponse response = authService.loginAdmin(new AdminLoginRequest("5551234", "secret"));
 
         assertEquals("token-value", response.getToken());
+        assertEquals("refresh-token-value", response.getRefreshToken());
         assertEquals("SUPER_ADMIN", response.getRole());
         assertEquals(99L, response.getSchoolId());
         assertEquals("Jane Doe", response.getName());

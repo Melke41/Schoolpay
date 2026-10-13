@@ -3,6 +3,7 @@ package com.schoolpay.config;
 import com.schoolpay.model.Admin;
 import com.schoolpay.model.School;
 import com.schoolpay.repository.AdminRepository;
+import com.schoolpay.repository.RefreshTokenRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.service.ReportService;
 import com.schoolpay.service.NotificationCenterService;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.Arrays;
@@ -42,6 +44,19 @@ public class ScheduledTasks {
 
     @Autowired(required = false)
     private NotificationService notificationService;
+
+    @Autowired(required = false)
+    private RefreshTokenRepository refreshTokenRepository;
+
+    // Clean up expired refresh tokens daily
+    @Scheduled(cron = "0 0 2 * * *", zone = "UTC")
+    public void cleanupExpiredTokens() {
+        log.info("Cleaning up expired refresh tokens...");
+        if (refreshTokenRepository != null) {
+            refreshTokenRepository.deleteByExpiresAtBefore(LocalDateTime.now());
+        }
+        log.info("Expired refresh tokens cleaned up");
+    }
 
     // Run every day at 9:00 AM Ethiopia time (UTC+3 -> 6:00 AM UTC)
     @Scheduled(cron = "0 0 6 * * *", zone = "UTC")

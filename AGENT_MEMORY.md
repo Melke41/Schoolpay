@@ -14,8 +14,7 @@ answered here.
 - Purpose: Enables parents in Ethiopia to pay school fees 
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
-- Founder: Melke (GitHub: Melke41)
-- Stage: Active development — Phase 6 COMPLETE (all 3 steps), Phase 7 (Security Hardening) NEXT
+- Stage: Active development — Phase 7 Step 1 COMPLETE (JWT refresh tokens, silent refresh, token rotation, secure logout)
 
 ---
 
@@ -674,6 +673,30 @@ All in /frontend/src/components/common/:
     - Verified existing school admin report endpoints continue working.
     - All 38 backend unit and integration tests passing (`mvnw test`).
     - Frontend production bundle build (`npm run build`) passing with zero TypeScript errors.
+
+## Phase 7: Security Hardening & Polish
+- Step 1: JWT Refresh Tokens & Silent Refresh (COMPLETE)
+  - Backend:
+    - `RefreshToken` entity with rotation tracking (`replaced_by_token`), user phone/role/id/schoolId, `expires_at`, `is_revoked`.
+    - `RefreshTokenRepository`: `findByToken`, `findByUserPhoneAndIsRevokedFalse`, `@Transactional @Modifying deleteByExpiresAtBefore`, `@Transactional @Modifying revokeAllByUserPhone`.
+    - Configured short-lived access tokens (15 minutes = 900,000ms) and long-lived refresh tokens (7 days = 604,800,000ms) across `application.properties`, `application-h2.properties`, and test properties.
+    - `JwtUtil.generateRefreshToken()`: cryptographic random 64-byte URL-safe string generation.
+    - `RefreshTokenService`: `createRefreshToken` (revokes existing active sessions), `validateRefreshToken` (validates expiry and detects token reuse, revoking all user sessions upon reuse), `rotateRefreshToken` (revokes old token, links to new, issues new access + refresh pair), `revokeAllForUser`.
+    - `TokenPair` DTO: returns `accessToken` and `refreshToken`.
+    - `AuthResponse` and `ParentAuthResponse` updated with `refreshToken` field.
+    - `AuthService.loginAdmin()` updated to issue refresh token alongside access token.
+    - `ParentAuthService.loginParent()` & `registerParent()` updated to issue refresh token.
+    - `AuthController`:
+      - `POST /api/auth/refresh`: public endpoint to validate and rotate refresh token, returning fresh access and refresh tokens.
+      - `POST /api/auth/logout`: authenticated endpoint to revoke active refresh token in database.
+    - `SecurityConfig`: permitted `POST /api/auth/refresh` without auth; required authentication for `POST /api/auth/logout`.
+    - `ScheduledTasks.cleanupExpiredTokens()`: scheduled daily at 02:00 UTC (`0 0 2 * * *`).
+    - Added comprehensive unit tests in `RefreshTokenServiceTest` and `JwtUtilTest`. Total backend test count: 45 tests, 100% passing.
+  - Frontend:
+    - `src/types/index.ts`: added `refreshToken` to `AuthResponse` and `ParentAuthResponse`.
+    - `src/api/client.ts`: silent token refresh with request queuing on 401 using `POST /api/auth/refresh`; avoids refresh loops on login/refresh calls; forces cleanup and redirection to `/login` if refresh fails or no refresh token exists.
+    - `src/store/authStore.ts`: updated `login` to store `schoolpay_refresh_token`; updated `logout` to notify `/api/auth/logout` server-side and purge local storage; updated `initializeFromStorage`.
+    - `npm run build`: verified clean compilation with zero TypeScript errors.
 
 ---
 

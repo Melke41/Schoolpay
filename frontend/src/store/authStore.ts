@@ -1,14 +1,16 @@
 import { create } from 'zustand';
 import type { User, AuthResponse, ParentAuthResponse, LinkedStudentInfo } from '../types';
+import apiClient from '../api/client';
 
 interface AuthState {
   user: User | null;
   token: string | null;
   linkedStudents: LinkedStudentInfo[];
   isAuthenticated: boolean;
+  isInitialized: boolean;
 
   login: (authResponse: AuthResponse | ParentAuthResponse) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
   initializeFromStorage: () => void;
   setUser: (user: User) => void;
   setLinkedStudents: (students: LinkedStudentInfo[]) => void;
@@ -19,6 +21,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   token: null,
   linkedStudents: [],
   isAuthenticated: false,
+  isInitialized: false,
 
   login: (authResponse: AuthResponse | ParentAuthResponse) => {
     const isParent = authResponse.role === 'PARENT';
@@ -26,7 +29,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const adminResponse = !isParent ? (authResponse as AuthResponse) : null;
 
     const user: User = {
-      id: parentResponse?.parentId || 0,
+      id: parentResponse?.parentId || (adminResponse?.schoolId === 0 ? 0 : (adminResponse?.schoolId ?? 0)),
       name: authResponse.name,
       phone: authResponse.phone,
       role: authResponse.role,
@@ -35,6 +38,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     };
 
     localStorage.setItem('schoolpay_token', authResponse.token);
+    if (authResponse.refreshToken) {
+      localStorage.setItem('schoolpay_refresh_token', authResponse.refreshToken);
+    }
     localStorage.setItem('schoolpay_user', JSON.stringify(user));
 
     let students: LinkedStudentInfo[] = [];
@@ -45,25 +51,50 @@ export const useAuthStore = create<AuthState>((set) => ({
       localStorage.removeItem('schoolpay_students');
     }
 
-    set({ token: authResponse.token, user, linkedStudents: students, isAuthenticated: true });
+    set({
+      user,
+      token: authResponse.token,
+      linkedStudents: students,
+      isAuthenticated: true,
+      isInitialized: true,
+    });
   },
 
-  logout: () => {
+  logout: async () => {
+    const refreshToken = localStorage.getItem('schoolpay_refresh_token');
+
+    if (refreshToken) {
+      try {
+        await apiClient.post('/auth/logout', { refreshToken });
+      } catch {
+        // Ignore errors — clear locally anyway
+      }
+    }
+
     localStorage.removeItem('schoolpay_token');
+    localStorage.removeItem('schoolpay_refresh_token');
     localStorage.removeItem('schoolpay_user');
     localStorage.removeItem('schoolpay_students');
-    set({ user: null, token: null, linkedStudents: [], isAuthenticated: false });
+
+    set({
+      user: null,
+      token: null,
+      isAuthenticated: false,
+      linkedStudents: [],
+      isInitialized: true,
+    });
   },
 
   initializeFromStorage: () => {
     const token = localStorage.getItem('schoolpay_token');
     const userStr = localStorage.getItem('schoolpay_user');
     const studentsStr = localStorage.getItem('schoolpay_students');
+
     let linkedStudents: LinkedStudentInfo[] = [];
     if (studentsStr) {
       try {
         linkedStudents = JSON.parse(studentsStr);
-      } catch (e) {
+      } catch {
         localStorage.removeItem('schoolpay_students');
       }
     }
@@ -71,13 +102,28 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (token && userStr) {
       try {
         const user = JSON.parse(userStr) as User;
-        set({ token, user, linkedStudents, isAuthenticated: true });
-      } catch (error) {
+        set({
+          token,
+          user,
+          linkedStudents,
+          isAuthenticated: true,
+          isInitialized: true,
+        });
+      } catch {
         localStorage.removeItem('schoolpay_token');
+        localStorage.removeItem('schoolpay_refresh_token');
         localStorage.removeItem('schoolpay_user');
         localStorage.removeItem('schoolpay_students');
-        set({ user: null, token: null, linkedStudents: [], isAuthenticated: false });
+        set({
+          user: null,
+          token: null,
+          linkedStudents: [],
+          isAuthenticated: false,
+          isInitialized: true,
+        });
       }
+    } else {
+      set({ isInitialized: true });
     }
   },
 

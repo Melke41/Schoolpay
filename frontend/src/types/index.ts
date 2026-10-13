@@ -125,6 +125,7 @@ export interface ApiResponse<T> {
 
 export interface AuthResponse {
   token: string;
+  refreshToken: string;
   role: 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'PARENT';
   schoolId: number;
   name: string;
@@ -143,6 +144,7 @@ export interface LinkedStudentInfo {
 
 export interface ParentAuthResponse {
   token: string;
+  refreshToken: string;
   role: 'PARENT';
   parentId: number;
   name: string;

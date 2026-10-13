@@ -7,6 +7,7 @@ import com.schoolpay.dto.ParentRegisterRequest;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.exception.UnauthorizedException;
 import com.schoolpay.model.Parent;
+import com.schoolpay.model.RefreshToken;
 import com.schoolpay.model.Student;
 import com.schoolpay.repository.ParentRepository;
 import com.schoolpay.repository.StudentRepository;
@@ -28,6 +29,7 @@ public class ParentAuthService {
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder;
     private final NotificationService notificationService;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional
     public ParentAuthResponse registerParent(ParentRegisterRequest request) {
@@ -77,6 +79,12 @@ public class ParentAuthService {
 
         // Generate JWT token (schoolId = 0L for parents)
         String token = jwtUtil.generateToken(parent.getPhone(), 0L, "PARENT", parent.getId());
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(
+                parent.getPhone(),
+                "PARENT",
+                0L,
+                parent.getId()
+        );
 
         List<LinkedStudentInfo> studentInfos = matchingStudents.stream()
                 .map(this::mapToLinkedStudentInfo)
@@ -84,6 +92,7 @@ public class ParentAuthService {
 
         return ParentAuthResponse.builder()
                 .token(token)
+                .refreshToken(refreshToken.getToken())
                 .role("PARENT")
                 .parentId(parent.getId())
                 .name(parent.getName())
@@ -129,9 +138,16 @@ public class ParentAuthService {
 
         // Generate JWT token (schoolId = 0L for parents)
         String token = jwtUtil.generateToken(parent.getPhone(), 0L, "PARENT", parent.getId());
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(
+                parent.getPhone(),
+                "PARENT",
+                0L,
+                parent.getId()
+        );
 
         return ParentAuthResponse.builder()
                 .token(token)
+                .refreshToken(refreshToken.getToken())
                 .role("PARENT")
                 .parentId(parent.getId())
                 .name(parent.getName())

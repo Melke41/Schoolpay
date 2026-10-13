@@ -13,7 +13,8 @@ import java.util.List;
 @Builder
 public class ParentAuthResponse {
     private String token;
-    private String role;      // always "PARENT"
+    private String refreshToken;
+    private String role; // always "PARENT"
     private Long parentId;
     private String name;
     private String phone;
