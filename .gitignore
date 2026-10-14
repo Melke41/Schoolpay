@@ -14,3 +14,10 @@ dist/
 
 # OS
 .DS_Store
+
+# Docker
+.env.docker
+.env.production
+.env.staging
+nginx/ssl/
+docker-compose.override.yml

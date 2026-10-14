@@ -855,8 +855,28 @@ All in /frontend/src/components/common/:
 
 ---
 
-## Phase 8: DevOps & Deployment — NEXT
-- Step 1: Dockerize backend (Dockerfile, multi-stage build, docker-compose)
+## Phase 8: DevOps & Deployment — IN PROGRESS
+- Step 1: Dockerize the Application (COMPLETE)
+  - Backend:
+    - Multi-stage Dockerfile (`backend/Dockerfile`): OpenJDK 17 build stage (`eclipse-temurin:17-jdk-alpine`) with maven caching + lightweight JRE runtime stage (`eclipse-temurin:17-jre-alpine`).
+    - Dedicated non-root user `schoolpay:schoolpay`.
+    - JVM container flags: `-XX:+UseContainerSupport`, `-XX:MaxRAMPercentage=75.0`, `-Djava.security.egd=file:/dev/./urandom`.
+    - Healthcheck endpoint on `http://localhost:8080/api/health`.
+    - `.dockerignore` ignoring `target/`, local env files, and logs.
+  - Frontend:
+    - Multi-stage Dockerfile (`frontend/Dockerfile`): Node.js 20 build stage (`node:20-alpine`) using `npm ci --frozen-lockfile` + Nginx Alpine runtime (`nginx:alpine`).
+    - Build-time configurable `ARG VITE_API_BASE_URL` with `ENV VITE_API_BASE_URL`.
+    - Production `nginx.conf`: Gzip compression, strict security headers (X-Frame-Options DENY, nosniff, Referrer-Policy, Cache-Control), SPA history routing fallback to `index.html`, immutable caching for static assets, no-cache for `/sw.js`, and `/health` probe endpoint.
+    - `.dockerignore` ignoring `node_modules/`, `dist/`, local env files, and logs.
+  - Orchestration & Reverse Proxy:
+    - `docker-compose.yml`: Development stack running backend + frontend connected via `schoolpay-network` bridge, with healthcheck dependency waiting for backend readiness.
+    - `.env.docker.example`: Clean template committed with required environment variable placeholders.
+    - `docker-compose.prod.yml`: Production stack with backend, frontend, and external Nginx reverse proxy service. Includes log rotation (`json-file`, max 10MB x 3).
+    - `nginx/nginx.prod.conf`: SSL termination, HTTP->HTTPS redirection, upstream load routing, rate limiting zones (`api` at 10 req/s, `login` at 1 req/s burst 5).
+  - Scripts:
+    - Cross-platform build & run scripts (`scripts/build.sh`, `scripts/run-dev.sh`, `scripts/run-prod.sh`, plus PowerShell `.ps1` helpers).
+  - Security & Git:
+    - `.gitignore` updated to strictly ignore `.env.docker`, `.env.production`, `.env.staging`, `nginx/ssl/`, and compose overrides.
 - Step 2: Environment profiles (application-prod.properties, env var overrides)
 - Step 3: CI/CD with GitHub Actions (test, build, security scan, deploy)
 - Step 4: Deploy backend to DigitalOcean (Droplet/App Platform, Nginx reverse proxy, SSL certbot)
