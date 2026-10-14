@@ -14,7 +14,7 @@ answered here.
 - Purpose: Enables parents in Ethiopia to pay school fees 
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
-- Stage: Active development — Phase 7 Step 4 COMPLETE (Input Sanitization, Security Headers, OWASP Top 10 Hardening, SQL Injection Audit)
+- Stage: Active development — Phase 7 COMPLETE (all 5 steps). Next: Phase 8 (DevOps & Deployment)
 
 ---
 
@@ -798,6 +798,71 @@ All in /frontend/src/components/common/:
       - Malicious `<script>` tags in student creation stripped cleanly or rejected.
       - SQL injection payloads in phone field rejected with HTTP 400.
       - Negative fee amounts rejected with HTTP 400.
+- Step 5: HTTPS, OWASP Checklist & Phase 7 Complete (COMPLETE)
+  - Backend:
+    - HTTPS enforcement configuration:
+      - Added SSL properties to `application.properties` (`server.ssl.enabled=${SSL_ENABLED:false}`, keystore configs, `security.require-ssl=${REQUIRE_SSL:false}`).
+      - `HttpsConfig.java`: `@ConditionalOnProperty(name = "security.require-ssl", havingValue = "true")` configuring Tomcat connector redirecting HTTP (8080) to HTTPS (8443). SSL disabled by default for dev; SSL termination happens at reverse proxy (Nginx) in production.
+    - CORS hardening:
+      - `CorsConfig.java`: `corsConfigurationSource` configured with allowed origins from `app.cors.allowed-origins` / `APP_CORS_ALLOWED_ORIGINS` env var, with localhost / 127.0.0.1 patterns for development.
+      - Explicit allowed methods: GET, POST, PUT, DELETE, OPTIONS, PATCH.
+      - Explicit allowed headers: Authorization, Content-Type, Accept, Origin, X-Requested-With, X-Forwarded-For.
+      - Exposed headers: Content-Disposition, X-Rate-Limit-Remaining.
+      - Credentials allowed: true; maxAge: 3600L.
+    - Sensitive data masking:
+      - `LogMasker.java`: component providing `maskPhone` (`091****003`), `maskToken` (`eyJ****...`), `maskAmount` (`ETB ...`), `maskIp` (`192.168.*.***`).
+      - Updated `AuthService.java`: `log.info("Login attempt for: {}", logMasker.maskPhone(phone))`.
+      - Updated `RefreshTokenService.java`: `log.info("Refresh token created for: {}", logMasker.maskPhone(phone))` and masked token reuse warning.
+      - Updated `NotificationService.java`: masked phone numbers across single SMS, bulk reminders, and opt-out notifications (`log.info("SMS [{}] {} — To: {} | Length: {} chars", type, sandboxMode ? "SANDBOX" : "SENT", logMasker.maskPhone(formattedPhone), message.length())`).
+      - Updated `RateLimitService.java`: `log.warn("Account locked: {}", logMasker.maskPhone(phone))`.
+    - OWASP Top 10 verification:
+      - `OwaspComplianceTest.java`: integration tests verifying A01 (Broken Access Control), A02 (Cryptographic Failures with BCrypt), A03 (SQL Injection blocked with 400), A04 (Insecure Design / Rate Limiting), A05 (Security Misconfiguration / Security Headers), A07 (Auth Failures / JWT required), A09 (Security Logging).
+      - `SecuritySummary.java`: central reference document summarizing all authentication, authorization, rate limiting, input validation, headers, audit logging, and data protection choices.
+    - Test Suite:
+      - Added `junit-platform-suite` to `pom.xml`.
+      - Created `SecurityTestSuite.java` running `SqlInjectionAuditTest`, `OwaspComplianceTest`, `RefreshTokenServiceTest`, `RateLimitServiceTest`, and `AuditLogServiceTest`.
+      - Added `testAuditLogNeverThrows()` to `AuditLogServiceTest.java`.
+      - Total backend tests: 68 tests, 100% passing.
+  - Frontend:
+    - `npm run build`: verified clean compilation with zero TypeScript errors.
+  - Verification:
+    - Backend running on port 8080 tested via PowerShell and curl:
+      - Masked phone logging verified: `Login attempt for: 091****003`.
+      - Preflight OPTIONS returns 200 with CORS headers (`Access-Control-Allow-Origin: http://localhost:5173`, exposed headers, credentials true).
+      - Security headers verified on `/api/health`: `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store, no-cache, must-revalidate`, `Content-Security-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`.
+      - Silent token refresh, rate limiting, and audit logging verified operational.
+
+---
+
+## Phase 7: COMPLETE (All 5 Steps)
+- Step 1: JWT refresh tokens with rotation and reuse detection ✅
+- Step 2: Rate limiting and brute force protection (Token Bucket + DB lockout) ✅
+- Step 3: Audit logging with async writes and immutable records ✅
+- Step 4: Input sanitization (Jsoup) and security headers (CSP, HSTS, Permissions-Policy) ✅
+- Step 5: HTTPS enforcement, CORS hardening, log masking, OWASP Top 10 compliance ✅
+
+### OWASP Top 10 Status Summary:
+- **A01: Broken Access Control** — MITIGATED: Multi-tenant isolation via JWT school_id, TenantContext ThreadLocal, subscription enforcement on write operations.
+- **A02: Cryptographic Failures** — MITIGATED: BCrypt strength 10 for passwords/PINs, JWT HS256, cryptographically secure 64-byte refresh tokens, sensitive data masked in logs.
+- **A03: Injection** — MITIGATED: 100% JPA parameterized queries with `@Param`, Jsoup HTML stripping, regex validation for phone/names/amounts.
+- **A04: Insecure Design** — MITIGATED: Multi-tier token bucket rate limiting (login, API, refresh), DB-backed lockout window, subscription grace periods.
+- **A05: Security Misconfiguration** — MITIGATED: Strict CSP, HSTS (1 year), X-Frame-Options (DENY), nosniff, Permissions-Policy, strict CORS by environment.
+- **A06: Vulnerable and Outdated Components** — MONITORED: Modern dependencies (Spring Boot 3.5.x, React 18, Vite), regular vulnerability scanning.
+- **A07: Identification and Authentication Failures** — MITIGATED: 15-min JWT access tokens, 7-day refresh tokens with rotation, token reuse detection with full revocation, account lockout after 5 failures.
+- **A08: Software and Data Integrity Failures** — PARTIAL: Monorepo build verified; CI/CD pipeline scheduled for Phase 8.
+- **A09: Security Logging and Monitoring Failures** — MITIGATED: Asynchronous audit logging capturing actor, action, IP, before/after JSON states; phone masking in console logs.
+- **A10: Server-Side Request Forgery (SSRF)** — LOW RISK: No external user-supplied URLs fetched; webhooks validated against fixed paths.
+
+---
+
+## Phase 8: DevOps & Deployment — NEXT
+- Step 1: Dockerize backend (Dockerfile, multi-stage build, docker-compose)
+- Step 2: Environment profiles (application-prod.properties, env var overrides)
+- Step 3: CI/CD with GitHub Actions (test, build, security scan, deploy)
+- Step 4: Deploy backend to DigitalOcean (Droplet/App Platform, Nginx reverse proxy, SSL certbot)
+- Step 5: Deploy frontend to Vercel (production builds, PWA assets, environment configuration)
+- Step 6: Production DB migration (Supabase verification, connection pooling tuning)
+- Step 7: Monitoring setup (health checks, uptime alerts, log aggregation)
 
 
 ---

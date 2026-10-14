@@ -8,11 +8,13 @@ import com.schoolpay.model.Admin;
 import com.schoolpay.model.RefreshToken;
 import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.util.JwtUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
+@Slf4j
 public class AuthService {
 
     private final AdminRepository adminRepository;
@@ -24,6 +26,9 @@ public class AuthService {
 
     @Autowired(required = false)
     private com.schoolpay.util.InputSanitizer inputSanitizer;
+
+    @Autowired(required = false)
+    private com.schoolpay.util.LogMasker logMasker = new com.schoolpay.util.LogMasker();
 
     @Autowired
     public AuthService(AdminRepository adminRepository,
@@ -53,6 +58,8 @@ public class AuthService {
         if (inputSanitizer != null) {
             phone = inputSanitizer.sanitizePhone(request.getPhone());
         }
+
+        log.info("Login attempt for: {}", logMasker.maskPhone(phone));
 
         // Check account lockout first
         if (rateLimitService != null) {

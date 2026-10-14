@@ -27,6 +27,9 @@ public class RefreshTokenService {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired(required = false)
+    private com.schoolpay.util.LogMasker logMasker = new com.schoolpay.util.LogMasker();
+
     @Transactional
     public RefreshToken createRefreshToken(
             String phone, String role, 
@@ -49,6 +52,9 @@ public class RefreshTokenService {
             .plusSeconds(refreshExpiration / 1000));
         token.setIsRevoked(false);
 
+        log.info("Refresh token created for: {}", 
+            logMasker.maskPhone(phone));
+
         return refreshTokenRepository.save(token);
     }
 
@@ -63,7 +69,8 @@ public class RefreshTokenService {
             // Token reuse detected — security event
             // Revoke ALL tokens for this user
             revokeAllForUser(refreshToken.getUserPhone());
-            log.warn("Refresh token reuse detected for user phone: {}, role: {}", refreshToken.getUserPhone(), refreshToken.getUserRole());
+            log.warn("Refresh token reuse detected for user phone: {}, role: {}", 
+                logMasker.maskPhone(refreshToken.getUserPhone()), refreshToken.getUserRole());
             throw new UnauthorizedException(
                 "Refresh token reuse detected. " +
                 "Please login again.");

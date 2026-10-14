@@ -70,6 +70,9 @@ public class NotificationService {
     @Autowired(required = false)
     private NotificationPreferenceService preferenceService;
 
+    @Autowired(required = false)
+    private com.schoolpay.util.LogMasker logMasker = new com.schoolpay.util.LogMasker();
+
     @PostConstruct
     public void init() {
         try {
@@ -118,7 +121,7 @@ public class NotificationService {
         if (parentRepository != null && preferenceService != null) {
             java.util.Optional<com.schoolpay.model.Parent> parentOpt = parentRepository.findByPhone(phone);
             if (parentOpt.isPresent() && !preferenceService.shouldSendSmsToParent(parentOpt.get().getId(), "payment_reminder")) {
-                log.info("SMS reminder skipped — parent {} has opted out", phone);
+                log.info("SMS reminder skipped — parent {} has opted out", logMasker.maskPhone(phone));
                 return;
             }
         }
@@ -166,11 +169,16 @@ public class NotificationService {
             // 0911234567 → +251911234567
             String formattedPhone = formatPhoneNumber(phone);
 
-            if (smsConfig.isSandboxMode()) {
+            boolean sandboxMode = smsConfig.isSandboxMode();
+
+            if (sandboxMode) {
                 // In sandbox: log instead of actually sending
                 // AT sandbox needs real API setup which costs money
-                log.info("SMS [{}] SANDBOX — To: {} | Message: {}",
-                    type, formattedPhone, message);
+                log.info("SMS [{}] {} — To: {} | Length: {} chars",
+                    type,
+                    "SANDBOX",
+                    logMasker.maskPhone(formattedPhone),
+                    message.length());
                 return;
             }
 
@@ -184,18 +192,22 @@ public class NotificationService {
 
             for (Recipient recipient : recipients) {
                 if ("Success".equals(recipient.status)) {
-                    log.info("SMS [{}] sent to {} — messageId: {}",
-                        type, formattedPhone, recipient.messageId);
+                    log.info("SMS [{}] {} — To: {} | Length: {} chars | messageId: {}",
+                        type,
+                        "SENT",
+                        logMasker.maskPhone(formattedPhone),
+                        message.length(),
+                        recipient.messageId);
                 } else {
                     log.error("SMS [{}] failed to {} — status: {}",
-                        type, formattedPhone, recipient.status);
+                        type, logMasker.maskPhone(formattedPhone), recipient.status);
                 }
             }
 
         } catch (Exception e) {
             // Never let SMS failure break the payment flow
             log.error("SMS [{}] error for {} — {}",
-                type, phone, e.getMessage());
+                type, logMasker.maskPhone(phone), e.getMessage());
         }
     }
 
@@ -271,7 +283,7 @@ public class NotificationService {
                 if (hasParent && parentPhone != null && !parentPhone.trim().isEmpty()) {
                     if (preferenceService != null && student.getParent() != null
                             && !preferenceService.shouldSendSmsToParent(student.getParent().getId(), "payment_reminder")) {
-                        log.info("SMS reminder skipped for student {} — parent {} opted out", student.getId(), parentPhone);
+                        log.info("SMS reminder skipped for student {} — parent {} opted out", student.getId(), logMasker.maskPhone(parentPhone));
                         totalSkipped++;
                         details.add(ReminderDetail.builder()
                                 .studentId(student.getId())

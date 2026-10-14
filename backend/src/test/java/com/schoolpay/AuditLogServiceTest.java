@@ -21,7 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class AuditLogServiceTest {
+public class AuditLogServiceTest {
 
     @Mock
     private AuditLogRepository auditLogRepository;
@@ -79,6 +79,14 @@ class AuditLogServiceTest {
                     null
             );
         });
+    }
+
+    @Test
+    void testAuditLogNeverThrows() {
+        assertDoesNotThrow(() ->
+            auditLogService.logAuthEvent(
+                null, null, null,
+                "TEST", null, false, "test error"));
     }
 
     @Test

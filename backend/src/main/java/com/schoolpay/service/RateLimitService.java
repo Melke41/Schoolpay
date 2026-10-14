@@ -26,6 +26,9 @@ public class RateLimitService {
     @Autowired
     private LoginAttemptRepository loginAttemptRepository;
 
+    @Autowired(required = false)
+    private com.schoolpay.util.LogMasker logMasker = new com.schoolpay.util.LogMasker();
+
     // In-memory buckets per identifier
     private final ConcurrentHashMap<String, Bucket> loginBuckets = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Bucket> apiBuckets = new ConcurrentHashMap<>();
@@ -92,6 +95,7 @@ public class RateLimitService {
             .countFailedAttempts(phone, windowStart);
         
         if (failedAttempts != null && failedAttempts >= config.getLogin().getRequests()) {
+            log.warn("Account locked: {}", logMasker.maskPhone(phone));
             throw new RateLimitExceededException(
                 "Account temporarily locked due to " +
                 "too many failed attempts. " +
