@@ -877,12 +877,25 @@ All in /frontend/src/components/common/:
     - Cross-platform build & run scripts (`scripts/build.sh`, `scripts/run-dev.sh`, `scripts/run-prod.sh`, plus PowerShell `.ps1` helpers).
   - Security & Git:
     - `.gitignore` updated to strictly ignore `.env.docker`, `.env.production`, `.env.staging`, `nginx/ssl/`, and compose overrides.
-- Step 2: Environment profiles (application-prod.properties, env var overrides)
-- Step 3: CI/CD with GitHub Actions (test, build, security scan, deploy)
-- Step 4: Deploy backend to DigitalOcean (Droplet/App Platform, Nginx reverse proxy, SSL certbot)
-- Step 5: Deploy frontend to Vercel (production builds, PWA assets, environment configuration)
-- Step 6: Production DB migration (Supabase verification, connection pooling tuning)
-- Step 7: Monitoring setup (health checks, uptime alerts, log aggregation)
+- Step 2: Environment profiles & CI/CD Pipelines (COMPLETE)
+  - Environment Profiles:
+    - `application-dev.properties`: verbose debug logging (`com.schoolpay=DEBUG`, `hibernate.format_sql=true`), relaxed rate limits (20 login, 500 api/min), sandboxed Telebirr/CBE/Africa's Talking, disabled report admin notifications.
+    - `application-staging.properties`: INFO logging, production rate limits (5 login/15m, 100 api/1m), sandboxed payment/SMS providers, enabled report notifications.
+    - `application-prod.properties`: minimal logging (`WARN`/`ERROR`), strict rate limits, production payment/SMS gateways configurable via env vars, HikariCP pool tuned (max pool 10, min idle 2, timeouts configured).
+    - `docker-compose.yml`: updated backend with `SPRING_PROFILES_ACTIVE=dev`.
+    - `docker-compose.prod.yml`: updated backend with `SPRING_PROFILES_ACTIVE=prod`.
+  - CI/CD Pipelines:
+    - `.github/workflows/ci.yml`: runs on pushes to `main`, `develop`, `feature/**` and PRs to `main`. Four jobs: `backend-test` (Java 17, H2 test profile, surefire upload, JAR packaging), `frontend-test` (Node 20, npm ci, tsc --noEmit strict check, vite build), `docker-build` (builds backend and frontend Docker images with GHA cache), `security-scan` (OWASP dependency check with suppression.xml).
+    - `.github/workflows/cd.yml`: runs on pushes to `main` and `workflow_dispatch`. Docker Hub authentication, tags `:latest` and `:${{ github.sha }}`, SSH deploy to DigitalOcean droplet, zero-downtime rolling restart, health check probe verification, Slack/console notifications.
+  - Security & Governance:
+    - `suppression.xml`: OWASP dependency check false positive configuration.
+    - `backend/pom.xml`: added `org.owasp:dependency-check-maven:9.0.9`.
+    - `docs/github-secrets.md`: documented all required secrets (Docker Hub, DigitalOcean SSH, API URLs) and branch protection policies for `main`.
+    - `docs/cicd.md`: architectural documentation of CI/CD pipelines and branching model.
+- Step 3: Deploy backend to DigitalOcean (Droplet/App Platform, Nginx reverse proxy, SSL certbot)
+- Step 4: Deploy frontend to Vercel (production builds, PWA assets, environment configuration)
+- Step 5: Production DB migration (Supabase verification, connection pooling tuning)
+- Step 6: Monitoring setup (health checks, uptime alerts, log aggregation)
 
 
 ---

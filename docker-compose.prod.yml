@@ -18,7 +18,7 @@ services:
       - TELEBIRR_SANDBOX=false
       - CBE_SANDBOX=false
       - APP_CORS_ALLOWED_ORIGINS=${FRONTEND_URL}
-      - SPRING_PROFILES_ACTIVE=default
+      - SPRING_PROFILES_ACTIVE=prod
       - SSL_ENABLED=false
       - REQUIRE_SSL=false
     restart: always
