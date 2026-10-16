@@ -17,15 +17,21 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import com.schoolpay.dto.AppMetrics;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.schoolpay.service.ReportService;
 import org.springframework.http.HttpHeaders;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/superadmin")
 @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -43,6 +49,9 @@ public class SuperAdminController {
 
     @Autowired(required = false)
     private SecurityUtil securityUtil;
+
+    @Autowired(required = false)
+    private MeterRegistry meterRegistry;
 
     public SuperAdminController(SchoolService schoolService, AdminService adminService,
                                 com.schoolpay.service.NotificationService notificationService,
@@ -228,6 +237,59 @@ public class SuperAdminController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .header(HttpHeaders.CONTENT_TYPE, mediaType)
                 .body(bytes);
+    }
+
+    // GET /api/superadmin/metrics
+    // Returns key application metrics
+    // SUPER_ADMIN only
+    @GetMapping("/metrics")
+    public ResponseEntity<ApiResponse<AppMetrics>> getMetrics() {
+        AppMetrics metrics = new AppMetrics();
+
+        // Get counters from Micrometer
+        if (meterRegistry != null) {
+            try {
+                Counter paymentCounter = meterRegistry
+                    .find("schoolpay.payments.total")
+                    .counter();
+                metrics.setTotalPaymentsProcessed(
+                    paymentCounter != null 
+                        ? (long) paymentCounter.count() : 0L);
+
+                Counter loginSuccess = meterRegistry
+                    .find("schoolpay.auth.login.success")
+                    .counter();
+                metrics.setTotalLoginSuccesses(
+                    loginSuccess != null 
+                        ? (long) loginSuccess.count() : 0L);
+
+                Counter loginFail = meterRegistry
+                    .find("schoolpay.auth.login.failure")
+                    .counter();
+                metrics.setTotalLoginFailures(
+                    loginFail != null 
+                        ? (long) loginFail.count() : 0L);
+
+                Counter smsCounter = meterRegistry
+                    .find("schoolpay.sms.sent")
+                    .counter();
+                metrics.setTotalSmsSent(
+                    smsCounter != null 
+                        ? (long) smsCounter.count() : 0L);
+
+            } catch (Exception e) {
+                log.error("Failed to read metrics: {}", e.getMessage());
+            }
+        } else {
+            metrics.setTotalPaymentsProcessed(0L);
+            metrics.setTotalLoginSuccesses(0L);
+            metrics.setTotalLoginFailures(0L);
+            metrics.setTotalSmsSent(0L);
+        }
+
+        metrics.setTimestamp(LocalDateTime.now());
+        return ResponseEntity.ok(ApiResponse.success(
+            metrics, "Application metrics retrieved"));
     }
 
     private String getClientIp(HttpServletRequest request) {

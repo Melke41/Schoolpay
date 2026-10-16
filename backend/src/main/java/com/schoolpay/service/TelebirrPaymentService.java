@@ -20,6 +20,7 @@ import com.schoolpay.util.TxRefGenerator;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,9 @@ public class TelebirrPaymentService {
     private final TxRefGenerator txRefGenerator;
     private final NotificationService notificationService;
     private final NotificationCenterService notificationCenterService;
+
+    @Autowired(required = false)
+    private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
 
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
@@ -163,6 +167,10 @@ public class TelebirrPaymentService {
             payment.setPaidAt(LocalDateTime.now());
             paymentRepository.save(payment);
             log.info("Payment {} confirmed as PAID via webhook", payload.getTxRef());
+
+            if (schoolPayMetrics != null) {
+                schoolPayMetrics.recordPayment("TELEBIRR", payment.getAmount());
+            }
 
             if (payment.getStudent() != null && payment.getStudent().getParent() != null) {
                 notificationService.sendPaymentConfirmation(

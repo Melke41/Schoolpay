@@ -855,7 +855,7 @@ All in /frontend/src/components/common/:
 
 ---
 
-## Phase 8: DevOps & Deployment — IN PROGRESS
+## Phase 8: DevOps & Deployment — COMPLETE
 - Step 1: Dockerize the Application (COMPLETE)
   - Backend:
     - Multi-stage Dockerfile (`backend/Dockerfile`): OpenJDK 17 build stage (`eclipse-temurin:17-jdk-alpine`) with maven caching + lightweight JRE runtime stage (`eclipse-temurin:17-jre-alpine`).
@@ -911,46 +911,53 @@ All in /frontend/src/components/common/:
   - Database Migration Checklist (`scripts/db-migration-checklist.md`): 15 table verification queries, 9 production performance indexes (payments, students, audit logs, refresh tokens, notifications, login attempts), seed data checks, rollback strategy.
   - Database Backup Automation (`scripts/backup-db.sh`): daily automated export of payments, schools, and students tables via `psql COPY`, tar.gz compression, 30-day retention cleanup.
   - Production Readiness Checklist (`docs/production-readiness.md`): comprehensive 8-category readiness audit (Security, Backend, Frontend, Database, Payments, Notifications, Operations, Business).
-  - Production Secrets Generator (`scripts/generate-secrets.sh`): local helper generating 64-character base64 JWT secret and Supabase password guidance.
-- Step 5: Production DB migration (Supabase verification, connection pooling tuning)
-- Step 6: Monitoring setup (health checks, uptime alerts, log aggregation)
+- Step 5: Monitoring, metrics, health endpoints (COMPLETE)
+  - Spring Boot Actuator (`backend/pom.xml`, `application.properties`, `application-prod.properties`): Actuator endpoints `/actuator/health` (public) and restricted endpoints (`SUPER_ADMIN`).
+  - Enhanced Health Checks (`HealthController.java`, `HealthStatus.java`, `DetailedHealth.java`): public `/api/health` returning version and status UP; `/api/health/detailed` (SUPER_ADMIN) checking DB connectivity, connection pool, school count, and payments today across all schools.
+  - Custom Micrometer Metrics (`SchoolPayMetrics.java`): safe non-throwing counters for total payments processed, login successes, login failures, and SMS sent wired into `PaymentService`, `TelebirrPaymentService`, `AuthService`, and `NotificationService`.
+  - Super Admin Metrics Endpoint (`SuperAdminController.java`, `AppMetrics.java`): `/api/superadmin/metrics` returning application counters.
+  - Uptime Monitoring Guide (`docs/monitoring-setup.md`): UptimeRobot / BetterUptime setup, alert escalation levels (Email, SMS, Call), and recovery playbooks for downtime, DB disconnects, and disk space.
+  - Application Performance Monitoring (`scripts/perf-check.sh`): curl-based latency and status check script with alerting thresholds.
+  - Super Admin Monitoring UI (`SuperAdminDashboardPage.tsx`, `monitoring.ts`): live System Status card displaying API status, Database status, session payments count, and today's total payments with 30s/60s polling.
 
 ---
 
-## Deployment (Phase 8 Step 3)
+## Phase 8: DevOps & Deployment — COMPLETE
 
-### Infrastructure
-- Provider: DigitalOcean
-- Droplet: Ubuntu 22.04, $12/month
-- Region: Frankfurt (eu-west)
-- Domain: schoolpay.et (planned)
+### Steps Completed
+- Step 1: Docker images (multi-stage, non-root)
+- Step 2: GitHub Actions CI/CD, env profiles
+- Step 3: DigitalOcean deployment, nginx SSL
+- Step 4: Vercel frontend, production DB checklist
+- Step 5: Monitoring, metrics, health endpoints
 
-### Architecture
-- Nginx: SSL termination + reverse proxy
-- Backend: Docker container on port 8080
-- Frontend: Docker container on port 3000
+### Deployment Architecture
+- Frontend: Vercel (global CDN) or Docker + nginx
+- Backend: DigitalOcean Droplet (Docker container)
 - Database: Supabase PostgreSQL (external)
+- DNS: schoolpay.et → DigitalOcean droplet
+- SSL: Let's Encrypt via certbot
 
-### Deployment Flow
-1. Developer pushes to feature branch
-2. CI runs tests (GitHub Actions)
-3. PR merged to develop → more tests
-4. PR from develop to main → CD deploys to production
-5. CD pulls Docker images from Docker Hub
-6. SSH deploys to DigitalOcean droplet
-7. Health check verifies deployment
+### Monitoring
+- Uptime: UptimeRobot (free, 5-min checks)
+- Health endpoint: GET /api/health (public)
+- Detailed health: GET /api/health/detailed (super admin)
+- Metrics: GET /api/superadmin/metrics (super admin)
+- Logs: Docker json-file driver, 10MB rotation
+- Backup: Daily CSV export, 30-day retention
 
-### Key Files
-- /scripts/setup-droplet.sh — server setup
-- /scripts/setup-ssl.sh — SSL with Let's Encrypt
-- /scripts/monitor.sh — health monitoring
-- /nginx/schoolpay.conf — nginx config
-- /docs/deployment-guide.md — full guide
-- /docker-compose.prod.yml — production stack
+### CI/CD Flow
+1. Push to feature branch → CI tests run
+2. PR to develop → tests + Docker build check
+3. PR to main → CD deploys to DigitalOcean
+4. Vercel deploys frontend automatically on main push
 
-### Environment Variables (production)
-Set in /opt/schoolpay/.env.production on server
-Never committed to git
+### Phase 9: NEXT — Multi-School Onboarding
+- Step 1: Self-service school registration
+- Step 2: School branding (logo upload)
+- Step 3: Bulk student CSV import
+- Step 4: Regional filtering
+- Step 5: Amharic language support
 
 
 ---

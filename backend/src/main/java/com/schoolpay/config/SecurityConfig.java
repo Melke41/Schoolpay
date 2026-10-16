@@ -46,12 +46,16 @@ public class SecurityConfig {
                     "/api/payments/sandbox/confirm/cbe/**",
                     "/api/admin/subscription/payment/webhook",
                     "/api/admin/subscription/payment/sandbox/confirm/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("/actuator/**").hasAnyAuthority(SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
+                .requestMatchers(HttpMethod.GET, "/api/health", "/health").permitAll()
+                .requestMatchers("/api/health/detailed", "/health/detailed", "/api/api/health/detailed").hasAnyAuthority(SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
                 .requestMatchers("/api/profile/**").authenticated()
+                .requestMatchers("/api/superadmin/**").hasAnyAuthority(SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
                 .requestMatchers("/api/admin/**").hasAnyRole(SCHOOL_ADMIN, SUPER_ADMIN)
                 .requestMatchers("/api/parent/**").hasAnyAuthority(PARENT, "ROLE_" + PARENT, SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
                 .requestMatchers("/api/payments/**").hasAnyAuthority(PARENT, "ROLE_" + PARENT, SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
-                .anyRequest().hasRole(SUPER_ADMIN)
+                .anyRequest().hasAnyAuthority(SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
             )
             .exceptionHandling(exceptions -> exceptions
                 .authenticationEntryPoint((request, response, authException) -> {

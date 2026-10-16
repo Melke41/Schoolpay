@@ -30,6 +30,9 @@ public class AuthService {
     @Autowired(required = false)
     private com.schoolpay.util.LogMasker logMasker = new com.schoolpay.util.LogMasker();
 
+    @Autowired(required = false)
+    private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
+
     @Autowired
     public AuthService(AdminRepository adminRepository,
                        JwtUtil jwtUtil,
@@ -134,8 +137,15 @@ public class AuthService {
                     admin.getId()
             );
 
+            if (schoolPayMetrics != null) {
+                schoolPayMetrics.recordLoginSuccess(admin.getRole());
+            }
+
             return new AuthResponse(token, refreshToken.getToken(), admin.getRole(), schoolId, admin.getName(), admin.getPhone());
         } catch (UnauthorizedException e) {
+            if (schoolPayMetrics != null) {
+                schoolPayMetrics.recordLoginFailure();
+            }
             throw e;
         }
     }

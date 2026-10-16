@@ -39,6 +39,9 @@ public class PaymentService {
     @Autowired(required = false)
     private com.schoolpay.util.InputSanitizer inputSanitizer;
 
+    @Autowired(required = false)
+    private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
+
     @Autowired
     public PaymentService(
             PaymentRepository paymentRepository,
@@ -117,6 +120,10 @@ public class PaymentService {
                 .build();
 
         Payment saved = paymentRepository.save(payment);
+
+        if (schoolPayMetrics != null) {
+            schoolPayMetrics.recordPayment("CASH", payment.getAmount());
+        }
 
         // Notify parent of cash payment recorded
         if (student.getParent() != null && student.getParent().getPhone() != null) {

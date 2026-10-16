@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getAllSchools } from '../../api/schools';
 import { getSubscriptionSummary } from '../../api/subscriptions';
+import { getAppMetrics, getDetailedHealth } from '../../api/monitoring';
 import { useAuthStore } from '../../store/authStore';
 import { useNavigate } from 'react-router-dom';
 import type { School } from '../../types';
@@ -19,6 +20,26 @@ export const SuperAdminDashboardPage = () => {
     queryKey: ['subscription-summary'],
     queryFn: getSubscriptionSummary,
   });
+
+  // Fetch system metrics
+  const { data: metricsData } = useQuery({
+    queryKey: ['app-metrics'],
+    queryFn: getAppMetrics,
+    refetchInterval: 60000, // every minute
+    staleTime: 30000,
+  });
+
+  const metrics = metricsData?.data?.data;
+
+  // Fetch detailed health
+  const { data: healthData } = useQuery({
+    queryKey: ['detailed-health'],
+    queryFn: getDetailedHealth,
+    refetchInterval: 30000,
+    staleTime: 15000,
+  });
+
+  const health = healthData?.data?.data;
 
   const summary = summaryData?.data?.data;
   const schools: School[] = schoolsData?.data || [];
@@ -79,6 +100,61 @@ export const SuperAdminDashboardPage = () => {
           >
             <span>+</span> Manage Schools
           </Button>
+        </div>
+      </div>
+
+      {/* System Status Section */}
+      <div className="bg-white rounded-xl p-6 border border-gray-100 mb-6">
+        <h3 className="font-semibold text-gray-800 mb-4">
+          System Status
+        </h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="text-center">
+            <div className={`w-3 h-3 rounded-full mx-auto mb-1 ${
+              health?.status === 'UP' 
+                ? 'bg-green-500' 
+                : 'bg-red-500'
+            }`} />
+            <p className="text-xs text-gray-500">API</p>
+            <p className={`text-sm font-medium ${
+              health?.status === 'UP' 
+                ? 'text-green-700' 
+                : 'text-red-700'
+            }`}>
+              {health?.status ?? 'Checking...'}
+            </p>
+          </div>
+          <div className="text-center">
+            <div className={`w-3 h-3 rounded-full mx-auto mb-1 ${
+              health?.database === 'UP' 
+                ? 'bg-green-500' 
+                : 'bg-red-500'
+            }`} />
+            <p className="text-xs text-gray-500">Database</p>
+            <p className={`text-sm font-medium ${
+              health?.database === 'UP' 
+                ? 'text-green-700' 
+                : 'text-red-700'
+            }`}>
+              {health?.database ?? 'Checking...'}
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="text-lg font-bold text-blue-600">
+              {metrics?.totalPaymentsProcessed ?? 0}
+            </p>
+            <p className="text-xs text-gray-500">
+              Payments (session)
+            </p>
+          </div>
+          <div className="text-center">
+            <p className="text-lg font-bold text-green-600">
+              {health?.paymentsToday ?? 0}
+            </p>
+            <p className="text-xs text-gray-500">
+              Payments Today
+            </p>
+          </div>
         </div>
       </div>
 

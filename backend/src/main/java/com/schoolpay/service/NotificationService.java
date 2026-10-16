@@ -73,6 +73,9 @@ public class NotificationService {
     @Autowired(required = false)
     private com.schoolpay.util.LogMasker logMasker = new com.schoolpay.util.LogMasker();
 
+    @Autowired(required = false)
+    private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
+
     @PostConstruct
     public void init() {
         try {
@@ -165,6 +168,10 @@ public class NotificationService {
             String message, 
             String type) {
         try {
+            if (schoolPayMetrics != null) {
+                schoolPayMetrics.recordSmsSent(type);
+            }
+
             // Format Ethiopian phone number for AT
             // 0911234567 → +251911234567
             String formattedPhone = formatPhoneNumber(phone);
