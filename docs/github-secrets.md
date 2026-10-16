@@ -21,6 +21,11 @@ None required — CI uses test profile with H2
 - API_URL: https://schoolpay.et/api
 - HEALTH_CHECK_URL: https://schoolpay.et/api/health
 
+### Vercel Secrets
+- VERCEL_TOKEN: from vercel.com → Settings → Tokens
+- VERCEL_ORG_ID: from vercel.com → Settings → General
+- VERCEL_PROJECT_ID: from project settings
+
 ## Repository Environments
 Create a "production" environment in:
 GitHub → Settings → Environments → New environment

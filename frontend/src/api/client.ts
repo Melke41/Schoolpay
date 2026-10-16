@@ -1,5 +1,7 @@
 import axios, { type AxiosInstance } from 'axios';
 
+// Use environment variable in production
+// Falls back to localhost for development
 export const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
 let isRefreshing = false;
@@ -24,8 +26,10 @@ const processQueue = (
 
 const apiClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
-  headers: { 'Content-Type': 'application/json' },
-  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  timeout: 15000, // 15 seconds for production
 });
 
 // Request interceptor — attach access token

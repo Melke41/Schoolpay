@@ -124,3 +124,62 @@ docker tag melke41/schoolpay-backend:[previous-sha] \
     melke41/schoolpay-backend:latest
 docker-compose -f docker-compose.prod.yml up -d backend
 ```
+
+---
+
+## Frontend Deployment — Vercel
+
+### Option A: Deploy via Vercel CLI
+
+Install Vercel CLI:
+```bash
+npm install -g vercel
+```
+
+Deploy from frontend directory:
+```bash
+cd frontend
+vercel --prod
+```
+
+Set environment variables in Vercel dashboard:
+- VITE_API_BASE_URL: https://api.schoolpay.et/api
+
+### Option B: Deploy via GitHub Integration
+
+1. Go to vercel.com → New Project
+2. Import GitHub repo: Melke41/Schoolpay
+3. Configure:
+   - Root Directory: frontend
+   - Build Command: npm run build
+   - Output Directory: dist
+   - Node.js Version: 20
+4. Add Environment Variables:
+   - VITE_API_BASE_URL = https://api.schoolpay.et/api
+5. Deploy
+
+### Custom Domain on Vercel
+
+1. Vercel Dashboard → Project → Settings → Domains
+2. Add domain: schoolpay.et
+3. Vercel provides SSL automatically
+4. Update DNS:
+   - A record: @ → 76.76.21.21 (Vercel IP)
+   - CNAME: www → cname.vercel-dns.com
+
+### Vercel vs DigitalOcean Frontend
+
+Option A (Vercel):
+- FREE for personal projects
+- Global CDN — fast everywhere
+- Automatic SSL
+- Zero config deployments
+- Best for: frontend only
+
+Option B (DigitalOcean with nginx):
+- Paid ($12/month includes frontend)
+- Full control
+- Same server as backend
+- Best for: keeping everything together
+
+RECOMMENDATION: Use Vercel for frontend, DigitalOcean for backend. This is the modern JAMstack approach.

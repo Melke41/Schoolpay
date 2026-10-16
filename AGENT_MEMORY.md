@@ -900,7 +900,18 @@ All in /frontend/src/components/common/:
   - SSL Automation (`scripts/setup-ssl.sh`): Certbot standalone certificate issuance, Nginx vhost linking, cron auto-renewal.
   - Deployment Documentation (`docs/deployment-guide.md`): Step-by-step droplet setup, DNS mapping, deployment, SSL configuration, GitHub secrets, monitoring, and zero-downtime rollback procedures.
   - Health Monitoring & Auto-recovery (`scripts/monitor.sh`): 5-minute cron health monitoring script with auto-restart fallback on failure.
-- Step 4: Deploy frontend to Vercel (production builds, PWA assets, environment configuration)
+- Step 4: Deploy frontend to Vercel & Production DB (COMPLETE)
+  - Vercel Configuration (`frontend/vercel.json`): SPA routing fallback to index.html, immutable asset caching, PWA service worker no-cache headers, security headers (X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy).
+  - Environment Configuration: `frontend/.env.production` (`https://api.schoolpay.et/api`) and `frontend/.env.staging` (`https://staging-api.schoolpay.et/api`) committed with public API URLs.
+  - Frontend Build Scripts (`frontend/package.json`): added `type-check` script (`tsc --noEmit`), verified `tsc -b && vite build`.
+  - API Client (`frontend/src/api/client.ts`): environment-aware `BASE_URL` falling back to localhost, 15s timeout configured for long-running report exports.
+  - GitHub Actions CD (`.github/workflows/cd.yml`): added `deploy-frontend-vercel` job triggered on `main` branch pushes using `amondnet/vercel-action@v25`.
+  - GitHub Secrets Guide (`docs/github-secrets.md`): added Vercel deployment secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`).
+  - Vercel Deployment Documentation (`docs/deployment-guide.md`): detailed setup for Vercel CLI, GitHub integration, custom domain DNS, and architecture comparison (Vercel vs DO).
+  - Database Migration Checklist (`scripts/db-migration-checklist.md`): 15 table verification queries, 9 production performance indexes (payments, students, audit logs, refresh tokens, notifications, login attempts), seed data checks, rollback strategy.
+  - Database Backup Automation (`scripts/backup-db.sh`): daily automated export of payments, schools, and students tables via `psql COPY`, tar.gz compression, 30-day retention cleanup.
+  - Production Readiness Checklist (`docs/production-readiness.md`): comprehensive 8-category readiness audit (Security, Backend, Frontend, Database, Payments, Notifications, Operations, Business).
+  - Production Secrets Generator (`scripts/generate-secrets.sh`): local helper generating 64-character base64 JWT secret and Supabase password guidance.
 - Step 5: Production DB migration (Supabase verification, connection pooling tuning)
 - Step 6: Monitoring setup (health checks, uptime alerts, log aggregation)
 
