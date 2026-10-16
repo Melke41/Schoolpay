@@ -892,10 +892,54 @@ All in /frontend/src/components/common/:
     - `backend/pom.xml`: added `org.owasp:dependency-check-maven:9.0.9`.
     - `docs/github-secrets.md`: documented all required secrets (Docker Hub, DigitalOcean SSH, API URLs) and branch protection policies for `main`.
     - `docs/cicd.md`: architectural documentation of CI/CD pipelines and branching model.
-- Step 3: Deploy backend to DigitalOcean (Droplet/App Platform, Nginx reverse proxy, SSL certbot)
+- Step 3: Deploy to DigitalOcean (COMPLETE)
+  - Droplet provisioning script (`scripts/setup-droplet.sh`): Ubuntu 22.04, Docker, Docker Compose, non-root user `schoolpay`, Nginx, Certbot, fail2ban SSH protection, UFW firewall (22, 80, 443), logrotate (14-day rotation).
+  - Environment Template (`scripts/env.production.template`): Complete production env vars for Supabase, JWT, Africa's Talking, Telebirr/CBE, merchant phone, CORS, Spring profile.
+  - Production Compose (`docker-compose.prod.yml`): Configured for Docker Hub images `${DOCKER_USERNAME:-melke41}/schoolpay-*`, healthcheck probe, bridge network, json-file log rotation.
+  - Nginx Configuration (`nginx/schoolpay.conf`): SSL termination (Let's Encrypt), HTTP->HTTPS redirect, rate limiting (10r/s API, 1r/s login), upstream reverse proxy to backend (8080) and frontend (3000), security headers (HSTS, DENY, nosniff), static asset caching, health probe.
+  - SSL Automation (`scripts/setup-ssl.sh`): Certbot standalone certificate issuance, Nginx vhost linking, cron auto-renewal.
+  - Deployment Documentation (`docs/deployment-guide.md`): Step-by-step droplet setup, DNS mapping, deployment, SSL configuration, GitHub secrets, monitoring, and zero-downtime rollback procedures.
+  - Health Monitoring & Auto-recovery (`scripts/monitor.sh`): 5-minute cron health monitoring script with auto-restart fallback on failure.
 - Step 4: Deploy frontend to Vercel (production builds, PWA assets, environment configuration)
 - Step 5: Production DB migration (Supabase verification, connection pooling tuning)
 - Step 6: Monitoring setup (health checks, uptime alerts, log aggregation)
+
+---
+
+## Deployment (Phase 8 Step 3)
+
+### Infrastructure
+- Provider: DigitalOcean
+- Droplet: Ubuntu 22.04, $12/month
+- Region: Frankfurt (eu-west)
+- Domain: schoolpay.et (planned)
+
+### Architecture
+- Nginx: SSL termination + reverse proxy
+- Backend: Docker container on port 8080
+- Frontend: Docker container on port 3000
+- Database: Supabase PostgreSQL (external)
+
+### Deployment Flow
+1. Developer pushes to feature branch
+2. CI runs tests (GitHub Actions)
+3. PR merged to develop → more tests
+4. PR from develop to main → CD deploys to production
+5. CD pulls Docker images from Docker Hub
+6. SSH deploys to DigitalOcean droplet
+7. Health check verifies deployment
+
+### Key Files
+- /scripts/setup-droplet.sh — server setup
+- /scripts/setup-ssl.sh — SSL with Let's Encrypt
+- /scripts/monitor.sh — health monitoring
+- /nginx/schoolpay.conf — nginx config
+- /docs/deployment-guide.md — full guide
+- /docker-compose.prod.yml — production stack
+
+### Environment Variables (production)
+Set in /opt/schoolpay/.env.production on server
+Never committed to git
 
 
 ---
