@@ -15,4 +15,5 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     List<Student> findByParentPhone(String parentPhone);
     List<Student> findByParentId(Long parentId);
     List<Student> findByParentIdAndIsActiveTrue(Long parentId);
+    boolean existsBySchoolIdAndFullNameAndParentPhone(Long schoolId, String fullName, String parentPhone);
 }

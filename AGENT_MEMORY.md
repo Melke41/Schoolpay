@@ -992,9 +992,22 @@ All in /frontend/src/components/common/:
     - Frontend page `SchoolBrandingPage.tsx` with instant preview, color picker, validation, and real-time live preview.
     - `AdminLayout.tsx`: shows school logo / colored initials badge + name + tagline in sidebar header for `SCHOOL_ADMIN`; added "Branding" link in sidebar navigation.
     - Route `/admin/branding` registered in `App.tsx`.
-    - Backend unit tests `SchoolBrandingTest.java` (7/7 passed), all 74 backend tests passing, `npm run build` passing with zero errors.
-- Step 3: Bulk student CSV import — NEXT
-- Step 4: Regional filtering — NOT STARTED
+- Step 3: Bulk student CSV import — COMPLETE
+    - DTOs `CsvImportResult.java` and `CsvRowError.java` for detailed import results.
+    - Template file `/docs/student-import-template.csv` and downloadable endpoint `GET /api/admin/students/import/template`.
+    - `StudentRepository`: added `existsBySchoolIdAndFullNameAndParentPhone` for fast duplicate detection within tenant school.
+    - `CsvImportService`:
+      - MultipartFile validation (< 5MB, `.csv` extension, non-empty).
+      - Header validation with UTF-8 BOM tolerance.
+      - Fault-tolerant row parser with Ethiopian phone sanitization and required field checks.
+      - Duplicates skipped rather than errored, preserving batch progress.
+      - Integrated `NotificationCenterService` notification (`STUDENT_ADDED`, `IMPORT`) and `AuditLogService` audit trail (`BULK_STUDENT_IMPORT`).
+    - `AdminController.java`: added `POST /api/admin/students/import` and `GET /api/admin/students/import/template`.
+    - Unit test suite: `CsvImportServiceTest.java` (6 tests covering valid import, duplicate skipping, invalid row fault-tolerance, empty file, invalid header, non-csv file). Total backend tests: 87, 100% passing.
+    - Frontend API: `importStudentsCsv` (60s timeout, multipart/form-data) and `downloadImportTemplate` in `src/api/students.ts`.
+    - Frontend UI: `AdminStudentsPage.tsx` updated with "📥 Import CSV" button, drag-and-drop file upload modal, template download button, format guide, real-time import progress spinner, comprehensive results view (success, skipped duplicates, errors list with row numbers & reasons), and automatic TanStack Query cache invalidation (`['students']`).
+    - Verified `npm run build` passing with zero TypeScript errors.
+- Step 4: Regional filtering — NEXT
 - Step 5: Amharic language support — NOT STARTED
 
 

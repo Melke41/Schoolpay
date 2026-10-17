@@ -37,6 +37,10 @@ import com.schoolpay.service.AuditLogService;
 import com.schoolpay.service.SchoolService;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.schoolpay.dto.CsvImportResult;
+import com.schoolpay.service.CsvImportService;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
@@ -61,6 +65,7 @@ public class AdminController {
     private final com.schoolpay.service.AnalyticsService analyticsService;
     private final AuditLogService auditLogService;
     private final SchoolService schoolService;
+    private final CsvImportService csvImportService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -119,6 +124,57 @@ public class AdminController {
         Long schoolId = securityUtil.getCurrentSchoolId();
         StudentResponse response = studentService.reactivateStudent(id, schoolId);
         return ResponseEntity.ok(ApiResponse.success(response, "Student reactivated successfully"));
+    }
+
+    // POST /api/admin/students/import
+    // Imports students from CSV file
+    // Content-Type: multipart/form-data
+    // Form field: "file" (CSV file)
+    // Returns ApiResponse<CsvImportResult>
+    @PostMapping(value = "/students/import",
+        consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<CsvImportResult>> importStudents(
+            @RequestParam("file") MultipartFile file) throws IOException {
+
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        securityUtil.checkSchoolSubscription(schoolId);
+        String actorPhone = securityUtil.getCurrentPhone();
+
+        CsvImportResult result = csvImportService
+            .importStudents(file, schoolId, actorPhone);
+
+        String message = String.format(
+            "%d students imported successfully",
+            result.getSuccessCount());
+
+        return ResponseEntity.ok(
+            ApiResponse.success(result, message));
+    }
+
+    // GET /api/admin/students/import/template
+    // Returns the CSV template file for download
+    @GetMapping("/students/import/template")
+    public ResponseEntity<byte[]> downloadTemplate() {
+        String template = 
+            "full_name,grade,parent_name," +
+            "parent_phone,has_bus\n" +
+            "Abebe Kebede,Grade 5,Kebede Alemu," +
+            "0911111111,yes\n" +
+            "Sara Tadesse,Grade 4,Tadesse Bekele," +
+            "0922222222,no\n" +
+            "Dawit Haile,Grade 5,Haile Gebre," +
+            "0933333333,yes\n";
+
+        byte[] bytes = template.getBytes(
+            StandardCharsets.UTF_8);
+
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"" +
+                "schoolpay-student-import-template.csv\"")
+            .contentType(MediaType.parseMediaType(
+                "text/csv"))
+            .body(bytes);
     }
 
     // Fee type endpoints

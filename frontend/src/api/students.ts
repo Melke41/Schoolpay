@@ -38,3 +38,53 @@ export const getStudentFeeStatus = async (studentId: number): Promise<ApiRespons
   return resp.data;
 };
 
+export interface CsvRowError {
+  rowNumber: number;
+  rowData: string;
+  errorMessage: string;
+}
+
+export interface CsvImportResult {
+  totalRows: number;
+  successCount: number;
+  errorCount: number;
+  skippedCount: number;
+  errors: CsvRowError[];
+  importedNames: string[];
+  importedAt: string;
+  importedBy: string;
+}
+
+export const importStudentsCsv = (file: File) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiClient.post<ApiResponse<CsvImportResult>>(
+    '/admin/students/import',
+    formData,
+    { 
+      headers: { 
+        'Content-Type': 'multipart/form-data' 
+      },
+      timeout: 60000 // 60s for large files
+    }
+  );
+};
+
+export const downloadImportTemplate = async () => {
+  const response = await apiClient.get(
+    '/admin/students/import/template',
+    { responseType: 'blob' }
+  );
+  const url = window.URL.createObjectURL(
+    new Blob([response.data], { type: 'text/csv' })
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', 
+    'schoolpay-student-import-template.csv');
+  document.body.appendChild(link);
+  link.click();
+  link.parentNode?.removeChild(link);
+  window.URL.revokeObjectURL(url);
+};
+
