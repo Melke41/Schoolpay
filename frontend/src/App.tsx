@@ -24,6 +24,8 @@ import { AuditLogPage } from './pages/admin/AuditLogPage';
 import { SuperAdminAnalyticsPage } from './pages/superadmin/SuperAdminAnalyticsPage';
 import { SuperAdminReportsPage } from './pages/superadmin/SuperAdminReportsPage';
 import { SuperAdminAuditPage } from './pages/superadmin/SuperAdminAuditPage';
+import { SuperAdminRegistrationsPage } from './pages/superadmin/SuperAdminRegistrationsPage';
+import { SchoolRegistrationPage } from './pages/public/SchoolRegistrationPage';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
@@ -47,6 +49,14 @@ function App() {
           element={
             <ErrorBoundary>
               <LoginPage />
+            </ErrorBoundary>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <ErrorBoundary>
+              <SchoolRegistrationPage />
             </ErrorBoundary>
           }
         />
@@ -194,6 +204,14 @@ function App() {
             element={
               <ErrorBoundary>
                 <SuperAdminSchoolsPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="registrations"
+            element={
+              <ErrorBoundary>
+                <SuperAdminRegistrationsPage />
               </ErrorBoundary>
             }
           />

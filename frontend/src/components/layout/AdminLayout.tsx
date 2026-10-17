@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
+import { useQuery } from '@tanstack/react-query';
+import { getPendingRegistrations } from '../../api';
 import { Button } from '../common/Button';
 import { OfflineBanner } from '../common/OfflineBanner';
 import { NotificationBell } from '../admin/NotificationBell';
@@ -23,6 +25,14 @@ export const AdminLayout = () => {
 
   const isActive = (path: string) => location.pathname === path;
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+
+  const { data: pendingRegs } = useQuery({
+    queryKey: ['registrations', 'pending'],
+    queryFn: () => getPendingRegistrations().then((res) => res.data.data),
+    enabled: isSuperAdmin,
+    refetchInterval: 15000,
+  });
+  const pendingRegistrationsCount = (pendingRegs || []).length;
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col relative">
@@ -81,6 +91,28 @@ export const AdminLayout = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                     </svg>
                     Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/superadmin/registrations"
+                    className={`flex items-center justify-between py-2.5 px-3 rounded-lg text-sm font-medium transition ${
+                      isActive('/superadmin/registrations')
+                        ? 'bg-blue-700 text-white shadow-xs'
+                        : 'text-blue-100 hover:bg-blue-800 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      Registrations
+                    </div>
+                    {pendingRegistrationsCount > 0 && (
+                      <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full animate-pulse">
+                        {pendingRegistrationsCount}
+                      </span>
+                    )}
                   </Link>
                 </li>
                 <li>

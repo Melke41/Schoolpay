@@ -11,6 +11,7 @@ import java.util.Optional;
 @Repository
 public interface SchoolRepository extends JpaRepository<School, Long> {
     Optional<School> findByPhone(String phone);
+    boolean existsByPhone(String phone);
     List<School> findBySubscriptionEndDate(LocalDate date);
     List<School> findBySubscriptionStatusIn(List<String> statuses);
 }

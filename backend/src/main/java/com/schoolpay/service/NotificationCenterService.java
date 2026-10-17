@@ -78,6 +78,29 @@ public class NotificationCenterService {
         }
     }
 
+    public void createSuperAdminNotification(
+            String type,
+            String title,
+            String message,
+            Long referenceId,
+            String referenceType) {
+        try {
+            Notification notification = Notification.builder()
+                    .school(null)
+                    .type(type)
+                    .title(title)
+                    .message(message)
+                    .isRead(false)
+                    .referenceId(referenceId)
+                    .referenceType(referenceType)
+                    .build();
+
+            notificationRepository.save(notification);
+        } catch (Exception e) {
+            log.error("Failed to create super admin notification: {}", e.getMessage());
+        }
+    }
+
     public List<NotificationResponse> getNotifications(Long schoolId) {
         if (schoolId == null) return Collections.emptyList();
         return notificationRepository

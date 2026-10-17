@@ -15,3 +15,4 @@ export * from './subscription-payment';
 export * from './analytics';
 export * from './audit';
 export * from './monitoring';
+export * from './registration';

@@ -394,6 +394,19 @@ export const LoginPage = () => {
                 Sign In
               </Button>
             </div>
+
+            <div className="text-center mt-4">
+              <p className="text-sm text-gray-500">
+                New school?{' '}
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="text-blue-600 hover:text-blue-800 font-medium"
+                >
+                  Register your school →
+                </button>
+              </p>
+            </div>
           </form>
         )}
 

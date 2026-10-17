@@ -952,12 +952,39 @@ All in /frontend/src/components/common/:
 3. PR to main → CD deploys to DigitalOcean
 4. Vercel deploys frontend automatically on main push
 
-### Phase 9: NEXT — Multi-School Onboarding
-- Step 1: Self-service school registration
-- Step 2: School branding (logo upload)
-- Step 3: Bulk student CSV import
-- Step 4: Regional filtering
-- Step 5: Amharic language support
+### Phase 9: Multi-School Onboarding
+- Step 1: Self-service school registration (COMPLETE)
+  - Backend:
+    - `SchoolRegistration` entity extending `BaseEntity` (`schoolName`, `schoolAddress`, `schoolPhone`, `schoolType`, `estimatedStudentCount`, `city`, `region`, `contactName`, `contactPhone`, `contactEmail`, `contactRole`, `status`, `rejectionReason`, `approvedAt`, `approvedByPhone`, `createdSchoolId`).
+    - `SchoolRegistrationRepository`: status filtering, ordering desc, phone duplicate checks, pending count.
+    - DTOs: `SchoolRegistrationRequest`, `SchoolRegistrationResponse`, `ReviewRegistrationRequest`.
+    - `SchoolRegistrationService`:
+      - Input sanitization (`InputSanitizer`) for text, names, and phone numbers.
+      - Duplicate prevention across `schools`, `school_registrations`, and `admins` tables.
+      - Automated registration confirmation SMS to applicant: `Ref: REG-{id}`.
+      - Super admin in-app notification on new submissions.
+      - Approval workflow (`@Transactional`): atomically creates `School` (TRIAL status, 30 days) and `Admin` (`SCHOOL_ADMIN` with `SP######` temp password), updates registration status, generates monthly subscription, dispatches approval SMS with credentials, and creates audit log (`SCHOOL_REGISTRATION_APPROVED`).
+      - Rejection workflow: requires rejection reason, updates status to `REJECTED`, dispatches rejection SMS with reason, and logs audit event (`SCHOOL_REGISTRATION_REJECTED`).
+    - `SchoolRegistrationController`:
+      - `POST /api/register/school` (PUBLIC — permitted in `SecurityConfig`).
+      - `GET /api/superadmin/registrations` (`SUPER_ADMIN`).
+      - `GET /api/superadmin/registrations/pending` (`SUPER_ADMIN`).
+      - `GET /api/superadmin/registrations/pending-count` (`SUPER_ADMIN`).
+      - `GET /api/superadmin/registrations/{id}` (`SUPER_ADMIN`).
+      - `PUT /api/superadmin/registrations/{id}/review` (`SUPER_ADMIN`).
+    - Added unit test suite in `SchoolRegistrationServiceTest` (6 tests). Total backend test suite: 74 tests, 100% passing.
+  - Frontend:
+    - `src/api/registration.ts`: typed client methods (`submitSchoolRegistration`, `getPendingRegistrations`, `getAllRegistrations`, `getRegistrationById`, `reviewRegistration`, `getPendingRegistrationCount`).
+    - `SchoolRegistrationPage.tsx` (`/register`): public self-service onboarding form with Ethiopian phone validation, school and contact sections, and success confirmation view showing reference code `REG-{id}` and next steps.
+    - `SuperAdminRegistrationsPage.tsx` (`/superadmin/registrations`): super admin review portal with status filter tabs (Pending, All, Approved, Rejected), review modal with configurable trial days and monthly fee, and rejection reason input.
+    - `AdminLayout.tsx`: added "Registrations" link to Super Admin sidebar with live pending registration count badge (`🔴`).
+    - `LoginPage.tsx`: added "Register your school →" link leading to `/register`.
+    - `App.tsx`: registered `/register` and `/superadmin/registrations` routes.
+    - Verified production build (`npm run build`) passing with zero TypeScript errors.
+- Step 2: School branding (logo upload) — NEXT
+- Step 3: Bulk student CSV import — NOT STARTED
+- Step 4: Regional filtering — NOT STARTED
+- Step 5: Amharic language support — NOT STARTED
 
 
 ---
