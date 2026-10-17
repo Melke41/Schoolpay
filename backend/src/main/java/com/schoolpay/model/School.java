@@ -32,4 +32,11 @@ public class School extends BaseEntity {
 
     @Column(name = "subscription_end_date")
     private LocalDate subscriptionEndDate;
+
+    @Column(name = "tagline")
+    private String tagline;
+
+    @Column(name = "primary_color")
+    @Builder.Default
+    private String primaryColor = "#1A56DB";
 }

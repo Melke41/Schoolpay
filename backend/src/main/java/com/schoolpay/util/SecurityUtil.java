@@ -125,8 +125,8 @@ public class SecurityUtil {
     public String getCurrentPhone() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) {
-            return null;
+            return "unknown";
         }
-        return auth.getName();
+        return auth.getName() != null ? auth.getName() : "unknown";
     }
 }

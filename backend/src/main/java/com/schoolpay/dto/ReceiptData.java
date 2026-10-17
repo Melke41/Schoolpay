@@ -34,4 +34,9 @@ public class ReceiptData {
     private LocalDateTime paidAt;
     private String recordedByName;
     private String academicYear;
+
+    // School branding
+    private String logoUrl;
+    private String tagline;
+    private String primaryColor;
 }

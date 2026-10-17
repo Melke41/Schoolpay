@@ -14,11 +14,14 @@ import com.schoolpay.model.Student;
 import com.schoolpay.model.FeeType;
 import com.schoolpay.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.net.URI;
+import java.net.URL;
 import java.text.NumberFormat;
 import java.time.LocalDateTime;
 import java.time.Month;
@@ -28,6 +31,7 @@ import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ReceiptService {
 
     private final PaymentRepository paymentRepository;
@@ -40,38 +44,7 @@ public class ReceiptService {
             throw new TenantAccessException("Access denied for this payment");
         }
 
-        School school = payment.getSchool();
-        Student student = payment.getStudent();
-        FeeType feeType = payment.getFeeType();
-
-        int monthVal = payment.getMonth() != null ? payment.getMonth() : 1;
-        String monthName = Month.of(monthVal).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
-        String receiptNumber = String.format("SP-%d-%06d", payment.getYear() != null ? payment.getYear() : 2025, payment.getId());
-
-        String academicYear = (feeType != null && feeType.getAcademicYear() != null && !feeType.getAcademicYear().isEmpty())
-                ? feeType.getAcademicYear()
-                : (payment.getYear() + "-" + (payment.getYear() + 1));
-
-        ReceiptData data = ReceiptData.builder()
-                .paymentId(payment.getId())
-                .receiptNumber(receiptNumber)
-                .amount(payment.getAmount())
-                .feeTypeName(feeType != null ? feeType.getName() : "N/A")
-                .feeTypeType(feeType != null ? feeType.getType() : "N/A")
-                .paymentMethod(payment.getPaymentMethod() != null ? payment.getPaymentMethod() : "CASH")
-                .monthName(monthName)
-                .year(payment.getYear())
-                .paidAt(payment.getPaidAt() != null ? payment.getPaidAt() : payment.getCreatedAt())
-                .recordedByName(payment.getRecordedBy() != null ? payment.getRecordedBy().getName() : null)
-                .academicYear(academicYear)
-                .schoolName(school != null ? school.getName() : "SchoolPay Partner School")
-                .schoolAddress(school != null ? school.getAddress() : null)
-                .schoolPhone(school != null ? school.getPhone() : null)
-                .studentName(student != null ? student.getFullName() : "N/A")
-                .studentGrade(student != null ? student.getGrade() : "N/A")
-                .parentName(student != null ? student.getParentName() : "N/A")
-                .parentPhone(student != null ? student.getParentPhone() : "N/A")
-                .build();
+        ReceiptData data = buildReceiptData(payment);
 
         try {
             return generatePdf(data);
@@ -89,6 +62,16 @@ public class ReceiptService {
             throw new TenantAccessException("You do not have access to this payment receipt");
         }
 
+        ReceiptData data = buildReceiptData(payment);
+
+        try {
+            return generatePdf(data);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate PDF receipt: " + e.getMessage(), e);
+        }
+    }
+
+    private ReceiptData buildReceiptData(Payment payment) {
         School school = payment.getSchool();
         Student student = payment.getStudent();
         FeeType feeType = payment.getFeeType();
@@ -101,7 +84,7 @@ public class ReceiptService {
                 ? feeType.getAcademicYear()
                 : (payment.getYear() + "-" + (payment.getYear() + 1));
 
-        ReceiptData data = ReceiptData.builder()
+        return ReceiptData.builder()
                 .paymentId(payment.getId())
                 .receiptNumber(receiptNumber)
                 .amount(payment.getAmount())
@@ -120,13 +103,10 @@ public class ReceiptService {
                 .studentGrade(student != null ? student.getGrade() : "N/A")
                 .parentName(student != null ? student.getParentName() : "N/A")
                 .parentPhone(student != null ? student.getParentPhone() : "N/A")
+                .logoUrl(school != null ? school.getLogoUrl() : null)
+                .tagline(school != null ? school.getTagline() : null)
+                .primaryColor(school != null ? school.getPrimaryColor() : null)
                 .build();
-
-        try {
-            return generatePdf(data);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to generate PDF receipt: " + e.getMessage(), e);
-        }
     }
 
     public byte[] generatePdf(ReceiptData data) throws Exception {
@@ -142,6 +122,14 @@ public class ReceiptService {
         Color NAVY = new Color(10, 22, 40);
         Color BLUE = new Color(26, 86, 219);
         Color LIGHT_GRAY = new Color(248, 250, 252);
+        Color headerColor = BLUE; // default
+        if (data.getPrimaryColor() != null && !data.getPrimaryColor().trim().isEmpty()) {
+            try {
+                headerColor = Color.decode(data.getPrimaryColor());
+            } catch (Exception e) {
+                // Use default blue
+            }
+        }
 
         // Fonts
         Font headerFont = new Font(Font.HELVETICA, 16, Font.BOLD, Color.WHITE);
@@ -158,15 +146,31 @@ public class ReceiptService {
         PdfPTable header = new PdfPTable(1);
         header.setWidthPercentage(100);
         PdfPCell headerCell = new PdfPCell();
-        headerCell.setBackgroundColor(BLUE);
+        headerCell.setBackgroundColor(headerColor);
         headerCell.setPadding(16);
         headerCell.setBorder(Rectangle.NO_BORDER);
 
-        Paragraph headerTitle = new Paragraph("SchoolPay", headerFont);
+        if (data.getLogoUrl() != null && !data.getLogoUrl().trim().isEmpty()) {
+            try {
+                URL logoUrl = URI.create(data.getLogoUrl()).toURL();
+                Image logo = Image.getInstance(logoUrl);
+                logo.scaleToFit(40, 40);
+                logo.setAlignment(Element.ALIGN_LEFT);
+                headerCell.addElement(logo);
+            } catch (Exception e) {
+                log.warn("Could not load logo for receipt: {}", e.getMessage());
+                // Continue without logo
+            }
+        }
+
+        Paragraph headerTitle = new Paragraph(data.getSchoolName() != null ? data.getSchoolName() : "SchoolPay", headerFont);
         headerTitle.setAlignment(Element.ALIGN_LEFT);
         headerCell.addElement(headerTitle);
 
-        Paragraph headerSub = new Paragraph("Digital Payment Receipt", subHeaderFont);
+        String subText = (data.getTagline() != null && !data.getTagline().trim().isEmpty())
+                ? data.getTagline()
+                : "Digital Payment Receipt";
+        Paragraph headerSub = new Paragraph(subText, subHeaderFont);
         headerSub.setAlignment(Element.ALIGN_LEFT);
         headerCell.addElement(headerSub);
 

@@ -16,3 +16,4 @@ export * from './analytics';
 export * from './audit';
 export * from './monitoring';
 export * from './registration';
+export * from './branding';

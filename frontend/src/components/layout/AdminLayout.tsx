@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useQuery } from '@tanstack/react-query';
-import { getPendingRegistrations } from '../../api';
+import { getPendingRegistrations, getSchoolBranding } from '../../api';
 import { Button } from '../common/Button';
 import { OfflineBanner } from '../common/OfflineBanner';
 import { NotificationBell } from '../admin/NotificationBell';
@@ -34,6 +34,14 @@ export const AdminLayout = () => {
   });
   const pendingRegistrationsCount = (pendingRegs || []).length;
 
+  const { data: brandingData } = useQuery({
+    queryKey: ['school-branding'],
+    queryFn: getSchoolBranding,
+    enabled: user?.role === 'SCHOOL_ADMIN',
+    staleTime: 5 * 60 * 1000, // cache 5 min
+  });
+  const branding = brandingData?.data?.data;
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col relative">
       {/* Offline Banner */}
@@ -55,12 +63,41 @@ export const AdminLayout = () => {
       >
         {/* Brand / Logo */}
         <div className="p-4 border-b border-blue-800 flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-white tracking-tight">SchoolPay</h1>
-            <p className="text-xs text-blue-200 mt-0.5">
-              {isSuperAdmin ? 'Super Admin Portal' : 'School Admin Portal'}
-            </p>
-          </div>
+          {!isSuperAdmin && branding ? (
+            <div className="flex items-center gap-3 overflow-hidden">
+              {branding.logoUrl ? (
+                <img
+                  src={branding.logoUrl}
+                  alt="School logo"
+                  className="w-9 h-9 object-contain rounded-lg bg-white p-0.5 shrink-0 shadow-xs"
+                />
+              ) : (
+                <div
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-xs"
+                  style={{ backgroundColor: branding.primaryColor || '#1A56DB' }}
+                >
+                  {branding.name?.substring(0, 2).toUpperCase() || 'SP'}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white truncate max-w-[140px]">
+                  {branding.name || 'SchoolPay'}
+                </p>
+                {branding.tagline && (
+                  <p className="text-xs text-blue-200 truncate max-w-[140px]">
+                    {branding.tagline}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <h1 className="text-xl font-bold text-white tracking-tight">SchoolPay</h1>
+              <p className="text-xs text-blue-200 mt-0.5">
+                {isSuperAdmin ? 'Super Admin Portal' : 'School Admin Portal'}
+              </p>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
@@ -333,6 +370,21 @@ export const AdminLayout = () => {
             </svg>
             <span>Profile</span>
           </Link>
+          {!isSuperAdmin && (
+            <Link
+              to="/admin/branding"
+              className={`flex items-center gap-3 py-2 px-3 rounded-lg text-sm font-medium transition ${
+                isActive('/admin/branding')
+                  ? 'bg-blue-700 text-white'
+                  : 'text-blue-100 hover:bg-blue-800 hover:text-white'
+              }`}
+            >
+              <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+              </svg>
+              <span>Branding</span>
+            </Link>
+          )}
           <Button
             variant="danger"
             size="md"

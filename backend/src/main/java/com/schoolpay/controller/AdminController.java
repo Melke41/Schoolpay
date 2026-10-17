@@ -30,8 +30,12 @@ import com.schoolpay.dto.SubscriptionResponse;
 import com.schoolpay.dto.TrialStatusResponse;
 import com.schoolpay.dto.SchoolAnalyticsResponse;
 import com.schoolpay.dto.AuditLogResponse;
+import com.schoolpay.dto.SchoolBrandingRequest;
+import com.schoolpay.dto.SchoolBrandingResponse;
 import com.schoolpay.service.SubscriptionService;
 import com.schoolpay.service.AuditLogService;
+import com.schoolpay.service.SchoolService;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.Month;
@@ -56,6 +60,7 @@ public class AdminController {
     private final SubscriptionService subscriptionService;
     private final com.schoolpay.service.AnalyticsService analyticsService;
     private final AuditLogService auditLogService;
+    private final SchoolService schoolService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -376,5 +381,49 @@ public class AdminController {
             @PathVariable Long paymentId) {
         List<AuditLogResponse> logs = auditLogService.getResourceHistory("PAYMENT", paymentId);
         return ResponseEntity.ok(ApiResponse.success(logs, "Payment audit log retrieved"));
+    }
+
+    // GET /api/admin/branding
+    // Returns current school branding
+    @GetMapping("/branding")
+    public ResponseEntity<ApiResponse<SchoolBrandingResponse>> getBranding() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        SchoolBrandingResponse response = schoolService.getSchoolBranding(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(response, "School branding retrieved successfully"));
+    }
+
+    // PUT /api/admin/branding
+    // Updates school name, address, phone, tagline, primaryColor
+    @PutMapping("/branding")
+    public ResponseEntity<ApiResponse<SchoolBrandingResponse>> updateBranding(
+            @RequestBody SchoolBrandingRequest request) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        securityUtil.checkSchoolSubscription(schoolId);
+        String actorPhone = securityUtil.getCurrentPhone();
+        SchoolBrandingResponse response = schoolService.updateSchoolBranding(schoolId, request, actorPhone);
+        return ResponseEntity.ok(ApiResponse.success(response, "School branding updated successfully"));
+    }
+
+    // POST /api/admin/branding/logo
+    // Uploads school logo
+    @PostMapping(value = "/branding/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<SchoolBrandingResponse>> uploadLogo(
+            @RequestParam("logo") MultipartFile logo) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        securityUtil.checkSchoolSubscription(schoolId);
+        String actorPhone = securityUtil.getCurrentPhone();
+        SchoolBrandingResponse response = schoolService.uploadSchoolLogo(schoolId, logo, actorPhone);
+        return ResponseEntity.ok(ApiResponse.success(response, "Logo uploaded successfully"));
+    }
+
+    // DELETE /api/admin/branding/logo
+    // Removes school logo
+    @DeleteMapping("/branding/logo")
+    public ResponseEntity<ApiResponse<SchoolBrandingResponse>> deleteLogo() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        securityUtil.checkSchoolSubscription(schoolId);
+        String actorPhone = securityUtil.getCurrentPhone();
+        SchoolBrandingResponse response = schoolService.deleteSchoolLogo(schoolId, actorPhone);
+        return ResponseEntity.ok(ApiResponse.success(response, "Logo deleted successfully"));
     }
 }

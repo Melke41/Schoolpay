@@ -364,6 +364,7 @@ export const LoginPage = () => {
         {loginType === 'admin' && (
           <form onSubmit={handleAdminSubmit} className="space-y-4">
             <Input
+              id="admin-phone"
               label="Phone Number"
               type="text"
               value={adminPhone}
@@ -374,6 +375,7 @@ export const LoginPage = () => {
             />
 
             <Input
+              id="admin-password"
               label="Password"
               type="password"
               value={adminPassword}
@@ -385,6 +387,7 @@ export const LoginPage = () => {
 
             <div className="pt-2">
               <Button
+                id="admin-submit-btn"
                 type="submit"
                 variant="primary"
                 size="lg"

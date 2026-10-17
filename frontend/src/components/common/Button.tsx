@@ -1,6 +1,7 @@
 import React from 'react';
 
 export interface ButtonProps {
+  id?: string;
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
@@ -13,6 +14,7 @@ export interface ButtonProps {
 }
 
 export const Button: React.FC<ButtonProps> = ({
+  id,
   variant = 'primary',
   size = 'md',
   loading = false,
@@ -40,6 +42,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
+      id={id}
       type={type}
       disabled={disabled || loading}
       onClick={onClick}

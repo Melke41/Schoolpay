@@ -981,8 +981,19 @@ All in /frontend/src/components/common/:
     - `LoginPage.tsx`: added "Register your school →" link leading to `/register`.
     - `App.tsx`: registered `/register` and `/superadmin/registrations` routes.
     - Verified production build (`npm run build`) passing with zero TypeScript errors.
-- Step 2: School branding (logo upload) — NEXT
-- Step 3: Bulk student CSV import — NOT STARTED
+- Step 2: School branding & logo upload — COMPLETE
+    - Supabase Storage integration via `SupabaseConfig.java` & `FileStorageService.java` (`school-logos` bucket, 2MB max, JPEG/PNG/WebP/SVG validation, automated orphan file cleanup on logo replacement, dev fallback for placeholder keys).
+    - `School.java` extended with `tagline` and `primaryColor` (hex validated `#RRGGBB`).
+    - DTOs `SchoolBrandingRequest.java` and `SchoolBrandingResponse.java`.
+    - `SchoolService.java`: `getSchoolBranding`, `updateSchoolBranding`, `uploadSchoolLogo`, `deleteSchoolLogo`, with audit logging (`SCHOOL_BRANDING_UPDATED`, `SCHOOL_LOGO_UPLOADED`, `SCHOOL_LOGO_DELETED`).
+    - `AdminController.java`: endpoints `GET /api/admin/branding`, `PUT /api/admin/branding`, `POST /api/admin/branding/logo`, `DELETE /api/admin/branding/logo`.
+    - `ReceiptService.java` & `ReceiptData.java`: branded receipts with school primary color header band and graceful logo embedding (never crashes on logo URL failure).
+    - Frontend API `branding.ts` exported in `api/index.ts`.
+    - Frontend page `SchoolBrandingPage.tsx` with instant preview, color picker, validation, and real-time live preview.
+    - `AdminLayout.tsx`: shows school logo / colored initials badge + name + tagline in sidebar header for `SCHOOL_ADMIN`; added "Branding" link in sidebar navigation.
+    - Route `/admin/branding` registered in `App.tsx`.
+    - Backend unit tests `SchoolBrandingTest.java` (7/7 passed), all 74 backend tests passing, `npm run build` passing with zero errors.
+- Step 3: Bulk student CSV import — NEXT
 - Step 4: Regional filtering — NOT STARTED
 - Step 5: Amharic language support — NOT STARTED
 
