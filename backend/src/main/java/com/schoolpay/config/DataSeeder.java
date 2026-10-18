@@ -53,6 +53,8 @@ public class DataSeeder implements CommandLineRunner {
                         .name("Bole Community School")
                         .address("Bole, Addis Ababa")
                         .phone("0116000001")
+                        .city("Addis Ababa")
+                        .region("Addis Ababa")
                         .subscriptionStatus("ACTIVE")
                         .build();
                 School savedSchool = schoolRepository.save(school);

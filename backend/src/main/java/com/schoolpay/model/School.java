@@ -27,6 +27,12 @@ public class School extends BaseEntity {
     private String address;
     private String phone;
 
+    @Column(name = "city")
+    private String city;
+
+    @Column(name = "region")
+    private String region;
+
     @Column(name = "subscription_status")
     private String subscriptionStatus; // values: "ACTIVE", "INACTIVE", "TRIAL"
 

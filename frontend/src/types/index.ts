@@ -13,6 +13,8 @@ export interface School {
   logoUrl: string | null;
   address: string | null;
   phone: string | null;
+  city?: string | null;
+  region?: string | null;
   subscriptionStatus: 'ACTIVE' | 'INACTIVE' | 'TRIAL';
   subscriptionEndDate: string | null;
 }

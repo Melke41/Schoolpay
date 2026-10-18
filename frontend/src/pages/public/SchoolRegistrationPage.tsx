@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
-import { submitSchoolRegistration } from '../../api';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { submitSchoolRegistration, getEthiopianRegions, getCitiesForRegion } from '../../api';
 import type { SchoolRegistrationRequest, SchoolRegistrationResponse } from '../../api';
 import { Button } from '../../components/common/Button';
 import { Input, validateEthiopianPhone, validateName } from '../../components/common/Input';
@@ -28,6 +28,26 @@ export const SchoolRegistrationPage: React.FC = () => {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
   const [submittedRegistration, setSubmittedRegistration] = useState<SchoolRegistrationResponse | null>(null);
+  const [isOtherCity, setIsOtherCity] = useState(false);
+  const [customCity, setCustomCity] = useState('');
+
+  // Fetch reference regions
+  const { data: regionsData } = useQuery({
+    queryKey: ['ethiopian-regions'],
+    queryFn: getEthiopianRegions,
+    staleTime: Infinity,
+  });
+
+  const regions = Object.keys(regionsData?.data?.data ?? {});
+
+  // Fetch cities for currently selected region
+  const { data: citiesData } = useQuery({
+    queryKey: ['cities', formData.region],
+    queryFn: () => getCitiesForRegion(formData.region || ''),
+    enabled: !!formData.region,
+  });
+
+  const cities = citiesData?.data?.data ?? [];
 
   const mutation = useMutation({
     mutationFn: (data: SchoolRegistrationRequest) => submitSchoolRegistration(data),
@@ -35,13 +55,17 @@ export const SchoolRegistrationPage: React.FC = () => {
       setSubmittedRegistration(res.data.data);
       setApiError(null);
     },
-    onError: (err: any) => {
-      const msg = err.response?.data?.message || err.message || 'Registration failed. Please check your details and try again.';
+    onError: (err: unknown) => {
+      const errorObj = err as { response?: { data?: { message?: string } }; message?: string };
+      const msg = errorObj.response?.data?.message || errorObj.message || 'Registration failed. Please check your details and try again.';
       setApiError(msg);
     },
   });
 
-  const handleChange = (field: keyof SchoolRegistrationRequest, value: any) => {
+  const handleChange = <K extends keyof SchoolRegistrationRequest>(
+    field: K,
+    value: SchoolRegistrationRequest[K]
+  ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (formErrors[field]) {
       setFormErrors((prev) => {
@@ -60,6 +84,10 @@ export const SchoolRegistrationPage: React.FC = () => {
 
     const schoolPhoneErr = validateEthiopianPhone(formData.schoolPhone);
     if (schoolPhoneErr) errors.schoolPhone = schoolPhoneErr;
+
+    if (!formData.region || formData.region.trim().length === 0) {
+      errors.region = 'Region is required';
+    }
 
     if (!formData.city || formData.city.trim().length === 0) {
       errors.city = 'City is required';
@@ -206,7 +234,7 @@ export const SchoolRegistrationPage: React.FC = () => {
                     <select
                       className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
                       value={formData.schoolType}
-                      onChange={(e) => handleChange('schoolType', e.target.value as any)}
+                      onChange={(e) => handleChange('schoolType', e.target.value as 'PRIVATE' | 'NGO' | 'GOVERNMENT')}
                     >
                       <option value="PRIVATE">Private School</option>
                       <option value="NGO">NGO / Charity School</option>
@@ -214,25 +242,105 @@ export const SchoolRegistrationPage: React.FC = () => {
                     </select>
                   </div>
 
-                  <Input
-                    label="City *"
-                    type="text"
-                    placeholder="e.g. Hawassa"
-                    value={formData.city}
-                    onChange={(e) => handleChange('city', e.target.value)}
-                    error={formErrors.city}
-                    required
-                  />
+                  {/* Region Dropdown */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Region *
+                    </label>
+                    <select
+                      value={formData.region}
+                      onChange={(e) => {
+                        const newRegion = e.target.value;
+                        setFormData((prev) => ({
+                          ...prev,
+                          region: newRegion,
+                          city: '',
+                        }));
+                        setIsOtherCity(false);
+                        setCustomCity('');
+                        if (formErrors.region) {
+                          setFormErrors((prev) => {
+                            const next = { ...prev };
+                            delete next.region;
+                            return next;
+                          });
+                        }
+                      }}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                    >
+                      <option value="">Select Region *</option>
+                      {regions.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                    {formErrors.region && (
+                      <p className="text-xs text-red-600 mt-1">{formErrors.region}</p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input
-                    label="Region"
-                    type="text"
-                    placeholder="e.g. Sidama"
-                    value={formData.region || ''}
-                    onChange={(e) => handleChange('region', e.target.value)}
-                  />
+                  {/* City Dropdown (shown when region is selected) */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      City *
+                    </label>
+                    {formData.region ? (
+                      <div className="space-y-2">
+                        <select
+                          value={isOtherCity ? 'Other' : formData.city}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (val === 'Other') {
+                              setIsOtherCity(true);
+                              setFormData((prev) => ({ ...prev, city: '' }));
+                            } else {
+                              setIsOtherCity(false);
+                              setFormData((prev) => ({ ...prev, city: val }));
+                            }
+                            if (formErrors.city) {
+                              setFormErrors((prev) => {
+                                const next = { ...prev };
+                                delete next.city;
+                                return next;
+                              });
+                            }
+                          }}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                        >
+                          <option value="">Select City in {formData.region} *</option>
+                          {cities.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                          <option value="Other">Other (Type city name)</option>
+                        </select>
+
+                        {isOtherCity && (
+                          <Input
+                            placeholder="Enter city name *"
+                            value={customCity}
+                            onChange={(e) => {
+                              setCustomCity(e.target.value);
+                              setFormData((prev) => ({ ...prev, city: e.target.value }));
+                            }}
+                            error={formErrors.city}
+                            required
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <div className="w-full border border-dashed border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400 bg-gray-50">
+                        Select region first to choose city
+                      </div>
+                    )}
+                    {formErrors.city && !isOtherCity && (
+                      <p className="text-xs text-red-600 mt-1">{formErrors.city}</p>
+                    )}
+                  </div>
 
                   <Input
                     label="School Phone Number *"

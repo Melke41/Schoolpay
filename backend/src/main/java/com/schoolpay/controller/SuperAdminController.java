@@ -27,7 +27,9 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import com.schoolpay.dto.RegionalSummary;
 import com.schoolpay.service.ReportService;
 import org.springframework.http.HttpHeaders;
 
@@ -94,9 +96,47 @@ public class SuperAdminController {
     }
 
     @GetMapping("/schools")
-    public ResponseEntity<ApiResponse<List<SchoolResponse>>> getAllSchools() {
-        List<SchoolResponse> schools = schoolService.getAllSchools();
-        return ResponseEntity.ok(ApiResponse.success(schools, "Schools retrieved successfully"));
+    public ResponseEntity<ApiResponse<List<SchoolResponse>>> getSchools(
+            @RequestParam(required = false) String region,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String search) {
+
+        List<SchoolResponse> schools;
+
+        if (search != null && !search.isBlank()) {
+            schools = schoolService.searchSchoolsByName(search.trim());
+        } else if (region != null && !region.isBlank()) {
+            schools = schoolService.getSchoolsByRegion(region.trim());
+        } else if (city != null && !city.isBlank()) {
+            schools = schoolService.getSchoolsByCity(city.trim());
+        } else {
+            schools = schoolService.getAllSchools();
+        }
+
+        // If both region and city were provided (e.g. searched or filtered by region first), refine by city as well
+        if (city != null && !city.isBlank() && (region != null || (search != null && !search.isBlank()))) {
+            schools = schools.stream()
+                .filter(s -> city.equalsIgnoreCase(s.getCity()))
+                .collect(Collectors.toList());
+        }
+
+        // Filter by status if provided
+        if (status != null && !status.isBlank()) {
+            schools = schools.stream()
+                .filter(s -> status.equalsIgnoreCase(s.getSubscriptionStatus()))
+                .collect(Collectors.toList());
+        }
+
+        return ResponseEntity.ok(ApiResponse.success(schools, "Schools retrieved"));
+    }
+
+    // GET /api/superadmin/schools/regional-summary
+    // Regional breakdown for analytics
+    @GetMapping("/schools/regional-summary")
+    public ResponseEntity<ApiResponse<List<RegionalSummary>>> getRegionalSummary() {
+        List<RegionalSummary> summaries = schoolService.getRegionalSummaries();
+        return ResponseEntity.ok(ApiResponse.success(summaries, "Regional summary retrieved"));
     }
 
     @GetMapping("/schools/{id}")

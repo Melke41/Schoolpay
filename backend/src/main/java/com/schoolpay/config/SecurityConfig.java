@@ -43,6 +43,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/parent-login", "/api/auth/parent-register", "/api/auth/refresh").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/register/school").permitAll()
+                .requestMatchers("/api/reference/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                 .requestMatchers(HttpMethod.POST,
                     "/api/payments/webhook/telebirr",

@@ -145,6 +145,8 @@ public class SchoolRegistrationService {
                     .name(reg.getSchoolName())
                     .phone(reg.getSchoolPhone())
                     .address(reg.getSchoolAddress())
+                    .city(reg.getCity())
+                    .region(reg.getRegion())
                     .subscriptionStatus("TRIAL")
                     .subscriptionEndDate(LocalDate.now().plusDays(trialDays))
                     .build();

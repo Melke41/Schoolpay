@@ -1,44 +1,91 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../../api/client';
-import { getAllSchools } from '../../api/schools';
 import { startSchoolTrial } from '../../api/subscriptions';
+import { getEthiopianRegions, getCitiesForRegion, getRegionalSummary, getSchoolsFiltered } from '../../api/reference';
 import type { School } from '../../types';
 import { Button, Card, Input, Badge, Skeleton, validateEthiopianPhone, validateName } from '../../components/common';
 
 export const SuperAdminSchoolsPage: React.FC = () => {
   const queryClient = useQueryClient();
 
-  const [schoolForm, setSchoolForm] = useState({ name: '', address: '', phone: '', logoUrl: '' });
+  const [schoolForm, setSchoolForm] = useState({ 
+    name: '', address: '', phone: '', logoUrl: '', region: '', city: '' 
+  });
   const [adminForm, setAdminForm] = useState({ name: '', phone: '', password: '', schoolId: '' });
   const [schoolLoading, setSchoolLoading] = useState(false);
   const [adminLoading, setAdminLoading] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
-  // Tabs: All | Active | Trial | Inactive
-  const [activeTab, setActiveTab] = useState<'ALL' | 'ACTIVE' | 'TRIAL' | 'INACTIVE'>('ALL');
+  // Filter state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [regionFilter, setRegionFilter] = useState('');
+  const [cityFilter, setCityFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [restartingSchoolId, setRestartingSchoolId] = useState<number | null>(null);
 
-  // Fetch all schools
+  // Debounce search by 400ms
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // When region changes, reset city filter
+  useEffect(() => {
+    setCityFilter('');
+  }, [regionFilter]);
+
+  // Fetch filtered schools (server-side filtering)
   const { data: schoolsData, isLoading: isSchoolsLoading } = useQuery({
-    queryKey: ['schools'],
-    queryFn: getAllSchools,
+    queryKey: ['schools', debouncedSearch, regionFilter, cityFilter, statusFilter],
+    queryFn: () => getSchoolsFiltered({
+      search: debouncedSearch || undefined,
+      region: regionFilter || undefined,
+      city: cityFilter || undefined,
+      status: statusFilter || undefined,
+    }),
+    staleTime: 30000,
   });
 
-  const schools: School[] = schoolsData?.data || [];
+  const schools: School[] = schoolsData?.data?.data || [];
 
-  const trialSchools = schools.filter((s) => s.subscriptionStatus === 'TRIAL');
-  const activeSchools = schools.filter((s) => s.subscriptionStatus === 'ACTIVE');
-  const inactiveSchools = schools.filter((s) => s.subscriptionStatus === 'INACTIVE');
+  // Reference regions
+  const { data: regionsData } = useQuery({
+    queryKey: ['ethiopian-regions'],
+    queryFn: getEthiopianRegions,
+    staleTime: Infinity,
+  });
 
-  const displayedSchools =
-    activeTab === 'ACTIVE'
-      ? activeSchools
-      : activeTab === 'TRIAL'
-        ? trialSchools
-        : activeTab === 'INACTIVE'
-          ? inactiveSchools
-          : schools;
+  const regions = Object.keys(regionsData?.data?.data ?? {});
+
+  // Cities based on selected region
+  const { data: citiesData } = useQuery({
+    queryKey: ['cities', regionFilter],
+    queryFn: () => getCitiesForRegion(regionFilter),
+    enabled: !!regionFilter,
+  });
+
+  const cities = citiesData?.data?.data ?? [];
+
+  // Regional summary
+  const { data: regionalData } = useQuery({
+    queryKey: ['regional-summary'],
+    queryFn: getRegionalSummary,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const regional = regionalData?.data?.data ?? [];
+
+  // Cities for create school form
+  const { data: formCitiesData } = useQuery({
+    queryKey: ['form-cities', schoolForm.region],
+    queryFn: () => getCitiesForRegion(schoolForm.region),
+    enabled: !!schoolForm.region,
+  });
+  const formCities = formCitiesData?.data?.data ?? [];
 
   const createSchool = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,8 +109,9 @@ export const SuperAdminSchoolsPage: React.FC = () => {
       setMessage({ text: 'School created successfully!', isError: false });
       const created = resp.data?.data;
       if (created?.id) setAdminForm((prev) => ({ ...prev, schoolId: String(created.id) }));
-      setSchoolForm({ name: '', address: '', phone: '', logoUrl: '' });
+      setSchoolForm({ name: '', address: '', phone: '', logoUrl: '', region: '', city: '' });
       queryClient.invalidateQueries({ queryKey: ['schools'] });
+      queryClient.invalidateQueries({ queryKey: ['regional-summary'] });
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { message?: string } } };
       setMessage({ text: errorObj?.response?.data?.message || 'Failed to create school', isError: true });
@@ -104,6 +152,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
       setRestartingSchoolId(schoolId);
       await startSchoolTrial(schoolId);
       queryClient.invalidateQueries({ queryKey: ['schools'] });
+      queryClient.invalidateQueries({ queryKey: ['regional-summary'] });
       setMessage({ text: 'Trial started successfully!', isError: false });
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { message?: string } } };
@@ -119,7 +168,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Institutions & School Admins</h1>
         <p className="text-sm text-gray-500 mt-0.5">
-          Register new school entities, manage trials, and assign administrator credentials
+          Organize schools by region and city, manage trials, and assign administrator credentials
         </p>
       </div>
 
@@ -142,55 +191,139 @@ export const SuperAdminSchoolsPage: React.FC = () => {
         </div>
       )}
 
+      {/* Regional Summary Cards */}
+      {regional.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+              <span>📍</span> Schools by Region
+            </h3>
+            {regionFilter && (
+              <button
+                type="button"
+                onClick={() => setRegionFilter('')}
+                className="text-xs text-blue-600 hover:text-blue-800 font-medium hover:underline cursor-pointer"
+              >
+                ✕ Clear region filter ({regionFilter})
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            {regional.map((r) => (
+              <button
+                key={r.region}
+                type="button"
+                onClick={() => setRegionFilter(regionFilter === r.region ? '' : r.region)}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  regionFilter === r.region
+                    ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/20 shadow-xs'
+                    : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-gray-50/60'
+                }`}
+              >
+                <p className="font-semibold text-gray-900 text-xs truncate">{r.region}</p>
+                <p className="text-2xl font-bold text-blue-600 mt-1">{r.totalSchools}</p>
+                <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                  {r.activeSchools} active · {r.trialSchools} trial
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Schools Directory & Trial Management Section */}
       <Card className="border-gray-200 overflow-hidden shadow-xs" padding="none">
+        {/* Card Header & Filter Bar */}
         <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Schools Directory</h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Overview of all registered schools and trial periods
+              Overview of all registered schools, geographic locations, and trial periods
             </p>
           </div>
+        </div>
 
-          {/* Tabs: All | Active | Trial | Inactive */}
-          <div className="flex bg-gray-100 p-1 rounded-xl text-xs font-medium text-gray-600">
-            <button
-              type="button"
-              onClick={() => setActiveTab('ALL')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                activeTab === 'ALL' ? 'bg-white text-gray-900 shadow-xs font-semibold' : 'hover:text-gray-900'
-              }`}
+        {/* Filter and Search Bar */}
+        <div className="p-4 bg-gray-50/80 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+            {/* Search school name */}
+            <div className="relative min-w-[200px] flex-1 max-w-xs">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 text-xs">
+                🔍
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search school name..."
+                className="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            {/* Region Dropdown */}
+            <select
+              value={regionFilter}
+              onChange={(e) => setRegionFilter(e.target.value)}
+              className="bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              All ({schools.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('ACTIVE')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                activeTab === 'ACTIVE' ? 'bg-white text-emerald-700 shadow-xs font-semibold' : 'hover:text-gray-900'
-              }`}
+              <option value="">All Regions</option>
+              {regions.map((reg) => (
+                <option key={reg} value={reg}>
+                  {reg}
+                </option>
+              ))}
+            </select>
+
+            {/* City Dropdown (only when region selected) */}
+            {regionFilter && (
+              <select
+                value={cityFilter}
+                onChange={(e) => setCityFilter(e.target.value)}
+                className="bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">All Cities in {regionFilter}</option>
+                {cities.map((ct) => (
+                  <option key={ct} value={ct}>
+                    {ct}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* Status Dropdown */}
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              Active ({activeSchools.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('TRIAL')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                activeTab === 'TRIAL' ? 'bg-white text-blue-700 shadow-xs font-semibold' : 'hover:text-gray-900'
-              }`}
-            >
-              Trial ({trialSchools.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('INACTIVE')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                activeTab === 'INACTIVE' ? 'bg-white text-rose-700 shadow-xs font-semibold' : 'hover:text-gray-900'
-              }`}
-            >
-              Inactive ({inactiveSchools.length})
-            </button>
+              <option value="">All Statuses</option>
+              <option value="ACTIVE">Active</option>
+              <option value="TRIAL">Trial</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+
+            {(regionFilter || cityFilter || statusFilter || debouncedSearch) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setDebouncedSearch('');
+                  setRegionFilter('');
+                  setCityFilter('');
+                  setStatusFilter('');
+                }}
+                className="text-xs text-blue-600 hover:text-blue-800 font-medium underline ml-1 cursor-pointer"
+              >
+                Reset filters
+              </button>
+            )}
           </div>
+
+          {/* Result count */}
+          <p className="text-xs text-gray-500 whitespace-nowrap">
+            Showing {schools.length} school{schools.length !== 1 ? 's' : ''}
+            {regionFilter || cityFilter || statusFilter || debouncedSearch ? ' (filtered)' : ''}
+          </p>
         </div>
 
         {isSchoolsLoading ? (
@@ -199,9 +332,9 @@ export const SuperAdminSchoolsPage: React.FC = () => {
             <Skeleton variant="line" height="h-8" />
             <Skeleton variant="line" height="h-8" />
           </div>
-        ) : displayedSchools.length === 0 ? (
+        ) : schools.length === 0 ? (
           <div className="p-12 text-center text-sm text-gray-500">
-            No schools found in this category.
+            No schools found matching your search and filter criteria.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -209,14 +342,16 @@ export const SuperAdminSchoolsPage: React.FC = () => {
               <thead className="bg-gray-50/80 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider">
                 <tr>
                   <th scope="col" className="px-6 py-3.5">School</th>
-                  <th scope="col" className="px-6 py-3.5">Contact & Location</th>
+                  <th scope="col" className="px-6 py-3.5">Region</th>
+                  <th scope="col" className="px-6 py-3.5">City</th>
+                  <th scope="col" className="px-6 py-3.5">Contact</th>
                   <th scope="col" className="px-6 py-3.5">Status</th>
                   <th scope="col" className="px-6 py-3.5">Trial / Period</th>
                   <th scope="col" className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {displayedSchools.map((school) => {
+                {schools.map((school) => {
                   const daysLeft = school.subscriptionEndDate
                     ? Math.max(
                         0,
@@ -244,9 +379,21 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                           </div>
                         </div>
                       </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-xs">
+                        {school.region ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                            {school.region}
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-700 font-medium">
+                        {school.city || '—'}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
                         <div>{school.phone || 'No phone'}</div>
-                        <div className="text-gray-400">{school.address || 'Ethiopia'}</div>
+                        <div className="text-gray-400 truncate max-w-[150px]">{school.address || '—'}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {school.subscriptionStatus === 'ACTIVE' && (
@@ -325,9 +472,55 @@ export const SuperAdminSchoolsPage: React.FC = () => {
               onChange={(e) => setSchoolForm({ ...schoolForm, name: e.target.value })}
               required
             />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Region
+                </label>
+                <select
+                  value={schoolForm.region}
+                  onChange={(e) => setSchoolForm({ ...schoolForm, region: e.target.value, city: '' })}
+                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Select Region</option>
+                  {regions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  City
+                </label>
+                {schoolForm.region && formCities.length > 0 ? (
+                  <select
+                    value={schoolForm.city}
+                    onChange={(e) => setSchoolForm({ ...schoolForm, city: e.target.value })}
+                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select City</option>
+                    {formCities.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    placeholder="e.g. Hawassa"
+                    value={schoolForm.city}
+                    onChange={(e) => setSchoolForm({ ...schoolForm, city: e.target.value })}
+                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                )}
+              </div>
+            </div>
             <Input
-              label="Address / Location"
-              placeholder="e.g. Alaba, SNNPR"
+              label="Address / Street Location"
+              placeholder="e.g. Alaba, Main Street"
               value={schoolForm.address}
               onChange={(e) => setSchoolForm({ ...schoolForm, address: e.target.value })}
               required

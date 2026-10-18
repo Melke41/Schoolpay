@@ -19,6 +19,8 @@ public class SchoolResponse {
     private String logoUrl;
     private String address;
     private String phone;
+    private String city;
+    private String region;
     private String subscriptionStatus;
     private LocalDate subscriptionEndDate;
     private LocalDateTime createdAt;

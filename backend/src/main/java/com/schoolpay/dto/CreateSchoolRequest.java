@@ -17,5 +17,7 @@ public class CreateSchoolRequest {
 
     private String address;
     private String phone;
+    private String city;
+    private String region;
     private String logoUrl;
 }

@@ -1007,8 +1007,29 @@ All in /frontend/src/components/common/:
     - Frontend API: `importStudentsCsv` (60s timeout, multipart/form-data) and `downloadImportTemplate` in `src/api/students.ts`.
     - Frontend UI: `AdminStudentsPage.tsx` updated with "📥 Import CSV" button, drag-and-drop file upload modal, template download button, format guide, real-time import progress spinner, comprehensive results view (success, skipped duplicates, errors list with row numbers & reasons), and automatic TanStack Query cache invalidation (`['students']`).
     - Verified `npm run build` passing with zero TypeScript errors.
-- Step 4: Regional filtering — NEXT
-- Step 5: Amharic language support — NOT STARTED
+- Step 4: Regional filtering & school organization — COMPLETE
+    - Backend Reference Data: `EthiopiaRegions.java` containing 13 Ethiopian regions and their major cities (`REGIONS_WITH_CITIES`, `getAllRegions()`, `getCitiesForRegion()`, `isValidRegion()`).
+    - Geographic Fields: `city` and `region` verified/added on `School.java`, `SchoolResponse.java`, `CreateSchoolRequest.java`, and mapped across services (`SchoolRegistrationService`, `DataSeeder`).
+    - Repository & Analytics:
+      - `SchoolRepository`: queries `findByRegionOrderByNameAsc`, `findByCityOrderByNameAsc`, `findByRegionAndSubscriptionStatus`, `findByNameContainingIgnoreCase`, `findDistinctRegions`, `findDistinctCities`, `countSchoolsByRegion`.
+      - `StudentRepository`: added `Long countBySchoolIdAndIsActiveTrue(Long schoolId)`.
+      - DTOs `RegionalSummary.java` and `CityBreakdown.java`.
+      - `SchoolService`: added `getSchoolsByRegion`, `getSchoolsByCity`, `searchSchoolsByName`, `getRegionalSummaries` (aggregated metrics: total, active, trial, inactive schools, total active students, city breakdown).
+    - Endpoints & Security:
+      - `ReferenceController.java`: public endpoints `GET /api/reference/regions` and `GET /api/reference/regions/{region}/cities` permitted in `SecurityConfig` (`/api/reference/**`).
+      - `SuperAdminController.java`: updated `GET /api/superadmin/schools` to accept query params `?region={region}&city={city}&status={status}&search={name}`, and added `GET /api/superadmin/schools/regional-summary`.
+    - Unit Tests: `RegionalFilteringTest.java` (5 unit tests covering region reference retrieval, city retrieval, unknown region fallback, regional summary aggregation, and school filtering by region). Total backend tests: 92, 100% passing.
+    - Frontend API: `src/api/reference.ts` (`getEthiopianRegions`, `getCitiesForRegion`, `getRegionalSummary`, `getSchoolsFiltered`, types `RegionalSummary`, `CityBreakdown`) exported in `src/api/index.ts`.
+    - Frontend UI:
+      - `SuperAdminSchoolsPage.tsx`:
+        - Regional summary cards at the top displaying school counts and active/trial breakdown; cards act as interactive clickable toggle filters with "✕ Clear region filter" button.
+        - Filter toolbar with 400ms debounced search input, Region dropdown (all 13 Ethiopian regions), dynamic City dropdown (only visible when region selected and resets on region change), Status dropdown (ACTIVE, TRIAL, INACTIVE), and dynamic result count badge.
+        - Table enhanced with dedicated "Region" and "City" columns.
+      - `SchoolRegistrationPage.tsx`:
+        - Replaced manual text inputs for region and city with dynamic cascading select dropdowns powered by `/api/reference/regions`.
+        - City dropdown resets automatically on region change, includes an "Other" option with a fallback custom text input for unlisted cities.
+    - Build & Verification: `npm run build` passes with zero TypeScript errors; 92 backend tests pass with zero failures.
+- Step 5: Amharic language support — NEXT
 
 
 ---

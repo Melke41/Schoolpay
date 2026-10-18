@@ -1,12 +1,15 @@
 package com.schoolpay.service;
 
+import com.schoolpay.dto.CityBreakdown;
 import com.schoolpay.dto.CreateSchoolRequest;
+import com.schoolpay.dto.RegionalSummary;
 import com.schoolpay.dto.SchoolBrandingRequest;
 import com.schoolpay.dto.SchoolBrandingResponse;
 import com.schoolpay.dto.SchoolResponse;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.model.School;
 import com.schoolpay.repository.SchoolRepository;
+import com.schoolpay.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,15 +19,19 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class SchoolService {
 
     private final SchoolRepository schoolRepository;
+
+    @Autowired(required = false)
+    private StudentRepository studentRepository;
 
     @Autowired(required = false)
     private com.schoolpay.util.InputSanitizer inputSanitizer;
@@ -35,13 +42,35 @@ public class SchoolService {
     @Autowired(required = false)
     private AuditLogService auditLogService;
 
+    public SchoolService(SchoolRepository schoolRepository) {
+        this.schoolRepository = schoolRepository;
+    }
+
+    @Autowired
+    public SchoolService(
+            SchoolRepository schoolRepository,
+            @Autowired(required = false) StudentRepository studentRepository,
+            @Autowired(required = false) com.schoolpay.util.InputSanitizer inputSanitizer,
+            @Autowired(required = false) FileStorageService fileStorageService,
+            @Autowired(required = false) AuditLogService auditLogService) {
+        this.schoolRepository = schoolRepository;
+        this.studentRepository = studentRepository;
+        this.inputSanitizer = inputSanitizer;
+        this.fileStorageService = fileStorageService;
+        this.auditLogService = auditLogService;
+    }
+
     public SchoolResponse createSchool(CreateSchoolRequest request) {
         String name = request.getName();
         String address = request.getAddress();
         String phone = request.getPhone();
+        String city = request.getCity();
+        String region = request.getRegion();
         if (inputSanitizer != null) {
             name = inputSanitizer.sanitizeName(request.getName());
             address = inputSanitizer.sanitizeText(request.getAddress());
+            city = inputSanitizer.sanitizeText(request.getCity());
+            region = inputSanitizer.sanitizeText(request.getRegion());
             phone = request.getPhone() != null
                 ? inputSanitizer.sanitizePhone(request.getPhone())
                 : null;
@@ -51,6 +80,8 @@ public class SchoolService {
                 .name(name)
                 .address(address)
                 .phone(phone)
+                .city(city)
+                .region(region)
                 .logoUrl(request.getLogoUrl())
                 .subscriptionStatus("TRIAL")
                 .subscriptionEndDate(LocalDate.now().plusDays(30))
@@ -249,6 +280,97 @@ public class SchoolService {
                 .build();
     }
 
+    public List<SchoolResponse> getSchoolsByRegion(String region) {
+        return schoolRepository
+            .findByRegionOrderByNameAsc(region)
+            .stream()
+            .map(this::mapToResponse)
+            .collect(Collectors.toList());
+    }
+
+    public List<SchoolResponse> getSchoolsByCity(String city) {
+        return schoolRepository
+            .findByCityOrderByNameAsc(city)
+            .stream()
+            .map(this::mapToResponse)
+            .collect(Collectors.toList());
+    }
+
+    public List<SchoolResponse> searchSchoolsByName(String name) {
+        return schoolRepository
+            .findByNameContainingIgnoreCase(name)
+            .stream()
+            .map(this::mapToResponse)
+            .collect(Collectors.toList());
+    }
+
+    public List<RegionalSummary> getRegionalSummaries() {
+        List<School> allSchools = schoolRepository.findAll();
+
+        // Group by region
+        Map<String, List<School>> byRegion = allSchools
+            .stream()
+            .filter(s -> s.getRegion() != null && !s.getRegion().trim().isEmpty())
+            .collect(Collectors.groupingBy(s -> s.getRegion().trim()));
+
+        List<RegionalSummary> summaries = new ArrayList<>();
+
+        for (Map.Entry<String, List<School>> entry : byRegion.entrySet()) {
+            String region = entry.getKey();
+            List<School> schools = entry.getValue();
+
+            RegionalSummary summary = new RegionalSummary();
+            summary.setRegion(region);
+            summary.setTotalSchools((long) schools.size());
+            summary.setActiveSchools(schools.stream()
+                .filter(s -> "ACTIVE".equalsIgnoreCase(s.getSubscriptionStatus()))
+                .count());
+            summary.setTrialSchools(schools.stream()
+                .filter(s -> "TRIAL".equalsIgnoreCase(s.getSubscriptionStatus()))
+                .count());
+            summary.setInactiveSchools(schools.stream()
+                .filter(s -> "INACTIVE".equalsIgnoreCase(s.getSubscriptionStatus()))
+                .count());
+
+            // Count active students across schools in region
+            long totalStudents = schools.stream()
+                .mapToLong(s -> studentRepository != null ? studentRepository.countBySchoolIdAndIsActiveTrue(s.getId()) : 0L)
+                .sum();
+            summary.setTotalStudents(totalStudents);
+
+            // Group by city within region
+            Map<String, Long> cityCounts = schools
+                .stream()
+                .filter(s -> s.getCity() != null && !s.getCity().trim().isEmpty())
+                .collect(Collectors.groupingBy(
+                    s -> s.getCity().trim(),
+                    Collectors.counting()));
+
+            List<CityBreakdown> cities = cityCounts
+                .entrySet().stream()
+                .map(e -> {
+                    CityBreakdown cb = new CityBreakdown();
+                    cb.setCity(e.getKey());
+                    cb.setSchoolCount(e.getValue());
+                    return cb;
+                })
+                .sorted((c1, c2) -> Long.compare(c2.getSchoolCount(), c1.getSchoolCount()))
+                .collect(Collectors.toList());
+
+            summary.setCities(cities);
+            summaries.add(summary);
+        }
+
+        // Sort by total schools descending
+        summaries.sort((a, b) -> Long.compare(b.getTotalSchools(), a.getTotalSchools()));
+
+        return summaries;
+    }
+
+    public SchoolResponse toResponse(School school) {
+        return mapToResponse(school);
+    }
+
     private SchoolResponse mapToResponse(School school) {
         return SchoolResponse.builder()
                 .id(school.getId())
@@ -256,6 +378,8 @@ public class SchoolService {
                 .logoUrl(school.getLogoUrl())
                 .address(school.getAddress())
                 .phone(school.getPhone())
+                .city(school.getCity())
+                .region(school.getRegion())
                 .subscriptionStatus(school.getSubscriptionStatus())
                 .subscriptionEndDate(school.getSubscriptionEndDate())
                 .createdAt(school.getCreatedAt())
