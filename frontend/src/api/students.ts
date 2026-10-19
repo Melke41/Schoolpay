@@ -1,5 +1,6 @@
 import apiClient from './client';
 import type { ApiResponse, Student, FeeStatusItem, StudentFeeStatusResponse, PagedResponse, StudentResponse } from '../types';
+import { downloadCsv } from '../utils/download';
 
 export type { FeeStatusItem, StudentFeeStatusResponse };
 
@@ -44,6 +45,7 @@ export const getStudentFeeStatus = async (studentId: number): Promise<ApiRespons
   return resp.data;
 };
 
+
 export interface CsvRowError {
   rowNumber: number;
   rowData: string;
@@ -61,36 +63,48 @@ export interface CsvImportResult {
   importedBy: string;
 }
 
+export interface ImportJob {
+  id: number;
+  status: 'QUEUED' | 'PROCESSING' | 'COMPLETE' | 'FAILED';
+  totalRows: number;
+  processedRows: number;
+  successCount: number;
+  errorCount: number;
+  skippedCount: number;
+  errorsJson?: string;
+  startedAt?: string;
+  completedAt?: string;
+}
+
 export const importStudentsCsv = (file: File) => {
   const formData = new FormData();
   formData.append('file', file);
-  return apiClient.post<ApiResponse<CsvImportResult>>(
+  return apiClient.post<ApiResponse<ImportJob>>(
     '/admin/students/import',
     formData,
     { 
       headers: { 
         'Content-Type': 'multipart/form-data' 
-      },
-      timeout: 60000 // 60s for large files
+      }
     }
   );
 };
+
+export const getImportJobStatus = (jobId: number) =>
+  apiClient.get<ApiResponse<ImportJob>>(
+    `/admin/students/import/status/${jobId}`
+  );
+
+export const getImportHistory = () =>
+  apiClient.get<ApiResponse<ImportJob[]>>(
+    '/admin/students/import/history'
+  );
 
 export const downloadImportTemplate = async () => {
   const response = await apiClient.get(
     '/admin/students/import/template',
     { responseType: 'blob' }
   );
-  const url = window.URL.createObjectURL(
-    new Blob([response.data], { type: 'text/csv' })
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', 
-    'schoolpay-student-import-template.csv');
-  document.body.appendChild(link);
-  link.click();
-  link.parentNode?.removeChild(link);
-  window.URL.revokeObjectURL(url);
+  downloadCsv(response.data, 'schoolpay-student-import-template.csv');
 };
 

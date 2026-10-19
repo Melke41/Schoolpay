@@ -103,8 +103,8 @@ export const SubscriptionPaymentPage: React.FC = () => {
               `/admin/subscription/payment/result?txRef=${activeTxRef}&status=success`
             );
           }
-        } catch (pollErr) {
-          console.warn('Status poll warning:', pollErr);
+        } catch {
+          // Retry on next interval
         }
 
         if (attempts >= 15) {

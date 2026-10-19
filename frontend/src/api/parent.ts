@@ -6,6 +6,7 @@ import type {
   ParentProfileResponse,
   ChangePinRequest,
 } from '../types';
+import { downloadPdf } from '../utils/download';
 
 export interface StudentSummaryCard {
   studentId: number;
@@ -76,15 +77,7 @@ export const downloadParentReceipt = async (paymentId: number): Promise<void> =>
   const response = await apiClient.get(`/parent/payments/${paymentId}/receipt`, {
     responseType: 'blob',
   });
-
-  const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `SchoolPay-Receipt-${paymentId}.pdf`);
-  document.body.appendChild(link);
-  link.click();
-  link.parentNode?.removeChild(link);
-  window.URL.revokeObjectURL(url);
+  downloadPdf(response.data, `SchoolPay-Receipt-${paymentId}.pdf`);
 };
 
 export const getPaymentDetails = async (paymentId: number): Promise<ApiResponse<PaymentResponse>> => {

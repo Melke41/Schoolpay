@@ -189,8 +189,8 @@ export const ParentPayPage: React.FC = () => {
             setSandboxModalOpen(false);
             navigate(`/parent/payment/result?status=failed&txRef=${activeTxRef}`);
           }
-        } catch (e) {
-          console.error('Error polling status:', e);
+        } catch {
+          // Retry on next polling interval
         }
 
         if (attempts >= maxAttempts) {

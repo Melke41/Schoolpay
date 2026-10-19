@@ -8,7 +8,9 @@ import {
   reactivateStudent,
   importStudentsCsv,
   downloadImportTemplate,
-  type CsvImportResult
+  getImportJobStatus,
+  type ImportJob,
+  type CsvRowError
 } from '../../api/students';
 import { downloadStudentLedger } from '../../api/payments';
 import { sendStudentReminder } from '../../api/reminders';
@@ -17,7 +19,7 @@ import { useForm } from 'react-hook-form';
 import { StudentFeeStatusModal } from '../../components/admin/StudentFeeStatusModal';
 import { RecordPaymentModal } from '../../components/admin/RecordPaymentModal';
 import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError, validateEthiopianPhone, validateName, Pagination } from '../../components/common';
-import { showSuccess, showError, showLoadingToast, updateToastSuccess, updateToastError, toastMessages, getErrorMessage } from '../../utils/toast';
+import { showSuccess, showError, showInfo, toastMessages, getErrorMessage } from '../../utils/toast';
 
 export const AdminStudentsPage = () => {
   const queryClient = useQueryClient();
@@ -28,10 +30,9 @@ export const AdminStudentsPage = () => {
 
   // CSV Import State
   const [showImportModal, setShowImportModal] = useState(false);
-  const [importResult, setImportResult] = useState<CsvImportResult | null>(null);
-  const [importing, setImporting] = useState(false);
+  const [currentJobId, setCurrentJobId] = useState<number | null>(null);
+  const hasNotifiedCompleteRef = useRef(false);
   const [dragOver, setDragOver] = useState(false);
-  const [showErrorsList, setShowErrorsList] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
@@ -40,6 +41,52 @@ export const AdminStudentsPage = () => {
   const [recordPaymentModalOpen, setRecordPaymentModalOpen] = useState(false);
 
   const [remindingStudentId, setRemindingStudentId] = useState<number | null>(null);
+
+  // Start import mutation
+  const startImportMutation = useMutation({
+    mutationFn: importStudentsCsv,
+    onSuccess: (response) => {
+      const job = response.data.data as ImportJob;
+      hasNotifiedCompleteRef.current = false;
+      setCurrentJobId(job.id);
+      showInfo(`Processing ${job.totalRows} rows...`);
+    },
+    onError: (error: unknown) => {
+      showError(getErrorMessage(error));
+    }
+  });
+
+  // Poll for progress while job is running
+  const { data: jobData } = useQuery({
+    queryKey: ['import-job', currentJobId],
+    queryFn: () => getImportJobStatus(currentJobId!),
+    enabled: !!currentJobId,
+    refetchInterval: (query) => {
+      const status = query.state.data?.data?.data?.status;
+      if (status === 'COMPLETE' || status === 'FAILED') {
+        return false;
+      }
+      return 1000; // poll every second
+    },
+  });
+
+  const job = jobData?.data?.data as ImportJob | null;
+
+  useEffect(() => {
+    if (job?.status === 'COMPLETE' && !hasNotifiedCompleteRef.current) {
+      hasNotifiedCompleteRef.current = true;
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      showSuccess(`${job.successCount} students imported!`);
+    } else if (job?.status === 'FAILED' && !hasNotifiedCompleteRef.current) {
+      hasNotifiedCompleteRef.current = true;
+      showError('Import failed');
+    }
+  }, [job?.status, job?.successCount, queryClient]);
+
+  // Progress percentage
+  const progress = job?.totalRows 
+    ? Math.round((job.processedRows / job.totalRows) * 100)
+    : 0;
 
   const handleRemind = async (studentId: number) => {
     setRemindingStudentId(studentId);
@@ -53,7 +100,7 @@ export const AdminStudentsPage = () => {
     }
   };
 
-  const handleFile = async (file: File) => {
+  const handleFile = (file: File) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.csv')) {
       showError('Please select a .csv file');
@@ -64,23 +111,9 @@ export const AdminStudentsPage = () => {
       return;
     }
 
-    const toastId = showLoadingToast('Importing students...');
-    setImporting(true);
-    setImportResult(null);
-
-    try {
-      const response = await importStudentsCsv(file);
-      const result = response.data.data;
-      updateToastSuccess(toastId, toastMessages.importComplete(result.successCount, result.errorCount));
-      setImportResult(result);
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-    } catch (error: unknown) {
-      updateToastError(toastId, getErrorMessage(error));
-    } finally {
-      setImporting(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+    startImportMutation.mutate(file);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 
@@ -250,7 +283,7 @@ export const AdminStudentsPage = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
-              setImportResult(null);
+              setCurrentJobId(null);
               setShowImportModal(true);
             }}
             className="flex items-center gap-2 px-4 py-2 border border-emerald-600 text-emerald-700 bg-white hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors shadow-sm"
@@ -513,16 +546,18 @@ export const AdminStudentsPage = () => {
       <Modal
         isOpen={showImportModal}
         onClose={() => {
-          if (!importing) {
+          if (!startImportMutation.isPending && (!job || job.status === 'COMPLETE' || job.status === 'FAILED')) {
             setShowImportModal(false);
-            setImportResult(null);
+            setCurrentJobId(null);
+          } else {
+            setShowImportModal(false);
           }
         }}
-        title={importResult ? 'Import Complete!' : 'Import Students from CSV'}
+        title={job?.status === 'COMPLETE' ? 'Import Complete!' : 'Import Students from CSV'}
         size="lg"
       >
         <div className="space-y-4">
-          {!importResult ? (
+          {!currentJobId ? (
             <>
               <p className="text-sm text-gray-600">
                 Upload a CSV file containing your student records to import them in bulk.
@@ -568,12 +603,12 @@ export const AdminStudentsPage = () => {
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                onClick={() => !importing && fileInputRef.current?.click()}
+                onClick={() => !startImportMutation.isPending && fileInputRef.current?.click()}
                 className={`relative border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
                   dragOver
                     ? 'border-emerald-500 bg-emerald-50/50 scale-[1.01]'
                     : 'border-gray-300 hover:border-gray-400 bg-gray-50/40 hover:bg-gray-50'
-                } ${importing ? 'pointer-events-none opacity-60' : ''}`}
+                } ${startImportMutation.isPending ? 'pointer-events-none opacity-60' : ''}`}
               >
                 <input
                   ref={fileInputRef}
@@ -581,14 +616,14 @@ export const AdminStudentsPage = () => {
                   accept=".csv"
                   className="hidden"
                   onChange={handleFileInputChange}
-                  disabled={importing}
+                  disabled={startImportMutation.isPending}
                 />
 
-                {importing ? (
+                {startImportMutation.isPending ? (
                   <div className="flex flex-col items-center justify-center space-y-2 py-4">
                     <div className="w-8 h-8 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-                    <p className="text-sm font-medium text-gray-700">Importing students from CSV...</p>
-                    <p className="text-xs text-gray-500">Validating and saving records, please wait.</p>
+                    <p className="text-sm font-medium text-gray-700">Starting import...</p>
+                    <p className="text-xs text-gray-500">Queueing file for background processing.</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -612,7 +647,7 @@ export const AdminStudentsPage = () => {
                   variant="ghost"
                   size="md"
                   onClick={() => setShowImportModal(false)}
-                  disabled={importing}
+                  disabled={startImportMutation.isPending}
                 >
                   Cancel
                 </Button>
@@ -620,99 +655,139 @@ export const AdminStudentsPage = () => {
             </>
           ) : (
             <>
-              {/* Import Results View */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-center">
-                  <div className="text-2xl font-bold text-emerald-700">{importResult.successCount}</div>
-                  <div className="text-xs font-semibold text-emerald-800 mt-0.5">✅ Imported</div>
-                </div>
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-center">
-                  <div className="text-2xl font-bold text-amber-700">{importResult.skippedCount}</div>
-                  <div className="text-xs font-semibold text-amber-800 mt-0.5">⏭ Skipped (Duplicates)</div>
-                </div>
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-center">
-                  <div className="text-2xl font-bold text-red-700">{importResult.errorCount}</div>
-                  <div className="text-xs font-semibold text-red-800 mt-0.5">❌ Errors</div>
-                </div>
-              </div>
-
-              {/* Imported preview */}
-              {importResult.importedNames && importResult.importedNames.length > 0 && (
-                <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-lg space-y-1">
-                  <div className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
-                    Imported Students Include:
-                  </div>
-                  <p className="text-xs text-gray-600 leading-relaxed">
-                    {importResult.importedNames.join(', ')}
-                    {importResult.successCount > importResult.importedNames.length && (
-                      <span className="font-semibold text-gray-700">
-                        {' '}... and {importResult.successCount - importResult.importedNames.length} more
-                      </span>
-                    )}
-                  </p>
-                </div>
-              )}
-
-              {/* Errors Breakdown */}
-              {importResult.errors && importResult.errors.length > 0 && (
-                <div className="border border-red-200 rounded-lg overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setShowErrorsList(!showErrorsList)}
-                    className="w-full flex items-center justify-between p-3 bg-red-50/70 text-left hover:bg-red-50 transition"
-                  >
-                    <span className="text-xs font-bold text-red-800 uppercase tracking-wide">
-                      Errors ({importResult.errors.length}) — Click to {showErrorsList ? 'hide' : 'view'} details
+              {/* Progress and Real-time Job Status */}
+              {job && (
+                <div className="mt-2">
+                  {/* Status */}
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="text-gray-600 font-medium">
+                      {job.status === 'QUEUED' && 'Waiting to start...'}
+                      {job.status === 'PROCESSING' && 'Processing rows...'}
+                      {job.status === 'COMPLETE' && 'Import complete!'}
+                      {job.status === 'FAILED' && 'Import failed'}
                     </span>
-                    <span className="text-xs text-red-700">{showErrorsList ? '▲' : '▼'}</span>
-                  </button>
+                    <span className="text-gray-500 font-mono text-xs">
+                      {job.processedRows} / {job.totalRows}
+                    </span>
+                  </div>
 
-                  {showErrorsList && (
-                    <div className="max-h-48 overflow-y-auto divide-y divide-red-100 bg-white">
-                      {importResult.errors.map((err, idx) => (
-                        <div key={idx} className="p-2.5 text-xs space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 bg-red-100 text-red-800 font-semibold rounded text-[10px]">
-                              Row {err.rowNumber}
-                            </span>
-                            <span className="text-red-700 font-medium">{err.errorMessage}</span>
-                          </div>
-                          {err.rowData && (
-                            <p className="font-mono text-[11px] text-gray-500 truncate pl-1">
-                              {err.rowData}
-                            </p>
-                          )}
-                        </div>
-                      ))}
+                  {/* Progress bar */}
+                  <div className="w-full bg-gray-200 rounded-full h-3 mb-3">
+                    <div
+                      className={`h-3 rounded-full transition-all duration-300 ${
+                        job.status === 'COMPLETE'
+                          ? 'bg-green-500'
+                          : job.status === 'FAILED'
+                            ? 'bg-red-500'
+                            : 'bg-blue-600'
+                      }`}
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+
+                  {/* Counts */}
+                  {(job.status === 'PROCESSING' || job.status === 'COMPLETE' || job.status === 'FAILED') && (
+                    <div className="grid grid-cols-3 gap-2 text-center mb-4">
+                      <div className="bg-green-50 rounded-lg p-2.5 border border-green-200">
+                        <p className="text-xl font-bold text-green-700">
+                          {job.successCount}
+                        </p>
+                        <p className="text-xs font-semibold text-green-600">
+                          Imported
+                        </p>
+                      </div>
+                      <div className="bg-amber-50 rounded-lg p-2.5 border border-amber-200">
+                        <p className="text-xl font-bold text-amber-700">
+                          {job.skippedCount}
+                        </p>
+                        <p className="text-xs font-semibold text-amber-600">
+                          Skipped
+                        </p>
+                      </div>
+                      <div className="bg-red-50 rounded-lg p-2.5 border border-red-200">
+                        <p className="text-xl font-bold text-red-700">
+                          {job.errorCount}
+                        </p>
+                        <p className="text-xs font-semibold text-red-600">
+                          Errors
+                        </p>
+                      </div>
                     </div>
                   )}
+
+                  {/* Error details */}
+                  {job.status === 'COMPLETE' && job.errorsJson && (() => {
+                    try {
+                      const errors = JSON.parse(job.errorsJson) as CsvRowError[];
+                      if (!errors || errors.length === 0) return null;
+                      return (
+                        <div className="mt-3">
+                          <p className="text-sm font-medium text-gray-700 mb-2">
+                            Error Details ({errors.length}):
+                          </p>
+                          <div className="max-h-36 overflow-y-auto space-y-1.5 border border-red-200 rounded-lg p-2 bg-red-50/50">
+                            {errors.map((err) => (
+                              <div
+                                key={err.rowNumber}
+                                className="text-xs bg-white border border-red-100 rounded p-2 text-red-700 space-y-0.5"
+                              >
+                                <span className="font-semibold text-red-900">
+                                  Row {err.rowNumber}:
+                                </span>{' '}
+                                {err.errorMessage}
+                                {err.rowData && (
+                                  <p className="text-[11px] text-gray-500 font-mono truncate">
+                                    {err.rowData}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    } catch {
+                      return null;
+                    }
+                  })()}
+
+                  {/* Actions */}
+                  <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100 mt-4">
+                    {job.status === 'COMPLETE' || job.status === 'FAILED' ? (
+                      <>
+                        <Button
+                          variant="secondary"
+                          size="md"
+                          onClick={() => {
+                            setCurrentJobId(null);
+                          }}
+                        >
+                          Import Another File
+                        </Button>
+                        <Button
+                          variant="primary"
+                          size="md"
+                          onClick={() => {
+                            setShowImportModal(false);
+                            setCurrentJobId(null);
+                          }}
+                        >
+                          Done
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="md"
+                        onClick={() => {
+                          setShowImportModal(false);
+                        }}
+                      >
+                        Close (Runs in Background)
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
-
-              {/* Modal Footer Actions */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => {
-                    setImportResult(null);
-                    setShowErrorsList(false);
-                  }}
-                >
-                  Import Another File
-                </Button>
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={() => {
-                    setShowImportModal(false);
-                    setImportResult(null);
-                    setShowErrorsList(false);
-                  }}
-                >
-                  Done
-                </Button>
-              </div>
             </>
           )}
         </div>

@@ -130,13 +130,6 @@ public class StudentService {
         return response;
     }
 
-    public List<StudentResponse> getStudentsBySchool(Long schoolId) {
-        return studentRepository.findBySchoolId(schoolId)
-                .stream()
-                .sorted((s1, s2) -> s1.getFullName().compareToIgnoreCase(s2.getFullName()))
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
-    }
 
     public List<StudentResponse> getActiveStudentsBySchool(Long schoolId) {
         return studentRepository.findBySchoolIdAndIsActiveTrue(schoolId)

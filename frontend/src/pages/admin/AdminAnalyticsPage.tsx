@@ -14,6 +14,7 @@ import {
 import { getSchoolAnalytics } from '../../api/analytics';
 import { sendStudentReminder } from '../../api/reminders';
 import { Card, Button, Skeleton, QueryError, Badge } from '../../components/common';
+import { showSuccess, showError, getErrorMessage, toastMessages } from '../../utils/toast';
 
 const methodColors: Record<string, string> = {
   CASH: '#64748B',
@@ -44,10 +45,10 @@ export const AdminAnalyticsPage = () => {
     setRemindingId(studentId);
     try {
       const res = await sendStudentReminder(studentId);
-      console.log('Reminder SMS sent for student', studentId, res.data);
       setRemindedIds((prev) => new Set(prev).add(studentId));
-    } catch (err) {
-      console.error('Failed to send reminder:', err);
+      showSuccess(res.data.data || toastMessages.reminderSent);
+    } catch (err: unknown) {
+      showError(getErrorMessage(err));
     } finally {
       setRemindingId(null);
     }

@@ -1,8 +1,11 @@
 package com.schoolpay;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.schoolpay.dto.CsvImportResult;
+import com.schoolpay.model.ImportJob;
 import com.schoolpay.model.School;
 import com.schoolpay.model.Student;
+import com.schoolpay.repository.ImportJobRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
 import com.schoolpay.service.AuditLogService;
@@ -19,6 +22,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,6 +38,9 @@ class CsvImportServiceTest {
     private SchoolRepository schoolRepository;
 
     @Mock
+    private ImportJobRepository importJobRepository;
+
+    @Mock
     private NotificationCenterService notificationCenterService;
 
     @Mock
@@ -41,6 +48,9 @@ class CsvImportServiceTest {
 
     @Spy
     private InputSanitizer inputSanitizer = new InputSanitizer();
+
+    @Spy
+    private ObjectMapper objectMapper = new ObjectMapper();
 
     @InjectMocks
     private CsvImportService csvImportService;
@@ -89,7 +99,6 @@ class CsvImportServiceTest {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "students.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
 
-        // First student exists, second does not
         when(studentRepository.existsBySchoolIdAndFullNameAndParentPhone(1L, "Abebe Kebede", "0911111111"))
                 .thenReturn(true);
         when(studentRepository.existsBySchoolIdAndFullNameAndParentPhone(1L, "Sara Tadesse", "0922222222"))
@@ -155,5 +164,73 @@ class CsvImportServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 csvImportService.importStudents(file, 1L, "0911000003"));
+    }
+
+    @Test
+    void testInitiateImportReturnsJobImmediately() throws IOException {
+        String csv = "full_name,grade,parent_name,parent_phone,has_bus\n" +
+                "Abebe Kebede,Grade 5,Kebede Alemu,0911111111,yes\n" +
+                "Sara Tadesse,Grade 4,Tadesse Bekele,0922222222,no\n";
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "students.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+
+        when(importJobRepository.save(any(ImportJob.class))).thenAnswer(invocation -> {
+            ImportJob job = invocation.getArgument(0);
+            job.setId(99L);
+            return job;
+        });
+
+        ImportJob job = csvImportService.initiateImport(file, 1L, "0911000003");
+
+        assertNotNull(job);
+        assertEquals(99L, job.getId());
+        assertEquals(2, job.getTotalRows());
+        assertEquals("0911000003", job.getInitiatedBy());
+        verify(importJobRepository, atLeastOnce()).save(any(ImportJob.class));
+    }
+
+    @Test
+    void testProcessImportAsyncProcessesChunksAndFinalizes() {
+        ImportJob job = new ImportJob();
+        job.setId(10L);
+        job.setSchoolId(1L);
+        job.setTotalRows(2);
+        job.setStatus("QUEUED");
+
+        when(importJobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(importJobRepository.save(any(ImportJob.class))).thenAnswer(i -> i.getArgument(0));
+
+        List<String> rows = List.of(
+                "Abebe Kebede,Grade 5,Kebede Alemu,0911111111,yes",
+                "Sara Tadesse,Grade 4,Tadesse Bekele,0922222222,no"
+        );
+
+        when(studentRepository.existsBySchoolIdAndFullNameAndParentPhone(anyLong(), anyString(), anyString()))
+                .thenReturn(false);
+
+        csvImportService.processImportAsync(10L, rows, 1L, "0911000003");
+
+        assertEquals("COMPLETE", job.getStatus());
+        assertEquals(2, job.getProcessedRows());
+        assertEquals(2, job.getSuccessCount());
+        assertEquals(0, job.getErrorCount());
+        assertNotNull(job.getCompletedAt());
+        verify(studentRepository, times(2)).save(any(Student.class));
+    }
+
+    @Test
+    void testGetJobStatus() {
+        ImportJob job = new ImportJob();
+        job.setId(15L);
+        job.setSchoolId(1L);
+        job.setStatus("PROCESSING");
+
+        when(importJobRepository.findByIdAndSchoolId(15L, 1L)).thenReturn(Optional.of(job));
+
+        ImportJob result = csvImportService.getJobStatus(15L, 1L);
+        assertNotNull(result);
+        assertEquals(15L, result.getId());
+        assertEquals("PROCESSING", result.getStatus());
     }
 }

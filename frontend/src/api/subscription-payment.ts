@@ -1,6 +1,7 @@
 import apiClient from './client';
 import type { ApiResponse } from '../types';
 import type { SubscriptionResponse } from './subscriptions';
+import { downloadPdf } from '../utils/download';
 
 export interface SubscriptionPaymentInitResponse {
   txRef: string;
@@ -56,15 +57,7 @@ export const downloadSubscriptionInvoice = async (
     responseType: 'blob',
   });
 
-  const blob = new Blob([response.data], { type: 'application/pdf' });
-  const downloadUrl = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = downloadUrl;
-  link.setAttribute('download', `SchoolPay-Invoice-${subscriptionId}.pdf`);
-  document.body.appendChild(link);
-  link.click();
-  link.parentNode?.removeChild(link);
-  window.URL.revokeObjectURL(downloadUrl);
+  downloadPdf(response.data, `SchoolPay-Invoice-${subscriptionId}.pdf`);
 };
 
 export const getSubscriptionHistory = () =>

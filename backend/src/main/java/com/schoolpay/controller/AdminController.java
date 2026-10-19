@@ -39,6 +39,7 @@ import com.schoolpay.service.SchoolService;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.schoolpay.dto.CsvImportResult;
+import com.schoolpay.model.ImportJob;
 import com.schoolpay.service.CsvImportService;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -144,28 +145,50 @@ public class AdminController {
     }
 
     // POST /api/admin/students/import
-    // Imports students from CSV file
-    // Content-Type: multipart/form-data
-    // Form field: "file" (CSV file)
-    // Returns ApiResponse<CsvImportResult>
+    // Now returns ImportJob immediately (fast)
+    // Frontend polls /import/status/{jobId}
     @PostMapping(value = "/students/import",
         consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ApiResponse<CsvImportResult>> importStudents(
+    public ResponseEntity<ApiResponse<ImportJob>> importStudents(
             @RequestParam("file") MultipartFile file) throws IOException {
 
         Long schoolId = securityUtil.getCurrentSchoolId();
         securityUtil.checkSchoolSubscription(schoolId);
         String actorPhone = securityUtil.getCurrentPhone();
 
-        CsvImportResult result = csvImportService
-            .importStudents(file, schoolId, actorPhone);
+        ImportJob job = csvImportService
+            .initiateImport(file, schoolId, actorPhone);
 
-        String message = String.format(
-            "%d students imported successfully",
-            result.getSuccessCount());
+        return ResponseEntity.ok(ApiResponse.success(
+            job, "Import started — " + 
+            job.getTotalRows() + " rows queued"));
+    }
 
-        return ResponseEntity.ok(
-            ApiResponse.success(result, message));
+    // GET /api/admin/students/import/status/{jobId}
+    // Poll this endpoint for progress
+    @GetMapping("/students/import/status/{jobId}")
+    public ResponseEntity<ApiResponse<ImportJob>> getImportStatus(
+            @PathVariable Long jobId) {
+
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        ImportJob job = csvImportService
+            .getJobStatus(jobId, schoolId);
+
+        return ResponseEntity.ok(ApiResponse.success(
+            job, "Import status retrieved"));
+    }
+
+    // GET /api/admin/students/import/history
+    // Recent import jobs for this school
+    @GetMapping("/students/import/history")
+    public ResponseEntity<ApiResponse<List<ImportJob>>> getImportHistory() {
+
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        List<ImportJob> history = csvImportService
+            .getImportHistory(schoolId);
+
+        return ResponseEntity.ok(ApiResponse.success(
+            history, "Import history retrieved"));
     }
 
     // GET /api/admin/students/import/template

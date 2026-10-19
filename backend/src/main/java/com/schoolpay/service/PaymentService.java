@@ -207,20 +207,6 @@ public class PaymentService {
         return PagedResponse.from(responsePage);
     }
 
-    public List<PaymentResponse> getPaymentsBySchool(Long schoolId, Integer month, Integer year) {
-        List<Payment> payments = paymentRepository.findBySchoolId(schoolId);
-        return payments.stream()
-                .filter(p -> month == null || month.equals(p.getMonth()))
-                .filter(p -> year == null || year.equals(p.getYear()))
-                .sorted((p1, p2) -> {
-                    if (p1.getPaidAt() == null && p2.getPaidAt() == null) return 0;
-                    if (p1.getPaidAt() == null) return 1;
-                    if (p2.getPaidAt() == null) return -1;
-                    return p2.getPaidAt().compareTo(p1.getPaidAt());
-                })
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
-    }
 
     public PaymentResponse toResponse(Payment payment) {
         return mapToResponse(payment);

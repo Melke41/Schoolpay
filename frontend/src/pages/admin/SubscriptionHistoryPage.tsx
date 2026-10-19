@@ -4,11 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { getSubscriptionHistory, downloadSubscriptionInvoice } from '../../api/subscription-payment';
 import type { SubscriptionResponse } from '../../api/subscriptions';
 import { Card, Badge, Button, Skeleton } from '../../components/common';
+import { showError, getErrorMessage } from '../../utils/toast';
 
 export const SubscriptionHistoryPage: React.FC = () => {
   const navigate = useNavigate();
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const { data: historyResponse, isLoading, error } = useQuery({
     queryKey: ['subscription-history'],
@@ -20,11 +20,9 @@ export const SubscriptionHistoryPage: React.FC = () => {
   const handleDownloadInvoice = async (subscriptionId: number) => {
     try {
       setDownloadingId(subscriptionId);
-      setDownloadError(null);
       await downloadSubscriptionInvoice(subscriptionId, false);
     } catch (err: unknown) {
-      console.error('Failed to download invoice:', err);
-      setDownloadError('Failed to download invoice. Please try again.');
+      showError(getErrorMessage(err) || 'Failed to download invoice. Please try again.');
     } finally {
       setDownloadingId(null);
     }
@@ -85,18 +83,6 @@ export const SubscriptionHistoryPage: React.FC = () => {
         </Button>
       </div>
 
-      {downloadError && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-sm flex items-center justify-between">
-          <span>{downloadError}</span>
-          <button
-            type="button"
-            onClick={() => setDownloadError(null)}
-            className="text-rose-500 hover:text-rose-700 font-bold ml-4"
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       {/* Main Table Card */}
       <Card padding="none" className="border-gray-200 overflow-hidden shadow-xs">

@@ -1,5 +1,6 @@
 import apiClient from './client';
 import type { ApiResponse, PaymentResponse, PaymentSummaryResponse, RecordCashPaymentRequest, PagedResponse } from '../types';
+import { triggerFileDownload } from '../utils/download';
 
 export type { RecordCashPaymentRequest, PaymentResponse, PaymentSummaryResponse };
 
@@ -59,37 +60,11 @@ export const downloadReceipt = async (paymentId: number): Promise<void> => {
     `/admin/payments/${paymentId}/receipt`,
     { responseType: 'blob' }
   );
-
-  const url = window.URL.createObjectURL(
-    new Blob([response.data], { type: 'application/pdf' })
-  );
-
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `SchoolPay-Receipt-${paymentId}.pdf`);
-  document.body.appendChild(link);
-  link.click();
-
-  link.parentNode?.removeChild(link);
-  window.URL.revokeObjectURL(url);
+  triggerFileDownload(response.data, `SchoolPay-Receipt-${paymentId}.pdf`, 'application/pdf');
 };
 
-// Helper function
-export const triggerDownload = (
-  data: BlobPart, 
-  filename: string, 
-  mimeType: string
-) => {
-  const url = window.URL.createObjectURL(
-    new Blob([data], { type: mimeType }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', filename);
-  document.body.appendChild(link);
-  link.click();
-  link.parentNode?.removeChild(link);
-  window.URL.revokeObjectURL(url);
-};
+// Central download helper alias
+export const triggerDownload = triggerFileDownload;
 
 export const downloadMonthlyReport = async (
   month: number,
