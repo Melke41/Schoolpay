@@ -21,6 +21,8 @@ public class AuditLogResponse {
     private String ipAddress;
     private Boolean success;
     private String errorMessage;
+    private String beforeState;
+    private String afterState;
     private LocalDateTime loggedAt;
     private String timeAgo;
 }

@@ -45,6 +45,9 @@ public class TelebirrPaymentService {
     @Autowired(required = false)
     private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
 
+    @Autowired(required = false)
+    private DashboardService dashboardService;
+
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
         Parent parent = parentRepository.findById(parentId)
@@ -195,6 +198,10 @@ public class TelebirrPaymentService {
                     payment.getId(),
                     "PAYMENT"
                 );
+            }
+
+            if (dashboardService != null) {
+                dashboardService.evictDashboardCache();
             }
         } else if ("FAILED".equalsIgnoreCase(payload.getStatus())) {
             payment.setStatus("FAILED");

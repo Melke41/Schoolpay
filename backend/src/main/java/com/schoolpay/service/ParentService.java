@@ -32,6 +32,9 @@ public class ParentService {
     private final StudentService studentService;
     private final BCryptPasswordEncoder passwordEncoder;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditLogService auditLogService;
+
     @Transactional(readOnly = true)
     public ParentDashboardResponse getParentDashboard(Long parentId) {
         Parent parent = parentRepository.findById(parentId)
@@ -265,6 +268,16 @@ public class ParentService {
 
         parent.setPinHash(passwordEncoder.encode(request.getNewPin()));
         parentRepository.save(parent);
+
+        if (auditLogService != null) {
+            auditLogService.log(
+                parent.getPhone(), "PARENT", parentId, null,
+                "PIN_CHANGED", "AUTH", null,
+                com.schoolpay.util.AuditDiff.before("pin", "[REDACTED]"),
+                com.schoolpay.util.AuditDiff.after("pin", "[CHANGED]"),
+                "system", "Parent PIN changed",
+                true, null);
+        }
     }
 
     @Transactional(readOnly = true)

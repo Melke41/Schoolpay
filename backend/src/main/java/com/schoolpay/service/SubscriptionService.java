@@ -27,6 +27,7 @@ import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import com.schoolpay.util.AuditDiff;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -40,6 +41,12 @@ public class SubscriptionService {
 
     @Autowired
     private SchoolRepository schoolRepository;
+
+    @Autowired(required = false)
+    private SchoolService schoolService;
+
+    @Autowired(required = false)
+    private AuditLogService auditLogService;
 
     @Autowired(required = false)
     private AdminRepository adminRepository;
@@ -103,6 +110,21 @@ public class SubscriptionService {
         schoolRepository.save(school);
         subscriptionRepository.save(subscription);
 
+        if (schoolService != null) {
+            schoolService.evictSchoolCache(school.getId());
+        }
+
+        if (auditLogService != null) {
+            auditLogService.logAdminAction(
+                "0900000000", "SUPER_ADMIN", null, school.getId(),
+                "SUBSCRIPTION_PAID", "SUBSCRIPTION", 
+                subscriptionId,
+                AuditDiff.before("status", "UNPAID"),
+                AuditDiff.after("status", "PAID",
+                    "paidAt", LocalDateTime.now().toString()),
+                "system");
+        }
+
         if (notificationCenterService != null) {
             try {
                 notificationCenterService.createNotification(
@@ -135,6 +157,10 @@ public class SubscriptionService {
 
         schoolRepository.save(school);
         subscriptionRepository.save(subscription);
+
+        if (schoolService != null) {
+            schoolService.evictSchoolCache(school.getId());
+        }
 
         // Send SMS warning to school admin
         try {
@@ -418,6 +444,10 @@ public class SubscriptionService {
         school.setSubscriptionEndDate(trialEnd);
         school.setSubscriptionStatus("TRIAL");
         school = schoolRepository.save(school);
+
+        if (schoolService != null) {
+            schoolService.evictSchoolCache(school.getId());
+        }
 
         if (notificationCenterService != null) {
             try {

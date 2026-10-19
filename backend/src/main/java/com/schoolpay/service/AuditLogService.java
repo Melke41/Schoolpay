@@ -55,25 +55,50 @@ public class AuditLogService {
             entry.setResourceType(resourceType);
             entry.setResourceId(resourceId);
             entry.setIpAddress(ipAddress);
+            // Trim description if too long
+            if (description != null && description.length() > 500) {
+                description = description.substring(0, 497) + "...";
+            }
+
+            // Trim error message if too long
+            if (errorMessage != null && errorMessage.length() > 500) {
+                errorMessage = errorMessage.substring(0, 497) + "...";
+            }
+
             entry.setDescription(description);
             entry.setSuccess(success);
             entry.setErrorMessage(errorMessage);
 
             // Serialize states to JSON
+            String beforeStateJson = null;
             if (beforeState != null) {
                 if (objectMapper != null) {
-                    entry.setBeforeState(objectMapper.writeValueAsString(beforeState));
+                    beforeStateJson = objectMapper.writeValueAsString(beforeState);
                 } else {
-                    entry.setBeforeState(beforeState.toString());
+                    beforeStateJson = beforeState.toString();
                 }
             }
+            if (beforeStateJson != null && beforeStateJson.length() > 1000) {
+                log.warn("beforeState too large for action {}: {} chars. Truncating.",
+                        action, beforeStateJson.length());
+                beforeStateJson = beforeStateJson.substring(0, 996) + "...}";
+            }
+            entry.setBeforeState(beforeStateJson);
+
+            String afterStateJson = null;
             if (afterState != null) {
                 if (objectMapper != null) {
-                    entry.setAfterState(objectMapper.writeValueAsString(afterState));
+                    afterStateJson = objectMapper.writeValueAsString(afterState);
                 } else {
-                    entry.setAfterState(afterState.toString());
+                    afterStateJson = afterState.toString();
                 }
             }
+            if (afterStateJson != null && afterStateJson.length() > 1000) {
+                log.warn("afterState too large for action {}: {} chars. Truncating.",
+                        action, afterStateJson.length());
+                afterStateJson = afterStateJson.substring(0, 996) + "...}";
+            }
+            entry.setAfterState(afterStateJson);
 
             auditLogRepository.save(entry);
 
@@ -193,6 +218,8 @@ public class AuditLogService {
         r.setIpAddress(log.getIpAddress());
         r.setSuccess(log.getSuccess());
         r.setErrorMessage(log.getErrorMessage());
+        r.setBeforeState(log.getBeforeState());
+        r.setAfterState(log.getAfterState());
         r.setLoggedAt(log.getLoggedAt());
         r.setTimeAgo(getTimeAgo(log.getLoggedAt()));
         return r;

@@ -49,6 +49,9 @@ public class SubscriptionPaymentService {
     @Autowired(required = false)
     private NotificationService notificationService;
 
+    @Autowired(required = false)
+    private SchoolService schoolService;
+
     @Transactional
     public SubscriptionPaymentInitResponse initiateSubscriptionPayment(
             SubscriptionPaymentRequest request, Long schoolId) {
@@ -128,6 +131,10 @@ public class SubscriptionPaymentService {
 
         schoolRepository.save(school);
         subscriptionRepository.save(subscription);
+
+        if (schoolService != null) {
+            schoolService.evictSchoolCache(school.getId());
+        }
 
         subscriptionService.convertTrialToPaid(school.getId(), subscription.getId());
 

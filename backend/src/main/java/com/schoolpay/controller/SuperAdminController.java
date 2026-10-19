@@ -33,6 +33,10 @@ import java.util.stream.Collectors;
 import com.schoolpay.dto.RegionalSummary;
 import com.schoolpay.service.ReportService;
 import org.springframework.http.HttpHeaders;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.caffeine.CaffeineCache;
+import com.github.benmanes.caffeine.cache.stats.CacheStats;
 
 @Slf4j
 @RestController
@@ -46,6 +50,9 @@ public class SuperAdminController {
     private final SubscriptionService subscriptionService;
     private final AnalyticsService analyticsService;
     private final ReportService reportService;
+
+    @Autowired(required = false)
+    private CacheManager cacheManager;
 
     @Autowired(required = false)
     private AuditLogService auditLogService;
@@ -340,6 +347,53 @@ public class SuperAdminController {
         metrics.setTimestamp(LocalDateTime.now());
         return ResponseEntity.ok(ApiResponse.success(
             metrics, "Application metrics retrieved"));
+    }
+
+    // GET /api/superadmin/cache/stats
+    // Returns cache hit/miss stats for monitoring
+    @GetMapping("/cache/stats")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> getCacheStats() {
+        java.util.Map<String, Object> stats = new java.util.HashMap<>();
+
+        if (cacheManager != null) {
+            cacheManager.getCacheNames().forEach(name -> {
+                Cache cache = cacheManager.getCache(name);
+                if (cache instanceof CaffeineCache) {
+                    com.github.benmanes.caffeine.cache.Cache<Object, Object> nativeCache =
+                            ((CaffeineCache) cache).getNativeCache();
+                    CacheStats cacheStats = nativeCache.stats();
+
+                    java.util.Map<String, Object> cacheInfo = new java.util.HashMap<>();
+                    cacheInfo.put("size", nativeCache.estimatedSize());
+                    cacheInfo.put("hitRate", Math.round(cacheStats.hitRate() * 100) + "%");
+                    cacheInfo.put("hitCount", cacheStats.hitCount());
+                    cacheInfo.put("missCount", cacheStats.missCount());
+                    cacheInfo.put("evictionCount", cacheStats.evictionCount());
+
+                    stats.put(name, cacheInfo);
+                }
+            });
+        }
+
+        return ResponseEntity.ok(ApiResponse.success(stats, "Cache statistics retrieved"));
+    }
+
+    // DELETE /api/superadmin/cache/clear
+    // Clears all caches — for debugging only
+    @DeleteMapping("/cache/clear")
+    public ResponseEntity<ApiResponse<String>> clearAllCaches() {
+        if (cacheManager != null) {
+            cacheManager.getCacheNames().forEach(name -> {
+                Cache cache = cacheManager.getCache(name);
+                if (cache != null) {
+                    cache.clear();
+                }
+            });
+        }
+
+        log.warn("All caches cleared by super admin");
+
+        return ResponseEntity.ok(ApiResponse.success("All caches cleared", "Cache cleared successfully"));
     }
 
     private String getClientIp(HttpServletRequest request) {

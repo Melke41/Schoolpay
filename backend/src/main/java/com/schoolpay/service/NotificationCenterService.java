@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
 import com.schoolpay.model.Admin;
 import com.schoolpay.repository.AdminRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -37,6 +39,7 @@ public class NotificationCenterService {
     @Autowired(required = false)
     private NotificationPreferenceService preferenceService;
 
+    @CacheEvict(value = "notification-count", key = "#schoolId")
     public void createNotification(
             Long schoolId,
             String type,
@@ -110,11 +113,13 @@ public class NotificationCenterService {
                 .collect(Collectors.toList());
     }
 
+    @Cacheable(value = "notification-count", key = "#schoolId")
     public Long getUnreadCount(Long schoolId) {
         if (schoolId == null) return 0L;
         return notificationRepository.countBySchoolIdAndIsReadFalse(schoolId);
     }
 
+    @CacheEvict(value = "notification-count", key = "#schoolId")
     @Transactional
     public void markAllAsRead(Long schoolId) {
         if (schoolId == null) return;
@@ -125,6 +130,7 @@ public class NotificationCenterService {
         }
     }
 
+    @CacheEvict(value = "notification-count", key = "#schoolId")
     @Transactional
     public void markAsRead(Long notificationId, Long schoolId) {
         if (notificationId == null || schoolId == null) return;

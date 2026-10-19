@@ -1160,6 +1160,37 @@ All 5 steps of Phase 9 (Multi-School Onboarding) are COMPLETE:
 
 ---
 
+## Phase 10 Step 6 — Cache & Audit Diffs
+
+### Cached Endpoints
+- fee-types: active and all per school (10 min TTL)
+- school-branding: per school (10 min TTL)
+- ethiopia-regions: all regions (24 hour TTL)
+- active-fee-types: per school (5 min TTL)
+- school-info: per school (5 min TTL)
+- dashboard-stats: per school+month+year (2 min TTL)
+- notification-count: per school (30 sec TTL)
+
+### Cache Eviction Rules
+- Fee types evicted: on create, update, deactivate, reactivate
+- School branding evicted: on update, logo upload, logo delete
+- Dashboard evicted: on every payment recorded
+- Notification count evicted: on create, mark-read, mark-all-read
+- School info evicted: on subscription change
+
+### Audit Log Slim Diffs
+- AuditDiff utility for building slim diffs
+- Only changed fields stored in before/after
+- Passwords/PINs stored as [REDACTED]/[CHANGED]
+- Max 1000 chars for before/after state JSON
+- Max 500 chars for description and error fields
+
+### Cache Monitoring
+- GET /api/superadmin/cache/stats (SUPER_ADMIN)
+- DELETE /api/superadmin/cache/clear (SUPER_ADMIN)
+
+---
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"

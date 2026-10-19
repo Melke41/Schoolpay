@@ -17,6 +17,7 @@ import com.schoolpay.repository.FeeTypeRepository;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
+import com.schoolpay.util.AuditDiff;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -189,23 +190,56 @@ public class StudentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
         verifyTenant(student, schoolId);
 
-        if (request.getFullName() != null) {
+        Map<String, Object> beforeMap = new HashMap<>();
+        Map<String, Object> afterMap = new HashMap<>();
+
+        if (request.getFullName() != null && !request.getFullName().equals(student.getFullName())) {
+            beforeMap.put("fullName", student.getFullName());
+            afterMap.put("fullName", request.getFullName());
             student.setFullName(request.getFullName());
         }
-        if (request.getGrade() != null) {
+        if (request.getGrade() != null && !request.getGrade().equals(student.getGrade())) {
+            beforeMap.put("grade", student.getGrade());
+            afterMap.put("grade", request.getGrade());
             student.setGrade(request.getGrade());
         }
-        if (request.getParentName() != null) {
+        if (request.getParentName() != null && !Objects.equals(request.getParentName(), student.getParentName())) {
+            beforeMap.put("parentName", student.getParentName());
+            afterMap.put("parentName", request.getParentName());
             student.setParentName(request.getParentName());
         }
-        if (request.getParentPhone() != null) {
+        if (request.getParentPhone() != null && !request.getParentPhone().equals(student.getParentPhone())) {
+            beforeMap.put("parentPhone", student.getParentPhone());
+            afterMap.put("parentPhone", request.getParentPhone());
             student.setParentPhone(request.getParentPhone());
         }
-        if (request.getHasBus() != null) {
+        if (request.getHasBus() != null && !Objects.equals(request.getHasBus(), student.getHasBus())) {
+            beforeMap.put("hasBus", student.getHasBus());
+            afterMap.put("hasBus", request.getHasBus());
             student.setHasBus(request.getHasBus());
         }
 
         Student saved = studentRepository.save(student);
+
+        // Only log if something actually changed
+        if (auditLogService != null && !beforeMap.isEmpty()) {
+            String actorPhone = null;
+            String actorRole = "SCHOOL_ADMIN";
+            Long actorId = null;
+            try {
+                if (securityUtil != null) {
+                    actorPhone = securityUtil.getCurrentPhone();
+                    actorRole = securityUtil.getCurrentRole();
+                    actorId = securityUtil.getCurrentAdminId();
+                }
+            } catch (Exception ignored) {}
+
+            auditLogService.logStudentAction(
+                actorPhone, actorRole, actorId, schoolId,
+                "STUDENT_UPDATED", studentId,
+                beforeMap, afterMap, "system");
+        }
+
         return mapToResponse(saved);
     }
 
@@ -214,10 +248,8 @@ public class StudentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
         verifyTenant(student, schoolId);
 
-        StudentResponse before = mapToResponse(student);
         student.setIsActive(false);
         Student saved = studentRepository.save(student);
-        StudentResponse after = mapToResponse(saved);
 
         if (auditLogService != null) {
             String actorPhone = null;
@@ -234,11 +266,13 @@ public class StudentService {
             auditLogService.logStudentAction(
                 actorPhone, actorRole, actorId, schoolId,
                 "STUDENT_DEACTIVATED", studentId,
-                before, after, "system"
+                AuditDiff.before("isActive", true),
+                AuditDiff.after("isActive", false),
+                "system"
             );
         }
 
-        return after;
+        return mapToResponse(saved);
     }
 
     public StudentResponse reactivateStudent(Long studentId, Long schoolId) {
@@ -247,6 +281,28 @@ public class StudentService {
         verifyTenant(student, schoolId);
         student.setIsActive(true);
         Student saved = studentRepository.save(student);
+
+        if (auditLogService != null) {
+            String actorPhone = null;
+            String actorRole = "SCHOOL_ADMIN";
+            Long actorId = null;
+            try {
+                if (securityUtil != null) {
+                    actorPhone = securityUtil.getCurrentPhone();
+                    actorRole = securityUtil.getCurrentRole();
+                    actorId = securityUtil.getCurrentAdminId();
+                }
+            } catch (Exception ignored) {}
+
+            auditLogService.logStudentAction(
+                actorPhone, actorRole, actorId, schoolId,
+                "STUDENT_REACTIVATED", studentId,
+                AuditDiff.before("isActive", false),
+                AuditDiff.after("isActive", true),
+                "system"
+            );
+        }
+
         return mapToResponse(saved);
     }
 

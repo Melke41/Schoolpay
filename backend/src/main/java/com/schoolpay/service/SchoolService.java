@@ -12,6 +12,9 @@ import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.schoolpay.util.AuditDiff;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -99,12 +102,14 @@ public class SchoolService {
                 .collect(Collectors.toList());
     }
 
+    @Cacheable(value = "school-info", key = "#id")
     public SchoolResponse getSchoolById(Long id) {
         School school = schoolRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
         return mapToResponse(school);
     }
 
+    @CacheEvict(value = "school-info", key = "#schoolId")
     public SchoolResponse updateSchoolSubscription(Long schoolId, String status) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
@@ -121,12 +126,19 @@ public class SchoolService {
         return mapToResponse(savedSchool);
     }
 
+    @CacheEvict(value = "school-info", key = "#schoolId")
+    public void evictSchoolCache(Long schoolId) {
+        log.debug("Evicted school-info cache for school {}", schoolId);
+    }
+
+    @Cacheable(value = "school-branding", key = "#schoolId")
     public SchoolBrandingResponse getSchoolBranding(Long schoolId) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
         return mapToBrandingResponse(school);
     }
 
+    @CacheEvict(value = "school-branding", key = "#schoolId")
     public SchoolBrandingResponse updateSchoolBranding(Long schoolId, SchoolBrandingRequest request, String actorPhone) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
@@ -144,30 +156,46 @@ public class SchoolService {
             if (tagline != null) tagline = inputSanitizer.sanitizeText(tagline);
         }
 
+        Map<String, Object> changes = new java.util.HashMap<>();
         if (primaryColor != null && !primaryColor.trim().isEmpty()) {
             primaryColor = primaryColor.trim();
             if (!primaryColor.matches("^#[0-9A-Fa-f]{6}$")) {
                 throw new IllegalArgumentException("Invalid color format. Use hex: #RRGGBB");
             }
+            if (!java.util.Objects.equals(school.getPrimaryColor(), primaryColor)) {
+                changes.put("primaryColor", primaryColor);
+            }
             school.setPrimaryColor(primaryColor);
         }
 
         if (name != null && !name.trim().isEmpty()) {
+            if (!name.trim().equals(school.getName())) {
+                changes.put("name", name.trim());
+            }
             school.setName(name.trim());
         }
         if (address != null) {
+            if (!java.util.Objects.equals(school.getAddress(), address.trim())) {
+                changes.put("address", address.trim());
+            }
             school.setAddress(address.trim());
         }
         if (phone != null) {
+            if (!java.util.Objects.equals(school.getPhone(), phone.trim())) {
+                changes.put("phone", phone.trim());
+            }
             school.setPhone(phone.trim());
         }
         if (tagline != null) {
+            if (!java.util.Objects.equals(school.getTagline(), tagline.trim())) {
+                changes.put("tagline", tagline.trim());
+            }
             school.setTagline(tagline.trim());
         }
 
         School savedSchool = schoolRepository.save(school);
 
-        if (auditLogService != null) {
+        if (auditLogService != null && !changes.isEmpty()) {
             auditLogService.logAdminAction(
                     actorPhone != null ? actorPhone : "SYSTEM",
                     "SCHOOL_ADMIN",
@@ -177,14 +205,15 @@ public class SchoolService {
                     "SCHOOL",
                     schoolId,
                     null,
-                    savedSchool,
-                    null
+                    changes,
+                    "system"
             );
         }
 
         return mapToBrandingResponse(savedSchool);
     }
 
+    @CacheEvict(value = "school-branding", key = "#schoolId")
     public SchoolBrandingResponse uploadSchoolLogo(Long schoolId, MultipartFile file, String actorPhone) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
@@ -192,6 +221,8 @@ public class SchoolService {
         if (fileStorageService == null) {
             throw new IllegalStateException("File storage service is not available");
         }
+
+        String oldLogoUrl = school.getLogoUrl();
 
         // If school already has a logo, delete old one
         if (school.getLogoUrl() != null && !school.getLogoUrl().trim().isEmpty()) {
@@ -222,20 +253,22 @@ public class SchoolService {
                     "SCHOOL_LOGO_UPLOADED",
                     "SCHOOL",
                     schoolId,
-                    null,
-                    newLogoUrl,
-                    null
+                    AuditDiff.before("logoUrl", oldLogoUrl),
+                    AuditDiff.after("logoUrl", newLogoUrl),
+                    "system"
             );
         }
 
         return mapToBrandingResponse(savedSchool);
     }
 
+    @CacheEvict(value = "school-branding", key = "#schoolId")
     public SchoolBrandingResponse deleteSchoolLogo(Long schoolId, String actorPhone) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
 
         if (school.getLogoUrl() != null && !school.getLogoUrl().trim().isEmpty()) {
+            String oldLogoUrl = school.getLogoUrl();
             if (fileStorageService != null) {
                 try {
                     fileStorageService.deleteLogo(school.getLogoUrl());
@@ -255,9 +288,9 @@ public class SchoolService {
                         "SCHOOL_LOGO_DELETED",
                         "SCHOOL",
                         schoolId,
-                        null,
-                        null,
-                        null
+                        AuditDiff.before("logoUrl", oldLogoUrl),
+                        AuditDiff.after("logoUrl", null),
+                        "system"
                 );
             }
             return mapToBrandingResponse(savedSchool);

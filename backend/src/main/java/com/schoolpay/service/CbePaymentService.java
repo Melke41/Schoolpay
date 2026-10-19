@@ -20,6 +20,7 @@ import com.schoolpay.util.TxRefGenerator;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,9 @@ public class CbePaymentService {
     private final TxRefGenerator txRefGenerator;
     private final NotificationService notificationService;
     private final NotificationCenterService notificationCenterService;
+
+    @Autowired(required = false)
+    private DashboardService dashboardService;
 
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
@@ -187,6 +191,10 @@ public class CbePaymentService {
                     payment.getId(),
                     "PAYMENT"
                 );
+            }
+
+            if (dashboardService != null) {
+                dashboardService.evictDashboardCache();
             }
         } else if ("FAILED".equalsIgnoreCase(payload.getStatus())) {
             payment.setStatus("FAILED");

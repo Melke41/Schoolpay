@@ -114,7 +114,9 @@ public class AdminService {
                 admin.getId(), 
                 admin.getSchool() != null ? admin.getSchool().getId() : null,
                 "PASSWORD_CHANGED", "ADMIN", admin.getId(),
-                null, null, "system");
+                com.schoolpay.util.AuditDiff.before("password", "[REDACTED]"),
+                com.schoolpay.util.AuditDiff.after("password", "[CHANGED]"),
+                "system");
         }
     }
 

@@ -68,6 +68,16 @@
 			<optional>true</optional>
 		</dependency>
 
+		<!-- Spring Cache with Caffeine (fast in-memory cache) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
+
 		<!-- JWT authentication (jjwt) -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>

@@ -8,6 +8,9 @@ import com.schoolpay.model.Student;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -17,6 +20,7 @@ import java.time.format.TextStyle;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DashboardService {
@@ -24,6 +28,7 @@ public class DashboardService {
     private final StudentRepository studentRepository;
     private final PaymentRepository paymentRepository;
 
+    @Cacheable(value = "dashboard-stats", key = "#schoolId")
     public DashboardStatsResponse getDashboardStats(Long schoolId) {
         List<Student> allStudents = studentRepository.findBySchoolId(schoolId);
         long totalStudents = allStudents.size();
@@ -118,5 +123,15 @@ public class DashboardService {
                 .last6MonthsTrend(last6MonthsTrend)
                 .recentPayments(recentPayments)
                 .build();
+    }
+
+    @Cacheable(value = "dashboard-stats", key = "#schoolId + '::' + #month + '::' + #year")
+    public DashboardStatsResponse getDashboardStats(Long schoolId, Integer month, Integer year) {
+        return getDashboardStats(schoolId);
+    }
+
+    @CacheEvict(value = "dashboard-stats", allEntries = true)
+    public void evictDashboardCache() {
+        log.debug("Dashboard cache evicted");
     }
 }

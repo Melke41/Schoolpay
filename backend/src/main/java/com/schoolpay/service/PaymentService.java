@@ -46,6 +46,9 @@ public class PaymentService {
     @Autowired(required = false)
     private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
 
+    @Autowired(required = false)
+    private DashboardService dashboardService;
+
     @Autowired
     public PaymentService(
             PaymentRepository paymentRepository,
@@ -168,6 +171,10 @@ public class PaymentService {
                 "Cash payment recorded: ETB " + payment.getAmount() + " for " + student.getFullName(),
                 "system"
             );
+        }
+
+        if (dashboardService != null) {
+            dashboardService.evictDashboardCache();
         }
 
         return mapToResponse(saved);

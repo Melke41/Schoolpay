@@ -2,6 +2,7 @@ package com.schoolpay.controller;
 
 import com.schoolpay.dto.ApiResponse;
 import com.schoolpay.util.EthiopiaRegions;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +16,7 @@ public class ReferenceController {
     // GET /api/reference/regions
     // PUBLIC — no auth required
     // Returns map of region → [cities]
+    @Cacheable(value = "ethiopia-regions", key = "'all-regions'")
     @GetMapping("/regions")
     public ResponseEntity<ApiResponse<Map<String, List<String>>>> getRegions() {
         return ResponseEntity.ok(ApiResponse.success(
@@ -25,6 +27,7 @@ public class ReferenceController {
     // GET /api/reference/regions/{region}/cities
     // PUBLIC
     // Returns cities for a specific region
+    @Cacheable(value = "ethiopia-regions", key = "#region")
     @GetMapping("/regions/{region}/cities")
     public ResponseEntity<ApiResponse<List<String>>> getCitiesForRegion(
             @PathVariable String region) {
