@@ -1,18 +1,19 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuthStore } from '../../store/authStore';
 import {
-  getParentPaymentHistory,
   getYearlySummary,
   searchParentPayments,
   downloadParentReceipt,
 } from '../../api/parent';
+import { getParentPaymentHistory } from '../../api/payments';
 import type { PaymentResponse } from '../../types';
-import { Button, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
+import { Button, Skeleton, EmptyState, PaymentMethodBadge, Pagination } from '../../components/common';
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -22,6 +23,7 @@ const MONTH_NAMES = [
 export const ParentHistoryPage = () => {
   const navigate = useNavigate();
   const { linkedStudents } = useAuthStore();
+  const { t } = useLanguage();
 
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
@@ -69,29 +71,33 @@ export const ParentHistoryPage = () => {
     enabled: isSearching,
   });
 
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    setPage(0);
+  }, [selectedStudentId, selectedMonth, filterYear, debouncedQuery]);
+
   // History query (enabled when not searching)
   const {
     data: historyData,
     isLoading: historyLoading,
+    isFetching: historyFetching,
     isError: historyError,
     refetch: refetchHistory,
   } = useQuery({
-    queryKey: ['parent-history', selectedStudentId, selectedMonth, filterYear],
-    queryFn: () =>
-      getParentPaymentHistory({
-        studentId: selectedStudentId,
-        month: selectedMonth,
-        year: filterYear,
-      }),
+    queryKey: ['parent-history', page],
+    queryFn: () => getParentPaymentHistory({ page, size: 20 }),
     enabled: !isSearching,
+    placeholderData: keepPreviousData,
   });
 
-  const rawHistoryList = useMemo(() => historyData?.data?.data || [], [historyData]);
-  const searchResults = useMemo(() => searchData?.data?.data || [], [searchData]);
+  const pagedData = historyData?.data?.data;
+  const rawHistoryList: PaymentResponse[] = useMemo(() => pagedData?.content || [], [pagedData]);
+  const searchResults: PaymentResponse[] = useMemo(() => searchData?.data?.data || [], [searchData]);
 
   // Filter history client-side for immediate responsive filtering
   const filteredHistoryList = useMemo(() => {
-    return rawHistoryList.filter((p) => {
+    return rawHistoryList.filter((p: PaymentResponse) => {
       if (selectedMonth !== null) {
         const pMonth = p.month || (p.paidAt ? new Date(p.paidAt).getMonth() + 1 : null);
         if (pMonth !== selectedMonth) return false;
@@ -112,7 +118,7 @@ export const ParentHistoryPage = () => {
   const groupedPayments = useMemo(() => {
     const groups: { [key: string]: { label: string; year: number; month: number; items: PaymentResponse[] } } = {};
 
-    payments.forEach((p) => {
+    payments.forEach((p: PaymentResponse) => {
       const year = p.year || new Date(p.createdAt).getFullYear();
       const month = p.month || new Date(p.createdAt).getMonth() + 1;
       const key = `${year}-${String(month).padStart(2, '0')}`;
@@ -162,7 +168,7 @@ export const ParentHistoryPage = () => {
     <div className="space-y-4 max-w-lg mx-auto pb-6">
       {/* Page Title */}
       <div className="pt-1">
-        <h1 className="text-lg font-bold text-gray-900 tracking-tight">Payment History</h1>
+        <h1 className="text-lg font-bold text-gray-900 tracking-tight">{t('paymentHistory')}</h1>
         <p className="text-xs text-gray-500">Track receipts and payments for your children</p>
       </div>
 
@@ -225,7 +231,7 @@ export const ParentHistoryPage = () => {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search fees or student name..."
+          placeholder={t('searchPayments')}
           className="w-full pl-9 pr-8 py-2 bg-white border border-gray-200 rounded-xl text-xs placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition shadow-xs"
         />
         {searchQuery && (
@@ -319,6 +325,18 @@ export const ParentHistoryPage = () => {
         </div>
       )}
 
+      {/* Count & isFetching display */}
+      {!isSearching && pagedData && (
+        <p className="text-sm text-gray-500 mb-2">
+          {pagedData.totalElements} payments total
+        </p>
+      )}
+      {!isSearching && historyFetching && !historyLoading && (
+        <div className="text-xs text-gray-400 text-right mb-1">
+          Updating...
+        </div>
+      )}
+
       {/* Content */}
       {isLoading ? (
         <div className="space-y-3 py-2">
@@ -340,24 +358,24 @@ export const ParentHistoryPage = () => {
               }
             }}
           >
-            Retry
+            {t('retry')}
           </Button>
         </div>
       ) : isSearching && searchResults.length === 0 ? (
         /* Empty State for Search (Step 7H) */
         <EmptyState
           icon="🔍"
-          title={`No results for "${debouncedQuery.trim()}"`}
-          description="Try searching for a different fee type or student name"
+          title={t('noResults')}
+          description={`No results for "${debouncedQuery.trim()}"`}
         />
       ) : !isSearching && rawHistoryList.length === 0 ? (
         /* Empty State when no payments exist at all (Step 7H) */
         <EmptyState
           icon="📋"
-          title="No payments yet"
+          title={t('noPayments')}
           description="Your payment history will appear here after you make your first payment"
           action={{
-            label: 'Pay Now',
+            label: t('payNow'),
             onClick: () => navigate('/parent/pay'),
           }}
         />
@@ -443,7 +461,7 @@ export const ParentHistoryPage = () => {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                           </svg>
-                          View
+                          {t('viewReceipt')}
                         </Button>
                         <Button
                           variant="ghost"
@@ -475,6 +493,16 @@ export const ParentHistoryPage = () => {
               </div>
             </div>
           ))}
+          {!isSearching && (
+            <Pagination
+              page={pagedData?.page ?? 0}
+              totalPages={pagedData?.totalPages ?? 0}
+              totalElements={pagedData?.totalElements ?? 0}
+              size={20}
+              onPageChange={setPage}
+              isLoading={historyLoading}
+            />
+          )}
         </div>
       )}
 

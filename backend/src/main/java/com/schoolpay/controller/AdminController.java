@@ -1,6 +1,7 @@
 package com.schoolpay.controller;
 
 import com.schoolpay.dto.ApiResponse;
+import com.schoolpay.dto.PagedResponse;
 import com.schoolpay.dto.CreateStudentRequest;
 import com.schoolpay.dto.StudentResponse;
 import com.schoolpay.dto.UpdateStudentRequest;
@@ -75,11 +76,27 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(response, "Student created successfully"));
     }
 
+    // Students endpoint — add pagination params
     @GetMapping("/students")
-    public ResponseEntity<ApiResponse<List<StudentResponse>>> getStudentsBySchool() {
+    public ResponseEntity<ApiResponse<PagedResponse<StudentResponse>>>
+            getStudents(
+                @RequestParam(defaultValue = "0") 
+                    int page,
+                @RequestParam(defaultValue = "20") 
+                    int size,
+                @RequestParam(required = false) 
+                    String search) {
+
+        // Cap size at 100 — never allow huge requests
+        size = Math.min(size, 100);
+
         Long schoolId = securityUtil.getCurrentSchoolId();
-        List<StudentResponse> students = studentService.getStudentsBySchool(schoolId);
-        return ResponseEntity.ok(ApiResponse.success(students, "Students retrieved successfully"));
+        PagedResponse<StudentResponse> response = 
+            studentService.getActiveStudents(
+                schoolId, page, size, search);
+
+        return ResponseEntity.ok(ApiResponse.success(
+            response, "Students retrieved"));
     }
 
     @GetMapping("/students/active")
@@ -224,13 +241,28 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(response, "Cash payment recorded successfully"));
     }
 
+    // Payments endpoint — add pagination params
     @GetMapping("/payments")
-    public ResponseEntity<ApiResponse<List<PaymentResponse>>> getPayments(
-            @RequestParam(required = false) Integer month,
-            @RequestParam(required = false) Integer year) {
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>>
+            getPayments(
+                @RequestParam(defaultValue = "0") 
+                    int page,
+                @RequestParam(defaultValue = "20") 
+                    int size,
+                @RequestParam(required = false) 
+                    Integer month,
+                @RequestParam(required = false) 
+                    Integer year) {
+
+        size = Math.min(size, 100);
+
         Long schoolId = securityUtil.getCurrentSchoolId();
-        List<PaymentResponse> payments = paymentService.getPaymentsBySchool(schoolId, month, year);
-        return ResponseEntity.ok(ApiResponse.success(payments, "Payments retrieved successfully"));
+        PagedResponse<PaymentResponse> response = 
+            paymentService.getPaymentsBySchool(
+                schoolId, month, year, page, size);
+
+        return ResponseEntity.ok(ApiResponse.success(
+            response, "Payments retrieved"));
     }
 
     @GetMapping("/payments/student/{studentId}")
@@ -421,13 +453,24 @@ public class AdminController {
                 .body(bytes);
     }
 
-    // GET /api/admin/audit-logs
-    // Returns last 50 audit logs for this school
+    // Audit logs endpoint — add pagination params
     @GetMapping("/audit-logs")
-    public ResponseEntity<ApiResponse<List<AuditLogResponse>>> getAuditLogs() {
+    public ResponseEntity<ApiResponse<PagedResponse<AuditLogResponse>>>
+            getAuditLogs(
+                @RequestParam(defaultValue = "0") 
+                    int page,
+                @RequestParam(defaultValue = "20") 
+                    int size) {
+
+        size = Math.min(size, 100);
+
         Long schoolId = securityUtil.getCurrentSchoolId();
-        List<AuditLogResponse> logs = auditLogService.getSchoolAuditLogs(schoolId);
-        return ResponseEntity.ok(ApiResponse.success(logs, "Audit logs retrieved"));
+        PagedResponse<AuditLogResponse> response = 
+            auditLogService.getSchoolAuditLogs(
+                schoolId, page, size);
+
+        return ResponseEntity.ok(ApiResponse.success(
+            response, "Audit logs retrieved"));
     }
 
     // GET /api/admin/audit-logs/payment/{paymentId}

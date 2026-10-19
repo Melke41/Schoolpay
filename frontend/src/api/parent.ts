@@ -114,10 +114,3 @@ export const searchParentPayments = (query: string) =>
   apiClient.get<ApiResponse<PaymentResponse[]>>(
     `/parent/payments/search?query=${encodeURIComponent(query)}`);
 
-export const getParentPaymentHistory = (params?: PaymentHistoryParams) =>
-  apiClient.get<ApiResponse<PaymentResponse[]>>('/parent/payments', {
-    params: {
-      ...(params?.studentId ? { studentId: params.studentId } : {}),
-    },
-  });
-

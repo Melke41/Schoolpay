@@ -5,11 +5,13 @@ import { getParentDashboard, getParentStudentFeeStatus } from '../../api/parent'
 import { initiatePayment, sandboxConfirm, sandboxConfirmCbe, checkPaymentStatus } from '../../api/payments-parent';
 import type { FeeStatusItem } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton } from '../../components/common';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export const ParentPayPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
 
   const paramStudentId = searchParams.get('studentId') ? Number(searchParams.get('studentId')) : null;
   const paramFeeTypeId = searchParams.get('feeTypeId') ? Number(searchParams.get('feeTypeId')) : null;
@@ -277,7 +279,7 @@ export const ParentPayPage: React.FC = () => {
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-            Select Fee to Pay ({feeStatus?.currentMonthName} {feeStatus?.currentYear})
+            {t('selectFee')} ({feeStatus?.currentMonthName} {feeStatus?.currentYear})
           </label>
           {selectedStudent && (
             <span className="text-[11px] text-gray-500">
@@ -296,7 +298,7 @@ export const ParentPayPage: React.FC = () => {
             <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-2 text-lg">
               ✓
             </div>
-            <p className="text-sm font-bold text-gray-900">All fees paid for this month!</p>
+            <p className="text-sm font-bold text-gray-900">{t('allPaid')}</p>
             <p className="text-xs text-gray-500 mt-0.5">
               There are no outstanding fees for {selectedStudent?.studentName} in {feeStatus?.currentMonthName}.
             </p>
@@ -306,7 +308,7 @@ export const ParentPayPage: React.FC = () => {
               className="mt-4"
               onClick={() => navigate('/parent/home')}
             >
-              Back to Home
+              {t('backToHome')}
             </Button>
           </Card>
         ) : (
@@ -343,7 +345,7 @@ export const ParentPayPage: React.FC = () => {
                     <p className="text-sm font-extrabold text-gray-900">
                       ETB {formatCurrency(fee.amount)}
                     </p>
-                    <Badge variant="error">UNPAID</Badge>
+                    <Badge variant="error">{t('unpaid')}</Badge>
                   </div>
                 </div>
               </label>
@@ -356,7 +358,7 @@ export const ParentPayPage: React.FC = () => {
       {unpaidFees.length > 0 && (
         <div>
           <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-2">
-            Payment Method
+            {t('paymentMethod')}
           </label>
           <div className="grid grid-cols-2 gap-3">
             {/* Telebirr Button */}
@@ -445,7 +447,7 @@ export const ParentPayPage: React.FC = () => {
             {!isOnline && (
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
                 <p className="text-amber-700 text-sm text-center font-medium">
-                  📵 Internet connection required to process payments
+                  📵 {t('paymentRequiresInternet')}
                 </p>
               </div>
             )}
@@ -461,12 +463,10 @@ export const ParentPayPage: React.FC = () => {
               disabled={!isOnline || initiateMutation.isPending || !selectedFeeTypeId}
             >
               {!isOnline
-                ? 'Payment requires internet'
+                ? t('paymentRequiresInternet')
                 : initiateMutation.isPending
-                  ? 'Processing...'
-                  : `Pay ETB ${formatCurrency(selectedFee.amount)} with ${
-                      paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'
-                    }`}
+                  ? t('processingPayment')
+                  : `${t('payWith')} ${paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} (ETB ${formatCurrency(selectedFee.amount)})`}
             </Button>
           </div>
         </Card>

@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { 
   getStudents, 
-  getActiveStudents, 
   createStudent, 
   updateStudent, 
   deactivateStudent, 
@@ -17,7 +16,7 @@ import type { Student } from '../../types';
 import { useForm } from 'react-hook-form';
 import { StudentFeeStatusModal } from '../../components/admin/StudentFeeStatusModal';
 import { RecordPaymentModal } from '../../components/admin/RecordPaymentModal';
-import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError, validateEthiopianPhone, validateName } from '../../components/common';
+import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError, validateEthiopianPhone, validateName, Pagination } from '../../components/common';
 
 export const AdminStudentsPage = () => {
   const queryClient = useQueryClient();
@@ -124,13 +123,30 @@ export const AdminStudentsPage = () => {
     setRecordPaymentModalOpen(true);
   };
 
+  const [page, setPage] = useState(0);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  // Reset to page 0 when search changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(0); // always go back to first page
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const studentsQuery = useQuery({
-    queryKey: ['students', activeOnly],
-    queryFn: async () => {
-      const res = activeOnly ? await getActiveStudents() : await getStudents();
-      return res.data;
-    },
+    queryKey: ['students', page, debouncedSearch],
+    queryFn: () => getStudents({ 
+      page, 
+      size: 20,
+      search: debouncedSearch || undefined,
+    }),
+    placeholderData: keepPreviousData, // v5 syntax
   });
+
+  const pagedData = studentsQuery.data?.data?.data;
+  const students = pagedData?.content ?? [];
 
   const createMut = useMutation({
     mutationFn: (payload: Partial<Student>) => createStudent(payload),
@@ -151,12 +167,6 @@ export const AdminStudentsPage = () => {
     mutationFn: (id: number) => reactivateStudent(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
   });
-
-  const filtered = useMemo(() => {
-    const list = studentsQuery.data ?? [];
-    if (!search) return list;
-    return list.filter(s => s.fullName.toLowerCase().includes(search.toLowerCase()));
-  }, [studentsQuery.data, search]);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<Partial<Student>>();
 
@@ -274,10 +284,23 @@ export const AdminStudentsPage = () => {
         <Skeleton variant="table" rows={6} />
       )}
 
+      {/* Count display & subtle loading indicator */}
+      {pagedData && (
+        <p className="text-sm text-gray-500 mb-2">
+          {pagedData.totalElements} students total
+          {debouncedSearch && ` · filtered by "${debouncedSearch}"`}
+        </p>
+      )}
+      {studentsQuery.isFetching && !studentsQuery.isLoading && (
+        <div className="text-xs text-gray-400 text-right mb-1">
+          Updating...
+        </div>
+      )}
+
       {/* Table / Empty State */}
       {!studentsQuery.isLoading && !studentsQuery.error && (
         <Card padding="none" className="overflow-hidden border-gray-200">
-          {filtered.length === 0 ? (
+          {students.length === 0 ? (
             <EmptyState
               icon="👥"
               title="No students yet"
@@ -302,7 +325,7 @@ export const AdminStudentsPage = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {filtered.map(s => (
+                  {students.map(s => (
                     <tr key={s.id} className="hover:bg-gray-50/70 transition">
                       <td className="py-3.5 px-4 font-medium text-gray-900">{s.fullName}</td>
                       <td className="py-3.5 px-4">{s.grade}</td>
@@ -375,6 +398,14 @@ export const AdminStudentsPage = () => {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={pagedData?.page ?? 0}
+                totalPages={pagedData?.totalPages ?? 0}
+                totalElements={pagedData?.totalElements ?? 0}
+                size={20}
+                onPageChange={setPage}
+                isLoading={studentsQuery.isLoading}
+              />
             </div>
           )}
         </Card>

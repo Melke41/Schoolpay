@@ -113,6 +113,7 @@ public class ParentAuthService {
                 .parentId(parent.getId())
                 .name(parent.getName())
                 .phone(parent.getPhone())
+                .preferredLanguage(parent.getPreferredLanguage() != null ? parent.getPreferredLanguage() : "en")
                 .students(studentInfos)
                 .build();
     }
@@ -227,6 +228,7 @@ public class ParentAuthService {
                 .parentId(parent.getId())
                 .name(parent.getName())
                 .phone(parent.getPhone())
+                .preferredLanguage(parent.getPreferredLanguage() != null ? parent.getPreferredLanguage() : "en")
                 .students(studentInfos)
                 .build();
     }

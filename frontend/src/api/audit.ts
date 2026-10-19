@@ -1,5 +1,5 @@
 import apiClient from './client';
-import type { ApiResponse } from '../types';
+import type { ApiResponse, PagedResponse } from '../types';
 
 export interface AuditLogEntry {
   id: number;
@@ -17,11 +17,23 @@ export interface AuditLogEntry {
   timeAgo: string;
 }
 
-export const getAuditLogs = () =>
-  apiClient.get<ApiResponse<AuditLogEntry[]>>('/admin/audit-logs');
+export const getAuditLogs = (params?: {
+  page?: number;
+  size?: number;
+}) => apiClient.get<ApiResponse<PagedResponse<AuditLogEntry>>>(
+  '/admin/audit-logs', { params: {
+    page: params?.page ?? 0,
+    size: params?.size ?? 20,
+  }});
 
-export const getSuperAdminAuditLogs = () =>
-  apiClient.get<ApiResponse<AuditLogEntry[]>>('/superadmin/audit-logs');
+export const getSuperAdminAuditLogs = (params?: {
+  page?: number;
+  size?: number;
+}) => apiClient.get<ApiResponse<PagedResponse<AuditLogEntry>>>(
+  '/superadmin/audit-logs', { params: {
+    page: params?.page ?? 0,
+    size: params?.size ?? 50,
+  }});
 
 export const getPaymentAuditLogs = (paymentId: number) =>
   apiClient.get<ApiResponse<AuditLogEntry[]>>(`/admin/audit-logs/payment/${paymentId}`);

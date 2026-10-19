@@ -11,6 +11,7 @@ import type { FeeStatusItem, PaymentResponse } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -20,6 +21,7 @@ const MONTH_NAMES = [
 export const ParentHomePage = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const { t } = useLanguage();
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [selectedPaymentForReceipt, setSelectedPaymentForReceipt] = useState<PaymentResponse | null>(null);
 
@@ -94,7 +96,7 @@ export const ParentHomePage = () => {
           <p className="text-xs text-gray-500 mt-1">Please check your internet connection and try again.</p>
         </div>
         <Button variant="primary" size="sm" onClick={() => refetchDashboard()}>
-          Retry
+          {t('retry')}
         </Button>
       </div>
     );
@@ -109,7 +111,7 @@ export const ParentHomePage = () => {
       <div className="flex items-center justify-between pt-1">
         <div>
           <h1 className="text-lg font-bold text-gray-900 tracking-tight">
-            Hello, {dashboard.parentName || user?.name || 'Parent'} 👋
+            {t('welcomeBack')}, {dashboard.parentName || user?.name || t('parent')} 👋
           </h1>
           <p className="text-xs text-gray-500">
             {dashboard.currentMonthName} {dashboard.currentYear} Overview
@@ -125,7 +127,7 @@ export const ParentHomePage = () => {
         <div className="grid grid-cols-2 gap-3 divide-x divide-gray-100">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-wider text-gray-500">
-              Outstanding Fees
+              {t('totalDue')}
             </p>
             <p
               className={`text-lg font-extrabold mt-0.5 ${
@@ -138,7 +140,7 @@ export const ParentHomePage = () => {
           </div>
           <div className="pl-3">
             <p className="text-[11px] font-medium uppercase tracking-wider text-gray-500">
-              Paid This Month
+              {t('currentMonth')}
             </p>
             <p className="text-lg font-extrabold text-gray-900 mt-0.5">
               ETB {formatCurrency(dashboard.totalPaidThisMonthAllStudents)}
@@ -152,7 +154,7 @@ export const ParentHomePage = () => {
       <div className="space-y-3 pt-1">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
-            My Children ({students.length})
+            {t('myStudents')} ({students.length})
           </h2>
           <span className="text-[11px] text-gray-400">Tap to view details</span>
         </div>
@@ -218,7 +220,7 @@ export const ParentHomePage = () => {
 
                 {/* Action hint row */}
                 <div className="mt-2.5 pt-2 border-t border-gray-50 flex items-center justify-between text-[11px] text-blue-600 font-medium">
-                  <span>View Fee Breakdown & History</span>
+                  <span>{t('viewDetails')}</span>
                   <span>→</span>
                 </div>
               </div>
@@ -269,7 +271,7 @@ export const ParentHomePage = () => {
                     ✓
                   </span>
                   <span>
-                    All fees paid for {selectedFeeStatus.currentMonthName} {selectedFeeStatus.currentYear}!
+                    {t('allPaid')} ({selectedFeeStatus.currentMonthName} {selectedFeeStatus.currentYear})
                   </span>
                 </div>
               )}
@@ -301,9 +303,9 @@ export const ParentHomePage = () => {
                             ETB {formatCurrency(fee.amount)}
                           </span>
                           {fee.status === 'PAID' ? (
-                            <Badge variant="success">PAID</Badge>
+                            <Badge variant="success">{t('paid')}</Badge>
                           ) : (
-                            <Badge variant="error">UNPAID</Badge>
+                            <Badge variant="error">{t('unpaid')}</Badge>
                           )}
                         </div>
                       </div>
@@ -335,7 +337,7 @@ export const ParentHomePage = () => {
                       navigate(`/parent/pay?studentId=${selectedFeeStatus.studentId}`);
                     }}
                   >
-                    Pay Outstanding Fees
+                    {t('payNow')}
                   </Button>
                 </div>
               )}
@@ -370,7 +372,7 @@ export const ParentHomePage = () => {
                               onClick={() => setSelectedPaymentForReceipt(p)}
                               className="text-[10px] text-blue-600 hover:text-blue-800 font-bold underline cursor-pointer"
                             >
-                              Receipt
+                              {t('viewReceipt')}
                             </button>
                           </div>
                         </div>
@@ -393,7 +395,7 @@ export const ParentHomePage = () => {
               className="w-full justify-center"
               onClick={() => setSelectedStudentId(null)}
             >
-              Close
+              {t('close')}
             </Button>
           </div>
         </div>

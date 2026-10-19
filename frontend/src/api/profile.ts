@@ -33,3 +33,7 @@ export const updateName = (data: UpdateProfileRequest) =>
 
 export const changePassword = (data: ChangePasswordRequest) =>
   apiClient.put<ApiResponse<null>>('/profile/password', data);
+
+export const updateLanguagePreference = (language: 'en' | 'am') =>
+  apiClient.put<ApiResponse<string>>('/profile/language', { language });
+

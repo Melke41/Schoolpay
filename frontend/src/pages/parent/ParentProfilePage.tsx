@@ -7,6 +7,7 @@ import type { ChangePinRequest, LinkedStudentInfo } from '../../types';
 import { Card, Button, Badge, Skeleton, Toggle } from '../../components/common';
 import { getNotificationPreferences, updateNotificationPreferences } from '../../api/notifications';
 import type { NotificationPreferenceResponse } from '../../api/notifications';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface PinBoxProps {
   label: string;
@@ -98,6 +99,7 @@ export const ParentProfilePage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, setUser, logout } = useAuthStore();
+  const { t } = useLanguage();
 
   // Queries using TanStack Query v5 object syntax
   const { data: profileResponse, isLoading, isError, refetch } = useQuery({
@@ -297,7 +299,7 @@ export const ParentProfilePage = () => {
     <div className="space-y-4 max-w-lg mx-auto pb-6">
       {/* Page Title */}
       <div className="pt-1">
-        <h1 className="text-lg font-bold text-gray-900 tracking-tight">Parent Profile</h1>
+        <h1 className="text-lg font-bold text-gray-900 tracking-tight">{t('myProfile')}</h1>
         <p className="text-xs text-gray-500">Manage your account and security settings</p>
       </div>
 
@@ -327,7 +329,7 @@ export const ParentProfilePage = () => {
                   onClick={handleSaveName}
                   loading={changeNameMutation.isPending}
                 >
-                  Save
+                  {t('save')}
                 </Button>
               </div>
             ) : (
@@ -418,7 +420,7 @@ export const ParentProfilePage = () => {
       {/* Change PIN Card */}
       <Card className="border-gray-200" padding="md">
         <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-          Change 4-Digit PIN
+          {t('changePin')}
         </h2>
         <p className="text-xs text-gray-500 mb-4">
           Update your login PIN for securing your parent account
@@ -439,21 +441,21 @@ export const ParentProfilePage = () => {
 
         <form onSubmit={handleChangePinSubmit} className="space-y-4">
           <PinBoxes
-            label="Current PIN"
+            label={t('currentPin')}
             value={currentPin}
             onChange={setCurrentPin}
             disabled={changePinMutation.isPending}
           />
 
           <PinBoxes
-            label="New PIN"
+            label={t('newPin')}
             value={newPin}
             onChange={setNewPin}
             disabled={changePinMutation.isPending}
           />
 
           <PinBoxes
-            label="Confirm New PIN"
+            label={t('confirmNewPin')}
             value={confirmPin}
             onChange={setConfirmPin}
             disabled={changePinMutation.isPending}
@@ -467,7 +469,7 @@ export const ParentProfilePage = () => {
               className="w-full justify-center"
               loading={changePinMutation.isPending}
             >
-              Update PIN
+              {t('save')}
             </Button>
           </div>
         </form>
@@ -476,7 +478,7 @@ export const ParentProfilePage = () => {
       {/* SMS Preferences Card */}
       <Card className="border-gray-200" padding="md">
         <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-          SMS Preferences
+          {t('smsPreferences')}
         </h2>
         <p className="text-xs text-gray-500 mb-4">
           Choose which SMS notifications you receive on your phone
@@ -492,7 +494,7 @@ export const ParentProfilePage = () => {
         <div className="space-y-3">
           <div className="divide-y divide-gray-100">
             <Toggle
-              label="Payment confirmations"
+              label={t('paymentConfirmations')}
               description="Receive SMS when your fee payment is recorded"
               checked={prefs.smsPaymentConfirmation ?? true}
               onChange={(checked) =>
@@ -500,7 +502,7 @@ export const ParentProfilePage = () => {
               }
             />
             <Toggle
-              label="Payment reminders"
+              label={t('paymentReminders')}
               description="Receive SMS reminders before or after fee due dates"
               checked={prefs.smsPaymentReminder ?? true}
               onChange={(checked) =>
@@ -508,7 +510,7 @@ export const ParentProfilePage = () => {
               }
             />
             <Toggle
-              label="General updates"
+              label={t('generalUpdates')}
               description="Receive announcements and school update messages"
               checked={prefs.smsGeneralUpdates ?? true}
               onChange={(checked) =>
@@ -526,7 +528,7 @@ export const ParentProfilePage = () => {
               loading={updatePrefMutation.isPending}
               onClick={() => updatePrefMutation.mutate(prefs)}
             >
-              Save Preferences
+              {t('save')}
             </Button>
           </div>
         </div>
@@ -540,7 +542,7 @@ export const ParentProfilePage = () => {
             <p className="text-[11px] text-gray-500">Log out of this device</p>
           </div>
           <Button variant="danger" size="sm" onClick={handleLogout}>
-            Logout
+            {t('logout')}
           </Button>
         </div>
       </Card>

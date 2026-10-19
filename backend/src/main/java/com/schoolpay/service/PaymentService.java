@@ -1,5 +1,6 @@
 package com.schoolpay.service;
 
+import com.schoolpay.dto.PagedResponse;
 import com.schoolpay.dto.PaymentResponse;
 import com.schoolpay.dto.PaymentSummaryResponse;
 import com.schoolpay.dto.RecordCashPaymentRequest;
@@ -14,6 +15,9 @@ import com.schoolpay.repository.FeeTypeRepository;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.StudentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -169,6 +173,33 @@ public class PaymentService {
         return mapToResponse(saved);
     }
 
+    public PagedResponse<PaymentResponse> getPaymentsBySchool(
+            Long schoolId,
+            Integer month,
+            Integer year,
+            int page,
+            int size) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<Payment> paymentPage;
+
+        if (month != null && year != null) {
+            paymentPage = paymentRepository
+                .findBySchoolIdAndMonthAndYearOrderByPaidAtDesc(
+                    schoolId, month, year, pageable);
+        } else {
+            paymentPage = paymentRepository
+                .findBySchoolIdOrderByPaidAtDesc(
+                    schoolId, pageable);
+        }
+
+        Page<PaymentResponse> responsePage = 
+            paymentPage.map(this::toResponse);
+
+        return PagedResponse.from(responsePage);
+    }
+
     public List<PaymentResponse> getPaymentsBySchool(Long schoolId, Integer month, Integer year) {
         List<Payment> payments = paymentRepository.findBySchoolId(schoolId);
         return payments.stream()
@@ -182,6 +213,10 @@ public class PaymentService {
                 })
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
+    }
+
+    public PaymentResponse toResponse(Payment payment) {
+        return mapToResponse(payment);
     }
 
     public List<PaymentResponse> getPaymentsByStudent(Long studentId, Long schoolId) {

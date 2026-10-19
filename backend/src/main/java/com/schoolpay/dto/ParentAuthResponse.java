@@ -18,5 +18,6 @@ public class ParentAuthResponse {
     private Long parentId;
     private String name;
     private String phone;
+    private String preferredLanguage;
     private List<LinkedStudentInfo> students;
 }

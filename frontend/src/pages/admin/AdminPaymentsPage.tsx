@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt, downloadMonthlyReport, downloadOutstandingReport, downloadFeeSummary } from '../../api/payments';
 import { sendBulkReminders, type ReminderResult } from '../../api/reminders';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
 import type { RecordCashPaymentRequest } from '../../types';
-import { Button, Card, Input, Modal, Skeleton, EmptyState, QueryError, PaymentMethodBadge } from '../../components/common';
+import { Button, Card, Input, Modal, Skeleton, EmptyState, QueryError, PaymentMethodBadge, Pagination } from '../../components/common';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -60,9 +60,16 @@ export const AdminPaymentsPage = () => {
   const [formYear, setFormYear] = useState<number>(year);
   const [notes, setNotes] = useState<string>('');
 
-  const { data: paymentsData, isLoading, error: paymentsError, refetch } = useQuery({
-    queryKey: ['payments', { month, year }],
-    queryFn: () => getPayments({ month, year }),
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    setPage(0);
+  }, [month, year]);
+
+  const { data: paymentsData, isLoading, isFetching, error: paymentsError, refetch } = useQuery({
+    queryKey: ['payments', { month, year, page }],
+    queryFn: () => getPayments({ month, year, page, size: 20 }),
+    placeholderData: keepPreviousData,
   });
 
   const { data: summaryData, isLoading: summaryLoading } = useQuery({
@@ -152,7 +159,8 @@ export const AdminPaymentsPage = () => {
     return <PaymentMethodBadge method={method} />;
   };
 
-  const paymentsList = paymentsData?.data?.data || [];
+  const pagedData = paymentsData?.data?.data;
+  const paymentsList = pagedData?.content || [];
   const summary = summaryData?.data?.data;
 
   return (
@@ -343,6 +351,18 @@ export const AdminPaymentsPage = () => {
         <Skeleton variant="table" rows={5} />
       )}
 
+      {/* Count display & subtle loading indicator */}
+      {pagedData && (
+        <p className="text-sm text-gray-500 mb-2">
+          {pagedData.totalElements} payments total
+        </p>
+      )}
+      {isFetching && !isLoading && (
+        <div className="text-xs text-gray-400 text-right mb-1">
+          Updating...
+        </div>
+      )}
+
       {/* Payments Table / Empty State */}
       {!isLoading && !paymentsError && (
         <Card padding="none" className="border-gray-200 overflow-hidden">
@@ -401,6 +421,14 @@ export const AdminPaymentsPage = () => {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={pagedData?.page ?? 0}
+                totalPages={pagedData?.totalPages ?? 0}
+                totalElements={pagedData?.totalElements ?? 0}
+                size={20}
+                onPageChange={setPage}
+                isLoading={isLoading}
+              />
             </div>
           )}
         </Card>

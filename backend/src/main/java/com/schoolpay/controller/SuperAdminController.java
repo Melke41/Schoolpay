@@ -5,6 +5,7 @@ import com.schoolpay.dto.ApiResponse;
 import com.schoolpay.dto.CreateAdminRequest;
 import com.schoolpay.dto.CreateSchoolRequest;
 import com.schoolpay.dto.SchoolResponse;
+import com.schoolpay.dto.PagedResponse;
 import com.schoolpay.dto.SystemAnalyticsResponse;
 import com.schoolpay.service.AdminService;
 import com.schoolpay.service.AnalyticsService;
@@ -70,11 +71,20 @@ public class SuperAdminController {
 
     // GET /api/superadmin/audit-logs
     @GetMapping("/audit-logs")
-    public ResponseEntity<ApiResponse<List<AuditLogResponse>>> getAllAuditLogs() {
-        List<AuditLogResponse> logs = auditLogService != null
-                ? auditLogService.getAllAuditLogs()
-                : List.of();
-        return ResponseEntity.ok(ApiResponse.success(logs, "Audit logs retrieved"));
+    public ResponseEntity<ApiResponse<PagedResponse<AuditLogResponse>>>
+            getAllAuditLogs(
+                @RequestParam(defaultValue = "0") 
+                    int page,
+                @RequestParam(defaultValue = "50") 
+                    int size) {
+
+        size = Math.min(size, 100);
+
+        PagedResponse<AuditLogResponse> response = 
+            auditLogService.getAllAuditLogs(page, size);
+
+        return ResponseEntity.ok(ApiResponse.success(
+            response, "Audit logs retrieved"));
     }
 
     // Schools endpoints

@@ -1,12 +1,18 @@
 import apiClient from './client';
-import type { ApiResponse, Student, FeeStatusItem, StudentFeeStatusResponse } from '../types';
+import type { ApiResponse, Student, FeeStatusItem, StudentFeeStatusResponse, PagedResponse, StudentResponse } from '../types';
 
 export type { FeeStatusItem, StudentFeeStatusResponse };
 
-export const getStudents = async (): Promise<ApiResponse<Student[]>> => {
-  const resp = await apiClient.get<ApiResponse<Student[]>>('/admin/students');
-  return resp.data;
-};
+export const getStudents = (params?: {
+  page?: number;
+  size?: number;
+  search?: string;
+}) => apiClient.get<ApiResponse<PagedResponse<StudentResponse>>>(
+  '/admin/students', { params: {
+    page: params?.page ?? 0,
+    size: params?.size ?? 20,
+    search: params?.search,
+  }});
 
 export const getActiveStudents = async (): Promise<ApiResponse<Student[]>> => {
   const resp = await apiClient.get<ApiResponse<Student[]>>('/admin/students/active');

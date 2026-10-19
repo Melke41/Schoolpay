@@ -27,6 +27,7 @@ import { SuperAdminReportsPage } from './pages/superadmin/SuperAdminReportsPage'
 import { SuperAdminAuditPage } from './pages/superadmin/SuperAdminAuditPage';
 import { SuperAdminRegistrationsPage } from './pages/superadmin/SuperAdminRegistrationsPage';
 import { SchoolRegistrationPage } from './pages/public/SchoolRegistrationPage';
+import { LanguageProvider } from './i18n/LanguageContext';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
@@ -48,17 +49,21 @@ function App() {
         <Route
           path="/login"
           element={
-            <ErrorBoundary>
-              <LoginPage />
-            </ErrorBoundary>
+            <LanguageProvider>
+              <ErrorBoundary>
+                <LoginPage />
+              </ErrorBoundary>
+            </LanguageProvider>
           }
         />
         <Route
           path="/register"
           element={
-            <ErrorBoundary>
-              <SchoolRegistrationPage />
-            </ErrorBoundary>
+            <LanguageProvider>
+              <ErrorBoundary>
+                <SchoolRegistrationPage />
+              </ErrorBoundary>
+            </LanguageProvider>
           }
         />
         <Route
@@ -263,11 +268,13 @@ function App() {
         <Route
           path="/parent"
           element={
-            <ProtectedRoute allowedRoles={['PARENT']}>
-              <ErrorBoundary>
-                <ParentLayout />
-              </ErrorBoundary>
-            </ProtectedRoute>
+            <LanguageProvider>
+              <ProtectedRoute allowedRoles={['PARENT']}>
+                <ErrorBoundary>
+                  <ParentLayout />
+                </ErrorBoundary>
+              </ProtectedRoute>
+            </LanguageProvider>
           }
         >
           <Route

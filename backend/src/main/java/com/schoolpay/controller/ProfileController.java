@@ -6,6 +6,9 @@ import com.schoolpay.dto.ChangePasswordRequest;
 import com.schoolpay.dto.UpdateProfileRequest;
 import com.schoolpay.dto.NotificationPreferenceRequest;
 import com.schoolpay.dto.NotificationPreferenceResponse;
+import com.schoolpay.exception.ResourceNotFoundException;
+import com.schoolpay.model.Parent;
+import com.schoolpay.repository.ParentRepository;
 import com.schoolpay.service.AdminService;
 import com.schoolpay.service.NotificationPreferenceService;
 import com.schoolpay.util.SecurityUtil;
@@ -14,14 +17,26 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/profile")
-@RequiredArgsConstructor
 public class ProfileController {
 
     private final AdminService adminService;
     private final SecurityUtil securityUtil;
     private final NotificationPreferenceService preferenceService;
+    private final ParentRepository parentRepository;
+
+    public ProfileController(AdminService adminService,
+                             SecurityUtil securityUtil,
+                             NotificationPreferenceService preferenceService,
+                             ParentRepository parentRepository) {
+        this.adminService = adminService;
+        this.securityUtil = securityUtil;
+        this.preferenceService = preferenceService;
+        this.parentRepository = parentRepository;
+    }
 
     @GetMapping
     public ResponseEntity<ApiResponse<AdminProfileResponse>> getProfile() {
@@ -77,5 +92,24 @@ public class ProfileController {
                     preferenceService.updateAdminPreferences(adminId, request),
                     "Preferences updated successfully"));
         }
+    }
+
+    @PutMapping("/language")
+    public ResponseEntity<ApiResponse<String>> updateLanguage(
+            @RequestBody Map<String, String> body) {
+        String language = body != null ? body.get("language") : null;
+        if (!"en".equals(language) && !"am".equals(language)) {
+            throw new IllegalArgumentException("Supported languages: en, am");
+        }
+
+        Long parentId = securityUtil.getCurrentParentId();
+        if (parentId != null) {
+            Parent parent = parentRepository.findById(parentId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
+            parent.setPreferredLanguage(language);
+            parentRepository.save(parent);
+        }
+
+        return ResponseEntity.ok(ApiResponse.success(language, "Language updated"));
     }
 }

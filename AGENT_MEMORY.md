@@ -14,7 +14,7 @@ answered here.
 - Purpose: Enables parents in Ethiopia to pay school fees 
   digitally via Telebirr and CBE Birr
 - Target market: Private schools in Ethiopia
-- Stage: Active development — Phase 7 COMPLETE (all 5 steps). Next: Phase 8 (DevOps & Deployment)
+- Stage: Active development — Phase 9 COMPLETE (all 5 steps). Next: Phase 10 (Code Refactoring)
 
 ---
 
@@ -1029,7 +1029,79 @@ All in /frontend/src/components/common/:
         - Replaced manual text inputs for region and city with dynamic cascading select dropdowns powered by `/api/reference/regions`.
         - City dropdown resets automatically on region change, includes an "Other" option with a fallback custom text input for unlisted cities.
     - Build & Verification: `npm run build` passes with zero TypeScript errors; 92 backend tests pass with zero failures.
-- Step 5: Amharic language support — NEXT
+- Step 5: Amharic language support — COMPLETE
+    - Scope: Parent portal only (Admin & Super Admin remain 100% English only).
+    - Backend:
+      - `Parent.java`: Added `@Builder.Default @Column(name = "preferred_language") private String preferredLanguage = "en";`.
+      - DTOs: `ParentAuthResponse.java` and `ParentProfileResponse.java` updated with `preferredLanguage`.
+      - `ParentAuthService.java`: Included `preferredLanguage` in `registerParent` and `loginParent` responses.
+      - `ParentService.java`: Populated `preferredLanguage` in `getParentProfile`.
+      - `ProfileController.java`: Added endpoint `PUT /api/profile/language` accepting JSON `{"language": "en" | "am"}` to update and persist parent language preference.
+      - Unit Tests: `ParentLanguageTest.java` (4 tests verifying default "en", update to "am", validation rejection of invalid language codes, and response mapping). Backend test suite: 96 tests, 100% passing.
+    - Frontend:
+      - `frontend/src/i18n/translations.ts`: Complete translation dictionary with typed `Language` ('en' | 'am') and `TranslationKey`. Fallbacks gracefully to English keys.
+      - `frontend/src/i18n/LanguageContext.tsx`: `LanguageProvider` with `useLanguage()`, syncs with `document.documentElement.lang`, and persists to `localStorage.getItem('schoolpay_language')`.
+      - `frontend/src/components/parent/LanguageToggle.tsx`: Sleek pill toggle (`EN` | `አማ`) with active badge styling.
+      - Typography & CSS: Loaded Google Font `Noto Sans Ethiopic` in `index.html` and configured `:lang(am) { line-height: 1.8; }` in `index.css`.
+      - Store & API: `authStore.ts` syncs language from login response to `localStorage` and HTML `lang`; `src/api/profile.ts` provides `updateLanguagePreference`.
+      - Integrated Across Parent Views:
+        - `LoginPage.tsx`: Language toggle visible only on the Parent tab; translated labels, placeholders, and buttons.
+        - `ParentLayout.tsx`: Language toggle in top navigation header; bottom navigation bar labels translated.
+        - `ParentHomePage.tsx`: Translated greetings, cards, table headers, status badges, and empty states.
+        - `ParentPayPage.tsx`: Translated fee selections, payment method descriptions, dynamic action button (`payWith`), and offline warning.
+        - `ParentPaymentResultPage.tsx`: Translated payment success/failure messages, reference, date, and actions.
+        - `ParentHistoryPage.tsx`: Translated title, search input placeholder, retry action, empty state, and receipt view button.
+        - `ParentProfilePage.tsx`: Translated profile sections, form labels, save actions, PIN change, SMS toggles, and logout.
+        - `ReceiptViewer.tsx`: Translated receipt header, receipt number, student/school details, amount, and print/close buttons.
+        - Common Components (`OfflineBanner.tsx`, `InstallPrompt.tsx`): Supports translated messages in parent layout while defaulting to English in admin layout.
+      - Route Scoping: `LanguageProvider` wraps parent routes and auth pages only (`/login`, `/register`, `/parent`). Admin and Super Admin routes are strictly untouched and remain English only.
+      - Build & Verification: `npm run build` passes with zero TypeScript errors; 96 backend tests pass with zero failures.
+
+---
+
+### Phase 9 Summary
+All 5 steps of Phase 9 (Multi-School Onboarding) are COMPLETE:
+1. Self-service school registration with super admin review workflow
+2. School branding & logo upload with receipt theming
+3. Bulk student CSV import with fault tolerance and reporting
+4. Regional filtering & organization with Ethiopian regions reference data
+5. Amharic language support for parent portal
+
+---
+
+### Phase 10 — Code Refactoring & Optimization
+- Step 1: Payment idempotency & cleanup — COMPLETE
+  - Payment idempotency for duplicate webhooks
+  - PENDING payment expiry job every 5 minutes
+  - Stale payment cleanup
+- Step 2: Pagination on all list endpoints — COMPLETE
+  - Backend:
+    - Generic wrapper: `PagedResponse<T>` (`content`, `page`, `size`, `totalElements`, `totalPages`, `first`, `last`, `empty`, static factory `from(Page<T>)`).
+    - Repositories:
+      - `StudentRepository`: `findBySchoolIdAndIsActiveTrue(Long, Pageable)`, `searchActiveStudents(Long, String, Pageable)`, `findBySchoolId(Long, Pageable)`.
+      - `PaymentRepository`: `findBySchoolIdOrderByPaidAtDesc(Long, Pageable)`, `findBySchoolIdAndMonthAndYearOrderByPaidAtDesc(Long, Integer, Integer, Pageable)`, `findByStudentIdOrderByPaidAtDesc(Long, Pageable)`, `findParentPaymentHistory(List<Long>, Pageable)`.
+      - `AuditLogRepository`: `findBySchoolIdOrderByLoggedAtDesc(Long, Pageable)`, `findAllByOrderByLoggedAtDesc(Pageable)`.
+    - Services:
+      - `StudentService`: `getActiveStudents(schoolId, page, size, search)` with sorting by fullName.
+      - `PaymentService`: `getPaymentsBySchool(schoolId, month, year, page, size)`.
+      - `AuditLogService`: `getSchoolAuditLogs(schoolId, page, size)`, `getAllAuditLogs(page, size)`.
+      - `ParentService`: `getPaymentHistory(parentId, page, size)` with linked students resolution.
+    - Controllers:
+      - `AdminController`: `/api/admin/students`, `/api/admin/payments`, `/api/admin/audit-logs` with `page`, `size` capped at 100.
+      - `ParentController`: `/api/parent/payments/history` with `page`, `size` capped at 50.
+      - `SuperAdminController`: `/api/superadmin/audit-logs` with `page`, `size` capped at 100.
+    - Unit Tests: `PaginationTest.java` (8 tests covering DTO mapping, student search pagination, payments pagination, audit logs pagination, parent history pagination). Total backend tests: 104, 100% passing.
+  - Frontend:
+    - Types: `PagedResponse<T>` and `StudentResponse` in `types/index.ts`.
+    - API: `getStudents`, `getAdminPayments`, `getParentPaymentHistory`, `getAuditLogs`, `getSuperAdminAuditLogs` updated to accept `{ page, size }` and return `PagedResponse`.
+    - Component: `Pagination.tsx` with start/end count ("Showing X-Y of Z"), ellipsis logic, first/prev/number/next/last buttons, hidden when totalPages <= 1.
+    - Pages:
+      - `AdminStudentsPage.tsx`: page state, 400ms search debounce, `placeholderData: keepPreviousData`, subtle `isFetching` indicator, student count, `<Pagination />`.
+      - `AdminPaymentsPage.tsx`: page state reset on month/year change, `keepPreviousData`, subtle `isFetching` indicator, payment count, `<Pagination />`.
+      - `AuditLogPage.tsx`: page state reset on filter/search change, `keepPreviousData`, total count, `<Pagination />`.
+      - `SuperAdminAuditPage.tsx`: page state reset on filter/search change, `keepPreviousData`, total count, `<Pagination />`.
+      - `ParentHistoryPage.tsx`: page state reset on filter change, `keepPreviousData`, total count, `<Pagination />`.
+    - Build: `npm run build` succeeds with zero TypeScript errors.
 
 
 ---

@@ -2,10 +2,14 @@ package com.schoolpay.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.schoolpay.dto.AuditLogResponse;
+import com.schoolpay.dto.PagedResponse;
 import com.schoolpay.model.AuditLog;
 import com.schoolpay.repository.AuditLogRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -120,6 +124,23 @@ public class AuditLogService {
     }
 
     // Query methods
+    public PagedResponse<AuditLogResponse> getSchoolAuditLogs(
+            Long schoolId,
+            int page,
+            int size) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<AuditLog> logPage = auditLogRepository
+            .findBySchoolIdOrderByLoggedAtDesc(
+                schoolId, pageable);
+
+        Page<AuditLogResponse> responsePage = 
+            logPage.map(this::toResponse);
+
+        return PagedResponse.from(responsePage);
+    }
+
     public List<AuditLogResponse> getSchoolAuditLogs(
             Long schoolId) {
         return auditLogRepository
@@ -127,6 +148,18 @@ public class AuditLogService {
             .stream()
             .map(this::toResponse)
             .collect(Collectors.toList());
+    }
+
+    public PagedResponse<AuditLogResponse> getAllAuditLogs(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<AuditLog> logPage = auditLogRepository
+            .findAllByOrderByLoggedAtDesc(pageable);
+
+        Page<AuditLogResponse> responsePage = 
+            logPage.map(this::toResponse);
+
+        return PagedResponse.from(responsePage);
     }
 
     public List<AuditLogResponse> getAllAuditLogs() {

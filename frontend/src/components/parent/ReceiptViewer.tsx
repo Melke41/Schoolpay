@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { PaymentResponse } from '../../types';
 import { Modal, Button, PaymentMethodBadge } from '../common';
 import { downloadParentReceipt } from '../../api/parent';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 export interface ReceiptViewerProps {
   payment: PaymentResponse | null;
@@ -19,6 +20,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { t } = useLanguage();
   const [downloading, setDownloading] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
 
@@ -92,7 +94,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="md" title="Digital Payment Receipt">
+    <Modal isOpen={isOpen} onClose={onClose} size="md" title={t('receipt')}>
       <div className="space-y-4 max-h-[75vh] overflow-y-auto px-0.5 scrollbar-thin">
         {copiedToast && (
           <div className="p-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg text-center font-medium animate-fade-in">
@@ -107,7 +109,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
             <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-50 text-blue-600 font-black text-sm mb-1.5 shadow-xs">
               SP
             </div>
-            <h3 className="font-extrabold text-gray-900 text-base tracking-tight">SchoolPay</h3>
+            <h3 className="font-extrabold text-gray-900 text-base tracking-tight">{t('receipt')}</h3>
             <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mt-0.5">
               Official Digital Receipt
             </p>
@@ -116,7 +118,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
           {/* Receipt Meta */}
           <div className="py-2.5 border-b border-gray-100 flex items-center justify-between text-xs">
             <div>
-              <span className="text-[10px] text-gray-400 uppercase font-bold block">Receipt No</span>
+              <span className="text-[10px] text-gray-400 uppercase font-bold block">{t('receiptNumber')}</span>
               <span className="font-mono font-bold text-gray-800">{receiptNumber}</span>
             </div>
             <div className="text-right">
@@ -128,7 +130,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
           {/* School Details */}
           <div className="py-2.5 border-b border-gray-100 text-xs">
             <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider block mb-0.5">
-              School
+              {t('school')}
             </span>
             <p className="font-bold text-gray-900 text-sm">{payment.schoolName || 'Rift Valley Academy'}</p>
             <p className="text-[11px] text-gray-500">Ethiopia</p>
@@ -137,7 +139,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
           {/* Student Details */}
           <div className="py-2.5 border-b border-gray-100 text-xs">
             <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider block mb-0.5">
-              Student
+              {t('student')}
             </span>
             <div className="flex items-center justify-between">
               <span className="font-bold text-gray-900 text-sm">{payment.studentName}</span>
@@ -146,7 +148,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
               </span>
             </div>
             {payment.parentName && (
-              <p className="text-[11px] text-gray-500 mt-0.5">Parent / Guardian: {payment.parentName}</p>
+              <p className="text-[11px] text-gray-500 mt-0.5">{t('parent')}: {payment.parentName}</p>
             )}
           </div>
 
@@ -160,7 +162,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
               <span className="font-semibold text-gray-900">{payment.feeTypeName}</span>
             </div>
             <div className="flex justify-between text-gray-600">
-              <span>Period:</span>
+              <span>{t('feePeriod')}:</span>
               <span className="font-semibold text-gray-900">{period}</span>
             </div>
             <div className="flex justify-between items-center text-gray-600">
@@ -177,7 +179,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
           <div className="mt-3 p-3 bg-emerald-50/80 rounded-xl border border-emerald-200 flex items-center justify-between">
             <div>
               <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">
-                Total Amount Paid
+                {t('amountPaid')}
               </span>
               <span className="text-base font-extrabold text-emerald-700">
                 ETB {formatCurrency(payment.amount)}
@@ -207,7 +209,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
             <svg className="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Download PDF
+            {t('downloadReceipt')}
           </Button>
 
           <Button
@@ -219,7 +221,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
             <svg className="w-4 h-4 mr-1.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
             </svg>
-            Share Receipt
+            {t('shareReceipt')}
           </Button>
         </div>
       </div>

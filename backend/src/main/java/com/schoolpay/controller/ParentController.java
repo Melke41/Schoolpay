@@ -64,6 +64,25 @@ public class ParentController {
         return ResponseEntity.ok(ApiResponse.success(null, "PIN changed successfully"));
     }
 
+    @GetMapping("/payments/history")
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>>
+            getPaymentHistory(
+                @RequestParam(defaultValue = "0") 
+                    int page,
+                @RequestParam(defaultValue = "20") 
+                    int size) {
+
+        size = Math.min(size, 50);
+
+        Long parentId = securityUtil.getCurrentParentId();
+        PagedResponse<PaymentResponse> response = 
+            parentService.getPaymentHistory(
+                parentId, page, size);
+
+        return ResponseEntity.ok(ApiResponse.success(
+            response, "Payment history retrieved"));
+    }
+
     @GetMapping("/payments")
     public ResponseEntity<ApiResponse<List<PaymentResponse>>> getAllPayments(@RequestParam(required = false) Long studentId) {
         Long parentId = securityUtil.getCurrentParentId();

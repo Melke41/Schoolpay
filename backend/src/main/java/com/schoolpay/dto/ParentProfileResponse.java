@@ -17,6 +17,7 @@ public class ParentProfileResponse {
     private Long id;
     private String name;
     private String phone;
+    private String preferredLanguage;
     private String role;
     private Boolean isActive;
     private LocalDateTime createdAt;

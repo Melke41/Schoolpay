@@ -3,12 +3,18 @@
 @tailwind utilities;
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 
-               'Segoe UI', sans-serif;
+  font-family: 'Inter', 'Noto Sans Ethiopic', system-ui, sans-serif;
   color: #1E293B;
   background-color: #F8FAFC;
+}
+
+/* Amharic text direction and line height */
+:lang(am) {
+  font-family: 'Noto Sans Ethiopic', 'Inter', system-ui, sans-serif;
+  line-height: 1.8; /* Ethiopic needs more line height */
 }
 
 h1 { font-size: 1.5rem; font-weight: 700; color: #0A1628; }
 h2 { font-size: 1.25rem; font-weight: 600; color: #0A1628; }
 h3 { font-size: 1rem; font-weight: 600; color: #0A1628; }
+

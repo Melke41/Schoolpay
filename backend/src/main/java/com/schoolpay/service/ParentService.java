@@ -16,6 +16,9 @@ import java.time.format.TextStyle;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @Service
@@ -217,6 +220,7 @@ public class ParentService {
                 .id(parent.getId())
                 .name(parent.getName())
                 .phone(parent.getPhone())
+                .preferredLanguage(parent.getPreferredLanguage() != null ? parent.getPreferredLanguage() : "en")
                 .role("PARENT")
                 .isActive(parent.getIsActive())
                 .createdAt(parent.getCreatedAt())
@@ -376,6 +380,42 @@ public class ParentService {
             throw new TenantAccessException("You do not have access to this payment");
         }
 
+        return mapPaymentToResponse(payment);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<PaymentResponse> getPaymentHistory(
+            Long parentId,
+            int page,
+            int size) {
+
+        Parent parent = parentRepository
+            .findById(parentId)
+            .orElseThrow(() -> 
+                new ResourceNotFoundException(
+                    "Parent not found"));
+
+        List<Long> studentIds = (parent.getStudents() != null && !parent.getStudents().isEmpty())
+            ? parent.getStudents().stream().map(Student::getId).collect(Collectors.toList())
+            : studentRepository.findByParentId(parentId).stream().map(Student::getId).collect(Collectors.toList());
+
+        if (studentIds.isEmpty()) {
+            return PagedResponse.from(Page.empty());
+        }
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<Payment> paymentPage = paymentRepository
+            .findParentPaymentHistory(
+                studentIds, pageable);
+
+        Page<PaymentResponse> responsePage = 
+            paymentPage.map(this::toPaymentResponse);
+
+        return PagedResponse.from(responsePage);
+    }
+
+    public PaymentResponse toPaymentResponse(Payment payment) {
         return mapPaymentToResponse(payment);
     }
 

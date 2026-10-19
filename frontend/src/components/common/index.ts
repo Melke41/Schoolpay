@@ -12,3 +12,4 @@ export * from './PaymentMethodBadge';
 export * from './InstallPrompt';
 export * from './OfflineBanner';
 export * from './Toggle';
+export * from './Pagination';

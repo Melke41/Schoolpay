@@ -1,6 +1,8 @@
 package com.schoolpay.repository;
 
 import com.schoolpay.model.AuditLog;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,4 +32,12 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
         @Param("schoolId") Long schoolId,
         @Param("from") LocalDateTime from,
         @Param("to") LocalDateTime to);
+
+    // Paginated — replaces findTop50BySchoolId...
+    Page<AuditLog> findBySchoolIdOrderByLoggedAtDesc(
+        Long schoolId, Pageable pageable);
+
+    // All logs paginated for super admin
+    Page<AuditLog> findAllByOrderByLoggedAtDesc(
+        Pageable pageable);
 }

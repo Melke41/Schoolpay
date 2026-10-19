@@ -6,6 +6,7 @@ import { downloadParentReceipt } from '../../api/parent';
 import { Card, Button, PaymentMethodBadge, Skeleton } from '../../components/common';
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -15,6 +16,7 @@ const MONTH_NAMES = [
 export const ParentPaymentResultPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { t } = useLanguage();
 
   const urlStatus = searchParams.get('status');
   const txRef = searchParams.get('txRef') || '';
@@ -130,7 +132,7 @@ export const ParentPaymentResultPage: React.FC = () => {
           </div>
 
           <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">
-            Payment Successful!
+            {t('paymentSuccess')}
           </h1>
           <p className="text-xs text-gray-500 mt-0.5">
             Your payment has been confirmed and credited to the school.
@@ -182,14 +184,14 @@ export const ParentPaymentResultPage: React.FC = () => {
             </div>
 
             <div className="flex justify-between items-center text-[11px]">
-              <span className="text-gray-400">Reference:</span>
+              <span className="text-gray-400">{t('reference')}:</span>
               <span className="font-mono text-gray-700 text-[10px] truncate max-w-[200px]">
                 {payment?.txRef || txRef}
               </span>
             </div>
 
             <div className="flex justify-between items-center text-[11px]">
-              <span className="text-gray-400">Paid at:</span>
+              <span className="text-gray-400">{t('paidAt')}:</span>
               <span className="text-gray-600">{formattedPaidAt}</span>
             </div>
           </div>
@@ -207,7 +209,7 @@ export const ParentPaymentResultPage: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                 </svg>
-                View Digital Receipt
+                {t('viewReceipt')}
               </Button>
             )}
 
@@ -223,7 +225,7 @@ export const ParentPaymentResultPage: React.FC = () => {
                 <svg className="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                Download PDF
+                {t('downloadReceipt')}
               </Button>
 
               <Button
@@ -236,7 +238,7 @@ export const ParentPaymentResultPage: React.FC = () => {
                 <svg className="w-3.5 h-3.5 mr-1 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                 </svg>
-                Share Receipt
+                {t('shareReceipt')}
               </Button>
             </div>
 
@@ -246,7 +248,7 @@ export const ParentPaymentResultPage: React.FC = () => {
               className="w-full justify-center text-xs text-gray-600 hover:text-gray-900 pt-2"
               onClick={() => navigate('/parent/home')}
             >
-              ← Back to Home
+              ← {t('backToHome')}
             </Button>
           </div>
         </Card>
@@ -257,7 +259,7 @@ export const ParentPaymentResultPage: React.FC = () => {
           </div>
 
           <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">
-            Payment Failed
+            {t('paymentFailed')}
           </h1>
           <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
             Your payment could not be processed. No money was deducted from your account.
@@ -269,7 +271,7 @@ export const ParentPaymentResultPage: React.FC = () => {
               <PaymentStatusBadge status="FAILED" size="sm" />
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Reference:</span>
+              <span className="text-gray-500">{t('reference')}:</span>
               <span className="font-mono text-gray-800 text-[11px]">{txRef || 'N/A'}</span>
             </div>
             <p className="text-[11px] text-gray-500 pt-1 border-t border-gray-200">
@@ -284,7 +286,7 @@ export const ParentPaymentResultPage: React.FC = () => {
               className="w-full justify-center"
               onClick={() => navigate('/parent/pay')}
             >
-              ↺ Try Again
+              ↺ {t('tryAgain')}
             </Button>
 
             <Button
@@ -293,7 +295,7 @@ export const ParentPaymentResultPage: React.FC = () => {
               className="w-full justify-center"
               onClick={() => navigate('/parent/home')}
             >
-              ← Back to Home
+              ← {t('backToHome')}
             </Button>
           </div>
         </Card>

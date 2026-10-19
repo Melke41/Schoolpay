@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getStudents } from '../../api/students';
+import { getActiveStudents } from '../../api/students';
 import {
   downloadAnnualReport,
   downloadStudentLedger,
@@ -24,8 +24,8 @@ export const AdminReportsPage = () => {
 
   // Fetch students for ledger report selector
   const { data: studentsResponse, isLoading: isLoadingStudents } = useQuery({
-    queryKey: ['students'],
-    queryFn: getStudents,
+    queryKey: ['students-active'],
+    queryFn: () => getActiveStudents(),
   });
 
   const students: Student[] = studentsResponse?.data ?? [];

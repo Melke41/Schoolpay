@@ -4,6 +4,8 @@ import { useAuthStore } from '../../store/authStore';
 import { loginAdmin, loginParent, registerParent } from '../../api/auth';
 import { Button, Card, Input } from '../../components/common';
 import { validateEthiopianPhone, validateName } from '../../components/common/Input';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { LanguageToggle } from '../../components/parent/LanguageToggle';
 
 interface ApiErrorResponse {
   isRateLimited?: boolean;
@@ -120,6 +122,7 @@ const PinInput = ({ label, value, onChange, disabled, error }: PinInputProps) =>
 export const LoginPage = () => {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
+  const { t } = useLanguage();
   const [loginType, setLoginType] = useState<'admin' | 'parent'>('admin');
   const [parentMode, setParentMode] = useState<'login' | 'register'>('login');
   const [isLoading, setIsLoading] = useState(false);
@@ -347,6 +350,13 @@ export const LoginPage = () => {
           </button>
         </div>
 
+        {/* Language toggle — shown only when parent tab is active */}
+        {loginType === 'parent' && (
+          <div className="flex justify-end mb-4">
+            <LanguageToggle />
+          </div>
+        )}
+
         {error && (
           <div
             className={`mb-5 p-3 rounded-lg text-sm text-center font-medium ${
@@ -417,7 +427,7 @@ export const LoginPage = () => {
         {loginType === 'parent' && parentMode === 'login' && (
           <form onSubmit={handleParentLoginSubmit} className="space-y-5">
             <Input
-              label="Phone Number"
+              label={t('phoneNumber')}
               type="text"
               value={parentPhone}
               onChange={(e) => setParentPhone(e.target.value)}
@@ -427,7 +437,7 @@ export const LoginPage = () => {
             />
 
             <PinInput
-              label="4-Digit PIN"
+              label={t('pin')}
               value={parentPin}
               onChange={setParentPin}
               disabled={isLoading}
@@ -441,7 +451,7 @@ export const LoginPage = () => {
                 loading={isLoading}
                 className="w-full justify-center"
               >
-                Login
+                {t('login')}
               </Button>
             </div>
 
@@ -457,7 +467,7 @@ export const LoginPage = () => {
                   className="font-medium text-blue-600 hover:text-blue-500 underline"
                   disabled={isLoading}
                 >
-                  Register
+                  {t('createAccount')}
                 </button>
               </p>
             </div>
@@ -468,7 +478,7 @@ export const LoginPage = () => {
         {loginType === 'parent' && parentMode === 'register' && (
           <form onSubmit={handleParentRegisterSubmit} className="space-y-4">
             <Input
-              label="Full Name"
+              label={t('parentName')}
               type="text"
               value={registerName}
               onChange={(e) => setRegisterName(e.target.value)}
@@ -478,7 +488,7 @@ export const LoginPage = () => {
             />
 
             <Input
-              label="Phone Number"
+              label={t('phoneNumber')}
               type="text"
               value={registerPhone}
               onChange={(e) => setRegisterPhone(e.target.value)}
@@ -488,14 +498,14 @@ export const LoginPage = () => {
             />
 
             <PinInput
-              label="4-Digit PIN"
+              label={t('pin')}
               value={registerPin}
               onChange={setRegisterPin}
               disabled={isLoading}
             />
 
             <PinInput
-              label="Confirm PIN"
+              label={t('confirmPin')}
               value={confirmPin}
               onChange={setConfirmPin}
               disabled={isLoading}
@@ -509,13 +519,13 @@ export const LoginPage = () => {
                 loading={isLoading}
                 className="w-full justify-center"
               >
-                Register
+                {t('createAccount')}
               </Button>
             </div>
 
             <div className="text-center pt-2">
               <p className="text-sm text-gray-600">
-                Already have an account?{' '}
+                {t('alreadyHaveAccount')}{' '}
                 <button
                   type="button"
                   onClick={() => {
@@ -525,7 +535,7 @@ export const LoginPage = () => {
                   className="font-medium text-blue-600 hover:text-blue-500 underline"
                   disabled={isLoading}
                 >
-                  Login
+                  {t('loginHere')}
                 </button>
               </p>
             </div>

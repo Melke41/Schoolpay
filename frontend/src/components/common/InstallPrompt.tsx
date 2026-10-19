@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -6,6 +7,27 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export const InstallPrompt: React.FC = () => {
+  let t = (key: 'installApp' | 'installDescription' | 'notNow' | 'install'): string => {
+    switch (key) {
+      case 'installApp':
+        return 'Install SchoolPay';
+      case 'installDescription':
+        return 'Add to your home screen for quick access to pay school fees anytime';
+      case 'notNow':
+        return 'Not now';
+      case 'install':
+        return 'Install App';
+    }
+  };
+
+  try {
+    const lang = useLanguage();
+    if (lang && lang.t) {
+      t = lang.t;
+    }
+  } catch {
+    // Graceful fallback outside LanguageProvider
+  }
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showBanner, setShowBanner] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -61,10 +83,10 @@ export const InstallPrompt: React.FC = () => {
         </div>
         <div className="flex-1">
           <p className="font-semibold text-gray-900 text-sm">
-            Install SchoolPay
+            {t('installApp')}
           </p>
           <p className="text-gray-500 text-xs mt-0.5">
-            Add to your home screen for quick access to pay school fees anytime
+            {t('installDescription')}
           </p>
         </div>
         <button
@@ -82,14 +104,14 @@ export const InstallPrompt: React.FC = () => {
           onClick={handleDismiss}
           className="flex-1 py-2 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer"
         >
-          Not now
+          {t('notNow')}
         </button>
         <button
           type="button"
           onClick={handleInstall}
           className="flex-1 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition cursor-pointer"
         >
-          Install App
+          {t('install')}
         </button>
       </div>
     </div>

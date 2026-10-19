@@ -32,6 +32,10 @@ public class Parent extends BaseEntity {
     @Column(name = "is_active")
     private Boolean isActive = true;
 
+    @Builder.Default
+    @Column(name = "preferred_language")
+    private String preferredLanguage = "en"; // en or am
+
     // A parent can have multiple students (children)
     @Builder.Default
     @OneToMany(mappedBy = "parent", fetch = FetchType.LAZY)

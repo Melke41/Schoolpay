@@ -30,6 +30,19 @@ export interface Student {
   isActive: boolean;
 }
 
+export type StudentResponse = Student;
+
+export interface PagedResponse<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
+
 export interface FeeType {
   id: number;
   schoolId: number;
@@ -151,6 +164,7 @@ export interface ParentAuthResponse {
   parentId: number;
   name: string;
   phone: string;
+  preferredLanguage?: string;
   students: LinkedStudentInfo[];
 }
 
@@ -189,6 +203,7 @@ export interface ParentProfileResponse {
   id: number;
   name: string;
   phone: string;
+  preferredLanguage?: string;
   role: 'PARENT';
   isActive: boolean;
   createdAt: string;

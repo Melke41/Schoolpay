@@ -43,6 +43,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
     localStorage.setItem('schoolpay_user', JSON.stringify(user));
 
+    if ('preferredLanguage' in authResponse && authResponse.preferredLanguage) {
+      localStorage.setItem('schoolpay_language', authResponse.preferredLanguage);
+      document.documentElement.lang = authResponse.preferredLanguage === 'am' ? 'am' : 'en';
+    }
+
     let students: LinkedStudentInfo[] = [];
     if (isParent && parentResponse?.students) {
       students = parentResponse.students;

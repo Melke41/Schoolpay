@@ -1,5 +1,5 @@
 import apiClient from './client';
-import type { ApiResponse, PaymentResponse, PaymentSummaryResponse, RecordCashPaymentRequest } from '../types';
+import type { ApiResponse, PaymentResponse, PaymentSummaryResponse, RecordCashPaymentRequest, PagedResponse } from '../types';
 
 export type { RecordCashPaymentRequest, PaymentResponse, PaymentSummaryResponse };
 
@@ -7,13 +7,44 @@ export const recordCashPayment = (data: RecordCashPaymentRequest) =>
   apiClient.post<ApiResponse<PaymentResponse>>(
     '/admin/payments/cash', data);
 
+export const getAdminPayments = (params?: {
+  page?: number;
+  size?: number;
+  month?: number;
+  year?: number;
+}) => apiClient.get<ApiResponse<PagedResponse<PaymentResponse>>>(
+  '/admin/payments', { params: {
+    page: params?.page ?? 0,
+    size: params?.size ?? 20,
+    month: params?.month,
+    year: params?.year,
+  }});
+
+export const getParentPaymentHistory = (params?: {
+  page?: number;
+  size?: number;
+}) => apiClient.get<ApiResponse<PagedResponse<PaymentResponse>>>(
+  '/parent/payments/history', { params: {
+    page: params?.page ?? 0,
+    size: params?.size ?? 20,
+  }});
+
 export const getPayments = (params?: {
   month?: number;
   year?: number;
   studentId?: number;
   status?: string;
-}) => apiClient.get<ApiResponse<PaymentResponse[]>>(
-  '/admin/payments', { params });
+  page?: number;
+  size?: number;
+}) => apiClient.get<ApiResponse<PagedResponse<PaymentResponse>>>(
+  '/admin/payments', { params: {
+    page: params?.page ?? 0,
+    size: params?.size ?? 20,
+    month: params?.month,
+    year: params?.year,
+    studentId: params?.studentId,
+    status: params?.status,
+  }});
 
 export const getPaymentsByStudent = (studentId: number) =>
   apiClient.get<ApiResponse<PaymentResponse[]>>(

@@ -1,5 +1,6 @@
 package com.schoolpay.service;
 
+import com.schoolpay.dto.PagedResponse;
 import com.schoolpay.dto.CreateStudentRequest;
 import com.schoolpay.dto.StudentResponse;
 import com.schoolpay.dto.UpdateStudentRequest;
@@ -17,6 +18,10 @@ import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -138,6 +143,38 @@ public class StudentService {
                 .sorted((s1, s2) -> s1.getFullName().compareToIgnoreCase(s2.getFullName()))
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
+    }
+
+    public PagedResponse<StudentResponse> getActiveStudents(
+            Long schoolId,
+            int page,
+            int size,
+            String search) {
+
+        Pageable pageable = PageRequest.of(
+            page, size, 
+            Sort.by("fullName").ascending());
+
+        Page<Student> studentPage;
+
+        if (search != null && !search.isBlank()) {
+            studentPage = studentRepository
+                .searchActiveStudents(
+                    schoolId, search.trim(), pageable);
+        } else {
+            studentPage = studentRepository
+                .findBySchoolIdAndIsActiveTrue(
+                    schoolId, pageable);
+        }
+
+        Page<StudentResponse> responsePage = 
+            studentPage.map(this::toResponse);
+
+        return PagedResponse.from(responsePage);
+    }
+
+    public StudentResponse toResponse(Student student) {
+        return mapToResponse(student);
     }
 
     public StudentResponse getStudentById(Long studentId, Long schoolId) {

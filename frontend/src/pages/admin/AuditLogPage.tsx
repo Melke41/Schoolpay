@@ -1,19 +1,27 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { getAuditLogs, type AuditLogEntry } from '../../api/audit';
+import { Pagination } from '../../components/common';
 
 export const AuditLogPage = () => {
   const [filter, setFilter] = useState<string>('ALL');
   const [searchPhone, setSearchPhone] = useState<string>('');
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    setPage(0);
+  }, [filter, searchPhone]);
 
   const { data: response, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ['audit-logs'],
-    queryFn: getAuditLogs,
+    queryKey: ['audit-logs', page],
+    queryFn: () => getAuditLogs({ page, size: 20 }),
+    placeholderData: keepPreviousData,
     staleTime: 30000,
     refetchInterval: 30000,
   });
 
-  const logs: AuditLogEntry[] = response?.data?.data ?? [];
+  const pagedData = response?.data?.data;
+  const logs: AuditLogEntry[] = pagedData?.content ?? [];
 
   const filteredLogs = logs.filter((log) => {
     const matchesFilter = filter === 'ALL' || log.resourceType === filter;
@@ -50,7 +58,7 @@ export const AuditLogPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Audit Log</h1>
-          <p className="text-sm text-gray-500 mt-1">Last 50 actions in your school — immutable audit trail for compliance</p>
+          <p className="text-sm text-gray-500 mt-1">Immutable audit trail of administrative actions for compliance</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -112,6 +120,18 @@ export const AuditLogPage = () => {
         </div>
       </div>
 
+      {/* Count & isFetching display */}
+      {pagedData && (
+        <p className="text-sm text-gray-500 mb-2">
+          {pagedData.totalElements} audit logs total
+        </p>
+      )}
+      {isFetching && !isLoading && (
+        <div className="text-xs text-gray-400 text-right mb-1">
+          Updating...
+        </div>
+      )}
+
       {/* Logs List Container */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-2xs overflow-hidden">
         {isLoading ? (
@@ -128,90 +148,100 @@ export const AuditLogPage = () => {
             <p className="text-xs text-gray-400 mt-1">Actions performed by school administrators will appear here</p>
           </div>
         ) : (
-          <ul className="divide-y divide-gray-100">
-            {filteredLogs.map((log) => {
-              const badgeClass = getBadgeStyle(log.action, log.resourceType, log.success);
-              return (
-                <li key={log.id} className="p-4 sm:px-6 hover:bg-gray-50/70 transition-colors">
-                  <div className="flex items-start justify-between gap-4">
-                    {/* Left: Status indicator & Action details */}
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 shrink-0">
-                        {log.success ? (
-                          <span
-                            className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 font-bold text-xs"
-                            title="Success"
-                          >
-                            ✓
-                          </span>
-                        ) : (
-                          <span
-                            className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-100 text-rose-600 font-bold text-xs"
-                            title="Failed"
-                          >
-                            ✕
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-sm text-gray-900 tracking-tight">
-                            {log.action}
-                          </span>
-                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}`}>
-                            {log.resourceType || 'SYSTEM'}
-                          </span>
-                          {!log.success && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white uppercase tracking-wider">
-                              Failed
+          <div>
+            <ul className="divide-y divide-gray-100">
+              {filteredLogs.map((log) => {
+                const badgeClass = getBadgeStyle(log.action, log.resourceType, log.success);
+                return (
+                  <li key={log.id} className="p-4 sm:px-6 hover:bg-gray-50/70 transition-colors">
+                    <div className="flex items-start justify-between gap-4">
+                      {/* Left: Status indicator & Action details */}
+                      <div className="flex items-start gap-3">
+                        <div className="mt-0.5 shrink-0">
+                          {log.success ? (
+                            <span
+                              className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 font-bold text-xs"
+                              title="Success"
+                            >
+                              ✓
+                            </span>
+                          ) : (
+                            <span
+                              className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-100 text-rose-600 font-bold text-xs"
+                              title="Failed"
+                            >
+                              ✕
                             </span>
                           )}
                         </div>
 
-                        {log.description && (
-                          <p className="text-xs text-gray-700">{log.description}</p>
-                        )}
-
-                        {log.errorMessage && (
-                          <p className="text-xs text-rose-600 font-medium">Error: {log.errorMessage}</p>
-                        )}
-
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-400 font-mono">
-                          <span>
-                            Actor: <strong className="text-gray-600 font-normal">{log.actorPhone || 'System'}</strong>
-                          </span>
-                          {log.actorRole && (
-                            <span>
-                              Role: <strong className="text-gray-600 font-normal">{log.actorRole}</strong>
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm text-gray-900 tracking-tight">
+                              {log.action}
                             </span>
-                          )}
-                          <span>
-                            IP: <strong className="text-gray-600 font-normal">{log.ipAddress || 'unknown'}</strong>
-                          </span>
-                          {log.resourceId && (
-                            <span>
-                              Resource ID: <strong className="text-gray-600 font-normal">#{log.resourceId}</strong>
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}`}>
+                              {log.resourceType || 'SYSTEM'}
                             </span>
+                            {!log.success && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white uppercase tracking-wider">
+                                Failed
+                              </span>
+                            )}
+                          </div>
+
+                          {log.description && (
+                            <p className="text-xs text-gray-700">{log.description}</p>
                           )}
+
+                          {log.errorMessage && (
+                            <p className="text-xs text-rose-600 font-medium">Error: {log.errorMessage}</p>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-400 font-mono">
+                            <span>
+                              Actor: <strong className="text-gray-600 font-normal">{log.actorPhone || 'System'}</strong>
+                            </span>
+                            {log.actorRole && (
+                              <span>
+                                Role: <strong className="text-gray-600 font-normal">{log.actorRole}</strong>
+                              </span>
+                            )}
+                            <span>
+                              IP: <strong className="text-gray-600 font-normal">{log.ipAddress || 'unknown'}</strong>
+                            </span>
+                            {log.resourceId && (
+                              <span>
+                                Resource ID: <strong className="text-gray-600 font-normal">#{log.resourceId}</strong>
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Right: Timestamp */}
-                    <div className="text-right shrink-0">
-                      <span className="text-xs font-semibold text-gray-600 block">
-                        {log.timeAgo}
-                      </span>
-                      <span className="text-[10px] text-gray-400 block mt-0.5">
-                        {log.loggedAt ? new Date(log.loggedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                      </span>
+                      {/* Right: Timestamp */}
+                      <div className="text-right shrink-0">
+                        <span className="text-xs font-semibold text-gray-600 block">
+                          {log.timeAgo}
+                        </span>
+                        <span className="text-[10px] text-gray-400 block mt-0.5">
+                          {log.loggedAt ? new Date(log.loggedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+            <Pagination
+              page={pagedData?.page ?? 0}
+              totalPages={pagedData?.totalPages ?? 0}
+              totalElements={pagedData?.totalElements ?? 0}
+              size={20}
+              onPageChange={setPage}
+              isLoading={isLoading}
+            />
+          </div>
         )}
       </div>
     </div>
