@@ -56,7 +56,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // Cache API responses for parent dashboard & history
-            urlPattern: /^http:\/\/localhost:8080\/api\/parent\/.*/,
+            urlPattern: /\/api\/parent\/.*/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'parent-api-cache',

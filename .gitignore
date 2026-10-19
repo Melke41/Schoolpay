@@ -21,5 +21,6 @@ dist/
 .env.staging
 !frontend/.env.production
 !frontend/.env.staging
+!frontend/.env.development
 nginx/ssl/
 docker-compose.override.yml

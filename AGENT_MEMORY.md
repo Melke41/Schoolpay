@@ -1101,8 +1101,24 @@ All 5 steps of Phase 9 (Multi-School Onboarding) are COMPLETE:
       - `AuditLogPage.tsx`: page state reset on filter/search change, `keepPreviousData`, total count, `<Pagination />`.
       - `SuperAdminAuditPage.tsx`: page state reset on filter/search change, `keepPreviousData`, total count, `<Pagination />`.
       - `ParentHistoryPage.tsx`: page state reset on filter change, `keepPreviousData`, total count, `<Pagination />`.
-    - Build: `npm run build` succeeds with zero TypeScript errors.
-
+- Step 3: API URL Fix & SubscriptionTxRef — COMPLETE
+  - Frontend:
+    - `client.ts`: Uses `import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'`.
+    - Environment files: `.env.development`, `.env.production` (committed), `.env.staging` configured.
+    - Startup validator: `envCheck.ts` runs on app startup (`main.tsx`), warns on missing URL in dev, logs error if production bundle uses localhost.
+    - Docker & CI: Dockerfile build-arg `VITE_API_BASE_URL` passed in Docker build and GitHub Actions `cd.yml`.
+  - Backend:
+    - Schema Changes:
+      - `subscriptions` table: added column `subscription_tx_ref` (`VARCHAR(255)`, `UNIQUE`, `NULLABLE`).
+      - Existing rows: `subscription_tx_ref = NULL` (pre-migration payments used notes field).
+      - New payments: store generated txRef in `subscription_tx_ref` column.
+      - Backward compatibility: `findByNotesContaining` kept as fallback for old payments.
+    - `SubscriptionRepository`: Added `findBySubscriptionTxRef(String txRef)` alongside legacy `findByNotesContaining`.
+    - `SubscriptionPaymentService`:
+      - `initiateSubscriptionPayment`: saves txRef to `subscription.subscriptionTxRef`.
+      - `confirmSubscriptionPayment`: primary lookup by `findBySubscriptionTxRef`, fallback to `findByNotesContaining`, with duplicate webhook idempotency check.
+      - `getSubscriptionPaymentStatus`: primary lookup by `findBySubscriptionTxRef`, fallback to `findByNotesContaining`.
+    - Tests: `SubscriptionTxRefTest.java` (7 unit tests covering dedicated column lookup, notes fallback, idempotency, tenant security). Total backend tests: 111, 100% passing.
 
 ---
 
@@ -1111,8 +1127,7 @@ All 5 steps of Phase 9 (Multi-School Onboarding) are COMPLETE:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
   $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 - Aiven MySQL free tier terminated — migrated to Supabase
-- VITE_API_BASE_URL env var not reliable in Vite — 
-  BASE_URL hardcoded in client.ts
+- VITE_API_BASE_URL properly configured via import.meta.env with localhost fallback and .env.production / build-args
 - CORS must include both port 5173 and 5174 — 
   Vite sometimes uses different ports
 - JWT tokens expire after 24 hours — re-login if 401 appears

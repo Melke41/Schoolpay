@@ -44,4 +44,7 @@ public class Subscription extends BaseEntity {
 
     @Column(name = "notes")
     private String notes;
+
+    @Column(name = "subscription_tx_ref", unique = true, nullable = true)
+    private String subscriptionTxRef;
 }

@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -67,7 +68,8 @@ public class SubscriptionPaymentService {
         String uuid8 = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         String txRef = String.format("SPY-%d-%d-%s", schoolId, subscription.getId(), uuid8);
 
-        subscription.setNotes("Payment initiated: " + txRef);
+        // Store in dedicated column
+        subscription.setSubscriptionTxRef(txRef);
         subscriptionRepository.save(subscription);
 
         boolean sandbox = paymentConfig.isSandboxMode();
@@ -99,12 +101,20 @@ public class SubscriptionPaymentService {
 
     @Transactional
     public SubscriptionResponse confirmSubscriptionPayment(String txRef) {
-        Subscription subscription = subscriptionRepository.findByNotesContaining(txRef)
-                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found for txRef: " + txRef));
+        // Use dedicated column first, fallback to legacy notes-based lookup
+        Optional<Subscription> byTxRef = subscriptionRepository.findBySubscriptionTxRef(txRef);
+        Subscription subscription = byTxRef.orElseGet(() -> subscriptionRepository
+                .findByNotesContaining(txRef)
+                .orElseThrow(() -> new ResourceNotFoundException("Subscription payment not found for txRef: " + txRef)));
+
+        // Idempotency check (from Step 1)
+        if ("PAID".equalsIgnoreCase(subscription.getStatus())) {
+            log.info("Subscription {} already paid. Ignoring duplicate webhook.", subscription.getId());
+            return subscriptionService.toResponse(subscription);
+        }
 
         subscription.setStatus("PAID");
         subscription.setPaidAt(LocalDateTime.now());
-        subscription.setNotes("Payment confirmed: " + txRef);
 
         School school = subscription.getSchool();
         school.setSubscriptionStatus("ACTIVE");
@@ -166,11 +176,14 @@ public class SubscriptionPaymentService {
 
     @Transactional(readOnly = true)
     public SubscriptionResponse getSubscriptionPaymentStatus(String txRef, Long schoolId) {
-        Subscription subscription = subscriptionRepository.findByNotesContaining(txRef)
-                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found for txRef: " + txRef));
+        // Use dedicated column with fallback
+        Optional<Subscription> byTxRef = subscriptionRepository.findBySubscriptionTxRef(txRef);
+        Subscription subscription = byTxRef.orElseGet(() -> subscriptionRepository
+                .findByNotesContaining(txRef)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found")));
 
         if (subscription.getSchool() == null || !subscription.getSchool().getId().equals(schoolId)) {
-            throw new TenantAccessException("Unauthorized access to subscription");
+            throw new TenantAccessException("Access denied");
         }
 
         return subscriptionService.toResponse(subscription);
