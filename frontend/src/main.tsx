@@ -5,10 +5,24 @@ import './index.css'
 import App from './App.tsx'
 import { checkEnvironment } from './utils/envCheck'
 
+import { showError, getErrorMessage } from './utils/toast'
+
 // Validate environment on startup
 checkEnvironment();
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 30 * 1000,
+    },
+    mutations: {
+      onError: (error: unknown) => {
+        showError(getErrorMessage(error));
+      },
+    },
+  },
+});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

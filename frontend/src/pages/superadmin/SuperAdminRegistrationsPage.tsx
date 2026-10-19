@@ -16,6 +16,7 @@ import { Modal } from '../../components/common/Modal';
 import { Input } from '../../components/common/Input';
 import { Skeleton } from '../../components/common/Skeleton';
 import { EmptyState } from '../../components/common/EmptyState';
+import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
 
 type StatusTab = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED';
 
@@ -32,7 +33,6 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
   const [monthlyFee, setMonthlyFee] = useState<number>(1500);
   const [isRejecting, setIsRejecting] = useState<boolean>(false);
   const [rejectionReason, setRejectionReason] = useState<string>('');
-  const [actionError, setActionError] = useState<string | null>(null);
 
   // Queries
   const { data: allResponse, isLoading: isAllLoading } = useQuery({
@@ -72,11 +72,11 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['registrations'] });
       queryClient.invalidateQueries({ queryKey: ['schools'] });
+      showSuccess('Registration reviewed successfully');
       closeModal();
     },
-    onError: (err: any) => {
-      const msg = err.response?.data?.message || err.message || 'Action failed. Please try again.';
-      setActionError(msg);
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
     },
   });
 
@@ -87,25 +87,21 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
     setMonthlyFee(1500);
     setIsRejecting(false);
     setRejectionReason('');
-    setActionError(null);
   };
 
   const openViewModal = (reg: SchoolRegistrationResponse) => {
     setSelectedReg(reg);
     setModalMode('VIEW');
-    setActionError(null);
   };
 
   const closeModal = () => {
     setSelectedReg(null);
     setIsRejecting(false);
     setRejectionReason('');
-    setActionError(null);
   };
 
   const handleApprove = () => {
     if (!selectedReg) return;
-    setActionError(null);
     reviewMutation.mutate({
       id: selectedReg.id,
       data: {
@@ -119,10 +115,9 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
   const handleReject = () => {
     if (!selectedReg) return;
     if (!rejectionReason.trim()) {
-      setActionError('Please provide a reason for rejection.');
+      showError('Please provide a reason for rejection.');
       return;
     }
-    setActionError(null);
     reviewMutation.mutate({
       id: selectedReg.id,
       data: {
@@ -326,12 +321,6 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
           size="lg"
         >
           <div className="space-y-6">
-            {actionError && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-                ⚠️ {actionError}
-              </div>
-            )}
-
             {/* School Details */}
             <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2 flex items-center gap-1.5">

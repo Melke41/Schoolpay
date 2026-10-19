@@ -6,6 +6,7 @@ import { initiatePayment, sandboxConfirm, sandboxConfirmCbe, checkPaymentStatus 
 import type { FeeStatusItem } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton } from '../../components/common';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { showError, getErrorMessage } from '../../utils/toast';
 
 export const ParentPayPage: React.FC = () => {
   const navigate = useNavigate();
@@ -51,14 +52,11 @@ export const ParentPayPage: React.FC = () => {
   const [selectedFeeTypeId, setSelectedFeeTypeId] = useState<number | null>(paramFeeTypeId);
 
   useEffect(() => {
-    if (unpaidFees.length > 0) {
-      if (paramFeeTypeId && unpaidFees.some((f) => f.feeTypeId === paramFeeTypeId)) {
-        setSelectedFeeTypeId(paramFeeTypeId);
-      } else if (!selectedFeeTypeId || !unpaidFees.some((f) => f.feeTypeId === selectedFeeTypeId)) {
-        setSelectedFeeTypeId(unpaidFees[0].feeTypeId);
-      }
-    } else {
-      setSelectedFeeTypeId(null);
+    if (!unpaidFees.length) return;
+    if (paramFeeTypeId && unpaidFees.some((f) => f.feeTypeId === paramFeeTypeId)) {
+      setSelectedFeeTypeId(paramFeeTypeId);
+    } else if (!selectedFeeTypeId || !unpaidFees.some((f) => f.feeTypeId === selectedFeeTypeId)) {
+      setSelectedFeeTypeId(unpaidFees[0].feeTypeId);
     }
   }, [unpaidFees, paramFeeTypeId, selectedFeeTypeId]);
 
@@ -85,7 +83,6 @@ export const ParentPayPage: React.FC = () => {
   const [activeAmount, setActiveAmount] = useState<number>(0);
   const [isConfirmingSandbox, setIsConfirmingSandbox] = useState(false);
   const [pollingStatusText, setPollingStatusText] = useState('');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const pollingIntervalRef = useRef<number | null>(null);
   const pollingTimeoutRef = useRef<number | null>(null);
@@ -114,15 +111,13 @@ export const ParentPayPage: React.FC = () => {
       }
     },
     onError: (err: unknown) => {
-      const errObj = err as { response?: { data?: { message?: string } } };
-      setErrorMessage(errObj.response?.data?.message || 'Failed to initiate payment');
+      showError(getErrorMessage(err));
     },
   });
 
   const handlePay = () => {
-    setErrorMessage(null);
     if (!selectedStudentId || !selectedFeeTypeId || !feeStatus || !selectedFee) {
-      setErrorMessage('Please select a student and an unpaid fee to proceed.');
+      showError('Please select a student and an unpaid fee to proceed.');
       return;
     }
 
@@ -201,24 +196,47 @@ export const ParentPayPage: React.FC = () => {
         if (attempts >= maxAttempts) {
           stopPolling();
           setIsConfirmingSandbox(false);
-          setErrorMessage('Payment verification timed out. Please check your payment history.');
+          showError('Payment verification timed out. Please check your payment history.');
           setSandboxModalOpen(false);
         }
       }, 2000);
     } catch (err: unknown) {
-      const errObj = err as { response?: { data?: { message?: string } } };
       setIsConfirmingSandbox(false);
-      setErrorMessage(errObj.response?.data?.message || 'Failed to simulate sandbox confirmation');
+      showError(getErrorMessage(err));
       setSandboxModalOpen(false);
     }
   };
 
-  if (isDashboardLoading) {
+  if (isDashboardLoading || (isFeeStatusLoading && !feeStatus)) {
     return (
-      <div className="space-y-4 max-w-lg mx-auto py-2">
-        <Skeleton variant="line" height="h-8" className="w-1/2" />
-        <Skeleton variant="card" height="h-28" />
-        <Skeleton variant="card" height="h-36" />
+      <div className="p-4 space-y-4 max-w-lg mx-auto">
+        {/* Page title */}
+        <div className="h-6 bg-gray-200 rounded w-1/3 animate-pulse" />
+
+        {/* Fee selector skeleton */}
+        <div className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse">
+          <div className="h-3 bg-gray-100 rounded w-24 mb-3" />
+          <div className="h-12 bg-gray-200 rounded-lg mb-3" />
+          <div className="h-12 bg-gray-200 rounded-lg" />
+        </div>
+
+        {/* Amount skeleton */}
+        <div className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse">
+          <div className="h-3 bg-gray-100 rounded w-16 mb-2" />
+          <div className="h-8 bg-gray-200 rounded w-32" />
+        </div>
+
+        {/* Payment method skeleton */}
+        <div className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse">
+          <div className="h-3 bg-gray-100 rounded w-32 mb-3" />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-20 bg-gray-200 rounded-xl" />
+            <div className="h-20 bg-gray-200 rounded-xl" />
+          </div>
+        </div>
+
+        {/* Pay button skeleton */}
+        <div className="h-12 bg-gray-200 rounded-xl animate-pulse" />
       </div>
     );
   }
@@ -240,12 +258,6 @@ export const ParentPayPage: React.FC = () => {
         </button>
       </div>
 
-      {errorMessage && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium">
-          {errorMessage}
-        </div>
-      )}
-
       {/* Student Selector */}
       {students.length > 1 && (
         <div>
@@ -259,7 +271,6 @@ export const ParentPayPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setSelectedStudentId(student.studentId);
-                  setErrorMessage(null);
                 }}
                 className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer text-left border ${
                   selectedStudentId === student.studentId
@@ -330,7 +341,6 @@ export const ParentPayPage: React.FC = () => {
                       checked={selectedFeeTypeId === fee.feeTypeId}
                       onChange={() => {
                         setSelectedFeeTypeId(fee.feeTypeId);
-                        setErrorMessage(null);
                       }}
                       className="w-4 h-4 text-blue-600 focus:ring-blue-500"
                     />

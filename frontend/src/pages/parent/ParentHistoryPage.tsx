@@ -10,7 +10,7 @@ import {
 } from '../../api/parent';
 import { getParentPaymentHistory } from '../../api/payments';
 import type { PaymentResponse } from '../../types';
-import { Button, Skeleton, EmptyState, PaymentMethodBadge, Pagination } from '../../components/common';
+import { Button, EmptyState, PaymentMethodBadge, Pagination } from '../../components/common';
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -163,6 +163,35 @@ export const ParentHistoryPage = () => {
     }
     return years;
   }, [currentYear]);
+
+  if (isLoading) {
+    return (
+      <div className="p-4 space-y-3">
+        {/* Search */}
+        <div className="h-10 bg-gray-200 rounded-lg animate-pulse" />
+
+        {/* Year chart */}
+        <div className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse">
+          <div className="h-4 bg-gray-200 rounded w-32 mb-3" />
+          <div className="h-24 bg-gray-100 rounded-lg" />
+        </div>
+
+        {/* Payment rows */}
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse"
+          >
+            <div className="flex justify-between mb-2">
+              <div className="h-4 bg-gray-200 rounded w-32" />
+              <div className="h-4 bg-gray-200 rounded w-16" />
+            </div>
+            <div className="h-3 bg-gray-100 rounded w-24" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 max-w-lg mx-auto pb-6">
@@ -338,13 +367,7 @@ export const ParentHistoryPage = () => {
       )}
 
       {/* Content */}
-      {isLoading ? (
-        <div className="space-y-3 py-2">
-          <Skeleton variant="line" height="h-6" className="w-1/3" />
-          <Skeleton variant="card" height="h-24" />
-          <Skeleton variant="card" height="h-24" />
-        </div>
-      ) : isError ? (
+      {isError ? (
         <div className="py-8 text-center space-y-3">
           <p className="text-xs text-red-600 font-medium">Could not load payment history</p>
           <Button

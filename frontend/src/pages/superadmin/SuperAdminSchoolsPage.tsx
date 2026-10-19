@@ -5,6 +5,7 @@ import { startSchoolTrial } from '../../api/subscriptions';
 import { getEthiopianRegions, getCitiesForRegion, getRegionalSummary, getSchoolsFiltered } from '../../api/reference';
 import type { School } from '../../types';
 import { Button, Card, Input, Badge, Skeleton, validateEthiopianPhone, validateName } from '../../components/common';
+import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
 
 export const SuperAdminSchoolsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -15,7 +16,6 @@ export const SuperAdminSchoolsPage: React.FC = () => {
   const [adminForm, setAdminForm] = useState({ name: '', phone: '', password: '', schoolId: '' });
   const [schoolLoading, setSchoolLoading] = useState(false);
   const [adminLoading, setAdminLoading] = useState(false);
-  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -91,30 +91,28 @@ export const SuperAdminSchoolsPage: React.FC = () => {
     e.preventDefault();
     const nameErr = validateName(schoolForm.name);
     if (nameErr) {
-      setMessage({ text: nameErr, isError: true });
+      showError(nameErr);
       return;
     }
     if (schoolForm.phone) {
       const phoneErr = validateEthiopianPhone(schoolForm.phone);
       if (phoneErr) {
-        setMessage({ text: phoneErr, isError: true });
+        showError(phoneErr);
         return;
       }
     }
 
     setSchoolLoading(true);
-    setMessage(null);
     try {
       const resp = await apiClient.post('/api/superadmin/schools', schoolForm);
-      setMessage({ text: 'School created successfully!', isError: false });
+      showSuccess('School created successfully!');
       const created = resp.data?.data;
       if (created?.id) setAdminForm((prev) => ({ ...prev, schoolId: String(created.id) }));
       setSchoolForm({ name: '', address: '', phone: '', logoUrl: '', region: '', city: '' });
       queryClient.invalidateQueries({ queryKey: ['schools'] });
       queryClient.invalidateQueries({ queryKey: ['regional-summary'] });
     } catch (err: unknown) {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      setMessage({ text: errorObj?.response?.data?.message || 'Failed to create school', isError: true });
+      showError(getErrorMessage(err));
     } finally {
       setSchoolLoading(false);
     }
@@ -124,24 +122,22 @@ export const SuperAdminSchoolsPage: React.FC = () => {
     e.preventDefault();
     const nameErr = validateName(adminForm.name);
     if (nameErr) {
-      setMessage({ text: nameErr, isError: true });
+      showError(nameErr);
       return;
     }
     const phoneErr = validateEthiopianPhone(adminForm.phone);
     if (phoneErr) {
-      setMessage({ text: phoneErr, isError: true });
+      showError(phoneErr);
       return;
     }
 
     setAdminLoading(true);
-    setMessage(null);
     try {
       await apiClient.post('/api/superadmin/admins', { ...adminForm, schoolId: Number(adminForm.schoolId) });
-      setMessage({ text: 'Admin created successfully!', isError: false });
+      showSuccess('Admin created successfully!');
       setAdminForm({ name: '', phone: '', password: '', schoolId: '' });
     } catch (err: unknown) {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      setMessage({ text: errorObj?.response?.data?.message || 'Failed to create admin', isError: true });
+      showError(getErrorMessage(err));
     } finally {
       setAdminLoading(false);
     }
@@ -153,10 +149,9 @@ export const SuperAdminSchoolsPage: React.FC = () => {
       await startSchoolTrial(schoolId);
       queryClient.invalidateQueries({ queryKey: ['schools'] });
       queryClient.invalidateQueries({ queryKey: ['regional-summary'] });
-      setMessage({ text: 'Trial started successfully!', isError: false });
+      showSuccess('Trial started successfully!');
     } catch (err: unknown) {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      setMessage({ text: errorObj?.response?.data?.message || 'Failed to start trial', isError: true });
+      showError(getErrorMessage(err));
     } finally {
       setRestartingSchoolId(null);
     }
@@ -171,25 +166,6 @@ export const SuperAdminSchoolsPage: React.FC = () => {
           Organize schools by region and city, manage trials, and assign administrator credentials
         </p>
       </div>
-
-      {message && (
-        <div
-          className={`p-4 rounded-xl text-sm flex items-center justify-between ${
-            message.isError
-              ? 'bg-rose-50 border border-rose-200 text-rose-800'
-              : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-          }`}
-        >
-          <span>{message.text}</span>
-          <button
-            type="button"
-            onClick={() => setMessage(null)}
-            className="text-xs font-semibold ml-4 hover:opacity-75 cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
 
       {/* Regional Summary Cards */}
       {regional.length > 0 && (

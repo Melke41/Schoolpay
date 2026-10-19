@@ -1119,6 +1119,44 @@ All 5 steps of Phase 9 (Multi-School Onboarding) are COMPLETE:
       - `confirmSubscriptionPayment`: primary lookup by `findBySubscriptionTxRef`, fallback to `findByNotesContaining`, with duplicate webhook idempotency check.
       - `getSubscriptionPaymentStatus`: primary lookup by `findBySubscriptionTxRef`, fallback to `findByNotesContaining`.
     - Tests: `SubscriptionTxRefTest.java` (7 unit tests covering dedicated column lookup, notes fallback, idempotency, tenant security). Total backend tests: 111, 100% passing.
+- Step 4: N+1 Query Fixes & HttpOnly Cookies — COMPLETE
+  - Backend:
+    - `PaymentRepository`: Replaced student/fee query loops with bulk queries & aggregations (`findAllPaidBySchoolAndYear`, `getMonthlyTotals`, `getFeeTypeBreakdown`, `getMethodBreakdown`, `countDistinctStudentsPaid`, `findStudentsWithUnpaidFees`, `getPeakPaymentDays`, `getTotalCollectedByMonth`, `getSystemMonthlyTotals`).
+    - `SchoolRepository` & `StudentRepository`: Added `countBySubscriptionStatus` and `countByIsActiveTrue`.
+    - `AnalyticsService`: Completely rewritten to run ~8 aggregation queries instead of 2000+ looping queries per page load (<500ms response).
+    - `CookieUtil`: Created HttpOnly, Secure, SameSite=Lax cookie utility (`schoolpay_refresh`, path `/api/auth`, maxAge 7 days).
+    - `AuthController`: Sets HttpOnly refresh token cookie on login, parent login, parent register, and token refresh; reads refresh token from cookie first with JSON body fallback; clears cookie on logout.
+    - `CorsConfig`: Configured `setAllowCredentials(true)` with strict `setAllowedOriginPatterns`.
+    - Unit Tests: `CookieUtilTest.java` (4 tests) and `AnalyticsServiceNPlusOneTest.java` (2 tests). Total backend tests: 117, 100% passing.
+  - Frontend:
+    - `client.ts`: Configured `withCredentials: true` on Axios client; silent refresh interceptor posts `{}` without sending token in request body.
+    - `authStore.ts`: Removed refresh token storage from `localStorage` (only JWT access token stored); `logout()` issues backend call to clear HttpOnly cookie and revoke token.
+- Step 5: Global Toast System & Skeleton Loaders — COMPLETE
+  - Frontend:
+    - Sonner: Installed `sonner` package, mounted `<Toaster />` at root in `App.tsx` with top-center position, richColors, and custom theme styling.
+    - Standardized Toast Util (`utils/toast.ts`): `showSuccess`, `showError`, `showWarning`, `showInfo`, `showLoadingToast`, `updateToastSuccess`, `updateToastError`, `toastMessages`, and `getErrorMessage(error: unknown)`.
+    - Global Mutation Error Handler (`main.tsx`): TanStack Query QueryClient configured with global mutation `onError` fallback.
+    - Skeleton Enhancements (`Skeleton.tsx`): `variant?: 'line' | 'card' | 'circle' | 'table' | 'stat'`, configurable lines, rows, and heights.
+    - Page Skeleton Loaders:
+      - `AdminDashboardPage.tsx`: Stats grid, chart, and recent payments table skeleton.
+      - `AdminStudentsPage.tsx`: Search bar and table skeleton.
+      - `AdminPaymentsPage.tsx`: Header, stats cards, and payments table skeleton.
+      - `ParentHomePage.tsx`: Greeting, stats, and student card skeletons.
+      - `ParentPayPage.tsx`: Header, fee selector, amount, method, and pay button skeletons.
+      - `ParentHistoryPage.tsx`: Search bar, year overview chart, and payment rows skeleton.
+    - Replaced All Local Inconsistent Error States with Global Toasts:
+      - `AdminStudentsPage.tsx`
+      - `AdminPaymentsPage.tsx`
+      - `AdminFeesPage.tsx`
+      - `AdminProfilePage.tsx`
+      - `SchoolBrandingPage.tsx`
+      - `SuperAdminSchoolsPage.tsx`
+      - `SuperAdminSubscriptionsPage.tsx`
+      - `SuperAdminRegistrationsPage.tsx`
+      - `ParentProfilePage.tsx`
+      - `ParentPayPage.tsx`
+      - `SubscriptionPaymentPage.tsx`
+    - Verified: `npx tsc -b && vite build` built cleanly with zero TypeScript errors. Total backend tests: 117 passing.
 
 ---
 

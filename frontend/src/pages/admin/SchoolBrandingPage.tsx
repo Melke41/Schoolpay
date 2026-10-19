@@ -8,6 +8,15 @@ import {
 } from '../../api';
 import type { SchoolBrandingRequest } from '../../api';
 import { Button } from '../../components/common/Button';
+import {
+  showSuccess,
+  showError,
+  showLoadingToast,
+  updateToastSuccess,
+  updateToastError,
+  toastMessages,
+  getErrorMessage,
+} from '../../utils/toast';
 
 export const SchoolBrandingPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -26,8 +35,6 @@ export const SchoolBrandingPage: React.FC = () => {
   const [primaryColor, setPrimaryColor] = useState('#1A56DB');
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -45,18 +52,15 @@ export const SchoolBrandingPage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setError(null);
-    setSuccess(null);
-
     // Client-side validation: max 2MB
     if (file.size > 2 * 1024 * 1024) {
-      setError('Logo must be under 2MB');
+      showError('Logo must be under 2MB');
       return;
     }
 
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'];
     if (!validTypes.includes(file.type)) {
-      setError('Logo must be JPEG, PNG, WebP, or SVG');
+      showError('Logo must be JPEG, PNG, WebP, or SVG');
       return;
     }
 
@@ -67,17 +71,15 @@ export const SchoolBrandingPage: React.FC = () => {
     };
     reader.readAsDataURL(file);
 
-    // Upload to backend
+    // Upload to backend with loading toast
+    const toastId = showLoadingToast('Uploading logo...');
     setUploadingLogo(true);
     try {
       await uploadSchoolLogo(file);
       await queryClient.invalidateQueries({ queryKey: ['school-branding'] });
-      setSuccess('Logo uploaded successfully');
+      updateToastSuccess(toastId, toastMessages.logoUploaded);
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Upload failed. Please try again.';
-      setError(message);
+      updateToastError(toastId, getErrorMessage(err));
       setLogoPreview(null);
     } finally {
       setUploadingLogo(false);
@@ -89,19 +91,14 @@ export const SchoolBrandingPage: React.FC = () => {
 
   const handleRemoveLogo = async () => {
     if (!window.confirm('Are you sure you want to remove the school logo?')) return;
-    setError(null);
-    setSuccess(null);
     setUploadingLogo(true);
     try {
       await deleteSchoolLogo();
       setLogoPreview(null);
       await queryClient.invalidateQueries({ queryKey: ['school-branding'] });
-      setSuccess('Logo removed successfully');
+      showSuccess(toastMessages.logoRemoved);
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Failed to remove logo';
-      setError(message);
+      showError(getErrorMessage(err));
     } finally {
       setUploadingLogo(false);
     }
@@ -111,25 +108,18 @@ export const SchoolBrandingPage: React.FC = () => {
     mutationFn: (data: SchoolBrandingRequest) => updateSchoolBranding(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['school-branding'] });
-      setSuccess('School branding saved successfully');
-      setError(null);
+      showSuccess(toastMessages.brandingUpdated);
     },
     onError: (err: unknown) => {
-      const message =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Failed to update branding';
-      setError(message);
-      setSuccess(null);
+      showError(getErrorMessage(err));
     },
   });
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setSuccess(null);
 
     if (primaryColor && !primaryColor.match(/^#[0-9A-Fa-f]{6}$/)) {
-      setError('Invalid color format. Use hex: #RRGGBB');
+      showError('Invalid color format. Use hex: #RRGGBB');
       return;
     }
 
@@ -165,35 +155,6 @@ export const SchoolBrandingPage: React.FC = () => {
           Customize your school’s public identity across the admin dashboard, parent portal, receipts, and reports.
         </p>
       </div>
-
-      {/* Notifications */}
-      {error && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-            </svg>
-            <span>{error}</span>
-          </div>
-          <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700 font-bold ml-4">
-            ×
-          </button>
-        </div>
-      )}
-
-      {success && (
-        <div className="p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-green-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-            </svg>
-            <span>{success}</span>
-          </div>
-          <button onClick={() => setSuccess(null)} className="text-green-500 hover:text-green-700 font-bold ml-4">
-            ×
-          </button>
-        </div>
-      )}
 
       {/* Card 1: School Logo */}
       <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 space-y-4">

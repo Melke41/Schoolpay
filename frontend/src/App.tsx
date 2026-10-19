@@ -33,6 +33,7 @@ import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
 import { ParentProfilePage } from './pages/parent/ParentProfilePage';
 import { ParentPaymentResultPage } from './pages/parent/ParentPaymentResultPage';
+import { Toaster } from 'sonner';
 
 function App() {
   const initializeFromStorage = useAuthStore((state) => state.initializeFromStorage);
@@ -42,7 +43,26 @@ function App() {
   }, [initializeFromStorage]);
 
   return (
-    <BrowserRouter>
+    <>
+      <Toaster
+        position="top-center"
+        richColors
+        closeButton
+        duration={4000}
+        toastOptions={{
+          style: {
+            fontFamily: 'Inter, sans-serif',
+            fontSize: '14px',
+          },
+          classNames: {
+            error: 'bg-red-50 text-red-800 border-red-200',
+            success: 'bg-green-50 text-green-800 border-green-200',
+            warning: 'bg-amber-50 text-amber-800 border-amber-200',
+            info: 'bg-blue-50 text-blue-800 border-blue-200',
+          },
+        }}
+      />
+      <BrowserRouter>
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<Navigate to="/login" replace />} />
@@ -328,6 +348,7 @@ function App() {
         </Route>
       </Routes>
     </BrowserRouter>
+    </>
   );
 }
 

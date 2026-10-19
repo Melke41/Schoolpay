@@ -39,4 +39,6 @@ public interface SchoolRepository extends JpaRepository<School, Long> {
     // Count schools by region
     @Query("SELECT s.region, COUNT(s) FROM School s WHERE s.region IS NOT NULL AND s.region <> '' GROUP BY s.region ORDER BY COUNT(s) DESC")
     List<Object[]> countSchoolsByRegion();
+
+    Long countBySubscriptionStatus(String status);
 }

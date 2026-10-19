@@ -76,11 +76,41 @@ export const ParentHomePage = () => {
 
   if (isDashboardLoading) {
     return (
-      <div className="space-y-4 max-w-lg mx-auto py-2">
-        <Skeleton variant="card" height="h-32" />
-        <Skeleton variant="line" height="h-6" className="w-1/3" />
-        <Skeleton variant="card" height="h-28" />
-        <Skeleton variant="card" height="h-28" />
+      <div className="p-4 space-y-4 max-w-lg mx-auto">
+        {/* Greeting skeleton */}
+        <div className="animate-pulse">
+          <div className="h-4 bg-gray-200 rounded w-1/3 mb-2" />
+          <div className="h-7 bg-gray-200 rounded w-2/3" />
+        </div>
+
+        {/* Stats bar skeleton */}
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton variant="stat" />
+          <Skeleton variant="stat" />
+        </div>
+
+        {/* Student cards skeleton */}
+        <div className="space-y-3">
+          {[1, 2].map(i => (
+            <div key={i} className="bg-white rounded-xl p-4 border border-gray-100 animate-pulse">
+              <div className="flex justify-between mb-3">
+                <div>
+                  <div className="h-4 bg-gray-200 rounded w-32 mb-2" />
+                  <div className="h-3 bg-gray-100 rounded w-20" />
+                </div>
+                <div className="h-6 bg-gray-200 rounded-full w-16" />
+              </div>
+              {/* Fee rows */}
+              {[1, 2].map(j => (
+                <div key={j} className="flex justify-between py-2 border-t border-gray-50">
+                  <div className="h-3 bg-gray-100 rounded w-28" />
+                  <div className="h-3 bg-gray-100 rounded w-16" />
+                </div>
+              ))}
+              <div className="mt-3 h-9 bg-gray-200 rounded-lg" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

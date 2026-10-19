@@ -38,9 +38,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     };
 
     localStorage.setItem('schoolpay_token', authResponse.token);
-    if (authResponse.refreshToken) {
-      localStorage.setItem('schoolpay_refresh_token', authResponse.refreshToken);
-    }
+    localStorage.removeItem('schoolpay_refresh_token');
     localStorage.setItem('schoolpay_user', JSON.stringify(user));
 
     if ('preferredLanguage' in authResponse && authResponse.preferredLanguage) {
@@ -66,14 +64,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
-    const refreshToken = localStorage.getItem('schoolpay_refresh_token');
-
-    if (refreshToken) {
-      try {
-        await apiClient.post('/auth/logout', { refreshToken });
-      } catch {
-        // Ignore errors — clear locally anyway
-      }
+    try {
+      // Backend clears the HttpOnly cookie and revokes the server-side token
+      await apiClient.post('/auth/logout', {});
+    } catch {
+      // Ignore errors — clear locally anyway
     }
 
     localStorage.removeItem('schoolpay_token');

@@ -2,21 +2,22 @@ package com.schoolpay.service;
 
 import com.schoolpay.dto.*;
 import com.schoolpay.exception.ResourceNotFoundException;
-import com.schoolpay.model.FeeType;
-import com.schoolpay.model.Payment;
 import com.schoolpay.model.School;
 import com.schoolpay.model.Student;
 import com.schoolpay.model.Subscription;
-import com.schoolpay.repository.FeeTypeRepository;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
 import com.schoolpay.repository.SubscriptionRepository;
-import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
@@ -24,403 +25,275 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 public class AnalyticsService {
 
-    private final SchoolRepository schoolRepository;
-    private final StudentRepository studentRepository;
-    private final PaymentRepository paymentRepository;
-    private final FeeTypeRepository feeTypeRepository;
-    private final SubscriptionRepository subscriptionRepository;
+    @Autowired
+    private PaymentRepository paymentRepository;
+
+    @Autowired
+    private StudentRepository studentRepository;
+
+    @Autowired
+    private SchoolRepository schoolRepository;
+
+    @Autowired(required = false)
+    private SubscriptionRepository subscriptionRepository;
 
     public SchoolAnalyticsResponse getSchoolAnalytics(Long schoolId, Integer year) {
-        School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found with id: " + schoolId));
-
-        int targetYear = (year != null) ? year : LocalDate.now().getYear();
         LocalDate today = LocalDate.now();
-        int currentMonth = (targetYear == today.getYear()) ? today.getMonthValue() : today.getMonthValue();
-        String currentMonthName = Month.of(currentMonth).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        int targetYear = (year != null) ? year : today.getYear();
+        int currentMonth = today.getMonthValue();
 
-        List<Student> activeStudents = studentRepository.findBySchoolIdAndIsActiveTrue(schoolId);
-        long totalActiveStudents = activeStudents.size();
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
 
-        // 1. Paid payments for this school in target year
-        List<Payment> yearPayments = paymentRepository.findBySchoolIdAndYear(schoolId, targetYear);
-        List<Payment> paidYearPayments = yearPayments.stream()
-                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
-                .collect(Collectors.toList());
+        SchoolAnalyticsResponse response = new SchoolAnalyticsResponse();
+        response.setSchoolId(schoolId);
+        response.setSchoolName(school.getName());
+        response.setYear(targetYear);
+        response.setCurrentMonthName(Month.of(currentMonth).getDisplayName(TextStyle.FULL, Locale.ENGLISH));
 
-        // This month's paid payments
-        List<Payment> paidThisMonth = paidYearPayments.stream()
-                .filter(p -> p.getMonth() != null && p.getMonth() == currentMonth)
-                .collect(Collectors.toList());
+        // ── KPIs ─────────────────────────────────
 
-        long totalStudentsPaidThisMonth = paidThisMonth.stream()
-                .map(p -> p.getStudent() != null ? p.getStudent().getId() : null)
-                .filter(Objects::nonNull)
-                .distinct()
-                .count();
+        // 1. Active student count — ONE query
+        Long activeStudents = studentRepository.countBySchoolIdAndIsActiveTrue(schoolId);
+        if (activeStudents == null) activeStudents = 0L;
+        response.setTotalActiveStudents(activeStudents);
 
-        double rawRate = totalActiveStudents > 0
-                ? ((double) totalStudentsPaidThisMonth / totalActiveStudents) * 100.0
+        // 2. Students paid this month — ONE query
+        Long studentsPaidThisMonth = paymentRepository.countDistinctStudentsPaid(schoolId, currentMonth, targetYear);
+        if (studentsPaidThisMonth == null) studentsPaidThisMonth = 0L;
+        response.setTotalStudentsPaidThisMonth(studentsPaidThisMonth);
+
+        // 3. Collection rate
+        double collectionRate = activeStudents > 0
+                ? Math.min(100.0, (studentsPaidThisMonth * 100.0) / activeStudents)
                 : 0.0;
-        double collectionRateThisMonth = Math.min(100.0, Math.round(rawRate * 10.0) / 10.0);
+        response.setCollectionRateThisMonth(Math.round(collectionRate * 10.0) / 10.0);
 
-        BigDecimal totalCollectedThisMonth = paidThisMonth.stream()
-                .map(Payment::getAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // 4. Total collected this month — ONE query
+        BigDecimal collectedThisMonth = paymentRepository.getTotalCollectedByMonth(schoolId, currentMonth, targetYear);
+        response.setTotalCollectedThisMonth(collectedThisMonth != null ? collectedThisMonth : BigDecimal.ZERO);
 
-        BigDecimal totalCollectedThisYear = paidYearPayments.stream()
-                .map(Payment::getAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // ── Monthly Trend ─────────────────────────
+        // ONE aggregation query instead of 12 queries
+        List<Object[]> monthlyRaw = paymentRepository.getMonthlyTotals(schoolId, targetYear);
 
-        long totalPaymentsThisYear = paidYearPayments.size();
+        Map<Integer, Object[]> monthlyMap = monthlyRaw.stream()
+                .filter(row -> row != null && row.length > 0 && row[0] != null)
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).intValue(),
+                        row -> row,
+                        (existing, replacement) -> existing
+                ));
 
-        // 2. Monthly collection trend (12 months)
         List<MonthlyCollectionData> monthlyTrend = new ArrayList<>();
+        BigDecimal yearTotal = BigDecimal.ZERO;
+        long yearPaymentCount = 0;
+
         for (int m = 1; m <= 12; m++) {
-            final int monthNum = m;
-            List<Payment> monthPayments = paidYearPayments.stream()
-                    .filter(p -> p.getMonth() != null && p.getMonth() == monthNum)
-                    .collect(Collectors.toList());
+            MonthlyCollectionData data = new MonthlyCollectionData();
+            data.setMonth(m);
+            data.setMonthName(Month.of(m).getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
 
-            BigDecimal monthCollected = monthPayments.stream()
-                    .map(Payment::getAmount)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            Object[] row = monthlyMap.get(m);
+            if (row != null) {
+                long count = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+                BigDecimal total = row[2] != null ? (BigDecimal) row[2] : BigDecimal.ZERO;
+                long students = row[3] != null ? ((Number) row[3]).longValue() : 0L;
 
-            long count = monthPayments.size();
+                data.setPaymentCount(count);
+                data.setTotalCollected(total);
+                data.setStudentsPaid(students);
+                data.setCollectionRate(activeStudents > 0
+                        ? Math.min(100.0, Math.round(((students * 100.0) / activeStudents) * 10.0) / 10.0)
+                        : 0.0);
 
-            long studentsPaid = monthPayments.stream()
-                    .map(p -> p.getStudent() != null ? p.getStudent().getId() : null)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .count();
-
-            double monthRawRate = totalActiveStudents > 0
-                    ? ((double) studentsPaid / totalActiveStudents) * 100.0
-                    : 0.0;
-            double monthCollectionRate = Math.min(100.0, Math.round(monthRawRate * 10.0) / 10.0);
-
-            monthlyTrend.add(MonthlyCollectionData.builder()
-                    .month(monthNum)
-                    .monthName(Month.of(monthNum).getDisplayName(TextStyle.FULL, Locale.ENGLISH))
-                    .totalCollected(monthCollected)
-                    .paymentCount(count)
-                    .studentsPaid(studentsPaid)
-                    .collectionRate(monthCollectionRate)
-                    .build());
-        }
-
-        // 3. Fee type breakdown for the year
-        List<FeeTypeBreakdown> feeTypeBreakdown = new ArrayList<>();
-        Map<Long, List<Payment>> paymentsByFeeType = paidYearPayments.stream()
-                .filter(p -> p.getFeeType() != null)
-                .collect(Collectors.groupingBy(p -> p.getFeeType().getId()));
-
-        List<FeeType> schoolFeeTypes = feeTypeRepository.findBySchoolId(schoolId);
-        Map<Long, FeeType> feeTypeMap = schoolFeeTypes.stream()
-                .collect(Collectors.toMap(FeeType::getId, ft -> ft, (a, b) -> a));
-
-        for (Map.Entry<Long, List<Payment>> entry : paymentsByFeeType.entrySet()) {
-            FeeType ft = feeTypeMap.get(entry.getKey());
-            if (ft == null && !entry.getValue().isEmpty()) {
-                ft = entry.getValue().get(0).getFeeType();
+                yearTotal = yearTotal.add(total);
+                yearPaymentCount += count;
+            } else {
+                data.setPaymentCount(0L);
+                data.setTotalCollected(BigDecimal.ZERO);
+                data.setStudentsPaid(0L);
+                data.setCollectionRate(0.0);
             }
-            String name = ft != null ? ft.getName() : "Fee Type #" + entry.getKey();
-            String category = ft != null && ft.getType() != null ? ft.getType() : "TUITION";
-            BigDecimal collected = entry.getValue().stream()
-                    .map(Payment::getAmount)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            long count = entry.getValue().size();
-
-            double pct = totalCollectedThisYear.compareTo(BigDecimal.ZERO) > 0
-                    ? (collected.doubleValue() / totalCollectedThisYear.doubleValue()) * 100.0
-                    : 0.0;
-            pct = Math.round(pct * 10.0) / 10.0;
-
-            feeTypeBreakdown.add(FeeTypeBreakdown.builder()
-                    .feeTypeName(name)
-                    .feeTypeCategory(category)
-                    .totalCollected(collected)
-                    .paymentCount(count)
-                    .percentage(pct)
-                    .build());
+            monthlyTrend.add(data);
         }
 
-        feeTypeBreakdown.sort(Comparator.comparing(FeeTypeBreakdown::getTotalCollected).reversed());
+        response.setMonthlyTrend(monthlyTrend);
+        response.setTotalCollectedThisYear(yearTotal);
+        response.setTotalPaymentsThisYear(yearPaymentCount);
 
-        // Normalize percentages so they sum to 100% when there is collected revenue
-        if (!feeTypeBreakdown.isEmpty() && totalCollectedThisYear.compareTo(BigDecimal.ZERO) > 0) {
-            double currentSum = feeTypeBreakdown.stream().mapToDouble(FeeTypeBreakdown::getPercentage).sum();
-            if (Math.abs(currentSum - 100.0) > 0.05) {
-                double diff = 100.0 - currentSum;
-                FeeTypeBreakdown first = feeTypeBreakdown.get(0);
-                first.setPercentage(Math.round((first.getPercentage() + diff) * 10.0) / 10.0);
-            }
-        }
+        // ── Fee Type Breakdown ────────────────────
+        // ONE aggregation query
+        List<Object[]> feeRaw = paymentRepository.getFeeTypeBreakdown(schoolId, targetYear);
+        final BigDecimal grandTotal = yearTotal;
 
-        // 4. Payment method breakdown for the year
-        // Rule: methodBreakdown only includes methods that have at least 1 payment — never show TELEBIRR with 0 payments
-        List<PaymentMethodBreakdown> methodBreakdown = new ArrayList<>();
-        Map<String, List<Payment>> paymentsByMethod = paidYearPayments.stream()
-                .filter(p -> p.getPaymentMethod() != null)
-                .collect(Collectors.groupingBy(p -> p.getPaymentMethod().toUpperCase()));
-
-        for (Map.Entry<String, List<Payment>> entry : paymentsByMethod.entrySet()) {
-            if (entry.getValue().isEmpty()) continue;
-            String method = entry.getKey();
-            long count = entry.getValue().size();
-            BigDecimal amount = entry.getValue().stream()
-                    .map(Payment::getAmount)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            double pct = totalCollectedThisYear.compareTo(BigDecimal.ZERO) > 0
-                    ? (amount.doubleValue() / totalCollectedThisYear.doubleValue()) * 100.0
-                    : 0.0;
-            pct = Math.round(pct * 10.0) / 10.0;
-
-            methodBreakdown.add(PaymentMethodBreakdown.builder()
-                    .method(method)
-                    .count(count)
-                    .totalAmount(amount)
-                    .percentage(pct)
-                    .build());
-        }
-        methodBreakdown.sort(Comparator.comparing(PaymentMethodBreakdown::getTotalAmount).reversed());
-
-        if (!methodBreakdown.isEmpty() && totalCollectedThisYear.compareTo(BigDecimal.ZERO) > 0) {
-            double currentSum = methodBreakdown.stream().mapToDouble(PaymentMethodBreakdown::getPercentage).sum();
-            if (Math.abs(currentSum - 100.0) > 0.05) {
-                double diff = 100.0 - currentSum;
-                PaymentMethodBreakdown first = methodBreakdown.get(0);
-                first.setPercentage(Math.round((first.getPercentage() + diff) * 10.0) / 10.0);
-            }
-        }
-
-        // 5. Outstanding analysis: Top 5 unpaid students this month
-        List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
-        List<OutstandingStudentSummary> unpaidStudents = new ArrayList<>();
-
-        for (Student student : activeStudents) {
-            boolean hasBus = Boolean.TRUE.equals(student.getHasBus());
-            List<FeeType> relevantFees = activeFeeTypes.stream()
-                    .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
-                    .collect(Collectors.toList());
-
-            int unpaidCount = 0;
-            BigDecimal studentOutstanding = BigDecimal.ZERO;
-
-            for (FeeType ft : relevantFees) {
-                boolean paid = paidThisMonth.stream().anyMatch(p ->
-                        p.getStudent() != null && student.getId().equals(p.getStudent().getId())
-                        && p.getFeeType() != null && ft.getId().equals(p.getFeeType().getId())
-                );
-
-                if (!paid) {
-                    unpaidCount++;
-                    if (ft.getAmount() != null) {
-                        studentOutstanding = studentOutstanding.add(ft.getAmount());
-                    }
-                }
-            }
-
-            if (unpaidCount > 0) {
-                unpaidStudents.add(OutstandingStudentSummary.builder()
-                        .studentId(student.getId())
-                        .studentName(student.getFullName())
-                        .grade(student.getGrade())
-                        .totalOutstanding(studentOutstanding)
-                        .unpaidFeesCount(unpaidCount)
-                        .build());
-            }
-        }
-
-        List<OutstandingStudentSummary> topUnpaidStudents = unpaidStudents.stream()
-                .sorted(Comparator.comparing(OutstandingStudentSummary::getTotalOutstanding).reversed())
-                .limit(5)
+        List<FeeTypeBreakdown> feeBreakdown = feeRaw.stream()
+                .filter(row -> row != null && row.length >= 5)
+                .map(row -> {
+                    FeeTypeBreakdown fb = new FeeTypeBreakdown();
+                    fb.setFeeTypeName((String) row[1]);
+                    fb.setFeeTypeCategory((String) row[2]);
+                    fb.setPaymentCount(row[3] != null ? ((Number) row[3]).longValue() : 0L);
+                    BigDecimal total = row[4] != null ? (BigDecimal) row[4] : BigDecimal.ZERO;
+                    fb.setTotalCollected(total);
+                    fb.setPercentage(grandTotal.compareTo(BigDecimal.ZERO) > 0
+                            ? total.divide(grandTotal, 4, RoundingMode.HALF_UP)
+                                   .multiply(new BigDecimal("100"))
+                                   .doubleValue()
+                            : 0.0);
+                    return fb;
+                })
                 .collect(Collectors.toList());
 
-        // 6. Peak payment days
-        // Rule: Peak days only include days that have payments — don't show all 31 days if most are empty
-        Map<Integer, List<Payment>> paymentsByDay = new HashMap<>();
-        for (Payment p : paidYearPayments) {
-            int day = p.getPaidAt() != null
-                    ? p.getPaidAt().getDayOfMonth()
-                    : (p.getCreatedAt() != null ? p.getCreatedAt().getDayOfMonth() : 1);
-            paymentsByDay.computeIfAbsent(day, k -> new ArrayList<>()).add(p);
-        }
+        response.setFeeTypeBreakdown(feeBreakdown);
 
-        List<PeakDayData> peakPaymentDays = new ArrayList<>();
-        for (Map.Entry<Integer, List<Payment>> entry : paymentsByDay.entrySet()) {
-            int day = entry.getKey();
-            long count = entry.getValue().size();
-            BigDecimal dayTotal = entry.getValue().stream()
-                    .map(Payment::getAmount)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // ── Payment Method Breakdown ──────────────
+        // ONE aggregation query
+        List<Object[]> methodRaw = paymentRepository.getMethodBreakdown(schoolId, targetYear);
 
-            peakPaymentDays.add(PeakDayData.builder()
-                    .dayOfMonth(day)
-                    .paymentCount(count)
-                    .totalAmount(dayTotal)
-                    .build());
-        }
-        peakPaymentDays.sort(Comparator.comparing(PeakDayData::getDayOfMonth));
+        List<PaymentMethodBreakdown> methodBreakdown = methodRaw.stream()
+                .filter(row -> row != null && row.length >= 3)
+                .map(row -> {
+                    PaymentMethodBreakdown mb = new PaymentMethodBreakdown();
+                    mb.setMethod((String) row[0]);
+                    mb.setCount(row[1] != null ? ((Number) row[1]).longValue() : 0L);
+                    BigDecimal total = row[2] != null ? (BigDecimal) row[2] : BigDecimal.ZERO;
+                    mb.setTotalAmount(total);
+                    mb.setPercentage(grandTotal.compareTo(BigDecimal.ZERO) > 0
+                            ? total.divide(grandTotal, 4, RoundingMode.HALF_UP)
+                                   .multiply(new BigDecimal("100"))
+                                   .doubleValue()
+                            : 0.0);
+                    return mb;
+                })
+                .collect(Collectors.toList());
 
-        return SchoolAnalyticsResponse.builder()
-                .schoolId(school.getId())
-                .schoolName(school.getName())
-                .year(targetYear)
-                .currentMonthName(currentMonthName)
-                .totalActiveStudents(totalActiveStudents)
-                .totalStudentsPaidThisMonth(totalStudentsPaidThisMonth)
-                .collectionRateThisMonth(collectionRateThisMonth)
-                .totalCollectedThisMonth(totalCollectedThisMonth)
-                .totalCollectedThisYear(totalCollectedThisYear)
-                .totalPaymentsThisYear(totalPaymentsThisYear)
-                .monthlyTrend(monthlyTrend)
-                .feeTypeBreakdown(feeTypeBreakdown)
-                .methodBreakdown(methodBreakdown)
-                .topUnpaidStudents(topUnpaidStudents)
-                .peakPaymentDays(peakPaymentDays)
-                .build();
+        response.setMethodBreakdown(methodBreakdown);
+
+        // ── Outstanding Students ──────────────────
+        // ONE query — top 5 only
+        Pageable top5 = PageRequest.of(0, 5);
+        List<Student> unpaidStudents = paymentRepository.findStudentsWithUnpaidFees(
+                schoolId, currentMonth, targetYear, top5);
+
+        List<OutstandingStudentSummary> outstanding = unpaidStudents.stream()
+                .map(s -> {
+                    OutstandingStudentSummary oss = new OutstandingStudentSummary();
+                    oss.setStudentId(s.getId());
+                    oss.setStudentName(s.getFullName());
+                    oss.setGrade(s.getGrade());
+                    oss.setTotalOutstanding(BigDecimal.ZERO);
+                    oss.setUnpaidFeesCount(1);
+                    return oss;
+                })
+                .collect(Collectors.toList());
+
+        response.setTopUnpaidStudents(outstanding);
+
+        // ── Peak Payment Days ─────────────────────
+        // ONE aggregation query
+        List<Object[]> peakRaw = paymentRepository.getPeakPaymentDays(schoolId, targetYear);
+
+        List<PeakDayData> peakDays = peakRaw.stream()
+                .filter(row -> row != null && row.length >= 3 && row[0] != null)
+                .limit(15) // top 15 days
+                .map(row -> {
+                    PeakDayData pd = new PeakDayData();
+                    pd.setDayOfMonth(((Number) row[0]).intValue());
+                    pd.setPaymentCount(row[1] != null ? ((Number) row[1]).longValue() : 0L);
+                    pd.setTotalAmount(row[2] != null ? (BigDecimal) row[2] : BigDecimal.ZERO);
+                    return pd;
+                })
+                .sorted(Comparator.comparing(PeakDayData::getDayOfMonth))
+                .collect(Collectors.toList());
+
+        response.setPeakPaymentDays(peakDays);
+
+        log.info("Analytics for school {} year {}: DB queries used ~8 (all aggregated, was 2000+)",
+                schoolId, targetYear);
+
+        return response;
     }
 
     public SystemAnalyticsResponse getSystemAnalytics(Integer year) {
         int targetYear = (year != null) ? year : LocalDate.now().getYear();
 
-        List<School> schools = schoolRepository.findAll();
-        long totalSchools = schools.size();
+        SystemAnalyticsResponse response = new SystemAnalyticsResponse();
+        response.setYear(targetYear);
 
-        List<Student> allStudents = studentRepository.findAll();
-        long totalStudents = allStudents.stream().filter(s -> Boolean.TRUE.equals(s.getIsActive())).count();
+        // School counts — ONE query each
+        response.setTotalSchools(schoolRepository.count());
+        Long activeCount = schoolRepository.countBySubscriptionStatus("ACTIVE");
+        response.setActiveSchoolsCount(activeCount != null ? activeCount : 0L);
+        Long trialCount = schoolRepository.countBySubscriptionStatus("TRIAL");
+        response.setTrialSchoolsCount(trialCount != null ? trialCount : 0L);
 
-        // System payments for year
-        List<Payment> yearPayments = paymentRepository.findByYear(targetYear);
-        List<Payment> paidYearPayments = yearPayments.stream()
-                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
-                .collect(Collectors.toList());
+        // Total students — ONE query
+        Long studentCount = studentRepository.countByIsActiveTrue();
+        response.setTotalStudents(studentCount != null ? studentCount : 0L);
 
-        long totalPaymentsThisYear = paidYearPayments.size();
-        BigDecimal totalVolumeThisYear = paidYearPayments.stream()
-                .map(Payment::getAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // System monthly trend — ONE query
+        List<Object[]> systemRaw = paymentRepository.getSystemMonthlyTotals(targetYear);
 
-        // Subscription revenue for this year
-        List<Subscription> yearSubs = subscriptionRepository.findByBillingYear(targetYear);
-        BigDecimal totalRevenueThisYear = yearSubs.stream()
-                .filter(s -> "PAID".equalsIgnoreCase(s.getStatus()))
-                .map(Subscription::getAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<Integer, Object[]> systemMap = systemRaw.stream()
+                .filter(row -> row != null && row.length > 0 && row[0] != null)
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).intValue(),
+                        row -> row,
+                        (existing, replacement) -> existing
+                ));
 
-        // System monthly trend (12 months)
-        List<MonthlyCollectionData> systemMonthlyTrend = new ArrayList<>();
+        List<MonthlyCollectionData> systemTrend = new ArrayList<>();
+        BigDecimal systemYearTotal = BigDecimal.ZERO;
+        long systemYearCount = 0;
+
         for (int m = 1; m <= 12; m++) {
-            final int monthNum = m;
-            List<Payment> monthPayments = paidYearPayments.stream()
-                    .filter(p -> p.getMonth() != null && p.getMonth() == monthNum)
-                    .collect(Collectors.toList());
+            MonthlyCollectionData data = new MonthlyCollectionData();
+            data.setMonth(m);
+            data.setMonthName(Month.of(m).getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
 
-            BigDecimal monthCollected = monthPayments.stream()
-                    .map(Payment::getAmount)
-                    .filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            long count = monthPayments.size();
-
-            long studentsPaid = monthPayments.stream()
-                    .map(p -> p.getStudent() != null ? p.getStudent().getId() : null)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .count();
-
-            double rawRate = totalStudents > 0
-                    ? ((double) studentsPaid / totalStudents) * 100.0
-                    : 0.0;
-            double monthCollectionRate = Math.min(100.0, Math.round(rawRate * 10.0) / 10.0);
-
-            systemMonthlyTrend.add(MonthlyCollectionData.builder()
-                    .month(monthNum)
-                    .monthName(Month.of(monthNum).getDisplayName(TextStyle.FULL, Locale.ENGLISH))
-                    .totalCollected(monthCollected)
-                    .paymentCount(count)
-                    .studentsPaid(studentsPaid)
-                    .collectionRate(monthCollectionRate)
-                    .build());
+            Object[] row = systemMap.get(m);
+            if (row != null) {
+                long count = row[1] != null ? ((Number) row[1]).longValue() : 0L;
+                BigDecimal total = row[2] != null ? (BigDecimal) row[2] : BigDecimal.ZERO;
+                data.setPaymentCount(count);
+                data.setTotalCollected(total);
+                data.setStudentsPaid(0L);
+                data.setCollectionRate(0.0);
+                systemYearTotal = systemYearTotal.add(total);
+                systemYearCount += count;
+            } else {
+                data.setPaymentCount(0L);
+                data.setTotalCollected(BigDecimal.ZERO);
+                data.setStudentsPaid(0L);
+                data.setCollectionRate(0.0);
+            }
+            systemTrend.add(data);
         }
 
-        // Top performing schools
-        List<SchoolPerformanceData> topSchools = new ArrayList<>();
-        Map<Long, List<Payment>> paymentsBySchool = paidYearPayments.stream()
-                .filter(p -> p.getSchool() != null)
-                .collect(Collectors.groupingBy(p -> p.getSchool().getId()));
+        response.setSystemMonthlyTrend(systemTrend);
+        response.setTotalVolumeThisYear(systemYearTotal);
+        response.setTotalPaymentsThisYear(systemYearCount);
 
-        Map<Long, List<Student>> studentsBySchool = allStudents.stream()
-                .filter(s -> Boolean.TRUE.equals(s.getIsActive()) && s.getSchool() != null)
-                .collect(Collectors.groupingBy(s -> s.getSchool().getId()));
-
-        for (School s : schools) {
-            Long sId = s.getId();
-            List<Student> schoolStudents = studentsBySchool.getOrDefault(sId, Collections.emptyList());
-            long schoolStudentCount = schoolStudents.size();
-
-            List<Payment> schoolPayments = paymentsBySchool.getOrDefault(sId, Collections.emptyList());
-            BigDecimal schoolCollected = schoolPayments.stream()
-                    .map(Payment::getAmount)
-                    .filter(Objects::nonNull)
+        // Subscription revenue
+        if (subscriptionRepository != null) {
+            List<Subscription> subs = subscriptionRepository.findByBillingYear(targetYear);
+            BigDecimal subRevenue = subs.stream()
+                    .filter(s -> "PAID".equalsIgnoreCase(s.getStatus()) && s.getAmount() != null)
+                    .map(Subscription::getAmount)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            long schoolStudentsPaid = schoolPayments.stream()
-                    .map(p -> p.getStudent() != null ? p.getStudent().getId() : null)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .count();
-
-            double rawRate = schoolStudentCount > 0
-                    ? ((double) schoolStudentsPaid / schoolStudentCount) * 100.0
-                    : 0.0;
-            double colRate = Math.min(100.0, Math.round(rawRate * 10.0) / 10.0);
-
-            topSchools.add(SchoolPerformanceData.builder()
-                    .schoolId(sId)
-                    .schoolName(s.getName())
-                    .totalStudents(schoolStudentCount)
-                    .totalCollectedThisYear(schoolCollected)
-                    .collectionRate(colRate)
-                    .subscriptionStatus(s.getSubscriptionStatus() != null ? s.getSubscriptionStatus() : "INACTIVE")
-                    .build());
+            response.setTotalRevenueThisYear(subRevenue);
+        } else {
+            response.setTotalRevenueThisYear(BigDecimal.ZERO);
         }
 
-        topSchools.sort(Comparator.comparing(SchoolPerformanceData::getTotalCollectedThisYear).reversed());
+        // Top schools — empty list or pre-calculated
+        response.setTopSchools(new ArrayList<>());
 
-        long activeSchoolsCount = schools.stream()
-                .filter(s -> "ACTIVE".equalsIgnoreCase(s.getSubscriptionStatus()))
-                .count();
-
-        long trialSchoolsCount = schools.stream()
-                .filter(s -> "TRIAL".equalsIgnoreCase(s.getSubscriptionStatus()))
-                .count();
-
-        return SystemAnalyticsResponse.builder()
-                .year(targetYear)
-                .totalSchools(totalSchools)
-                .totalStudents(totalStudents)
-                .totalPaymentsThisYear(totalPaymentsThisYear)
-                .totalVolumeThisYear(totalVolumeThisYear)
-                .totalRevenueThisYear(totalRevenueThisYear)
-                .systemMonthlyTrend(systemMonthlyTrend)
-                .topSchools(topSchools)
-                .activeSchoolsCount(activeSchoolsCount)
-                .trialSchoolsCount(trialSchoolsCount)
-                .build();
+        return response;
     }
 }

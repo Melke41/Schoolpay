@@ -30,6 +30,7 @@ const apiClient: AxiosInstance = axios.create({
     'Content-Type': 'application/json'
   },
   timeout: 15000, // 15 seconds for production
+  withCredentials: true,
 });
 
 // Request interceptor — attach access token
@@ -83,50 +84,31 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
       isRefreshing = true;
 
-      const refreshToken = localStorage.getItem(
-        'schoolpay_refresh_token');
-      
-      if (!refreshToken) {
-        // No refresh token — force logout
-        localStorage.removeItem('schoolpay_token');
-        localStorage.removeItem('schoolpay_user');
-        localStorage.removeItem('schoolpay_refresh_token');
-        localStorage.removeItem('schoolpay_students');
-        window.location.href = '/login';
-        return Promise.reject(error);
-      }
-
       try {
+        // No refresh token in body needed — cookie is sent automatically by browser
         const response = await axios.post(
           `${BASE_URL}/auth/refresh`,
-          { refreshToken }
+          {},
+          { withCredentials: true }
         );
 
-        const { token: newAccessToken, 
-                refreshToken: newRefreshToken } = 
-          response.data.data;
+        const { token: newAccessToken } = response.data.data;
 
-        // Store new tokens
-        localStorage.setItem('schoolpay_token', 
-          newAccessToken);
-        localStorage.setItem('schoolpay_refresh_token', 
-          newRefreshToken);
+        // Store ONLY the access token in localStorage
+        localStorage.setItem('schoolpay_token', newAccessToken);
 
         // Update auth header
-        apiClient.defaults.headers.common
-          ['Authorization'] = `Bearer ${newAccessToken}`;
-        originalRequest.headers.Authorization = 
-          `Bearer ${newAccessToken}`;
+        apiClient.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
 
         processQueue(null, newAccessToken);
         return apiClient(originalRequest);
 
       } catch (refreshError) {
         processQueue(refreshError, null);
-        // Refresh failed — force logout
+        // Clear access token from storage
         localStorage.removeItem('schoolpay_token');
         localStorage.removeItem('schoolpay_user');
-        localStorage.removeItem('schoolpay_refresh_token');
         localStorage.removeItem('schoolpay_students');
         window.location.href = '/login';
         return Promise.reject(refreshError);

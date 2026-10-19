@@ -4,11 +4,11 @@ import { getAllFees, createFeeType, deactivateFeeType, reactivateFeeType } from 
 import type { FeeType } from '../../types';
 import { useForm } from 'react-hook-form';
 import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError, validateAmount } from '../../components/common';
+import { showSuccess, showError, toastMessages, getErrorMessage } from '../../utils/toast';
 
 export const AdminFeesPage = () => {
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
   const feesQuery = useQuery({
     queryKey: ['fees'],
@@ -21,24 +21,36 @@ export const AdminFeesPage = () => {
   const createMut = useMutation({
     mutationFn: (payload: Partial<FeeType>) => createFeeType(payload),
     onSuccess: () => {
+      showSuccess(toastMessages.feeCreated);
       queryClient.invalidateQueries({ queryKey: ['fees'] });
       setShowModal(false);
       reset();
-      setFormError(null);
     },
-    onError: (err: any) => {
-      setFormError(err?.response?.data?.message || 'Failed to create fee type');
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
     },
   });
 
   const deactivateMut = useMutation({
     mutationFn: (id: number) => deactivateFeeType(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['fees'] }),
+    onSuccess: () => {
+      showSuccess(toastMessages.feeDeactivated);
+      queryClient.invalidateQueries({ queryKey: ['fees'] });
+    },
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
+    },
   });
 
   const reactivateMut = useMutation({
     mutationFn: (id: number) => reactivateFeeType(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['fees'] }),
+    onSuccess: () => {
+      showSuccess('Fee type reactivated');
+      queryClient.invalidateQueries({ queryKey: ['fees'] });
+    },
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
+    },
   });
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<Partial<FeeType>>();
@@ -51,7 +63,6 @@ export const AdminFeesPage = () => {
   };
 
   const openCreate = () => {
-    setFormError(null);
     reset({
       type: 'TUITION',
     });
@@ -171,12 +182,6 @@ export const AdminFeesPage = () => {
         title="Add Fee Type"
         size="md"
       >
-        {formError && (
-          <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-200">
-            {formError}
-          </div>
-        )}
-
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
             label="Fee Name"

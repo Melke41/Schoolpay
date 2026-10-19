@@ -20,17 +20,14 @@ public class CorsConfig {
         CorsConfiguration configuration = 
             new CorsConfiguration();
 
-        // Use env var for production origins
-        // In production set:
-        // APP_CORS_ALLOWED_ORIGINS=https://schoolpay.et
-        configuration.setAllowedOrigins(
-            Arrays.asList(allowedOrigins));
-
-        // Also allow localhost for development
+        // Use allowedOriginPatterns (not allowedOrigins) when allowCredentials=true
         configuration.setAllowedOriginPatterns(
             Arrays.asList(
                 "http://localhost:*",
-                "http://127.0.0.1:*"
+                "http://127.0.0.1:*",
+                "https://schoolpay.et",
+                "https://*.schoolpay.et",
+                "https://*.vercel.app"
             ));
 
         configuration.setAllowedMethods(Arrays.asList(

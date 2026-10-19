@@ -17,6 +17,7 @@ import { useForm } from 'react-hook-form';
 import { StudentFeeStatusModal } from '../../components/admin/StudentFeeStatusModal';
 import { RecordPaymentModal } from '../../components/admin/RecordPaymentModal';
 import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError, validateEthiopianPhone, validateName, Pagination } from '../../components/common';
+import { showSuccess, showError, showLoadingToast, updateToastSuccess, updateToastError, toastMessages, getErrorMessage } from '../../utils/toast';
 
 export const AdminStudentsPage = () => {
   const queryClient = useQueryClient();
@@ -29,7 +30,6 @@ export const AdminStudentsPage = () => {
   const [showImportModal, setShowImportModal] = useState(false);
   const [importResult, setImportResult] = useState<CsvImportResult | null>(null);
   const [importing, setImporting] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [showErrorsList, setShowErrorsList] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -40,17 +40,14 @@ export const AdminStudentsPage = () => {
   const [recordPaymentModalOpen, setRecordPaymentModalOpen] = useState(false);
 
   const [remindingStudentId, setRemindingStudentId] = useState<number | null>(null);
-  const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   const handleRemind = async (studentId: number) => {
     setRemindingStudentId(studentId);
     try {
       const res = await sendStudentReminder(studentId);
-      setToastMessage({ text: res.data.data || 'Reminder sent to parent', type: 'success' });
+      showSuccess(res.data.data || toastMessages.reminderSent);
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } }; message?: string };
-      const msg = err.response?.data?.message || err.message || 'Failed to send reminder';
-      setToastMessage({ text: msg, type: 'error' });
+      showError(getErrorMessage(error));
     } finally {
       setRemindingStudentId(null);
     }
@@ -59,27 +56,26 @@ export const AdminStudentsPage = () => {
   const handleFile = async (file: File) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.csv')) {
-      setImportError('Please select a .csv file');
+      showError('Please select a .csv file');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setImportError('CSV file must be under 5MB');
+      showError('CSV file must be under 5MB');
       return;
     }
 
+    const toastId = showLoadingToast('Importing students...');
     setImporting(true);
-    setImportError(null);
     setImportResult(null);
 
     try {
       const response = await importStudentsCsv(file);
-      setImportResult(response.data.data);
+      const result = response.data.data;
+      updateToastSuccess(toastId, toastMessages.importComplete(result.successCount, result.errorCount));
+      setImportResult(result);
       queryClient.invalidateQueries({ queryKey: ['students'] });
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } }; message?: string };
-      setImportError(
-        err.response?.data?.message || err.message || 'Import failed. Please check your CSV file.'
-      );
+      updateToastError(toastId, getErrorMessage(error));
     } finally {
       setImporting(false);
       if (fileInputRef.current) {
@@ -102,7 +98,7 @@ export const AdminStudentsPage = () => {
     if (file && file.name.toLowerCase().endsWith('.csv')) {
       handleFile(file);
     } else {
-      setImportError('Please drop a .csv file');
+      showError('Please drop a .csv file');
     }
   };
 
@@ -150,22 +146,46 @@ export const AdminStudentsPage = () => {
 
   const createMut = useMutation({
     mutationFn: (payload: Partial<Student>) => createStudent(payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
+    onSuccess: () => {
+      showSuccess(toastMessages.studentCreated);
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+    onError: (error: unknown) => {
+      showError(getErrorMessage(error));
+    },
   });
 
   const updateMut = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: Partial<Student> }) => updateStudent(id, payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
+    onSuccess: () => {
+      showSuccess(toastMessages.studentUpdated);
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+    onError: (error: unknown) => {
+      showError(getErrorMessage(error));
+    },
   });
 
   const deactivateMut = useMutation({
     mutationFn: (id: number) => deactivateStudent(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
+    onSuccess: () => {
+      showSuccess(toastMessages.studentDeactivated);
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+    onError: (error: unknown) => {
+      showError(getErrorMessage(error));
+    },
   });
 
   const reactivateMut = useMutation({
     mutationFn: (id: number) => reactivateStudent(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
+    onSuccess: () => {
+      showSuccess(toastMessages.studentReactivated);
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+    onError: (error: unknown) => {
+      showError(getErrorMessage(error));
+    },
   });
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<Partial<Student>>();
@@ -198,6 +218,27 @@ export const AdminStudentsPage = () => {
     setShowModal(false);
   };
 
+  if (studentsQuery.isLoading) {
+    return (
+      <div className="p-6">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-6 animate-pulse">
+          <div className="h-6 bg-gray-200 rounded w-32" />
+          <div className="flex gap-2">
+            <div className="h-9 bg-gray-200 rounded-lg w-28" />
+            <div className="h-9 bg-gray-200 rounded-lg w-28" />
+          </div>
+        </div>
+
+        {/* Search bar */}
+        <div className="h-10 bg-gray-200 rounded-lg mb-4 animate-pulse" />
+
+        {/* Table */}
+        <Skeleton variant="table" rows={10} />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Header */}
@@ -210,7 +251,6 @@ export const AdminStudentsPage = () => {
           <button
             onClick={() => {
               setImportResult(null);
-              setImportError(null);
               setShowImportModal(true);
             }}
             className="flex items-center gap-2 px-4 py-2 border border-emerald-600 text-emerald-700 bg-white hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors shadow-sm"
@@ -245,43 +285,12 @@ export const AdminStudentsPage = () => {
         </div>
       </Card>
 
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          className={`p-4 rounded-lg text-sm flex items-center justify-between border ${
-            toastMessage.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-red-50 border-red-200 text-red-800'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <span className="font-semibold">{toastMessage.type === 'success' ? '✓' : '✕'}</span>
-            <span>{toastMessage.text}</span>
-          </div>
-          <button
-            onClick={() => setToastMessage(null)}
-            className={`text-xs font-medium ml-4 ${
-              toastMessage.type === 'success'
-                ? 'text-emerald-700 hover:text-emerald-900'
-                : 'text-red-700 hover:text-red-900'
-            }`}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
       {/* Error State */}
       {studentsQuery.error && (
         <QueryError
           message="Failed to load students list. Please check your connection."
           onRetry={() => studentsQuery.refetch()}
         />
-      )}
-
-      {/* Loading Skeleton */}
-      {studentsQuery.isLoading && (
-        <Skeleton variant="table" rows={6} />
       )}
 
       {/* Count display & subtle loading indicator */}
@@ -507,7 +516,6 @@ export const AdminStudentsPage = () => {
           if (!importing) {
             setShowImportModal(false);
             setImportResult(null);
-            setImportError(null);
           }
         }}
         title={importResult ? 'Import Complete!' : 'Import Students from CSV'}
@@ -535,7 +543,7 @@ export const AdminStudentsPage = () => {
                     try {
                       await downloadImportTemplate();
                     } catch (e: unknown) {
-                      setImportError('Failed to download template. Please try again.');
+                      showError('Failed to download template. Please try again.');
                     }
                   }}
                   className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-medium transition shadow-sm flex items-center gap-1.5"
@@ -554,20 +562,6 @@ export const AdminStudentsPage = () => {
                   Required columns: full name, grade, parent name, parent phone (e.g. 09XXXXXXXX).
                 </p>
               </div>
-
-              {/* Error Message */}
-              {importError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 flex items-start gap-2">
-                  <span className="font-bold">⚠️</span>
-                  <div className="flex-1">{importError}</div>
-                  <button
-                    onClick={() => setImportError(null)}
-                    className="text-xs text-red-500 hover:text-red-700"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              )}
 
               {/* Drag and Drop Zone */}
               <div
@@ -702,7 +696,6 @@ export const AdminStudentsPage = () => {
                   size="md"
                   onClick={() => {
                     setImportResult(null);
-                    setImportError(null);
                     setShowErrorsList(false);
                   }}
                 >
@@ -714,7 +707,6 @@ export const AdminStudentsPage = () => {
                   onClick={() => {
                     setShowImportModal(false);
                     setImportResult(null);
-                    setImportError(null);
                     setShowErrorsList(false);
                   }}
                 >

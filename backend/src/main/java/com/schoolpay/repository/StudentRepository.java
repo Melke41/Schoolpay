@@ -21,6 +21,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     List<Student> findByParentIdAndIsActiveTrue(Long parentId);
     boolean existsBySchoolIdAndFullNameAndParentPhone(Long schoolId, String fullName, String parentPhone);
     Long countBySchoolIdAndIsActiveTrue(Long schoolId);
+    Long countByIsActiveTrue();
 
     // Paginated — replaces findBySchoolIdAndIsActiveTrue
     Page<Student> findBySchoolIdAndIsActiveTrue(

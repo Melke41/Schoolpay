@@ -9,6 +9,7 @@ import { getNotificationPreferences, updateNotificationPreferences } from '../..
 import type { NotificationPreferenceResponse } from '../../api/notifications';
 import { useAuthStore } from '../../store/authStore';
 import { Button, Badge, Card, Skeleton, QueryError, Toggle } from '../../components/common';
+import { showSuccess, showError, toastMessages, getErrorMessage } from '../../utils/toast';
 
 export const AdminProfilePage: React.FC = () => {
   const navigate = useNavigate();
@@ -55,22 +56,21 @@ export const AdminProfilePage: React.FC = () => {
     }
   }, [prefResponse?.data?.data]);
 
-  const [prefSaveSuccess, setPrefSaveSuccess] = useState(false);
-
   const updatePrefMutation = useMutation({
     mutationFn: (newPrefs: NotificationPreferenceResponse) =>
       updateNotificationPreferences(newPrefs),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-notification-preferences'] });
-      setPrefSaveSuccess(true);
-      setTimeout(() => setPrefSaveSuccess(false), 3000);
+      showSuccess(toastMessages.preferencesUpdated);
+    },
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
     },
   });
 
   // Inline Name Edit State
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState('');
-  const [nameError, setNameError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile?.name) {
@@ -83,13 +83,13 @@ export const AdminProfilePage: React.FC = () => {
     onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ['admin-profile'] });
       setIsEditingName(false);
-      setNameError(null);
+      showSuccess(toastMessages.nameUpdated);
       if (user) {
         setUser({ ...user, name: response.data.data.name });
       }
     },
-    onError: (err: any) => {
-      setNameError(err.response?.data?.message || 'Failed to update name');
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
       // Revert name input back to original profile name
       if (profile?.name) {
         setNameInput(profile.name);
@@ -100,14 +100,13 @@ export const AdminProfilePage: React.FC = () => {
   const handleSaveName = () => {
     const trimmed = nameInput.trim();
     if (!trimmed) {
-      setNameError('Name cannot be empty');
+      showError('Name cannot be empty');
       if (profile?.name) setNameInput(profile.name);
       setIsEditingName(false);
       return;
     }
     if (trimmed === profile?.name) {
       setIsEditingName(false);
-      setNameError(null);
       return;
     }
     updateNameMutation.mutate({ name: trimmed });
@@ -119,7 +118,6 @@ export const AdminProfilePage: React.FC = () => {
       handleSaveName();
     } else if (e.key === 'Escape') {
       setIsEditingName(false);
-      setNameError(null);
       if (profile?.name) setNameInput(profile.name);
     }
   };
@@ -128,9 +126,6 @@ export const AdminProfilePage: React.FC = () => {
   const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
-
-  const [passwordSuccessMessage, setPasswordSuccessMessage] = useState<string | null>(null);
-  const [passwordErrorMessage, setPasswordErrorMessage] = useState<string | null>(null);
 
   const {
     register,
@@ -166,24 +161,19 @@ export const AdminProfilePage: React.FC = () => {
   const changePasswordMutation = useMutation({
     mutationFn: changePassword,
     onSuccess: () => {
-      setPasswordSuccessMessage('Password changed successfully');
-      setPasswordErrorMessage(null);
+      showSuccess(toastMessages.passwordChanged);
       reset({
         currentPassword: '',
         newPassword: '',
         confirmPassword: '',
       });
     },
-    onError: (err: any) => {
-      setPasswordSuccessMessage(null);
-      const msg = err.response?.data?.message || 'Failed to change password. Please check your credentials.';
-      setPasswordErrorMessage(msg);
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
     },
   });
 
   const onSubmitPassword = (data: ChangePasswordRequest) => {
-    setPasswordSuccessMessage(null);
-    setPasswordErrorMessage(null);
     changePasswordMutation.mutate(data);
   };
 
@@ -335,10 +325,6 @@ export const AdminProfilePage: React.FC = () => {
                 )}
               </div>
 
-              {nameError && (
-                <p className="text-xs text-rose-600 mt-1">{nameError}</p>
-              )}
-
               {/* Role Badge */}
               <div className="mt-2">
                 <Badge variant={profile.role === 'SUPER_ADMIN' ? 'warning' : 'info'}>
@@ -489,26 +475,6 @@ export const AdminProfilePage: React.FC = () => {
                   Ensure your account is using a long, random password to stay secure.
                 </p>
               </div>
-
-              {/* Success Banner */}
-              {passwordSuccessMessage && (
-                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-                  <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  <span>{passwordSuccessMessage}</span>
-                </div>
-              )}
-
-              {/* Error Banner */}
-              {passwordErrorMessage && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-                  <svg className="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                  <span>{passwordErrorMessage}</span>
-                </div>
-              )}
 
               <form onSubmit={handleSubmit(onSubmitPassword)} className="space-y-5">
                 {/* Current Password */}
@@ -670,15 +636,6 @@ export const AdminProfilePage: React.FC = () => {
                   Choose which alerts and activities you want to receive in your notification feed.
                 </p>
               </div>
-
-              {prefSaveSuccess && (
-                <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-                  <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                  <span>Notification preferences saved successfully.</span>
-                </div>
-              )}
 
               <div className="space-y-4">
                 <div className="text-xs font-semibold tracking-wider text-gray-400 uppercase">

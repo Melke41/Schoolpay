@@ -8,6 +8,7 @@ import {
   sandboxConfirmSubscription,
 } from '../../api/subscription-payment';
 import { Card, Button, Badge, Modal, Skeleton } from '../../components/common';
+import { showError, getErrorMessage } from '../../utils/toast';
 
 export const SubscriptionPaymentPage: React.FC = () => {
   const navigate = useNavigate();
@@ -36,7 +37,6 @@ export const SubscriptionPaymentPage: React.FC = () => {
   const [activeTxRef, setActiveTxRef] = useState<string | null>(paramTxRef);
   const [isConfirmingSandbox, setIsConfirmingSandbox] = useState(false);
   const [pollingStatusText, setPollingStatusText] = useState('');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const pollingIntervalRef = useRef<number | null>(null);
   const pollingTimeoutRef = useRef<number | null>(null);
@@ -54,7 +54,6 @@ export const SubscriptionPaymentPage: React.FC = () => {
     onSuccess: (response) => {
       const data = response.data.data;
       setActiveTxRef(data.txRef);
-      setErrorMessage(null);
 
       if (data.sandboxMode) {
         setSandboxModalOpen(true);
@@ -63,19 +62,15 @@ export const SubscriptionPaymentPage: React.FC = () => {
       }
     },
     onError: (err: unknown) => {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      setErrorMessage(
-        errorObj.response?.data?.message || 'Failed to initiate subscription payment.'
-      );
+      showError(getErrorMessage(err));
     },
   });
 
   const handleInitiatePayment = () => {
     if (!targetSubId) {
-      setErrorMessage('Subscription not found.');
+      showError('Subscription not found.');
       return;
     }
-    setErrorMessage(null);
     initiateMutation.mutate({
       subscriptionId: targetSubId,
       paymentMethod,
@@ -129,10 +124,7 @@ export const SubscriptionPaymentPage: React.FC = () => {
       }, 25000);
     } catch (err: unknown) {
       setIsConfirmingSandbox(false);
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      setErrorMessage(
-        errorObj.response?.data?.message || 'Sandbox confirmation failed.'
-      );
+      showError(getErrorMessage(err));
     }
   };
 
@@ -203,16 +195,6 @@ export const SubscriptionPaymentPage: React.FC = () => {
         </button>
         <h1 className="text-base font-bold text-gray-900">Pay Subscription</h1>
       </div>
-
-      {/* Error Alert */}
-      {errorMessage && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
-          <svg className="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-          <span>{errorMessage}</span>
-        </div>
-      )}
 
       {/* Invoice Card */}
       <Card className="border-gray-200" padding="md">

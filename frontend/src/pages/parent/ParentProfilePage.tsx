@@ -8,6 +8,7 @@ import { Card, Button, Badge, Skeleton, Toggle } from '../../components/common';
 import { getNotificationPreferences, updateNotificationPreferences } from '../../api/notifications';
 import type { NotificationPreferenceResponse } from '../../api/notifications';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { showSuccess, showError, toastMessages, getErrorMessage } from '../../utils/toast';
 
 interface PinBoxProps {
   label: string;
@@ -112,7 +113,6 @@ export const ParentProfilePage = () => {
   // Inline Name Edit State
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState('');
-  const [nameError, setNameError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile?.name) {
@@ -127,7 +127,7 @@ export const ParentProfilePage = () => {
         queryKey: ['parent-profile'],
       });
       setIsEditingName(false);
-      setNameError(null);
+      showSuccess(toastMessages.nameUpdated);
       if (user && response.data?.name) {
         setUser({
           ...user,
@@ -136,8 +136,7 @@ export const ParentProfilePage = () => {
       }
     },
     onError: (err: unknown) => {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      setNameError(errorObj.response?.data?.message || 'Failed to update name');
+      showError(getErrorMessage(err));
       if (profile?.name) {
         setNameInput(profile.name);
       }
@@ -147,14 +146,13 @@ export const ParentProfilePage = () => {
   const handleSaveName = () => {
     const trimmed = nameInput.trim();
     if (!trimmed) {
-      setNameError('Name cannot be empty');
+      showError('Name cannot be empty');
       if (profile?.name) setNameInput(profile.name);
       setIsEditingName(false);
       return;
     }
     if (trimmed === profile?.name) {
       setIsEditingName(false);
-      setNameError(null);
       return;
     }
     changeNameMutation.mutate(trimmed);
@@ -166,7 +164,6 @@ export const ParentProfilePage = () => {
       handleSaveName();
     } else if (e.key === 'Escape') {
       setIsEditingName(false);
-      setNameError(null);
       if (profile?.name) setNameInput(profile.name);
     }
   };
@@ -175,49 +172,41 @@ export const ParentProfilePage = () => {
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
-  const [pinSuccessMessage, setPinSuccessMessage] = useState<string | null>(null);
-  const [pinErrorMessage, setPinErrorMessage] = useState<string | null>(null);
 
   const changePinMutation = useMutation({
     mutationFn: (data: ChangePinRequest) => changeParentPin(data),
     onSuccess: () => {
-      setPinSuccessMessage('PIN changed successfully!');
-      setPinErrorMessage(null);
+      showSuccess(toastMessages.pinChanged);
       setCurrentPin('');
       setNewPin('');
       setConfirmPin('');
-      setTimeout(() => setPinSuccessMessage(null), 4000);
     },
     onError: (err: unknown) => {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      setPinErrorMessage(errorObj.response?.data?.message || 'Failed to change PIN');
-      setPinSuccessMessage(null);
+      showError(getErrorMessage(err));
     },
   });
 
   const handleChangePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setPinSuccessMessage(null);
-    setPinErrorMessage(null);
 
     if (currentPin.length !== 4) {
-      setPinErrorMessage('Current PIN must be 4 digits');
+      showError('Current PIN must be 4 digits');
       return;
     }
     if (newPin.length !== 4) {
-      setPinErrorMessage('New PIN must be 4 digits');
+      showError('New PIN must be 4 digits');
       return;
     }
     if (confirmPin.length !== 4) {
-      setPinErrorMessage('Confirm PIN must be 4 digits');
+      showError('Confirm PIN must be 4 digits');
       return;
     }
     if (newPin === currentPin) {
-      setPinErrorMessage('New PIN must be different from current PIN');
+      showError('New PIN must be different from current PIN');
       return;
     }
     if (newPin !== confirmPin) {
-      setPinErrorMessage('New PIN and confirm PIN do not match');
+      showError('New PIN and confirm PIN do not match');
       return;
     }
 
@@ -240,8 +229,6 @@ export const ParentProfilePage = () => {
     smsGeneralUpdates: true,
   });
 
-  const [prefSaveSuccess, setPrefSaveSuccess] = useState(false);
-
   useEffect(() => {
     if (prefResponse?.data?.data) {
       setPrefs({
@@ -257,8 +244,10 @@ export const ParentProfilePage = () => {
       updateNotificationPreferences(newPrefs),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['parent-notification-preferences'] });
-      setPrefSaveSuccess(true);
-      setTimeout(() => setPrefSaveSuccess(false), 3000);
+      showSuccess(toastMessages.preferencesUpdated);
+    },
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
     },
   });
 
@@ -352,7 +341,6 @@ export const ParentProfilePage = () => {
                 </button>
               </div>
             )}
-            {nameError && <p className="text-[11px] text-red-600 mt-1">{nameError}</p>}
           </div>
 
           {/* Phone (Read-Only) */}
@@ -426,19 +414,6 @@ export const ParentProfilePage = () => {
           Update your login PIN for securing your parent account
         </p>
 
-        {pinSuccessMessage && (
-          <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg font-medium flex items-center gap-2">
-            <span>✓</span>
-            <span>{pinSuccessMessage}</span>
-          </div>
-        )}
-
-        {pinErrorMessage && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg font-medium">
-            {pinErrorMessage}
-          </div>
-        )}
-
         <form onSubmit={handleChangePinSubmit} className="space-y-4">
           <PinBoxes
             label={t('currentPin')}
@@ -483,13 +458,6 @@ export const ParentProfilePage = () => {
         <p className="text-xs text-gray-500 mb-4">
           Choose which SMS notifications you receive on your phone
         </p>
-
-        {prefSaveSuccess && (
-          <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg font-medium flex items-center gap-2">
-            <span>✓</span>
-            <span>SMS preferences saved successfully.</span>
-          </div>
-        )}
 
         <div className="space-y-3">
           <div className="divide-y divide-gray-100">

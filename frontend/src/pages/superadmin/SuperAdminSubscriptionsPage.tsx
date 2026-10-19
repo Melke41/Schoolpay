@@ -10,6 +10,7 @@ import type { SubscriptionResponse } from '../../api/subscriptions';
 import { Button, Badge, Card, Skeleton, EmptyState, QueryError } from '../../components/common';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { getRevenueAnalytics, downloadSubscriptionInvoice } from '../../api/subscription-payment';
+import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
 
 export const SuperAdminSubscriptionsPage = () => {
   const queryClient = useQueryClient();
@@ -23,7 +24,6 @@ export const SuperAdminSubscriptionsPage = () => {
   // Mark Paid Modal state
   const [payingSub, setPayingSub] = useState<SubscriptionResponse | null>(null);
   const [paymentNotes, setPaymentNotes] = useState<string>('');
-  const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
   // Queries
   const { data: summaryData, isLoading: isSummaryLoading } = useQuery({
@@ -64,8 +64,10 @@ export const SuperAdminSubscriptionsPage = () => {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['subscription-summary'] });
-      setActionSuccessMessage(res.data.message || 'Subscriptions generated successfully!');
-      setTimeout(() => setActionSuccessMessage(null), 4000);
+      showSuccess(res.data.message || 'Subscriptions generated successfully!');
+    },
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
     },
   });
 
@@ -77,8 +79,10 @@ export const SuperAdminSubscriptionsPage = () => {
       queryClient.invalidateQueries({ queryKey: ['subscription-summary'] });
       setPayingSub(null);
       setPaymentNotes('');
-      setActionSuccessMessage('Subscription marked as PAID and school status activated!');
-      setTimeout(() => setActionSuccessMessage(null), 4000);
+      showSuccess('Subscription marked as PAID and school status activated!');
+    },
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
     },
   });
 
@@ -143,22 +147,6 @@ export const SuperAdminSubscriptionsPage = () => {
           </Button>
         </div>
       </div>
-
-      {/* Success banner */}
-      {actionSuccessMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span>✓</span>
-            <span>{actionSuccessMessage}</span>
-          </div>
-          <button
-            onClick={() => setActionSuccessMessage(null)}
-            className="text-emerald-600 hover:text-emerald-900 text-xs"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
 
       {/* Summary Cards */}
       {isSummaryLoading ? (

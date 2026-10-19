@@ -6,6 +6,7 @@ import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
 import type { RecordCashPaymentRequest } from '../../types';
 import { Button, Card, Input, Modal, Skeleton, EmptyState, QueryError, PaymentMethodBadge, Pagination } from '../../components/common';
+import { showSuccess, showError, toastMessages, getErrorMessage } from '../../utils/toast';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -20,25 +21,21 @@ export const AdminPaymentsPage = () => {
   const [year, setYear] = useState(currentDate.getFullYear());
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [modalError, setModalError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
 
   const [showReminderModal, setShowReminderModal] = useState(false);
   const [reminderResult, setReminderResult] = useState<ReminderResult | null>(null);
-  const [reminderError, setReminderError] = useState<string | null>(null);
 
   const reminderMutation = useMutation({
     mutationFn: () => sendBulkReminders(month, year),
     onSuccess: (response) => {
       setReminderResult(response.data.data);
       setShowReminderModal(true);
-      setReminderError(null);
+      showSuccess(toastMessages.bulkReminderSent(response.data.data?.totalReminded || 0));
     },
-    onError: (error: any) => {
-      const msg = error?.response?.data?.message || error?.message || 'Failed to send reminders';
-      setReminderError(msg);
+    onError: (error: unknown) => {
+      showError(getErrorMessage(error));
     },
   });
 
@@ -95,21 +92,18 @@ export const AdminPaymentsPage = () => {
       queryClient.invalidateQueries({ queryKey: ['payments'] });
       queryClient.invalidateQueries({ queryKey: ['payment-summary'] });
       setModalOpen(false);
-      setSuccessMessage('Payment recorded successfully!');
-      setModalError(null);
+      showSuccess(toastMessages.cashRecorded);
       // Reset form
       setSelectedStudentId('');
       setSelectedFeeTypeId('');
       setNotes('');
     },
-    onError: (error: any) => {
-      const msg = error?.response?.data?.message || error?.message || 'Failed to record payment';
-      setModalError(msg);
+    onError: (error: unknown) => {
+      showError(getErrorMessage(error));
     },
   });
 
   const handleOpenModal = () => {
-    setModalError(null);
     setFormMonth(month);
     setFormYear(year);
     setSelectedStudentId('');
@@ -121,7 +115,7 @@ export const AdminPaymentsPage = () => {
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudentId || !selectedFeeTypeId) {
-      setModalError('Please select both a student and fee type.');
+      showError('Please select both a student and fee type.');
       return;
     }
 
@@ -163,6 +157,31 @@ export const AdminPaymentsPage = () => {
   const paymentsList = pagedData?.content || [];
   const summary = summaryData?.data?.data;
 
+  if (isLoading) {
+    return (
+      <div className="p-6">
+        {/* Header + filters */}
+        <div className="flex justify-between mb-4 animate-pulse">
+          <div className="h-6 bg-gray-200 rounded w-32" />
+          <div className="flex gap-2">
+            <div className="h-9 bg-gray-200 rounded-lg w-24" />
+            <div className="h-9 bg-gray-200 rounded-lg w-24" />
+          </div>
+        </div>
+
+        {/* Summary cards */}
+        <div className="grid grid-cols-3 gap-4 mb-4">
+          {[1, 2, 3].map(i => (
+            <Skeleton key={i} variant="stat" />
+          ))}
+        </div>
+
+        {/* Payments table */}
+        <Skeleton variant="table" rows={10} />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* Top Header & Filter Bar */}
@@ -180,7 +199,6 @@ export const AdminPaymentsPage = () => {
               value={month}
               onChange={(e) => {
                 setMonth(Number(e.target.value));
-                setSuccessMessage(null);
               }}
               className="text-sm font-medium text-gray-900 bg-transparent focus:outline-none cursor-pointer flex-1"
             >
@@ -199,7 +217,6 @@ export const AdminPaymentsPage = () => {
               value={year}
               onChange={(e) => {
                 setYear(Number(e.target.value));
-                setSuccessMessage(null);
               }}
               className="w-20 text-sm font-medium text-gray-900 bg-transparent focus:outline-none"
             />
@@ -306,49 +323,12 @@ export const AdminPaymentsPage = () => {
         )}
       </div>
 
-      {/* Success Notification */}
-      {successMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold">✓</span>
-            <span>{successMessage}</span>
-          </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-700 hover:text-emerald-900 text-xs font-medium ml-4"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {/* Reminder Error Notification */}
-      {reminderError && (
-        <div className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg text-sm flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold">✕</span>
-            <span>{reminderError}</span>
-          </div>
-          <button
-            onClick={() => setReminderError(null)}
-            className="text-red-700 hover:text-red-900 text-xs font-medium ml-4"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
       {/* Error state */}
       {paymentsError && (
         <QueryError
           message="Failed to load payments for the selected period."
           onRetry={() => refetch()}
         />
-      )}
-
-      {/* Loading Skeleton */}
-      {isLoading && (
-        <Skeleton variant="table" rows={5} />
       )}
 
       {/* Count display & subtle loading indicator */}
@@ -442,12 +422,6 @@ export const AdminPaymentsPage = () => {
         size="md"
       >
         <p className="text-xs text-gray-500 mb-4">Record an in-person cash payment made by a student&apos;s parent.</p>
-
-        {modalError && (
-          <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-200">
-            {modalError}
-          </div>
-        )}
 
         <form onSubmit={handleFormSubmit} className="space-y-4">
           <div>

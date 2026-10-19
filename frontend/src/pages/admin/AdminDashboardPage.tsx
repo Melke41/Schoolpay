@@ -98,6 +98,31 @@ export const AdminDashboardPage = () => {
     );
   }
 
+  if (isLoading) {
+    return (
+      <div className="p-6 space-y-6">
+        {/* Stat cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map(i => (
+            <Skeleton key={i} variant="stat" />
+          ))}
+        </div>
+
+        {/* Chart area */}
+        <div className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse">
+          <div className="h-4 bg-gray-200 rounded w-40 mb-4" />
+          <div className="h-48 bg-gray-100 rounded-lg" />
+        </div>
+
+        {/* Recent payments */}
+        <div className="bg-white rounded-xl border border-gray-100 p-4">
+          <div className="h-4 bg-gray-200 rounded w-36 mb-4 animate-pulse" />
+          <Skeleton variant="table" rows={5} />
+        </div>
+      </div>
+    );
+  }
+
   const totalFeeCollected = Number(stats?.tuitionCollected || 0) + Number(stats?.busCollected || 0);
   const tuitionPercent = totalFeeCollected > 0 ? (Number(stats?.tuitionCollected || 0) / totalFeeCollected) * 100 : 0;
   const busPercent = totalFeeCollected > 0 ? (Number(stats?.busCollected || 0) / totalFeeCollected) * 100 : 0;
