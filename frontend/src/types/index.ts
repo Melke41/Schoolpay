@@ -17,6 +17,8 @@ export interface School {
   region?: string | null;
   subscriptionStatus: 'ACTIVE' | 'INACTIVE' | 'TRIAL';
   subscriptionEndDate: string | null;
+  settlementMethod?: 'DIRECT_TO_SCHOOL' | 'VIA_SCHOOLPAY' | string;
+  merchantAccountRef?: string | null;
 }
 
 export interface Student {

@@ -42,4 +42,9 @@ public class LogMasker {
         return ip.substring(0, 
             Math.min(8, ip.length())) + "***";
     }
+
+    public String maskPayload(String payload) {
+        if (payload == null || payload.isBlank()) return "empty";
+        return "[PAYLOAD_BYTES=" + payload.length() + "]";
+    }
 }

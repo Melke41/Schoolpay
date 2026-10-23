@@ -181,6 +181,87 @@ public class SubscriptionPaymentService {
         return subscriptionService.toResponse(subscription);
     }
 
+    @Autowired(required = false)
+    private com.schoolpay.gateway.GatewayRegistry gatewayRegistry;
+
+    @Autowired(required = false)
+    private com.schoolpay.repository.WebhookEventRepository webhookEventRepository;
+
+    @Autowired(required = false)
+    private com.schoolpay.service.PaymentProcessingService paymentProcessingService;
+
+    @Autowired(required = false)
+    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
+    @Transactional
+    public void handleWebhook(String rawPayload, java.util.Map<String, String> headers, String txRefParam) {
+        String gatewayName = "TELEBIRR"; // Default gateway for subscriptions
+        if (rawPayload == null) {
+            rawPayload = "";
+        }
+
+        // 1. Signature verification when not sandbox
+        if (!paymentConfig.isSandboxMode()) {
+            if (gatewayRegistry != null) {
+                com.schoolpay.gateway.PaymentGatewayAdapter adapter = gatewayRegistry.getAdapterByGatewayName(gatewayName);
+                if (adapter != null && !adapter.verifyWebhookSignature(rawPayload, headers)) {
+                    log.warn("Subscription webhook signature verification failed");
+                    throw new com.schoolpay.exception.UnauthorizedException("Invalid subscription webhook signature");
+                }
+            } else {
+                String sig = headers.getOrDefault("X-Telebirr-Signature", headers.get("x-telebirr-signature"));
+                if (sig == null || sig.isBlank()) {
+                    throw new com.schoolpay.exception.UnauthorizedException("Missing subscription webhook signature");
+                }
+            }
+        }
+
+        // 2. Replay protection
+        String payloadHash = paymentProcessingService != null
+                ? paymentProcessingService.computeSha256(rawPayload)
+                : String.valueOf(rawPayload.hashCode());
+
+        if (webhookEventRepository != null && webhookEventRepository.existsByGatewayAndPayloadHash("SUBSCRIPTION", payloadHash)) {
+            log.info("Duplicate subscription webhook payload ignored (hash: {})", payloadHash);
+            return;
+        }
+
+        // 3. Resolve txRef
+        String reference = txRefParam;
+        if ((reference == null || reference.isBlank()) && !rawPayload.isBlank()) {
+            try {
+                if (objectMapper != null) {
+                    com.schoolpay.dto.WebhookPayload payload = objectMapper.readValue(rawPayload, com.schoolpay.dto.WebhookPayload.class);
+                    if (payload != null && payload.getTxRef() != null) {
+                        reference = payload.getTxRef();
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Failed to parse subscription webhook JSON: {}", e.getMessage());
+            }
+        }
+
+        if (reference == null || reference.isBlank()) {
+            throw new IllegalArgumentException("Transaction reference required for subscription webhook");
+        }
+
+        confirmSubscriptionPayment(reference);
+
+        if (webhookEventRepository != null) {
+            try {
+                webhookEventRepository.save(com.schoolpay.model.WebhookEvent.builder()
+                        .gateway("SUBSCRIPTION")
+                        .payloadHash(payloadHash)
+                        .receivedAt(LocalDateTime.now())
+                        .processedAt(LocalDateTime.now())
+                        .outcome("PROCESSED_PAID")
+                        .build());
+            } catch (Exception e) {
+                log.warn("Failed to record subscription webhook event: {}", e.getMessage());
+            }
+        }
+    }
+
     @Transactional(readOnly = true)
     public SubscriptionResponse getSubscriptionPaymentStatus(String txRef, Long schoolId) {
         // Use dedicated column with fallback

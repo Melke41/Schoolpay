@@ -23,5 +23,7 @@ public class SchoolResponse {
     private String region;
     private String subscriptionStatus;
     private LocalDate subscriptionEndDate;
+    private String settlementMethod;
+    private String merchantAccountRef;
     private LocalDateTime createdAt;
 }

@@ -1,0 +1,70 @@
+package com.schoolpay.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class AdvisoryLockService {
+
+    private final DataSource dataSource;
+    private final ConcurrentHashMap<Long, Connection> heldLocks = new ConcurrentHashMap<>();
+
+    public static final long RECONCILIATION_LOCK_ID = 987654321L;
+    public static final long EXPIRY_JOB_LOCK_ID = 987654322L;
+
+    /**
+     * Attempts to acquire a PostgreSQL advisory lock on a dedicated connection.
+     * Keeps the connection held while locked so that other transactions/connections
+     * will see the lock held in PostgreSQL.
+     */
+    public boolean tryLock(long lockId) {
+        try {
+            Connection conn = dataSource.getConnection();
+            conn.setAutoCommit(true);
+            try (PreparedStatement ps = conn.prepareStatement("SELECT pg_try_advisory_lock(?)")) {
+                ps.setLong(1, lockId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next() && rs.getBoolean(1)) {
+                        heldLocks.put(lockId, conn);
+                        return true;
+                    }
+                }
+            }
+            conn.close();
+            return false;
+        } catch (Exception e) {
+            log.warn("Advisory lock exception (allowing execution): {}", e.getMessage());
+            return true;
+        }
+    }
+
+    /**
+     * Releases the advisory lock and closes the connection back to the pool.
+     */
+    public void unlock(long lockId) {
+        Connection conn = heldLocks.remove(lockId);
+        if (conn != null) {
+            try {
+                try (PreparedStatement ps = conn.prepareStatement("SELECT pg_advisory_unlock(?)")) {
+                    ps.setLong(1, lockId);
+                    ps.execute();
+                }
+            } catch (Exception e) {
+                log.warn("Advisory unlock exception: {}", e.getMessage());
+            } finally {
+                try {
+                    conn.close();
+                } catch (Exception ignored) {}
+            }
+        }
+    }
+}

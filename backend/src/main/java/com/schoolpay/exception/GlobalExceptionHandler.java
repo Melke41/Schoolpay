@@ -20,6 +20,14 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.rateLimitExceeded(ex.getMessage()));
     }
 
+    @ExceptionHandler(IllegalPaymentStateException.class)
+    public ResponseEntity<Map<String, String>> handleIllegalPaymentState(IllegalPaymentStateException ex) {
+        Map<String, String> body = new HashMap<>();
+        body.put("error", "Conflict");
+        body.put("message", ex.getMessage());
+        return new ResponseEntity<>(body, HttpStatus.CONFLICT);
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleResourceNotFound(ResourceNotFoundException ex) {
         Map<String, String> body = new HashMap<>();

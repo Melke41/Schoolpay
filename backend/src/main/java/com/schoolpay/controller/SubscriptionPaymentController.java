@@ -51,20 +51,18 @@ public class SubscriptionPaymentController {
     }
 
     @PostMapping("/payment/webhook")
-    public ResponseEntity<String> webhook(@RequestBody(required = false) WebhookPayload payload,
-                                          @RequestParam(required = false) String txRef) {
-        String reference = (payload != null && payload.getTxRef() != null) ? payload.getTxRef() : txRef;
-        if (reference == null || reference.isBlank()) {
-            return ResponseEntity.badRequest().body("Transaction reference required");
-        }
-        subscriptionPaymentService.confirmSubscriptionPayment(reference);
+    public ResponseEntity<String> webhook(
+            @RequestBody(required = false) String rawPayload,
+            @RequestHeader java.util.Map<String, String> headers,
+            @RequestParam(required = false) String txRef) {
+        subscriptionPaymentService.handleWebhook(rawPayload, headers, txRef);
         return ResponseEntity.ok("success");
     }
 
     @PostMapping("/payment/sandbox/confirm/{txRef}")
     public ResponseEntity<String> sandboxConfirm(@PathVariable String txRef) {
         if (!paymentConfig.isSandboxMode()) {
-            return ResponseEntity.status(403).body("Sandbox mode is disabled");
+            return ResponseEntity.status(404).body("Sandbox mode is disabled");
         }
         subscriptionPaymentService.confirmSubscriptionPayment(txRef);
         return ResponseEntity.ok("Subscription payment confirmed in sandbox mode");

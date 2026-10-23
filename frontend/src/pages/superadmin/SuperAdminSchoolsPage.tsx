@@ -4,18 +4,26 @@ import apiClient from '../../api/client';
 import { startSchoolTrial } from '../../api/subscriptions';
 import { getEthiopianRegions, getCitiesForRegion, getRegionalSummary, getSchoolsFiltered } from '../../api/reference';
 import type { School } from '../../types';
-import { Button, Card, Input, Badge, Skeleton, validateEthiopianPhone, validateName } from '../../components/common';
+import { Button, Card, Input, Badge, Skeleton, Modal, validateEthiopianPhone, validateName } from '../../components/common';
+import { updateSchool } from '../../api/schools';
 import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
 
 export const SuperAdminSchoolsPage: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [schoolForm, setSchoolForm] = useState({ 
-    name: '', address: '', phone: '', logoUrl: '', region: '', city: '' 
+    name: '', address: '', phone: '', logoUrl: '', region: '', city: '',
+    settlementMethod: 'VIA_SCHOOLPAY', merchantAccountRef: ''
   });
   const [adminForm, setAdminForm] = useState({ name: '', phone: '', password: '', schoolId: '' });
   const [schoolLoading, setSchoolLoading] = useState(false);
   const [adminLoading, setAdminLoading] = useState(false);
+
+  // Settlement Edit State
+  const [editingSchool, setEditingSchool] = useState<School | null>(null);
+  const [editSettlementMethod, setEditSettlementMethod] = useState<string>('VIA_SCHOOLPAY');
+  const [editMerchantAccountRef, setEditMerchantAccountRef] = useState<string>('');
+  const [editLoading, setEditLoading] = useState<boolean>(false);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,7 +116,10 @@ export const SuperAdminSchoolsPage: React.FC = () => {
       showSuccess('School created successfully!');
       const created = resp.data?.data;
       if (created?.id) setAdminForm((prev) => ({ ...prev, schoolId: String(created.id) }));
-      setSchoolForm({ name: '', address: '', phone: '', logoUrl: '', region: '', city: '' });
+      setSchoolForm({
+        name: '', address: '', phone: '', logoUrl: '', region: '', city: '',
+        settlementMethod: 'VIA_SCHOOLPAY', merchantAccountRef: ''
+      });
       queryClient.invalidateQueries({ queryKey: ['schools'] });
       queryClient.invalidateQueries({ queryKey: ['regional-summary'] });
     } catch (err: unknown) {
@@ -154,6 +165,32 @@ export const SuperAdminSchoolsPage: React.FC = () => {
       showError(getErrorMessage(err));
     } finally {
       setRestartingSchoolId(null);
+    }
+  };
+
+  const handleOpenSettlementModal = (school: School) => {
+    setEditingSchool(school);
+    setEditSettlementMethod(school.settlementMethod || 'VIA_SCHOOLPAY');
+    setEditMerchantAccountRef(school.merchantAccountRef || '');
+  };
+
+  const handleSaveSettlement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSchool) return;
+
+    setEditLoading(true);
+    try {
+      await updateSchool(editingSchool.id, {
+        settlementMethod: editSettlementMethod,
+        merchantAccountRef: editMerchantAccountRef.trim() || undefined,
+      });
+      showSuccess(`Settlement configuration updated for ${editingSchool.name}`);
+      queryClient.invalidateQueries({ queryKey: ['schools'] });
+      setEditingSchool(null);
+    } catch (err: unknown) {
+      showError(getErrorMessage(err));
+    } finally {
+      setEditLoading(false);
     }
   };
 
@@ -323,6 +360,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                   <th scope="col" className="px-6 py-3.5">Contact</th>
                   <th scope="col" className="px-6 py-3.5">Status</th>
                   <th scope="col" className="px-6 py-3.5">Trial / Period</th>
+                  <th scope="col" className="px-6 py-3.5">Settlement</th>
                   <th scope="col" className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -403,7 +441,17 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                           <span className="text-gray-400">-</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs">
+                      <td className="px-6 py-4 whitespace-nowrap text-xs">
+                        <Badge variant={school.settlementMethod === 'DIRECT_TO_SCHOOL' ? 'info' : 'neutral'}>
+                          {school.settlementMethod === 'DIRECT_TO_SCHOOL' ? 'Direct Merchant' : 'Via SchoolPay'}
+                        </Badge>
+                        {school.merchantAccountRef && (
+                          <span className="text-2xs font-mono text-gray-500 block mt-0.5">
+                            Ref: {school.merchantAccountRef}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs space-x-2">
                         {school.subscriptionStatus === 'INACTIVE' && (
                           <button
                             type="button"
@@ -424,6 +472,13 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                             Reset 30 Days
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSettlementModal(school)}
+                          className="text-blue-600 hover:text-blue-800 font-medium hover:underline cursor-pointer"
+                        >
+                          Settlement
+                        </button>
                       </td>
                     </tr>
                   );
@@ -577,6 +632,58 @@ export const SuperAdminSchoolsPage: React.FC = () => {
           </form>
         </Card>
       </div>
+
+      {/* Settlement Edit Modal */}
+      {editingSchool && (
+        <Modal
+          isOpen={!!editingSchool}
+          onClose={() => setEditingSchool(null)}
+          title={`Configure Settlement: ${editingSchool.name}`}
+        >
+          <form onSubmit={handleSaveSettlement} className="space-y-4">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
+              <p className="font-semibold mb-1">Settlement Method Note</p>
+              <p>
+                <strong>VIA_SCHOOLPAY:</strong> SchoolPay collects funds and reconciles on behalf of the institution.
+              </p>
+              <p className="mt-1">
+                <strong>DIRECT_TO_SCHOOL:</strong> Payments settle directly into the school's merchant account at Telebirr/CBE.
+              </p>
+              <p className="mt-2 text-2xs text-blue-600">
+                Notice: Configuration is for platform data modeling and routing only. Aggregation payouts require NBE regulatory compliance.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Settlement Method</label>
+              <select
+                value={editSettlementMethod}
+                onChange={(e) => setEditSettlementMethod(e.target.value)}
+                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="VIA_SCHOOLPAY">VIA_SCHOOLPAY (Platform Aggregator)</option>
+                <option value="DIRECT_TO_SCHOOL">DIRECT_TO_SCHOOL (Direct Merchant Account)</option>
+              </select>
+            </div>
+
+            <Input
+              label="Merchant Account Reference"
+              placeholder="e.g. CBE Shortcode 1000... or Telebirr Merchant ID"
+              value={editMerchantAccountRef}
+              onChange={(e) => setEditMerchantAccountRef(e.target.value)}
+            />
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-gray-200">
+              <Button type="button" variant="secondary" onClick={() => setEditingSchool(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" loading={editLoading}>
+                Save Settlement Configuration
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 };

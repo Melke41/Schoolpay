@@ -45,4 +45,11 @@ public class School extends BaseEntity {
     @Column(name = "primary_color")
     @Builder.Default
     private String primaryColor = "#1A56DB";
+
+    @Column(name = "settlement_method")
+    @Builder.Default
+    private String settlementMethod = "VIA_SCHOOLPAY";
+
+    @Column(name = "merchant_account_ref")
+    private String merchantAccountRef;
 }

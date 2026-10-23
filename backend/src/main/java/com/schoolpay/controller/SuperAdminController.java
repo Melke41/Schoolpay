@@ -13,6 +13,12 @@ import com.schoolpay.service.SchoolService;
 import com.schoolpay.service.SubscriptionService;
 import com.schoolpay.dto.AuditLogResponse;
 import com.schoolpay.service.AuditLogService;
+import com.schoolpay.dto.PaymentReviewDto;
+import com.schoolpay.dto.ResolvePaymentReviewRequest;
+import com.schoolpay.model.ReconciliationRun;
+import com.schoolpay.service.PaymentReviewService;
+import com.schoolpay.service.ReconciliationService;
+import com.schoolpay.service.RateLimitService;
 import com.schoolpay.util.SecurityUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -50,6 +56,15 @@ public class SuperAdminController {
     private final SubscriptionService subscriptionService;
     private final AnalyticsService analyticsService;
     private final ReportService reportService;
+
+    @Autowired(required = false)
+    private PaymentReviewService paymentReviewService;
+
+    @Autowired(required = false)
+    private ReconciliationService reconciliationService;
+
+    @Autowired(required = false)
+    private RateLimitService rateLimitService;
 
     @Autowired(required = false)
     private CacheManager cacheManager;
@@ -168,6 +183,24 @@ public class SuperAdminController {
             @RequestParam String status) {
         SchoolResponse schoolResponse = schoolService.updateSchoolSubscription(id, status);
         return ResponseEntity.ok(ApiResponse.success(schoolResponse, "Subscription updated successfully"));
+    }
+
+    @PutMapping("/schools/{id}")
+    public ResponseEntity<ApiResponse<SchoolResponse>> updateSchool(
+            @PathVariable Long id,
+            @RequestBody com.schoolpay.dto.UpdateSchoolRequest request,
+            HttpServletRequest httpRequest) {
+        SchoolResponse schoolResponse = schoolService.updateSchool(id, request);
+        if (auditLogService != null) {
+            String actorPhone = securityUtil != null ? securityUtil.getCurrentPhone() : null;
+            Long actorId = securityUtil != null ? securityUtil.getCurrentAdminId() : null;
+            String ipAddress = getClientIp(httpRequest);
+            auditLogService.logAdminAction(
+                actorPhone, "SUPER_ADMIN", actorId, schoolResponse.getId(),
+                "SCHOOL_UPDATED", "SCHOOL", schoolResponse.getId(),
+                null, schoolResponse, ipAddress);
+        }
+        return ResponseEntity.ok(ApiResponse.success(schoolResponse, "School updated successfully"));
     }
 
     // POST /api/superadmin/schools/{schoolId}/start-trial
@@ -394,6 +427,61 @@ public class SuperAdminController {
         log.warn("All caches cleared by super admin");
 
         return ResponseEntity.ok(ApiResponse.success("All caches cleared", "Cache cleared successfully"));
+    }
+
+    // --- Payment Reviews Endpoints ---
+    @GetMapping("/payment-reviews")
+    public ResponseEntity<ApiResponse<PagedResponse<PaymentReviewDto>>> getPaymentReviews(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        if (paymentReviewService == null) {
+            return ResponseEntity.ok(ApiResponse.success(PagedResponse.from(org.springframework.data.domain.Page.empty()), "Reviews unavailable"));
+        }
+        PagedResponse<PaymentReviewDto> reviews = paymentReviewService.getPagedReviews(status, page, size);
+        return ResponseEntity.ok(ApiResponse.success(reviews, "Payment reviews retrieved"));
+    }
+
+    @GetMapping("/payment-reviews/pending-count")
+    public ResponseEntity<ApiResponse<Long>> getPendingPaymentReviewsCount() {
+        long count = paymentReviewService != null ? paymentReviewService.getPendingCount() : 0L;
+        return ResponseEntity.ok(ApiResponse.success(count, "Pending payment reviews count retrieved"));
+    }
+
+    @PutMapping("/payment-reviews/{id}/resolve")
+    public ResponseEntity<ApiResponse<PaymentReviewDto>> resolvePaymentReview(
+            @PathVariable Long id,
+            @Valid @RequestBody ResolvePaymentReviewRequest request,
+            HttpServletRequest httpRequest) {
+        Long adminId = securityUtil != null ? securityUtil.getCurrentAdminId() : null;
+        PaymentReviewDto resolved = paymentReviewService.resolveReview(id, request, adminId);
+        return ResponseEntity.ok(ApiResponse.success(resolved, "Payment review resolved successfully"));
+    }
+
+    // --- Reconciliation Endpoints ---
+    @GetMapping("/reconciliation/runs")
+    public ResponseEntity<ApiResponse<List<ReconciliationRun>>> getReconciliationRuns() {
+        List<ReconciliationRun> runs = reconciliationService != null ? reconciliationService.getRecentRuns() : List.of();
+        return ResponseEntity.ok(ApiResponse.success(runs, "Reconciliation runs retrieved"));
+    }
+
+    @PostMapping("/reconciliation/run")
+    public ResponseEntity<ApiResponse<ReconciliationRun>> triggerReconciliation(HttpServletRequest httpRequest) {
+        String adminPhone = securityUtil != null ? securityUtil.getCurrentPhone() : "SUPER_ADMIN";
+        Long adminId = securityUtil != null ? securityUtil.getCurrentAdminId() : null;
+        if (rateLimitService != null) {
+            rateLimitService.checkReconciliationRateLimit(adminPhone != null ? adminPhone : "SUPER_ADMIN");
+        }
+
+        ReconciliationRun run = reconciliationService != null ? reconciliationService.executeReconciliation() : null;
+        if (auditLogService != null && run != null) {
+            auditLogService.logAdminAction(
+                    adminPhone, "SUPER_ADMIN", adminId, null,
+                    "RECONCILIATION_TRIGGERED", "RECONCILIATION", run.getId(),
+                    null, run, getClientIp(httpRequest)
+            );
+        }
+        return ResponseEntity.ok(ApiResponse.success(run, "Reconciliation executed successfully"));
     }
 
     private String getClientIp(HttpServletRequest request) {

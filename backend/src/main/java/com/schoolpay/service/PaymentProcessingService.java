@@ -1,0 +1,285 @@
+package com.schoolpay.service;
+
+import com.schoolpay.exception.UnauthorizedException;
+import com.schoolpay.gateway.GatewayRegistry;
+import com.schoolpay.gateway.GatewayWebhookResult;
+import com.schoolpay.gateway.PaymentGatewayAdapter;
+import com.schoolpay.model.*;
+import com.schoolpay.repository.PaymentRepository;
+import com.schoolpay.repository.PaymentReviewQueueRepository;
+import com.schoolpay.repository.WebhookEventRepository;
+import com.schoolpay.util.LogMasker;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.time.Month;
+import java.time.format.TextStyle;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class PaymentProcessingService {
+
+    private final GatewayRegistry gatewayRegistry;
+    private final PaymentRepository paymentRepository;
+    private final PaymentStateMachine paymentStateMachine;
+    private final WebhookEventRepository webhookEventRepository;
+    private final WebhookEventService webhookEventService;
+    private final PaymentReviewQueueRepository paymentReviewQueueRepository;
+    private final NotificationService notificationService;
+    private final NotificationCenterService notificationCenterService;
+    private final LogMasker logMasker;
+
+    @Autowired(required = false)
+    private AuditLogService auditLogService;
+
+    @Autowired(required = false)
+    private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
+
+    @Autowired(required = false)
+    private DashboardService dashboardService;
+
+    public String processWebhook(String gatewayName, String rawPayload, Map<String, String> headers) {
+        PaymentGatewayAdapter adapter = gatewayRegistry.getAdapterByGatewayName(gatewayName);
+        String payloadHash = computeSha256(rawPayload);
+
+        // 1. Webhook Signature Verification BEFORE any DB mutation
+        boolean signatureValid = adapter.verifyWebhookSignature(rawPayload, headers);
+        if (!signatureValid) {
+            log.warn("Webhook signature rejected for gateway {}. Payload descriptor: {}",
+                    gatewayName, logMasker.maskPayload(rawPayload));
+            if (auditLogService != null) {
+                auditLogService.logPayment(
+                        "GATEWAY",
+                        "SYSTEM",
+                        null,
+                        null,
+                        null,
+                        "WEBHOOK_REJECTED: Invalid signature from gateway " + gatewayName,
+                        "system"
+                );
+            }
+            throw new UnauthorizedException("Invalid webhook signature for gateway " + gatewayName);
+        }
+
+        // 2. Fast Replay Protection Check
+        if (webhookEventRepository.existsByGatewayAndPayloadHash(adapter.getGatewayName(), payloadHash)) {
+            log.info("Duplicate webhook event detected for gateway {} and hash {}. Idempotent 200 OK.",
+                    adapter.getGatewayName(), payloadHash);
+            return "duplicate_ignored";
+        }
+
+        // 3. Parse Webhook Payload (in-memory parse before DB transaction)
+        GatewayWebhookResult result = adapter.parseWebhook(rawPayload, headers);
+
+        // Check if event ID was already processed
+        if (result.getEventId() != null && !result.getEventId().isBlank()
+                && webhookEventRepository.existsByGatewayAndEventId(adapter.getGatewayName(), result.getEventId())) {
+            log.info("Duplicate webhook eventId {} detected for gateway {}. Idempotent 200 OK.",
+                    result.getEventId(), adapter.getGatewayName());
+            return "duplicate_ignored";
+        }
+
+        // 4. Replay Protection: Atomically reserve webhook event record
+        boolean reserved = webhookEventService.recordEvent(
+                adapter.getGatewayName(),
+                result.getEventId(),
+                payloadHash,
+                "PROCESSING"
+        );
+        if (!reserved) {
+            log.info("Duplicate or concurrent webhook event detected for gateway {} and hash {}. Idempotent 200 OK.",
+                    adapter.getGatewayName(), payloadHash);
+            return "duplicate_ignored";
+        }
+
+        if (result.getTxRef() == null || result.getTxRef().isBlank()) {
+            webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "MISSING_TXREF");
+            log.warn("Webhook payload received from {} missing txRef", gatewayName);
+            return "missing_txref";
+        }
+
+        // 4. Look up payment
+        Optional<Payment> paymentOpt = paymentRepository.findByTxRefWithDetails(result.getTxRef());
+        if (paymentOpt.isEmpty()) {
+            log.warn("Payment not found for webhook txRef: {}. Adding to review queue.", result.getTxRef());
+            paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                    .txRef(result.getTxRef())
+                    .reason("UNKNOWN_TXREF")
+                    .details("Webhook received for unknown transaction reference: " + result.getTxRef())
+                    .status("OPEN")
+                    .build());
+            webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "UNKNOWN_TXREF_QUEUED");
+            return "unknown_txref_queued";
+        }
+
+        Payment payment = paymentOpt.get();
+
+        // 5. Handle Status Transitions and Validations
+        if ("SUCCESS".equalsIgnoreCase(result.getStatus())) {
+            // Amount Verification
+            if (result.getAmount() != null && payment.getAmount() != null
+                    && payment.getAmount().compareTo(result.getAmount()) != 0) {
+                log.warn("Amount mismatch on payment {}: expected {} but received {}",
+                        payment.getTxRef(), payment.getAmount(), result.getAmount());
+                paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                        .payment(payment)
+                        .txRef(payment.getTxRef())
+                        .reason("AMOUNT_MISMATCH")
+                        .details(String.format(Locale.US, "Expected ETB %.2f but gateway reported ETB %.2f",
+                                payment.getAmount(), result.getAmount()))
+                        .status("OPEN")
+                        .build());
+
+                if (notificationCenterService != null && payment.getSchool() != null) {
+                    notificationCenterService.createNotification(
+                            payment.getSchool().getId(),
+                            "PAYMENT_REVIEW",
+                            "Payment Amount Mismatch",
+                            String.format("Payment %s amount mismatch: expected ETB %s, reported ETB %s",
+                                    payment.getTxRef(), payment.getAmount(), result.getAmount()),
+                            payment.getId(),
+                            "PAYMENT"
+                    );
+                }
+                webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "AMOUNT_MISMATCH_QUEUED");
+                return "amount_mismatch_queued";
+            }
+
+            // Status check
+            PaymentStatus currentStatus = paymentStateMachine.parseStatus(payment.getStatus());
+            if (currentStatus == PaymentStatus.PAID) {
+                log.info("Payment {} is already PAID. Duplicate notification ignored.", payment.getTxRef());
+                webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "ALREADY_PAID");
+                return "already_paid";
+            }
+
+            if (currentStatus == PaymentStatus.EXPIRED) {
+                log.warn("Late payment received for expired transaction {}. Adding to review queue.", payment.getTxRef());
+                paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                        .payment(payment)
+                        .txRef(payment.getTxRef())
+                        .reason("LATE_PAYMENT")
+                        .details("PAID webhook received after payment had expired")
+                        .status("OPEN")
+                        .build());
+
+                if (notificationCenterService != null && payment.getSchool() != null) {
+                    notificationCenterService.createNotification(
+                            payment.getSchool().getId(),
+                            "PAYMENT_REVIEW",
+                            "Late Payment Received",
+                            String.format("Late payment received for expired transaction %s. Please review in Payment Reviews.",
+                                    payment.getTxRef()),
+                            payment.getId(),
+                            "PAYMENT"
+                    );
+                }
+                webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "LATE_PAYMENT_QUEUED");
+                return "late_payment_queued";
+            }
+
+            if (currentStatus == PaymentStatus.FAILED || currentStatus == PaymentStatus.CANCELLED) {
+                log.warn("Paid webhook arrived for payment {} in state {}. Adding to review queue.",
+                        payment.getTxRef(), currentStatus);
+                paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                        .payment(payment)
+                        .txRef(payment.getTxRef())
+                        .reason("STATUS_CONFLICT")
+                        .details("PAID webhook received for payment in " + currentStatus + " status")
+                        .status("OPEN")
+                        .build());
+                webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "STATUS_CONFLICT_QUEUED");
+                return "status_conflict_queued";
+            }
+
+            // Normal transition: PENDING -> PAID
+            paymentStateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.WEBHOOK,
+                    "Webhook payment confirmed by " + adapter.getGatewayName());
+
+            if (schoolPayMetrics != null) {
+                schoolPayMetrics.recordPayment(payment.getPaymentMethod(), payment.getAmount());
+            }
+
+            if (payment.getStudent() != null) {
+                String parentPhone = payment.getStudent().getParentPhone();
+                if (parentPhone != null && !parentPhone.isBlank() && notificationService != null) {
+                    notificationService.sendPaymentConfirmation(
+                            parentPhone,
+                            payment.getStudent().getFullName(),
+                            payment.getAmount(),
+                            payment.getFeeType() != null ? payment.getFeeType().getName() : "School Fee",
+                            getMonthName(payment.getMonth()) + " " + payment.getYear(),
+                            payment.getTxRef()
+                    );
+                }
+            }
+
+            if (notificationCenterService != null && payment.getSchool() != null) {
+                notificationCenterService.createNotification(
+                        payment.getSchool().getId(),
+                        "PAYMENT_RECEIVED",
+                        adapter.getGatewayName() + " Payment Confirmed",
+                        String.format("%s paid ETB %.2f for %s via %s",
+                                payment.getStudent() != null ? payment.getStudent().getFullName() : "Student",
+                                payment.getAmount(),
+                                payment.getFeeType() != null ? payment.getFeeType().getName() : "Fee",
+                                adapter.getGatewayName()),
+                        payment.getId(),
+                        "PAYMENT"
+                );
+            }
+
+            if (dashboardService != null) {
+                dashboardService.evictDashboardCache();
+            }
+
+            webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "PROCESSED_PAID");
+            return "success";
+
+        } else if ("FAILED".equalsIgnoreCase(result.getStatus())) {
+            PaymentStatus currentStatus = paymentStateMachine.parseStatus(payment.getStatus());
+            if (currentStatus == PaymentStatus.PENDING) {
+                paymentStateMachine.transition(payment, PaymentStatus.FAILED, PaymentTransitionSource.WEBHOOK,
+                        "Webhook reported failure from " + adapter.getGatewayName());
+            }
+            webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "PROCESSED_FAILED");
+            return "failed_recorded";
+        }
+
+        webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "IGNORED_STATUS");
+        return "ignored";
+    }
+
+    public String computeSha256(String input) {
+        if (input == null) {
+            input = "";
+        }
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("SHA-256 algorithm not available", e);
+        }
+    }
+
+    private String getMonthName(Integer month) {
+        if (month == null || month < 1 || month > 12) {
+            return "Month " + month;
+        }
+        return Month.of(month)
+                .getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+    }
+}

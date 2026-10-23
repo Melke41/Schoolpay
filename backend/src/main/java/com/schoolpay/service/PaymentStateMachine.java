@@ -1,0 +1,119 @@
+package com.schoolpay.service;
+
+import com.schoolpay.exception.IllegalPaymentStateException;
+import com.schoolpay.model.Payment;
+import com.schoolpay.model.PaymentStatus;
+import com.schoolpay.model.PaymentStatusHistory;
+import com.schoolpay.model.PaymentTransitionSource;
+import com.schoolpay.repository.PaymentRepository;
+import com.schoolpay.repository.PaymentStatusHistoryRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.*;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class PaymentStateMachine {
+
+    private final PaymentRepository paymentRepository;
+    private final PaymentStatusHistoryRepository paymentStatusHistoryRepository;
+
+    private static final Map<PaymentStatus, Set<PaymentStatus>> ALLOWED_TRANSITIONS = new EnumMap<>(PaymentStatus.class);
+
+    static {
+        ALLOWED_TRANSITIONS.put(PaymentStatus.PENDING, Set.of(
+                PaymentStatus.PAID,
+                PaymentStatus.FAILED,
+                PaymentStatus.EXPIRED,
+                PaymentStatus.CANCELLED
+        ));
+        ALLOWED_TRANSITIONS.put(PaymentStatus.PAID, Set.of(
+                PaymentStatus.REFUNDED
+        ));
+        ALLOWED_TRANSITIONS.put(PaymentStatus.FAILED, Collections.emptySet());
+        ALLOWED_TRANSITIONS.put(PaymentStatus.EXPIRED, Collections.emptySet());
+        ALLOWED_TRANSITIONS.put(PaymentStatus.CANCELLED, Collections.emptySet());
+        ALLOWED_TRANSITIONS.put(PaymentStatus.REFUNDED, Collections.emptySet());
+    }
+
+    public boolean isValidTransition(PaymentStatus from, PaymentStatus to) {
+        if (from == null || to == null) {
+            return false;
+        }
+        if (from == to) {
+            return true;
+        }
+        Set<PaymentStatus> targets = ALLOWED_TRANSITIONS.get(from);
+        return targets != null && targets.contains(to);
+    }
+
+    @Transactional
+    public Payment transition(Payment payment, PaymentStatus targetStatus, PaymentTransitionSource source, String reason) {
+        if (payment == null) {
+            throw new IllegalArgumentException("Payment cannot be null");
+        }
+        if (targetStatus == null) {
+            throw new IllegalArgumentException("Target status cannot be null");
+        }
+        if (source == null) {
+            throw new IllegalArgumentException("Transition source cannot be null");
+        }
+
+        PaymentStatus currentStatus = parseStatus(payment.getStatus());
+
+        // Idempotent no-op if already in the target status
+        if (currentStatus == targetStatus) {
+            log.info("Payment {} is already in status {}. Idempotent no-op.", payment.getId(), targetStatus);
+            return payment;
+        }
+
+        if (!isValidTransition(currentStatus, targetStatus)) {
+            String errorMsg = String.format("Illegal payment transition from %s to %s for payment ID %d (txRef: %s, source: %s)",
+                    currentStatus, targetStatus, payment.getId(), payment.getTxRef(), source);
+            log.warn(errorMsg);
+            throw new IllegalPaymentStateException(currentStatus.name(), targetStatus.name());
+        }
+
+        String fromStatusStr = currentStatus.name();
+        String toStatusStr = targetStatus.name();
+
+        payment.setStatus(toStatusStr);
+        if (targetStatus == PaymentStatus.PAID && payment.getPaidAt() == null) {
+            payment.setPaidAt(LocalDateTime.now());
+        }
+
+        Payment updatedPayment = paymentRepository.save(payment);
+
+        PaymentStatusHistory history = PaymentStatusHistory.builder()
+                .payment(updatedPayment)
+                .fromStatus(fromStatusStr)
+                .toStatus(toStatusStr)
+                .reason(reason)
+                .source(source.name())
+                .createdAt(LocalDateTime.now())
+                .build();
+        paymentStatusHistoryRepository.save(history);
+
+        log.info("Payment {} transitioned from {} to {} via {} [Reason: {}]",
+                payment.getId(), fromStatusStr, toStatusStr, source, reason);
+
+        return updatedPayment;
+    }
+
+    public PaymentStatus parseStatus(String statusStr) {
+        if (statusStr == null || statusStr.trim().isEmpty()) {
+            return PaymentStatus.PENDING;
+        }
+        try {
+            return PaymentStatus.valueOf(statusStr.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            log.error("Unknown payment status string: '{}', defaulting to PENDING", statusStr);
+            return PaymentStatus.PENDING;
+        }
+    }
+}

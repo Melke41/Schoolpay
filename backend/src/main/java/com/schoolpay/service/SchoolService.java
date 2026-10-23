@@ -88,6 +88,8 @@ public class SchoolService {
                 .logoUrl(request.getLogoUrl())
                 .subscriptionStatus("TRIAL")
                 .subscriptionEndDate(LocalDate.now().plusDays(30))
+                .settlementMethod(request.getSettlementMethod() != null ? request.getSettlementMethod() : "VIA_SCHOOLPAY")
+                .merchantAccountRef(request.getMerchantAccountRef())
                 .build();
 
         School savedSchool = schoolRepository.save(school);
@@ -404,6 +406,40 @@ public class SchoolService {
         return mapToResponse(school);
     }
 
+    @CacheEvict(value = "school-branding", key = "#schoolId")
+    public SchoolResponse updateSchool(Long schoolId, com.schoolpay.dto.UpdateSchoolRequest request) {
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found with ID: " + schoolId));
+
+        if (request.getName() != null && !request.getName().isBlank()) {
+            school.setName(inputSanitizer != null ? inputSanitizer.sanitizeName(request.getName()) : request.getName().trim());
+        }
+        if (request.getAddress() != null) {
+            school.setAddress(inputSanitizer != null ? inputSanitizer.sanitizeText(request.getAddress()) : request.getAddress().trim());
+        }
+        if (request.getPhone() != null) {
+            school.setPhone(inputSanitizer != null ? inputSanitizer.sanitizePhone(request.getPhone()) : request.getPhone().trim());
+        }
+        if (request.getCity() != null) {
+            school.setCity(inputSanitizer != null ? inputSanitizer.sanitizeText(request.getCity()) : request.getCity().trim());
+        }
+        if (request.getRegion() != null) {
+            school.setRegion(inputSanitizer != null ? inputSanitizer.sanitizeText(request.getRegion()) : request.getRegion().trim());
+        }
+        if (request.getLogoUrl() != null) {
+            school.setLogoUrl(request.getLogoUrl());
+        }
+        if (request.getSettlementMethod() != null && !request.getSettlementMethod().isBlank()) {
+            school.setSettlementMethod(request.getSettlementMethod().trim());
+        }
+        if (request.getMerchantAccountRef() != null) {
+            school.setMerchantAccountRef(request.getMerchantAccountRef().trim());
+        }
+
+        School saved = schoolRepository.save(school);
+        return mapToResponse(saved);
+    }
+
     private SchoolResponse mapToResponse(School school) {
         return SchoolResponse.builder()
                 .id(school.getId())
@@ -415,6 +451,8 @@ public class SchoolService {
                 .region(school.getRegion())
                 .subscriptionStatus(school.getSubscriptionStatus())
                 .subscriptionEndDate(school.getSubscriptionEndDate())
+                .settlementMethod(school.getSettlementMethod() != null ? school.getSettlementMethod() : "VIA_SCHOOLPAY")
+                .merchantAccountRef(school.getMerchantAccountRef())
                 .createdAt(school.getCreatedAt())
                 .build();
     }

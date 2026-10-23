@@ -49,6 +49,9 @@ public class PaymentService {
     @Autowired(required = false)
     private DashboardService dashboardService;
 
+    @Autowired(required = false)
+    private PaymentStateMachine paymentStateMachine;
+
     @Autowired
     public PaymentService(
             PaymentRepository paymentRepository,
@@ -117,16 +120,25 @@ public class PaymentService {
                 .feeType(feeType)
                 .school(student.getSchool())
                 .amount(feeType.getAmount())
-                .status("PAID")
+                .status("PENDING")
                 .paymentMethod("CASH")
                 .txRef(null)
-                .paidAt(LocalDateTime.now())
+                .paidAt(null)
                 .month(request.getMonth())
                 .year(request.getYear())
                 .recordedBy(admin)
                 .build();
 
-        Payment saved = paymentRepository.save(payment);
+        Payment saved;
+        if (paymentStateMachine != null) {
+            Payment pending = paymentRepository.save(payment);
+            saved = paymentStateMachine.transition(pending, com.schoolpay.model.PaymentStatus.PAID,
+                    com.schoolpay.model.PaymentTransitionSource.ADMIN, "Cash payment recorded by admin ID: " + adminId);
+        } else {
+            payment.setStatus("PAID");
+            payment.setPaidAt(LocalDateTime.now());
+            saved = paymentRepository.save(payment);
+        }
 
         if (schoolPayMetrics != null) {
             schoolPayMetrics.recordPayment("CASH", payment.getAmount());

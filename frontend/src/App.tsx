@@ -26,6 +26,7 @@ import { SuperAdminAnalyticsPage } from './pages/superadmin/SuperAdminAnalyticsP
 import { SuperAdminReportsPage } from './pages/superadmin/SuperAdminReportsPage';
 import { SuperAdminAuditPage } from './pages/superadmin/SuperAdminAuditPage';
 import { SuperAdminRegistrationsPage } from './pages/superadmin/SuperAdminRegistrationsPage';
+import { SuperAdminPaymentReviewsPage } from './pages/superadmin/SuperAdminPaymentReviewsPage';
 import { SchoolRegistrationPage } from './pages/public/SchoolRegistrationPage';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
@@ -246,6 +247,14 @@ function App() {
             element={
               <ErrorBoundary>
                 <SuperAdminRegistrationsPage />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="payment-reviews"
+            element={
+              <ErrorBoundary>
+                <SuperAdminPaymentReviewsPage />
               </ErrorBoundary>
             }
           />

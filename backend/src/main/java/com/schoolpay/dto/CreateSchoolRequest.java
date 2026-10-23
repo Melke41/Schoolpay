@@ -20,4 +20,6 @@ public class CreateSchoolRequest {
     private String city;
     private String region;
     private String logoUrl;
+    private String settlementMethod;
+    private String merchantAccountRef;
 }

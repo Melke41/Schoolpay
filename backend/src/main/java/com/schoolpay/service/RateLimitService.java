@@ -33,6 +33,7 @@ public class RateLimitService {
     private final ConcurrentHashMap<String, Bucket> loginBuckets = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Bucket> apiBuckets = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Bucket> refreshBuckets = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Bucket> reconciliationBuckets = new ConcurrentHashMap<>();
 
     // Check login rate limit
     public void checkLoginRateLimit(String identifier) {
@@ -55,6 +56,18 @@ public class RateLimitService {
             throw new RateLimitExceededException(
                 "Too many requests. " +
                 "Please slow down.");
+        }
+    }
+
+    public void checkReconciliationRateLimit(String identifier) {
+        Bucket bucket = reconciliationBuckets.computeIfAbsent(
+            identifier, k -> Bucket.builder()
+                .addLimit(Bandwidth.classic(5, Refill.intervally(5, Duration.ofMinutes(15))))
+                .build());
+
+        if (!bucket.tryConsume(1)) {
+            throw new RateLimitExceededException(
+                "Too many manual reconciliation requests. Please wait 15 minutes.");
         }
     }
 

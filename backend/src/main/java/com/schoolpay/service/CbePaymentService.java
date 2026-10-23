@@ -147,13 +147,35 @@ public class CbePaymentService {
                 .build();
     }
 
+    @Autowired(required = false)
+    private PaymentProcessingService paymentProcessingService;
+
+    @Autowired(required = false)
+    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
     @Transactional
     public void handleWebhook(WebhookPayload payload) {
+        handleWebhook(payload, java.util.Collections.emptyMap());
+    }
+
+    @Transactional
+    public void handleWebhook(WebhookPayload payload, java.util.Map<String, String> headers) {
         if (payload == null || payload.getTxRef() == null) {
             log.warn("Received empty webhook payload or null txRef for CBE");
             return;
         }
 
+        if (paymentProcessingService != null && objectMapper != null) {
+            try {
+                String json = objectMapper.writeValueAsString(payload);
+                paymentProcessingService.processWebhook("CBE", json, headers);
+                return;
+            } catch (Exception e) {
+                log.error("Error delegating CBE webhook to PaymentProcessingService: {}", e.getMessage());
+            }
+        }
+
+        // Fallback for isolated legacy calls
         Optional<Payment> paymentOpt = paymentRepository.findByTxRef(payload.getTxRef());
         if (paymentOpt.isEmpty()) {
             log.warn("Payment not found for CBE webhook txRef: {}", payload.getTxRef());
@@ -167,39 +189,17 @@ public class CbePaymentService {
             payment.setPaidAt(LocalDateTime.now());
             paymentRepository.save(payment);
             log.info("Payment {} confirmed as PAID via CBE webhook", payload.getTxRef());
-
-            if (payment.getStudent() != null && payment.getStudent().getParent() != null) {
-                notificationService.sendPaymentConfirmation(
-                        payment.getStudent().getParent().getPhone(),
-                        payment.getStudent().getFullName(),
-                        payment.getAmount(),
-                        payment.getFeeType() != null ? payment.getFeeType().getName() : "School Fee",
-                        getMonthName(payment.getMonth()) + " " + payment.getYear(),
-                        payment.getTxRef()
-                );
-            }
-
-            if (notificationCenterService != null && payment.getSchool() != null) {
-                notificationCenterService.createNotification(
-                    payment.getSchool().getId(),
-                    "PAYMENT_RECEIVED",
-                    "CBE Birr Payment Confirmed",
-                    String.format("%s paid ETB %.2f for %s via CBE Birr",
-                        payment.getStudent() != null ? payment.getStudent().getFullName() : "Student",
-                        payment.getAmount(),
-                        payment.getFeeType() != null ? payment.getFeeType().getName() : "Fee"),
-                    payment.getId(),
-                    "PAYMENT"
-                );
-            }
-
-            if (dashboardService != null) {
-                dashboardService.evictDashboardCache();
-            }
         } else if ("FAILED".equalsIgnoreCase(payload.getStatus())) {
             payment.setStatus("FAILED");
             paymentRepository.save(payment);
             log.warn("Payment {} failed via CBE webhook", payload.getTxRef());
+        }
+    }
+
+    @Transactional
+    public void handleWebhook(String rawPayload, java.util.Map<String, String> headers) {
+        if (paymentProcessingService != null) {
+            paymentProcessingService.processWebhook("CBE", rawPayload, headers);
         }
     }
 

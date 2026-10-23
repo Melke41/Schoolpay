@@ -53,21 +53,31 @@ public class PaymentController {
     }
 
     @PostMapping("/webhook/telebirr")
-    public ResponseEntity<String> telebirrWebhook(@RequestBody WebhookPayload payload) {
-        telebirrPaymentService.handleWebhook(payload);
+    public ResponseEntity<String> telebirrWebhook(
+            @RequestBody(required = false) String rawPayload,
+            @RequestHeader java.util.Map<String, String> headers) {
+        if (rawPayload == null || rawPayload.isBlank()) {
+            return ResponseEntity.badRequest().body("Empty payload");
+        }
+        telebirrPaymentService.handleWebhook(rawPayload, headers);
         return ResponseEntity.ok("success");
     }
 
     @PostMapping("/webhook/cbe")
-    public ResponseEntity<String> cbeWebhook(@RequestBody WebhookPayload payload) {
-        cbePaymentService.handleWebhook(payload);
+    public ResponseEntity<String> cbeWebhook(
+            @RequestBody(required = false) String rawPayload,
+            @RequestHeader java.util.Map<String, String> headers) {
+        if (rawPayload == null || rawPayload.isBlank()) {
+            return ResponseEntity.badRequest().body("Empty payload");
+        }
+        cbePaymentService.handleWebhook(rawPayload, headers);
         return ResponseEntity.ok("success");
     }
 
     @PostMapping("/sandbox/confirm/{txRef}")
     public ResponseEntity<String> sandboxConfirm(@PathVariable String txRef) {
         if (!paymentConfig.isSandboxMode()) {
-            return ResponseEntity.status(403).body("Sandbox mode is disabled");
+            return ResponseEntity.status(404).body("Sandbox mode is disabled");
         }
 
         // Build a mock webhook payload
@@ -86,7 +96,7 @@ public class PaymentController {
     @PostMapping("/sandbox/confirm/cbe/{txRef}")
     public ResponseEntity<String> cbeSandboxConfirm(@PathVariable String txRef) {
         if (!paymentConfig.isCbeSandboxMode()) {
-            return ResponseEntity.status(403).body("CBE sandbox mode is disabled");
+            return ResponseEntity.status(404).body("CBE sandbox mode is disabled");
         }
 
         // Build a mock webhook payload

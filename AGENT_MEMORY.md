@@ -1285,6 +1285,38 @@ performant, deployable multi-school SaaS platform.
   - Never edit an applied migration file.
   - Never use `ddl-auto=update` or `create`. Entity changes without a matching migration fail `SchemaMigrationTest`.
 
+### Step 3 — Payment State Machine, Webhook Security & Reconciliation (COMPLETE)
+- **Convention:** Payment status changes ONLY via `PaymentStateMachine`. Webhooks are verified before processing.
+- **Payment State Machine (`PaymentStateMachine.java`):**
+  - Strict transition matrix: `PENDING -> PAID | FAILED | EXPIRED | CANCELLED`, `PAID -> REFUNDED`. All other states are terminal.
+  - Illegal status changes throw `IllegalPaymentStateException` (HTTP 409 Conflict).
+  - All transitions record an immutable row in `payment_status_history` in the same transaction (captures `payment_id`, `from_status`, `to_status`, `reason`, `source`, `created_at`).
+  - Eliminated all direct `payment.setStatus(...)` calls across `PaymentService`, `TelebirrPaymentService`, `CbePaymentService`, `SubscriptionPaymentService`, and scheduled jobs.
+- **Gateway Adapter Architecture (`com.schoolpay.gateway`):**
+  - Defined `PaymentGatewayAdapter` interface with `initiate`, `parseWebhook`, `verifyWebhookSignature`, `queryStatus`, and `supports`.
+  - Concrete adapters: `TelebirrGatewayAdapter`, `CbeGatewayAdapter`, `SandboxGatewayAdapter`. Gateway-specific production details flagged with `// TODO(GATEWAY-DOCS)`.
+  - `GatewayRegistry` resolves adapters by payment method. Centralized shared logic in `PaymentProcessingService`.
+- **Webhook Security & Replay Defense:**
+  - Webhook signatures verified before any database read or write. Invalid/missing signatures reject with HTTP 401 Unauthorized and log `WEBHOOK_REJECTED` audit entry.
+  - In production (`app.payment.sandbox=false`), unsigned webhooks cannot be accepted under any circumstances.
+  - SHA-256 raw payload hash and gateway event IDs recorded in `webhook_events` (`gateway`, `payload_hash` unique). Replay attempts return idempotent 200 OK with zero side effects.
+  - Amount mismatch validation: compares gateway amount against internal expected fee (`feeType.amount`). Discrepancies prevent `PAID` transition and route to manual review.
+  - Secured subscription payment webhooks and verified `/api/payments/sandbox/confirm/{txRef}` returns HTTP 404 NOT FOUND when sandbox mode is disabled.
+- **Manual Review Queue (`payment_review_queue`):**
+  - Flags and quarantines `LATE_PAYMENT` (PAID webhook for expired payment), `AMOUNT_MISMATCH`, `UNKNOWN_TXREF`, and `STATUS_CONFLICT`.
+  - Super admin endpoints: `GET /api/superadmin/payment-reviews` (paginated, filterable), `GET /api/superadmin/payment-reviews/pending-count`, `PUT /api/superadmin/payment-reviews/{id}/resolve` (`ACCEPT_PAYMENT` / `REJECT_PAYMENT` with audit logging).
+  - Frontend UI: `SuperAdminPaymentReviewsPage` with live pending review badge in sidebar, resolution modal, and Sonner feedback.
+- **Automated Daily Reconciliation & Expiry Hardening:**
+  - Scheduled daily at 02:30 Africa/Addis_Ababa: inspects payments in `PENDING` or `PAID` status over the last 3 days against gateway status inquiry. Auto-fixes safe mismatches (`PENDING -> PAID`), quarantines unsafe mismatches in review queue. Runs recorded in `reconciliation_runs`.
+  - Super Admin trigger: `POST /api/superadmin/reconciliation/run` and `GET /api/superadmin/reconciliation/runs`.
+  - Pending payment expiry hardening: queries gateway status prior to expiring 30-min stale payments. If confirmed paid, marks `PAID`; if query fails, leaves `PENDING`.
+  - Protected against multi-instance concurrency using PostgreSQL session advisory locks (`987654321L` for reconciliation, `987654322L` for expiry) via dedicated JDBC connection management in `AdvisoryLockService`.
+- **Settlement Configuration (Data Model Only):**
+  - Added nullable `settlement_method` (`VIA_SCHOOLPAY` | `DIRECT_TO_SCHOOL`) and `merchant_account_ref` columns to `schools` table in Flyway V4.
+  - Editable via Super Admin School management. Documented NBE aggregation licensing requirement note in `docs/payments.md`.
+- **Flyway Migration V4 (`V4__payment_hardening_and_state_machine.sql`):**
+  - Creates `payment_status_history`, `webhook_events`, `payment_review_queue`, `reconciliation_runs`, and alters `schools`.
+
 ---
 
 ## Known Issues & Fixes Applied

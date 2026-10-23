@@ -52,6 +52,29 @@ public class ScheduledTasks {
     @Autowired(required = false)
     private RateLimitService rateLimitService;
 
+    @Autowired(required = false)
+    private com.schoolpay.service.ReconciliationService reconciliationService;
+
+    @Autowired(required = false)
+    private com.schoolpay.service.PendingPaymentExpiryService pendingPaymentExpiryService;
+
+    // Daily payment reconciliation at 02:30 AM Africa/Addis_Ababa
+    @Scheduled(cron = "0 30 2 * * *", zone = "Africa/Addis_Ababa")
+    public void runDailyPaymentReconciliation() {
+        log.info("Starting scheduled daily payment reconciliation...");
+        if (reconciliationService != null) {
+            reconciliationService.executeReconciliation();
+        }
+    }
+
+    // Pending payment expiry job every 5 minutes (checks gateway status before expiring)
+    @Scheduled(cron = "0 */5 * * * *")
+    public void expireStalePendingPayments() {
+        if (pendingPaymentExpiryService != null) {
+            pendingPaymentExpiryService.expireStalePendingPayments();
+        }
+    }
+
     // Clean up expired refresh tokens daily
     @Scheduled(cron = "0 0 2 * * *", zone = "UTC")
     public void cleanupExpiredTokens() {
