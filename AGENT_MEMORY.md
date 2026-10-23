@@ -1284,6 +1284,7 @@ performant, deployable multi-school SaaS platform.
   - All schema changes go through a new Flyway migration (`V<N>__short_description.sql`).
   - Never edit an applied migration file.
   - Never use `ddl-auto=update` or `create`. Entity changes without a matching migration fail `SchemaMigrationTest`.
+  - ALWAYS commit git changes at the end of every prompt / task with a clear descriptive message, even if not explicitly stated in the prompt description.
 
 ### Step 3 — Payment State Machine, Webhook Security & Reconciliation (COMPLETE)
 - **Convention:** Payment status changes ONLY via `PaymentStateMachine`. Webhooks are verified before processing.
