@@ -1320,6 +1320,37 @@ performant, deployable multi-school SaaS platform.
 
 ---
 
+## Phase 11 Step 4 — Tenant Isolation Hardening & Async Context Propagation
+- **Core Principle:** Defense-in-depth tenant isolation across application layer, test backstop, and database layer.
+- **Tenant Repositories Scoped Query Convention:**
+  - Repositories for tenant entities (`students`, `fee_types`, `payments`, `subscriptions`, `notifications`, `reminder_logs`, `audit_logs`, `import_jobs`) expose ONLY school-scoped methods (`findByIdAndSchoolId`, `existsByIdAndSchoolId`, `deleteByIdAndSchoolId`, `findBySchoolId`).
+  - Unscoped lookups without `schoolId` are strictly forbidden for business flows. Any intentional unscoped lookup (super admin views, payment webhook resolution by `txRef`) must be annotated with `@CrossTenantAccess(reason = "...")`.
+  - Architecture tests (`TenantIsolationArchitectureTest`) enforce this at build time via ArchUnit.
+- **Cross-Tenant Access Returns HTTP 404 (Not 403):**
+  - Cross-tenant access attempts immediately return generic HTTP 404 NOT FOUND so resource existence is never disclosed.
+  - `TenantAccessException` is retained internally to audit log `CROSS_TENANT_ACCESS_ATTEMPT` with masked caller details, while translating to a generic 404 response in `GlobalExceptionHandler`.
+- **Async & Scheduled Context Propagation:**
+  - `@Async` methods receive `schoolId` explicitly as a method argument (`auditLogService.logAdminAction`, `csvImportService.processImportAsync`, reminders). Neither `TenantContext` nor `SecurityContext` is read directly inside async threads.
+  - `ContextCopyingTaskDecorator` on `ThreadPoolTaskExecutor` automatically clones context and cleans up in a `finally` block as a safety net.
+  - Scheduled jobs (`ScheduledTasks`, `SubscriptionService`) set and clear `TenantContext` per school inside `try ... finally { TenantContext.clear(); }`.
+  - Webhooks bind `TenantContext` from resolved record and clear in `finally`.
+  - `RateLimitFilter` explicitly clears `TenantContext` in a `finally` block on all paths.
+- **Tenant Caches & File Storage Namespacing:**
+  - All `@Cacheable` and `@CacheEvict` keys include `schoolId` (e.g., `#schoolId + '::all'`).
+  - File uploads (logos) are namespaced under `school-logos/{schoolId}/` with ownership validation on delete/read.
+- **PostgreSQL Row-Level Security (Flyway V5):**
+  - Flyway migration `V5__row_level_security.sql` creates `schoolpay_app` role and fail-closed RLS policies on all tenant tables using `current_setting('app.current_school_id', true)` and `app.bypass_rls = 'on'`.
+  - Intentionally does NOT use `FORCE ROW LEVEL SECURITY`, guaranteeing a 100% behavioral NO-OP for the current production `postgres` connection.
+  - `TenantSessionAspect` provides transaction-local `set_config` hooks when `app.rls.enabled=true`.
+  - Step-by-step activation and rollback guide documented in `docs/rls-activation.md`.
+- **Testing & Quality Gates:**
+  - `TenantIsolationArchitectureTest`: ArchUnit build-time rules verifying scoped repository methods, `@CrossTenantAccess` usage, and controller parameters.
+  - `CrossTenantAttackIT`: Real PostgreSQL integration tests dynamically discovering all `/api/admin/**` and `/api/parent/**` routes, proving 404 on cross-tenant attacks and zero database mutations.
+  - `RowLevelSecurityIT`: Real PostgreSQL RLS tests verifying fail-closed behavior, tenant isolation, and super-admin bypass.
+  - **Rule for Future Work:** Cross-tenant tests and ArchUnit rules must pass before any new endpoint is merged.
+
+---
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"

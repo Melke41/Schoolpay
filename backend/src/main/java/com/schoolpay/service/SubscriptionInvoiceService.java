@@ -27,22 +27,30 @@ import java.util.Locale;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@com.schoolpay.annotation.CrossTenantAccess(reason = "Supports SUPER_ADMIN unscoped invoice downloads and tenant verification")
 public class SubscriptionInvoiceService {
 
     private final SubscriptionRepository subscriptionRepository;
 
     public byte[] generateInvoice(Long subscriptionId, Long schoolId) {
-        Subscription subscription = subscriptionRepository.findById(subscriptionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found"));
+        Subscription subscription;
+        if (schoolId != null) {
+            subscription = subscriptionRepository.findByIdAndSchoolId(subscriptionId, schoolId)
+                    .orElseGet(() -> {
+                        subscriptionRepository.findById(subscriptionId).ifPresent(s -> {
+                            if (s.getSchool() == null || !s.getSchool().getId().equals(schoolId)) {
+                                throw new TenantAccessException("Access denied for this invoice");
+                            }
+                        });
+                        throw new ResourceNotFoundException("Subscription not found");
+                    });
+        } else {
+            subscription = subscriptionRepository.findById(subscriptionId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Subscription not found"));
+        }
 
         if (!"PAID".equalsIgnoreCase(subscription.getStatus())) {
             throw new RuntimeException("Invoice is only available for paid subscriptions");
-        }
-
-        if (schoolId != null) {
-            if (subscription.getSchool() == null || !subscription.getSchool().getId().equals(schoolId)) {
-                throw new TenantAccessException("Access denied for this invoice");
-            }
         }
 
         try {

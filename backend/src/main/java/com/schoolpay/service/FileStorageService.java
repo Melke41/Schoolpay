@@ -36,9 +36,9 @@ public class FileStorageService {
         // Validate file
         validateLogoFile(file);
 
-        // Generate unique filename
+        // Generate unique namespaced filename
         String extension = getFileExtension(file.getOriginalFilename());
-        String filename = "school-" + schoolId + "-" + System.currentTimeMillis() + "." + extension;
+        String filename = "school-logos/" + schoolId + "/" + System.currentTimeMillis() + "." + extension;
 
         // Build Supabase Storage API URL
         String uploadUrl = supabaseConfig.getUrl() + "/storage/v1/object/"
@@ -98,6 +98,23 @@ public class FileStorageService {
     }
 
     /**
+     * Delete a logo from Supabase Storage with school ownership verification
+     */
+    public void deleteLogo(Long schoolId, String logoUrl) {
+        if (logoUrl == null || logoUrl.trim().isEmpty()) {
+            return;
+        }
+        if (schoolId != null) {
+            boolean valid = logoUrl.contains("school-logos/" + schoolId + "/") || logoUrl.contains("school-" + schoolId + "-");
+            if (!valid) {
+                log.warn("Cross-tenant logo deletion attempt! schoolId={}, logoUrl={}", schoolId, logoUrl);
+                throw new com.schoolpay.exception.TenantAccessException("Logo does not belong to school " + schoolId);
+            }
+        }
+        deleteLogo(logoUrl);
+    }
+
+    /**
      * Delete a logo from Supabase Storage
      */
     public void deleteLogo(String logoUrl) {
@@ -106,19 +123,24 @@ public class FileStorageService {
         }
 
         try {
-            // Extract filename from URL
-            String filename = logoUrl.substring(logoUrl.lastIndexOf("/") + 1);
-            if (filename.isEmpty()) {
+            // Extract object path from URL (handling both namespaced and flat legacy formats)
+            String objectPath;
+            if (logoUrl.contains("school-logos/")) {
+                objectPath = logoUrl.substring(logoUrl.indexOf("school-logos/"));
+            } else {
+                objectPath = logoUrl.substring(logoUrl.lastIndexOf("/") + 1);
+            }
+            if (objectPath.isEmpty()) {
                 return;
             }
 
             if (isPlaceholderKey(supabaseConfig.getServiceKey()) && isPlaceholderKey(supabaseConfig.getAnonKey())) {
-                log.info("Simulating logo deletion for placeholder credentials: {}", filename);
+                log.info("Simulating logo deletion for placeholder credentials: {}", objectPath);
                 return;
             }
 
             String deleteUrl = supabaseConfig.getUrl() + "/storage/v1/object/"
-                    + supabaseConfig.getStorage().getBucket() + "/" + filename;
+                    + supabaseConfig.getStorage().getBucket() + "/" + objectPath;
 
             HttpHeaders headers = new HttpHeaders();
             if (supabaseConfig.getServiceKey() != null && !supabaseConfig.getServiceKey().isEmpty()) {
@@ -128,7 +150,7 @@ public class FileStorageService {
             }
 
             restTemplate.exchange(deleteUrl, HttpMethod.DELETE, new HttpEntity<>(headers), String.class);
-            log.info("Successfully deleted logo file: {}", filename);
+            log.info("Successfully deleted logo file: {}", objectPath);
 
         } catch (Exception e) {
             log.warn("Failed to delete logo {}: {}", logoUrl, e.getMessage());

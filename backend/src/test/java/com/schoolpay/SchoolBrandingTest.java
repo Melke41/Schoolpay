@@ -136,7 +136,7 @@ class SchoolBrandingTest {
 
         SchoolBrandingResponse response = schoolService.uploadSchoolLogo(1L, file, "0911000003");
 
-        verify(fileStorageService, times(1)).deleteLogo("https://supabase.co/old-logo.png");
+        verify(fileStorageService, times(1)).deleteLogo(1L, "https://supabase.co/old-logo.png");
         assertEquals("https://supabase.co/new-logo.png", response.getLogoUrl());
     }
 
@@ -153,7 +153,7 @@ class SchoolBrandingTest {
 
         SchoolBrandingResponse response = schoolService.deleteSchoolLogo(1L, "0911000003");
 
-        verify(fileStorageService, times(1)).deleteLogo("https://supabase.co/current-logo.png");
+        verify(fileStorageService, times(1)).deleteLogo(1L, "https://supabase.co/current-logo.png");
         assertNull(response.getLogoUrl());
     }
 

@@ -23,6 +23,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 @Service
 @RequiredArgsConstructor
+@com.schoolpay.annotation.CrossTenantAccess(reason = "Parent portal accesses linked students across potentially different schools")
 public class ParentService {
 
     private final ParentRepository parentRepository;

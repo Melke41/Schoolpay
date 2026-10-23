@@ -11,4 +11,5 @@ public interface FeeTypeRepository extends JpaRepository<FeeType, Long> {
     List<FeeType> findBySchoolId(Long schoolId);
     List<FeeType> findBySchoolIdAndIsActiveTrue(Long schoolId);
     List<FeeType> findBySchoolIdAndType(Long schoolId, String type);
+    java.util.Optional<FeeType> findByIdAndSchoolId(Long id, Long schoolId);
 }

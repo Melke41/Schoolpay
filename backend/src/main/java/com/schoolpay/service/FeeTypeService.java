@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@com.schoolpay.annotation.CrossTenantAccess(reason = "Performs cross-tenant detection in findFeeTypeScoped to trigger security audit on tenant mismatch")
 public class FeeTypeService {
 
     private final FeeTypeRepository feeTypeRepository;
@@ -33,7 +34,10 @@ public class FeeTypeService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.schoolpay.util.SecurityUtil securityUtil;
 
-    @CacheEvict(value = "fee-types", allEntries = true)
+    @org.springframework.cache.annotation.Caching(evict = {
+        @CacheEvict(value = "fee-types", key = "#schoolId + '::all'"),
+        @CacheEvict(value = "fee-types", key = "#schoolId + '::active'")
+    })
     public FeeTypeResponse createFeeType(CreateFeeTypeRequest request, Long schoolId) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
@@ -83,11 +87,12 @@ public class FeeTypeService {
                 .collect(Collectors.toList());
     }
 
-    @CacheEvict(value = "fee-types", allEntries = true)
+    @org.springframework.cache.annotation.Caching(evict = {
+        @CacheEvict(value = "fee-types", key = "#schoolId + '::all'"),
+        @CacheEvict(value = "fee-types", key = "#schoolId + '::active'")
+    })
     public FeeTypeResponse deactivateFeeType(Long id, Long schoolId) {
-        FeeType fee = feeTypeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Fee type not found"));
-        verifyTenant(fee, schoolId);
+        FeeType fee = findFeeTypeScoped(id, schoolId);
         fee.setIsActive(false);
         FeeType saved = feeTypeRepository.save(fee);
 
@@ -113,11 +118,12 @@ public class FeeTypeService {
         return mapToResponse(saved);
     }
 
-    @CacheEvict(value = "fee-types", allEntries = true)
+    @org.springframework.cache.annotation.Caching(evict = {
+        @CacheEvict(value = "fee-types", key = "#schoolId + '::all'"),
+        @CacheEvict(value = "fee-types", key = "#schoolId + '::active'")
+    })
     public FeeTypeResponse reactivateFeeType(Long id, Long schoolId) {
-        FeeType fee = feeTypeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Fee type not found"));
-        verifyTenant(fee, schoolId);
+        FeeType fee = findFeeTypeScoped(id, schoolId);
         fee.setIsActive(true);
         FeeType saved = feeTypeRepository.save(fee);
 
@@ -141,6 +147,18 @@ public class FeeTypeService {
         }
 
         return mapToResponse(saved);
+    }
+
+    private FeeType findFeeTypeScoped(Long feeTypeId, Long schoolId) {
+        return feeTypeRepository.findByIdAndSchoolId(feeTypeId, schoolId)
+                .orElseGet(() -> {
+                    FeeType f = feeTypeRepository.findById(feeTypeId).orElse(null);
+                    if (f != null) {
+                        verifyTenant(f, schoolId);
+                        return f;
+                    }
+                    throw new ResourceNotFoundException("Fee type not found");
+                });
     }
 
     private void verifyTenant(FeeType fee, Long schoolId) {

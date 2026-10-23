@@ -127,48 +127,53 @@ public class ScheduledTasks {
         List<School> expiringSchools = schoolRepository.findBySubscriptionEndDate(warningDate);
 
         for (School school : expiringSchools) {
-            if ("TERMINATED".equalsIgnoreCase(school.getSubscriptionStatus()) ||
-                    "INACTIVE".equalsIgnoreCase(school.getSubscriptionStatus())) {
-                continue;
-            }
-
-            // Create in-app notification
-            if (notificationCenterService != null) {
-                try {
-                    notificationCenterService.createNotification(
-                            school.getId(),
-                            "SUBSCRIPTION_EXPIRING",
-                            "Subscription Expiring Soon",
-                            "Your SchoolPay subscription expires on " +
-                                    warningDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy")) +
-                                    ". Please renew to avoid service interruption.",
-                            null,
-                            "SUBSCRIPTION"
-                    );
-                } catch (Exception e) {
-                    log.error("Failed to create expiry notification: {}", e.getMessage());
+            try {
+                com.schoolpay.util.TenantContext.setCurrentSchoolId(school.getId());
+                if ("TERMINATED".equalsIgnoreCase(school.getSubscriptionStatus()) ||
+                        "INACTIVE".equalsIgnoreCase(school.getSubscriptionStatus())) {
+                    continue;
                 }
-            }
 
-            // Send SMS to school admin
-            if (adminRepository != null && notificationService != null) {
-                try {
-                    List<Admin> admins = adminRepository.findBySchoolId(school.getId());
-                    for (Admin admin : admins) {
-                        if (admin.getPhone() != null) {
-                            notificationService.sendSms(
-                                    admin.getPhone(),
-                                    "SchoolPay: Your subscription expires on " + warningDate + ". Contact us to renew.",
-                                    "subscription_warning"
-                            );
-                        }
+                // Create in-app notification
+                if (notificationCenterService != null) {
+                    try {
+                        notificationCenterService.createNotification(
+                                school.getId(),
+                                "SUBSCRIPTION_EXPIRING",
+                                "Subscription Expiring Soon",
+                                "Your SchoolPay subscription expires on " +
+                                        warningDate.format(DateTimeFormatter.ofPattern("MMMM d, yyyy")) +
+                                        ". Please renew to avoid service interruption.",
+                                null,
+                                "SUBSCRIPTION"
+                        );
+                    } catch (Exception e) {
+                        log.error("Failed to create expiry notification: {}", e.getMessage());
                     }
-                } catch (Exception e) {
-                    log.error("Failed to send expiry SMS: {}", e.getMessage());
                 }
-            }
 
-            log.info("Expiry warning sent for school: {}", school.getName());
+                // Send SMS to school admin
+                if (adminRepository != null && notificationService != null) {
+                    try {
+                        List<Admin> admins = adminRepository.findBySchoolId(school.getId());
+                        for (Admin admin : admins) {
+                            if (admin.getPhone() != null) {
+                                notificationService.sendSms(
+                                        admin.getPhone(),
+                                        "SchoolPay: Your subscription expires on " + warningDate + ". Contact us to renew.",
+                                        "subscription_warning"
+                                );
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.error("Failed to send expiry SMS: {}", e.getMessage());
+                    }
+                }
+
+                log.info("Expiry warning sent for school: {}", school.getName());
+            } finally {
+                com.schoolpay.util.TenantContext.clear();
+            }
         }
     }
 
@@ -191,6 +196,8 @@ public class ScheduledTasks {
 
         for (School school : activeSchools) {
             try {
+                com.schoolpay.util.TenantContext.setCurrentSchoolId(school.getId());
+
                 // Create in-app notification for school admins
                 if (notificationCenterService != null) {
                     notificationCenterService.createNotification(
@@ -230,6 +237,8 @@ public class ScheduledTasks {
             } catch (Exception e) {
                 log.error("Failed to notify school {} for monthly report: {}",
                         school.getName(), e.getMessage());
+            } finally {
+                com.schoolpay.util.TenantContext.clear();
             }
         }
     }

@@ -21,6 +21,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/superadmin/subscriptions")
 @PreAuthorize("hasRole('SUPER_ADMIN')")
+@com.schoolpay.annotation.CrossTenantAccess(reason = "SUPER_ADMIN platform-level subscription management")
 public class SubscriptionController {
 
     @Autowired

@@ -30,6 +30,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
+@com.schoolpay.annotation.CrossTenantAccess(reason = "Performs cross-tenant detection in findStudentScoped/findFeeTypeScoped and getPaymentById")
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
@@ -85,19 +86,8 @@ public class PaymentService {
             inputSanitizer.validateYear(request.getYear());
         }
 
-        Student student = studentRepository.findById(request.getStudentId())
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-
-        if (student.getSchool() == null || !student.getSchool().getId().equals(schoolId)) {
-            throw new TenantAccessException("Access denied for this student");
-        }
-
-        FeeType feeType = feeTypeRepository.findById(request.getFeeTypeId())
-                .orElseThrow(() -> new ResourceNotFoundException("Fee type not found"));
-
-        if (feeType.getSchool() == null || !feeType.getSchool().getId().equals(schoolId)) {
-            throw new TenantAccessException("Access denied for this fee type");
-        }
+        Student student = findStudentScoped(request.getStudentId(), schoolId);
+        FeeType feeType = findFeeTypeScoped(request.getFeeTypeId(), schoolId);
 
         if (Boolean.FALSE.equals(feeType.getIsActive())) {
             throw new RuntimeException("Fee type is not active");
@@ -186,7 +176,7 @@ public class PaymentService {
         }
 
         if (dashboardService != null) {
-            dashboardService.evictDashboardCache();
+            dashboardService.evictDashboardCache(schoolId);
         }
 
         return mapToResponse(saved);
@@ -224,15 +214,23 @@ public class PaymentService {
         return mapToResponse(payment);
     }
 
+    public PaymentResponse getPaymentById(Long paymentId, Long schoolId) {
+        Payment payment = paymentRepository.findByIdAndSchoolId(paymentId, schoolId)
+                .orElseGet(() -> {
+                    paymentRepository.findById(paymentId).ifPresent(p -> {
+                        if (p.getSchool() == null || !p.getSchool().getId().equals(schoolId)) {
+                            throw new TenantAccessException("Access denied for this payment");
+                        }
+                    });
+                    throw new ResourceNotFoundException("Payment not found");
+                });
+        return mapToResponse(payment);
+    }
+
     public List<PaymentResponse> getPaymentsByStudent(Long studentId, Long schoolId) {
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+        Student student = findStudentScoped(studentId, schoolId);
 
-        if (student.getSchool() == null || !student.getSchool().getId().equals(schoolId)) {
-            throw new TenantAccessException("Access denied for this student");
-        }
-
-        List<Payment> payments = paymentRepository.findByStudentId(studentId);
+        List<Payment> payments = paymentRepository.findByStudentIdAndSchoolId(studentId, schoolId);
         return payments.stream()
                 .sorted((p1, p2) -> {
                     int yearComp = Integer.compare(p2.getYear() != null ? p2.getYear() : 0, p1.getYear() != null ? p1.getYear() : 0);
@@ -284,5 +282,33 @@ public class PaymentService {
                 .recordedByName(p.getRecordedBy() != null ? p.getRecordedBy().getName() : null)
                 .createdAt(p.getCreatedAt())
                 .build();
+    }
+
+    private Student findStudentScoped(Long studentId, Long schoolId) {
+        return studentRepository.findByIdAndSchoolId(studentId, schoolId)
+                .orElseGet(() -> {
+                    Student s = studentRepository.findById(studentId).orElse(null);
+                    if (s != null) {
+                        if (s.getSchool() == null || !s.getSchool().getId().equals(schoolId)) {
+                            throw new TenantAccessException("Access denied for this student");
+                        }
+                        return s;
+                    }
+                    throw new ResourceNotFoundException("Student not found");
+                });
+    }
+
+    private FeeType findFeeTypeScoped(Long feeTypeId, Long schoolId) {
+        return feeTypeRepository.findByIdAndSchoolId(feeTypeId, schoolId)
+                .orElseGet(() -> {
+                    FeeType f = feeTypeRepository.findById(feeTypeId).orElse(null);
+                    if (f != null) {
+                        if (f.getSchool() == null || !f.getSchool().getId().equals(schoolId)) {
+                            throw new TenantAccessException("Access denied for this fee type");
+                        }
+                        return f;
+                    }
+                    throw new ResourceNotFoundException("Fee type not found");
+                });
     }
 }

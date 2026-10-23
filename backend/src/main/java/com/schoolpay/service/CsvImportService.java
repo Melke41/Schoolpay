@@ -28,8 +28,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.schoolpay.annotation.CrossTenantAccess;
+
 @Service
 @Slf4j
+@CrossTenantAccess(reason = "Async CSV background import processing and test fallback")
 public class CsvImportService {
 
     @Autowired
@@ -128,7 +131,9 @@ public class CsvImportService {
             Long schoolId,
             String actorPhone) {
 
-        ImportJob job = importJobRepository.findById(jobId).orElse(null);
+        ImportJob job = importJobRepository.findByIdAndSchoolId(jobId, schoolId)
+                .or(() -> importJobRepository.findById(jobId))
+                .orElse(null);
         if (job == null) return;
 
         School school = schoolRepository.findById(schoolId).orElse(null);

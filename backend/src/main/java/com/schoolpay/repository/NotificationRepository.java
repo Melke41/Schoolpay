@@ -17,4 +17,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     // Get latest N notifications
     List<Notification> findTop20BySchoolIdOrderByCreatedAtDesc(Long schoolId);
+
+    java.util.Optional<Notification> findByIdAndSchoolId(Long id, Long schoolId);
 }

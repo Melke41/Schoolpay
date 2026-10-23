@@ -26,9 +26,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import com.schoolpay.annotation.CrossTenantAccess;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@CrossTenantAccess(reason = "Gateway webhook resolution across tenants by transaction reference")
 public class PaymentProcessingService {
 
     private final GatewayRegistry gatewayRegistry;
@@ -50,6 +53,7 @@ public class PaymentProcessingService {
     @Autowired(required = false)
     private DashboardService dashboardService;
 
+    @com.schoolpay.annotation.CrossTenantAccess(reason = "Processes gateway webhooks by txRef without JWT")
     public String processWebhook(String gatewayName, String rawPayload, Map<String, String> headers) {
         PaymentGatewayAdapter adapter = gatewayRegistry.getAdapterByGatewayName(gatewayName);
         String payloadHash = computeSha256(rawPayload);
@@ -125,9 +129,15 @@ public class PaymentProcessingService {
         }
 
         Payment payment = paymentOpt.get();
+        Long schoolId = payment.getSchool() != null ? payment.getSchool().getId() : null;
 
-        // 5. Handle Status Transitions and Validations
-        if ("SUCCESS".equalsIgnoreCase(result.getStatus())) {
+        try {
+            if (schoolId != null) {
+                com.schoolpay.util.TenantContext.setCurrentSchoolId(schoolId);
+            }
+
+            // 5. Handle Status Transitions and Validations
+            if ("SUCCESS".equalsIgnoreCase(result.getStatus())) {
             // Amount Verification
             if (result.getAmount() != null && payment.getAmount() != null
                     && payment.getAmount().compareTo(result.getAmount()) != 0) {
@@ -242,7 +252,11 @@ public class PaymentProcessingService {
             }
 
             if (dashboardService != null) {
-                dashboardService.evictDashboardCache();
+                if (schoolId != null) {
+                    dashboardService.evictDashboardCache(schoolId);
+                } else {
+                    dashboardService.evictDashboardCache();
+                }
             }
 
             webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "PROCESSED_PAID");
@@ -260,6 +274,9 @@ public class PaymentProcessingService {
 
         webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "IGNORED_STATUS");
         return "ignored";
+        } finally {
+            com.schoolpay.util.TenantContext.clear();
+        }
     }
 
     public String computeSha256(String input) {

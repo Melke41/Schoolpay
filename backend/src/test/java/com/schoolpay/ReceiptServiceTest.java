@@ -76,7 +76,7 @@ class ReceiptServiceTest {
 
     @Test
     void generateReceipt_success() {
-        when(paymentRepository.findById(42L)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByIdAndSchoolId(42L, 1L)).thenReturn(Optional.of(payment));
 
         byte[] pdf = receiptService.generateReceipt(42L, 1L);
 

@@ -33,6 +33,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@com.schoolpay.annotation.CrossTenantAccess(reason = "Performs cross-tenant detection in findStudentScoped to trigger security audit on tenant mismatch")
 public class StudentService {
 
     private final SchoolRepository schoolRepository;
@@ -172,16 +173,12 @@ public class StudentService {
     }
 
     public StudentResponse getStudentById(Long studentId, Long schoolId) {
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-        verifyTenant(student, schoolId);
+        Student student = findStudentScoped(studentId, schoolId);
         return mapToResponse(student);
     }
 
     public StudentResponse updateStudent(Long studentId, UpdateStudentRequest request, Long schoolId) {
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-        verifyTenant(student, schoolId);
+        Student student = findStudentScoped(studentId, schoolId);
 
         Map<String, Object> beforeMap = new HashMap<>();
         Map<String, Object> afterMap = new HashMap<>();
@@ -237,9 +234,7 @@ public class StudentService {
     }
 
     public StudentResponse deactivateStudent(Long studentId, Long schoolId) {
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-        verifyTenant(student, schoolId);
+        Student student = findStudentScoped(studentId, schoolId);
 
         student.setIsActive(false);
         Student saved = studentRepository.save(student);
@@ -269,9 +264,7 @@ public class StudentService {
     }
 
     public StudentResponse reactivateStudent(Long studentId, Long schoolId) {
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-        verifyTenant(student, schoolId);
+        Student student = findStudentScoped(studentId, schoolId);
         student.setIsActive(true);
         Student saved = studentRepository.save(student);
 
@@ -300,9 +293,7 @@ public class StudentService {
     }
 
     public StudentFeeStatusResponse getStudentFeeStatus(Long studentId, Long schoolId) {
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-        verifyTenant(student, schoolId);
+        Student student = findStudentScoped(studentId, schoolId);
 
         LocalDate now = LocalDate.now();
         int currentMonth = now.getMonthValue();
@@ -401,6 +392,18 @@ public class StudentService {
                 .totalPaidAllTime(totalPaidAllTime)
                 .totalPaymentsCount(totalPaymentsCount)
                 .build();
+    }
+
+    private Student findStudentScoped(Long studentId, Long schoolId) {
+        return studentRepository.findByIdAndSchoolId(studentId, schoolId)
+                .orElseGet(() -> {
+                    Student s = studentRepository.findById(studentId).orElse(null);
+                    if (s != null) {
+                        verifyTenant(s, schoolId);
+                        return s;
+                    }
+                    throw new ResourceNotFoundException("Student not found");
+                });
     }
 
     private void verifyTenant(Student student, Long schoolId) {

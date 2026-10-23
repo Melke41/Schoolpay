@@ -50,12 +50,15 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(body, HttpStatus.UNAUTHORIZED);
     }
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     @ExceptionHandler(TenantAccessException.class)
     public ResponseEntity<Map<String, String>> handleTenantAccess(TenantAccessException ex) {
+        log.warn("CROSS_TENANT_ACCESS_ATTEMPT: {}", ex.getMessage());
         Map<String, String> body = new HashMap<>();
-        body.put("error", "Forbidden");
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.FORBIDDEN);
+        body.put("error", "Not Found");
+        body.put("message", "Resource not found");
+        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

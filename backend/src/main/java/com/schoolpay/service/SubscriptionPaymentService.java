@@ -24,8 +24,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.schoolpay.annotation.CrossTenantAccess;
+
 @Service
 @Slf4j
+@CrossTenantAccess(reason = "Cross-tenant subscription payments and gateway webhook resolution")
 public class SubscriptionPaymentService {
 
     @Autowired
@@ -102,6 +105,7 @@ public class SubscriptionPaymentService {
                 .build();
     }
 
+    @com.schoolpay.annotation.CrossTenantAccess(reason = "Processes subscription payment webhook by txRef without JWT")
     @Transactional
     public SubscriptionResponse confirmSubscriptionPayment(String txRef) {
         // Use dedicated column first, fallback to legacy notes-based lookup
@@ -110,14 +114,19 @@ public class SubscriptionPaymentService {
                 .findByNotesContaining(txRef)
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription payment not found for txRef: " + txRef)));
 
-        // Idempotency check (from Step 1)
-        if ("PAID".equalsIgnoreCase(subscription.getStatus())) {
-            log.info("Subscription {} already paid. Ignoring duplicate webhook.", subscription.getId());
-            return subscriptionService.toResponse(subscription);
-        }
+        try {
+            if (subscription.getSchool() != null) {
+                com.schoolpay.util.TenantContext.setCurrentSchoolId(subscription.getSchool().getId());
+            }
 
-        subscription.setStatus("PAID");
-        subscription.setPaidAt(LocalDateTime.now());
+            // Idempotency check (from Step 1)
+            if ("PAID".equalsIgnoreCase(subscription.getStatus())) {
+                log.info("Subscription {} already paid. Ignoring duplicate webhook.", subscription.getId());
+                return subscriptionService.toResponse(subscription);
+            }
+
+            subscription.setStatus("PAID");
+            subscription.setPaidAt(LocalDateTime.now());
 
         School school = subscription.getSchool();
         school.setSubscriptionStatus("ACTIVE");
@@ -179,6 +188,9 @@ public class SubscriptionPaymentService {
                 txRef, school.getId(), period);
 
         return subscriptionService.toResponse(subscription);
+        } finally {
+            com.schoolpay.util.TenantContext.clear();
+        }
     }
 
     @Autowired(required = false)

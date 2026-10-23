@@ -14,6 +14,8 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
     List<Subscription> findBySchoolId(Long schoolId);
 
+    Optional<Subscription> findByIdAndSchoolId(Long id, Long schoolId);
+
     Optional<Subscription> findBySchoolIdAndBillingMonthAndBillingYear(
         Long schoolId, Integer month, Integer year);
 

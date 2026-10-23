@@ -501,7 +501,9 @@ public class AdminController {
     @GetMapping("/audit-logs/payment/{paymentId}")
     public ResponseEntity<ApiResponse<List<AuditLogResponse>>> getPaymentAuditLog(
             @PathVariable Long paymentId) {
-        List<AuditLogResponse> logs = auditLogService.getResourceHistory("PAYMENT", paymentId);
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        paymentService.getPaymentById(paymentId, schoolId);
+        List<AuditLogResponse> logs = auditLogService.getResourceHistory("PAYMENT", paymentId, schoolId);
         return ResponseEntity.ok(ApiResponse.success(logs, "Payment audit log retrieved"));
     }
 

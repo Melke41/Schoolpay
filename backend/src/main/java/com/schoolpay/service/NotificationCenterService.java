@@ -133,13 +133,13 @@ public class NotificationCenterService {
     @CacheEvict(value = "notification-count", key = "#schoolId")
     @Transactional
     public void markAsRead(Long notificationId, Long schoolId) {
-        if (notificationId == null || schoolId == null) return;
-        notificationRepository.findById(notificationId).ifPresent(n -> {
-            if (n.getSchool() != null && schoolId.equals(n.getSchool().getId())) {
-                n.setIsRead(true);
-                notificationRepository.save(n);
-            }
-        });
+        if (notificationId == null || schoolId == null) {
+            throw new com.schoolpay.exception.ResourceNotFoundException("Notification not found");
+        }
+        Notification n = notificationRepository.findByIdAndSchoolId(notificationId, schoolId)
+                .orElseThrow(() -> new com.schoolpay.exception.ResourceNotFoundException("Notification not found"));
+        n.setIsRead(true);
+        notificationRepository.save(n);
     }
 
     private NotificationResponse toResponse(Notification n) {

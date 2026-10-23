@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Slf4j
+@com.schoolpay.annotation.CrossTenantAccess(reason = "Platform-wide subscription billing operations")
 public class SubscriptionService {
 
     @Autowired
@@ -245,25 +246,30 @@ public class SubscriptionService {
 
         int generated = 0;
         for (School school : schools) {
-            if ("TERMINATED".equalsIgnoreCase(school.getSubscriptionStatus())) {
-                continue;
+            try {
+                com.schoolpay.util.TenantContext.setCurrentSchoolId(school.getId());
+                if ("TERMINATED".equalsIgnoreCase(school.getSubscriptionStatus())) {
+                    continue;
+                }
+
+                if (subscriptionRepository.findBySchoolIdAndBillingMonthAndBillingYear(school.getId(), month, year).isPresent()) {
+                    continue;
+                }
+
+                Subscription subscription = Subscription.builder()
+                        .school(school)
+                        .amount(amount)
+                        .status("UNPAID")
+                        .billingMonth(month)
+                        .billingYear(year)
+                        .dueDate(dueDate)
+                        .build();
+
+                subscriptionRepository.save(subscription);
+                generated++;
+            } finally {
+                com.schoolpay.util.TenantContext.clear();
             }
-
-            if (subscriptionRepository.findBySchoolIdAndBillingMonthAndBillingYear(school.getId(), month, year).isPresent()) {
-                continue;
-            }
-
-            Subscription subscription = Subscription.builder()
-                    .school(school)
-                    .amount(amount)
-                    .status("UNPAID")
-                    .billingMonth(month)
-                    .billingYear(year)
-                    .dueDate(dueDate)
-                    .build();
-
-            subscriptionRepository.save(subscription);
-            generated++;
         }
 
         return generated;
@@ -277,10 +283,15 @@ public class SubscriptionService {
         int count = 0;
         for (Subscription sub : unpaidOverdue) {
             try {
+                if (sub.getSchool() != null) {
+                    com.schoolpay.util.TenantContext.setCurrentSchoolId(sub.getSchool().getId());
+                }
                 markSubscriptionOverdue(sub.getId());
                 count++;
             } catch (Exception e) {
                 log.error("Failed to mark subscription {} overdue: {}", sub.getId(), e.getMessage());
+            } finally {
+                com.schoolpay.util.TenantContext.clear();
             }
         }
         return count;

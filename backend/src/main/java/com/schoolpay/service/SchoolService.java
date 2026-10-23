@@ -229,7 +229,7 @@ public class SchoolService {
         // If school already has a logo, delete old one
         if (school.getLogoUrl() != null && !school.getLogoUrl().trim().isEmpty()) {
             try {
-                fileStorageService.deleteLogo(school.getLogoUrl());
+                fileStorageService.deleteLogo(schoolId, school.getLogoUrl());
             } catch (Exception e) {
                 log.warn("Failed to delete previous logo for school {}: {}", schoolId, e.getMessage());
             }
@@ -273,7 +273,7 @@ public class SchoolService {
             String oldLogoUrl = school.getLogoUrl();
             if (fileStorageService != null) {
                 try {
-                    fileStorageService.deleteLogo(school.getLogoUrl());
+                    fileStorageService.deleteLogo(schoolId, school.getLogoUrl());
                 } catch (Exception e) {
                     log.warn("Failed to delete logo for school {}: {}", schoolId, e.getMessage());
                 }

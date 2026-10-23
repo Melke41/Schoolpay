@@ -17,6 +17,10 @@ import java.util.Optional;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findBySchoolId(Long schoolId);
     List<Payment> findByStudentId(Long studentId);
+    List<Payment> findByStudentIdAndSchoolId(Long studentId, Long schoolId);
+    Optional<Payment> findByIdAndSchoolId(Long id, Long schoolId);
+    List<Payment> findByStudentIdAndMonthAndYear(Long studentId, Integer month, Integer year);
+    List<Payment> findByStudentIdAndSchoolIdAndMonthAndYear(Long studentId, Long schoolId, Integer month, Integer year);
     List<Payment> findBySchoolIdAndMonthAndYear(Long schoolId, Integer month, Integer year);
     Optional<Payment> findByTxRef(String txRef);
 

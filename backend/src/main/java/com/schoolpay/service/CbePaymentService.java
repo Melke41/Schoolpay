@@ -25,10 +25,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
+import com.schoolpay.annotation.CrossTenantAccess;
 
 @Service
 @RequiredArgsConstructor
+@CrossTenantAccess(reason = "Parent payment initiation across schools; authorized via parent ownership check")
 public class CbePaymentService {
 
     private static final Logger log = LoggerFactory.getLogger(CbePaymentService.class);

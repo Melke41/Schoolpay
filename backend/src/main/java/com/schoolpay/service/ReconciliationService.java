@@ -18,6 +18,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@com.schoolpay.annotation.CrossTenantAccess(reason = "System-wide automated reconciliation of payments with gateway")
 public class ReconciliationService {
 
     private final ReconciliationRunRepository reconciliationRunRepository;

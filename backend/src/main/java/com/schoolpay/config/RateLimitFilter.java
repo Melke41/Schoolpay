@@ -41,21 +41,25 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Get identifier (IP address for general API)
-        String identifier = getClientIp(request);
-
         try {
-            if (rateLimitService != null) {
-                rateLimitService.checkApiRateLimit(identifier);
+            // Get identifier (IP address for general API)
+            String identifier = getClientIp(request);
+
+            try {
+                if (rateLimitService != null) {
+                    rateLimitService.checkApiRateLimit(identifier);
+                }
+                filterChain.doFilter(request, response);
+            } catch (RuntimeException e) {
+                response.setStatus(429); // Too Many Requests
+                response.setContentType("application/json");
+                response.getWriter().write(
+                    "{\"error\":\"Too Many Requests\"," +
+                    "\"message\":\"" + e.getMessage() + "\"}"
+                );
             }
-            filterChain.doFilter(request, response);
-        } catch (RuntimeException e) {
-            response.setStatus(429); // Too Many Requests
-            response.setContentType("application/json");
-            response.getWriter().write(
-                "{\"error\":\"Too Many Requests\"," +
-                "\"message\":\"" + e.getMessage() + "\"}"
-            );
+        } finally {
+            com.schoolpay.util.TenantContext.clear();
         }
     }
 

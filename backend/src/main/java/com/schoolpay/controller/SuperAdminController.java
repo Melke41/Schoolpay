@@ -48,6 +48,7 @@ import com.github.benmanes.caffeine.cache.stats.CacheStats;
 @RestController
 @RequestMapping("/api/superadmin")
 @PreAuthorize("hasRole('SUPER_ADMIN')")
+@com.schoolpay.annotation.CrossTenantAccess(reason = "SUPER_ADMIN platform-level administration across all schools")
 public class SuperAdminController {
 
     private final SchoolService schoolService;

@@ -36,8 +36,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import com.schoolpay.annotation.CrossTenantAccess;
+
 @Service
 @Slf4j
+@CrossTenantAccess(reason = "Cross-tenant reminder dispatch and audit detection")
 public class NotificationService {
 
     @Autowired
@@ -399,12 +402,15 @@ public class NotificationService {
     }
 
     public String sendSingleReminder(Long studentId, Long schoolId) {
-        Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
-
-        if (student.getSchool() == null || !student.getSchool().getId().equals(schoolId)) {
-            throw new TenantAccessException("Student does not belong to this school");
-        }
+        Student student = studentRepository.findByIdAndSchoolId(studentId, schoolId)
+                .orElseGet(() -> {
+                    studentRepository.findById(studentId).ifPresent(s -> {
+                        if (s.getSchool() == null || !s.getSchool().getId().equals(schoolId)) {
+                            throw new TenantAccessException("Student does not belong to this school");
+                        }
+                    });
+                    throw new ResourceNotFoundException("Student not found");
+                });
 
         LocalDate now = LocalDate.now();
         int month = now.getMonthValue();

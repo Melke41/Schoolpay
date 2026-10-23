@@ -205,6 +205,19 @@ public class AuditLogService {
             .collect(Collectors.toList());
     }
 
+    public List<AuditLogResponse> getResourceHistory(
+            String resourceType, Long resourceId, Long schoolId) {
+        if (schoolId == null) {
+            return getResourceHistory(resourceType, resourceId);
+        }
+        return auditLogRepository
+            .findByResourceTypeAndResourceIdAndSchoolId(
+                resourceType, resourceId, schoolId)
+            .stream()
+            .map(this::toResponse)
+            .collect(Collectors.toList());
+    }
+
     private AuditLogResponse toResponse(AuditLog log) {
         AuditLogResponse r = new AuditLogResponse();
         r.setId(log.getId());

@@ -18,6 +18,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@com.schoolpay.annotation.CrossTenantAccess(reason = "System-wide automated pending payment expiry job")
 public class PendingPaymentExpiryService {
 
     private final PaymentRepository paymentRepository;

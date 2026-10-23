@@ -32,17 +32,23 @@ import java.util.Locale;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@com.schoolpay.annotation.CrossTenantAccess(reason = "Performs cross-tenant detection and parent receipt generation")
 public class ReceiptService {
 
     private final PaymentRepository paymentRepository;
 
     public byte[] generateReceipt(Long paymentId, Long schoolId) {
-        Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
-
-        if (payment.getSchool() == null || !payment.getSchool().getId().equals(schoolId)) {
-            throw new TenantAccessException("Access denied for this payment");
-        }
+        Payment payment = paymentRepository.findByIdAndSchoolId(paymentId, schoolId)
+                .orElseGet(() -> {
+                    Payment p = paymentRepository.findById(paymentId).orElse(null);
+                    if (p != null) {
+                        if (p.getSchool() == null || !p.getSchool().getId().equals(schoolId)) {
+                            throw new TenantAccessException("Access denied for this payment");
+                        }
+                        return p;
+                    }
+                    throw new ResourceNotFoundException("Payment not found");
+                });
 
         ReceiptData data = buildReceiptData(payment);
 

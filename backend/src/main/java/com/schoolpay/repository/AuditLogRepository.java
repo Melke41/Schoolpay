@@ -22,6 +22,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
     List<AuditLog> findByResourceTypeAndResourceId(String resourceType, Long resourceId);
 
+    List<AuditLog> findByResourceTypeAndResourceIdAndSchoolId(String resourceType, Long resourceId, Long schoolId);
+
     List<AuditLog> findTop100ByOrderByLoggedAtDesc();
 
     @Query("SELECT a FROM AuditLog a WHERE " +
