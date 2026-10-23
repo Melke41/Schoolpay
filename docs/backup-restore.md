@@ -4,7 +4,7 @@
 
 | Metric | Target | Notes |
 |---|---|---|
-| **Recovery Point Objective (RPO)** | **24 hours** | Backups execute daily at 01:30 Africa/Addis_Ababa. Maximum data loss in a total catastrophic event is 24h. |
+| **Recovery Point Objective (RPO)** | **24 hours** | Backups execute daily at 01:30 Africa/Addis_Ababa (22:30 UTC). Maximum data loss in a total catastrophic event is 24h. |
 | **Recovery Time Objective (RTO)** | **< 45 minutes** | Time required to download, decrypt, and restore into a fresh database. |
 | **Encryption Standard** | **`age` (X25519)** | Asymmetric encryption. Only public key is on the droplet; private key is offline. |
 | **Off-Site Storage** | **S3-compatible (Backblaze B2 / DO Spaces)** | Geographically isolated from application servers. |
@@ -28,7 +28,61 @@
 
 ---
 
-## 3. Cryptographic Key Architecture
+## 3. Server Tool Prerequisites (Ubuntu 22.04 LTS)
+
+### 3.1 Install PostgreSQL Client 16+ via Official PGDG Repo
+The `pg_dump` client major version must match or exceed the server's major version (PostgreSQL 16):
+```bash
+# Add official PostgreSQL repository
+sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg
+sudo apt-get update
+sudo apt-get install -y postgresql-client-16
+```
+
+### 3.2 Install `age` Encryption Tool
+```bash
+sudo apt-get update && sudo apt-get install -y age
+```
+
+### 3.3 Install `rclone` via Official Installation Method
+Do NOT use outdated distribution packages. Use the official rclone install script:
+```bash
+sudo -v ; curl https://rclone.org/install.sh | sudo bash
+```
+Configure your remote object storage:
+```bash
+rclone config
+# Name: spaces (or b2)
+# Type: s3
+# Provider: DigitalOcean (or Backblaze)
+# Enter access_key_id, secret_access_key, and endpoint
+```
+
+---
+
+## 4. Connection String & URL-Encoding Rules
+
+The backup script connects directly via `DB_BACKUP_URL` (DIRECT or SESSION pooler on port 5432, **never** transaction pooler port 6543).
+
+> [!WARNING]
+> **Special Characters in Database Passwords:**
+> If the Supabase password contains special characters, they **must be percent-encoded (URL-encoded)**:
+> - `@` $\rightarrow$ `%40`
+> - `:` $\rightarrow$ `%3A`
+> - `/` $\rightarrow$ `%2F`
+> - `#` $\rightarrow$ `%23`
+> - `%` $\rightarrow$ `%25`
+> - `!` $\rightarrow$ `%21`
+> - `?` $\rightarrow$ `%3F`
+> 
+> *Example:* If your password is `P@ss#w:rd!`, the encoded string is `P%40ss%23w%3Ard%21`.
+> Correct URL:
+> `postgresql://postgres.myproject:P%40ss%23w%3Ard%21@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require`
+
+---
+
+## 5. Cryptographic Key Architecture
 
 SchoolPay uses [age encryption](https://github.com/FiloSottile/age) for backup security.
 
@@ -49,21 +103,101 @@ AGE-SECRET-KEY-1...
 - **Private Key (`AGE-SECRET-KEY-1...`)**:
   - Saved in the company password manager (1Password / Bitwarden).
   - Saved on an offline encrypted USB drive in a secure safe.
-  - **NEVER** stored on the DigitalOcean droplet. Even if the droplet is completely compromised, the attacker cannot read any historical or current backup archives.
+  - **NEVER stored on the DigitalOcean droplet.** Even if the droplet is completely compromised, an attacker cannot read any historical or current backup archives.
 
 ---
 
-## 4. Disaster Recovery Scenarios
+## 6. Systemd Automated Daily Backup Timer
+
+The backup runs daily at **01:30 Africa/Addis_Ababa** (which is permanently **22:30 UTC** of the previous day, since Ethiopia is UTC+3 year-round with zero daylight saving time).
+
+### Installing the Timer
+```bash
+sudo cp scripts/backup/schoolpay-backup.service /etc/systemd/system/
+sudo cp scripts/backup/schoolpay-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now schoolpay-backup.timer
+```
+
+### Verifying Timer Schedule
+Confirm the exact schedule using `systemd-analyze calendar`:
+```bash
+systemd-analyze calendar "*-*-* 22:30:00 UTC"
+# Output shows:
+# Normalized form: *-*-* 22:30:00 UTC
+#     Next elapse: Fri 2026-10-24 22:30:00 UTC
+#        (in UTC+3: Sat 2026-10-25 01:30:00 EAT)
+```
+Or test with explicit timezone:
+```bash
+systemd-analyze calendar "*-*-* 01:30:00 Africa/Addis_Ababa"
+```
+
+Check active timer status:
+```bash
+systemctl list-timers schoolpay-backup.timer
+```
+
+---
+
+## 7. Monthly Restore Drill & Verification
+
+Testing backups is as important as creating them. SchoolPay provides `scripts/backup/restore-test.sh` to download the latest backup, decrypt it, restore it into a scratch database, and run automated integrity queries.
+
+### Option A: Run Drill from a Separate Machine (PREFERRED)
+The safest approach is running the drill on your development PC or a dedicated staging machine, keeping the private key off the production droplet entirely:
+```bash
+# On your local PC or staging machine with PostgreSQL running:
+./scripts/backup/restore-test.sh \
+  --scratch-url "postgresql://postgres:postgres@localhost:5432/schoolpay_restore_test" \
+  --key-file /path/to/offline/schoolpay-backup-key.txt
+```
+
+### Option B: Run Drill on the Production Droplet with a Temporary Scratch Server
+Since the production droplet only has `postgresql-client` installed (application runs in Docker), follow these steps to spin up a temporary scratch database:
+
+1. **Install and start temporary PostgreSQL server**:
+   ```bash
+   sudo apt-get update && sudo apt-get install -y postgresql
+   sudo systemctl start postgresql
+   sudo -u postgres psql -c "CREATE USER scratch_user WITH PASSWORD 'scratch_pass' SUPERUSER;"
+   sudo -u postgres createdb -O scratch_user schoolpay_restore_test
+   ```
+
+2. **Supply the temporary key file and execute drill**:
+   Copy your private key to `/tmp/temp-age-key.txt`.
+   The script enforces an interlock: if the key is located under `/root` or `/opt/schoolpay`, it refuses to run unless `--i-understand-temporary-key` is passed, and it shreds the key with `shred -u` immediately upon decryption or script termination.
+   ```bash
+   ./scripts/backup/restore-test.sh \
+     --scratch-url "postgresql://scratch_user:scratch_pass@localhost:5432/schoolpay_restore_test" \
+     --key-file /tmp/temp-age-key.txt \
+     --i-understand-temporary-key
+   ```
+
+3. **Verify Report**:
+   Ensure all table counts (schools, students, payments, flyway migrations) and orphan checks report `[PASS]`.
+
+4. **Tear down and remove temporary PostgreSQL server**:
+   ```bash
+   sudo -u postgres dropdb schoolpay_restore_test
+   sudo -u postgres dropuser scratch_user
+   sudo systemctl stop postgresql
+   sudo apt-get purge -y postgresql postgresql-contrib
+   sudo rm -rf /var/lib/postgresql /etc/postgresql
+   ```
+
+---
+
+## 8. Disaster Recovery Scenarios
 
 ### Scenario A: Complete Database Catastrophe (Full Restore)
-
-To restore the full database into a fresh PostgreSQL instance:
+To restore the full database into a fresh production or staging PostgreSQL instance:
 
 ```bash
-# 1. Download the latest backup from remote object storage
+# 1. Download latest encrypted backup from object storage
 rclone copyto spaces:schoolpay-backups/daily/schoolpay_prod_YYYYMMDD_HHMMSSZ.dump.age /tmp/latest.dump.age
 
-# 2. Decrypt the archive using your offline private key
+# 2. Decrypt archive using your offline private key
 age -d -i /path/to/schoolpay-backup-key.txt -o /tmp/restored.dump /tmp/latest.dump.age
 
 # 3. Restore schema, tables, and data into target database
@@ -83,9 +217,6 @@ shred -u /tmp/restored.dump
 ---
 
 ### Scenario B: Single Table Restore (e.g. Accidental Truncate of `students`)
-
-To restore a single table without impacting other tables:
-
 ```bash
 # 1. Decrypt archive to temporary file
 age -d -i /path/to/key.txt -o /tmp/restore.dump /tmp/latest.dump.age
@@ -107,12 +238,13 @@ shred -u /tmp/restore.dump
 ---
 
 ### Scenario C: "Oops a School Admin Deleted Data" Recovery
-
 When a school admin accidentally deletes or corrupts records (e.g. students or fee configurations), do **NOT** overwrite the entire production database.
 
 1. **Restore into a local scratch database**:
    ```bash
-   ./scripts/backup/restore-test.sh --scratch-url "postgresql://postgres:postgres@localhost:5432/scratch_db" --key-file /path/to/key.txt
+   ./scripts/backup/restore-test.sh \
+     --scratch-url "postgresql://postgres:postgres@localhost:5432/scratch_db" \
+     --key-file /path/to/key.txt
    ```
 2. **Export the specific school's records from the scratch database**:
    ```sql
@@ -136,60 +268,32 @@ When a school admin accidentally deletes or corrupts records (e.g. students or f
 
 ---
 
-## 5. Supabase Storage Backup (School Logos)
+## 9. Supabase Storage Backup (School Logos)
 
 School logos are stored in Supabase Storage under the bucket `school-assets` (paths `school-logos/{schoolId}/`).
+A standalone backup script is provided at `scripts/backup/backup-storage.sh`.
 
-### Storage Backup Script / Command
-Using the Supabase Storage REST API with the `SUPABASE_SERVICE_KEY`:
-
+### Manual or Scheduled Execution
 ```bash
-#!/usr/bin/env bash
-# scripts/backup/backup-storage.sh
-set -euo pipefail
+chmod +x scripts/backup/backup-storage.sh
+./scripts/backup/backup-storage.sh
+```
+It queries the Supabase Storage REST API using `SUPABASE_SERVICE_KEY`, downloads all logo files, and syncs them to off-site object storage (`${RCLONE_REMOTE}/storage/school-logos/`).
 
-: "${SUPABASE_URL:?Must be set}"
-: "${SUPABASE_SERVICE_KEY:?Must be set}"
-BACKUP_DIR="/tmp/schoolpay_storage_$(date +%Y%m%d)"
-mkdir -p "$BACKUP_DIR"
-
-# List all objects in school-assets bucket
-OBJECTS=$(curl -s -X POST "${SUPABASE_URL}/storage/v1/object/list/school-assets" \
-  -H "Authorization: Bearer ${SUPABASE_SERVICE_KEY}" \
-  -H "Content-Type: application/json" \
-  -d '{"prefix": "school-logos", "limit": 1000}')
-
-# Download each file
-echo "$OBJECTS" | jq -r '.[].name' | while read -r file; do
-    if [[ -n "$file" && "$file" != "null" ]]; then
-        echo "Backing up: $file"
-        curl -s -o "${BACKUP_DIR}/$(basename "$file")" \
-          "${SUPABASE_URL}/storage/v1/object/school-assets/school-logos/${file}" \
-          -H "Authorization: Bearer ${SUPABASE_SERVICE_KEY}"
-    fi
-done
-
-# Sync to off-site object storage
-rclone copy "$BACKUP_DIR" "${RCLONE_REMOTE}/storage/"
-rm -rf "$BACKUP_DIR"
+Supports dry-run testing:
+```bash
+./scripts/backup/backup-storage.sh --dry-run
 ```
 
 ---
 
-## 6. What is NOT Covered by Database Dumps
-- Active WebSocket connections or in-flight HTTP requests.
-- Refresh tokens generated after the backup timestamp (users will be asked to re-login once).
-- SMS history logs that occurred between 01:30 AM and disaster moment.
-
----
-
-## 7. Monthly Restore-Drill Checklist
+## 10. Monthly Restore-Drill Checklist
 
 Conduct this drill on the 1st of every month:
 
 - [ ] **Step 1:** Download the latest monthly backup (`schoolpay_prod_...dump.age`) from object storage.
-- [ ] **Step 2:** Retrieve private age key from the offline password manager.
-- [ ] **Step 3:** Run `./scripts/backup/restore-test.sh --scratch-url "..." --key-file "..."`.
+- [ ] **Step 2:** Retrieve private age key from offline password manager.
+- [ ] **Step 3:** Run `restore-test.sh` against a scratch database (preferred: separate machine; or temporary scratch server on droplet).
 - [ ] **Step 4:** Verify `RESTORE DRILL REPORT` displays all green `[PASS]` checks.
 - [ ] **Step 5:** Verify row counts for `schools`, `students`, and `payments` match expected growth.
 - [ ] **Step 6:** Verify foreign key queries report 0 orphaned records.

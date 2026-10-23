@@ -1,10 +1,12 @@
 [Unit]
-Description=Run SchoolPay Database Backup Daily at 01:30 Africa/Addis_Ababa
+Description=Run SchoolPay Database Backup Daily at 01:30 Africa/Addis_Ababa (22:30 UTC)
 Requires=schoolpay-backup.service
 
 [Timer]
-# 01:30 AM Africa/Addis_Ababa (EAT) is 22:30 UTC of previous day
-OnCalendar=*-*-* 01:30:00 Africa/Addis_Ababa
+# 01:30:00 Africa/Addis_Ababa is exactly 22:30:00 UTC (EAT is permanently UTC+3, zero DST).
+# Using 22:30:00 UTC guarantees exact execution regardless of the droplet's local timezone.
+# Verify with: systemd-analyze calendar "*-*-* 22:30:00 UTC"
+OnCalendar=*-*-* 22:30:00 UTC
 Persistent=true
 
 [Install]

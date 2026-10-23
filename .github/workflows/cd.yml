@@ -54,6 +54,7 @@ jobs:
             ${{ secrets.DOCKER_USERNAME }}/schoolpay-frontend:${{ github.sha }}
           build-args: |
             VITE_API_BASE_URL=${{ secrets.API_URL }}
+            VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

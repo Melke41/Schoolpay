@@ -26,6 +26,13 @@ None required — CI uses Embedded PostgreSQL 16 binaries (no external database 
 - VERCEL_ORG_ID: from vercel.com → Settings → General
 - VERCEL_PROJECT_ID: from project settings
 
+### Error Tracking (Sentry — Optional)
+- SENTRY_DSN: backend Sentry DSN (e.g. https://key@oXXXXXX.ingest.sentry.io/XXXXXXX)
+- VITE_SENTRY_DSN: frontend Sentry DSN (e.g. https://pubkey@oXXXXXX.ingest.sentry.io/XXXXXXX)
+- SENTRY_AUTH_TOKEN: auth token for uploading frontend source maps (optional, skipped if unset)
+- SENTRY_ORG: Sentry organization slug
+- SENTRY_PROJECT: Sentry project slug
+
 ## Repository Environments
 Create a "production" environment in:
 GitHub → Settings → Environments → New environment

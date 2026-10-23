@@ -150,28 +150,54 @@ fi
 for bin in pg_dump pg_restore psql age rclone; do
     if ! command -v "$bin" >/dev/null 2>&1; then
         log_error "Required tool '$bin' is not installed."
-        if [[ "$bin" =~ ^pg_ ]]; then
-            log_error "Install PostgreSQL client 16+ via PGDG repo: apt-get install -y postgresql-client-16"
-        fi
+        case "$bin" in
+            pg_*)
+                log_error "Install PostgreSQL client 16+ via official PGDG repository:"
+                log_error "  sudo sh -c 'echo \"deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main\" > /etc/apt/sources.list.d/pgdg.list'"
+                log_error "  curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg"
+                log_error "  sudo apt-get update && sudo apt-get install -y postgresql-client-16"
+                ;;
+            rclone)
+                log_error "Install rclone via official install script:"
+                log_error "  sudo -v ; curl https://rclone.org/install.sh | sudo bash"
+                ;;
+            age)
+                log_error "Install age via package manager:"
+                log_error "  sudo apt-get install -y age"
+                ;;
+        esac
         exit 1
     fi
 done
 
 # Version check: ensure pg_dump major version >= server major version
-CLIENT_VERSION=$(pg_dump --version | grep -oE '[0-9]+' | head -n 1)
-SERVER_VERSION=$(psql "$DB_BACKUP_URL" -t -A -c "SHOW server_version;" 2>/dev/null | grep -oE '^[0-9]+' || echo "")
+CLIENT_MAJOR=$(pg_dump --version | sed -E 's/.* \(PostgreSQL\) ([0-9]+).*/\1/' || echo "")
+if [[ -z "$CLIENT_MAJOR" || ! "$CLIENT_MAJOR" =~ ^[0-9]+$ ]]; then
+    CLIENT_MAJOR=$(pg_dump --version | grep -oE '[0-9]+' | head -n 1 || echo "")
+fi
 
-if [[ -z "$SERVER_VERSION" ]]; then
+# Extract server major version using server_version_num (e.g. 160002 -> 16) or SHOW server_version (e.g. 16.2 -> 16)
+SERVER_MAJOR=$(psql "$DB_BACKUP_URL" -t -A -c "SELECT current_setting('server_version_num')::integer / 10000;" 2>/dev/null || echo "")
+if [[ -z "$SERVER_MAJOR" || ! "$SERVER_MAJOR" =~ ^[0-9]+$ ]]; then
+    SERVER_MAJOR=$(psql "$DB_BACKUP_URL" -t -A -c "SHOW server_version;" 2>/dev/null | grep -oE '^[0-9]+' || echo "")
+fi
+
+if [[ -z "$SERVER_MAJOR" ]]; then
     log_error "Could not determine PostgreSQL server version from database connection."
+    log_error "Verify connectivity to the database host, and verify that any special characters"
+    log_error "in DB_BACKUP_URL (e.g. '@' -> '%40', ':' -> '%3A', '#' -> '%23') are URL-encoded."
     exit 1
 fi
 
-log "PostgreSQL Client Major: $CLIENT_VERSION | Server Major: $SERVER_VERSION"
+log "PostgreSQL Client Major: $CLIENT_MAJOR | Server Major: $SERVER_MAJOR"
 
-if [[ "$CLIENT_VERSION" -lt "$SERVER_VERSION" ]]; then
-    log_error "pg_dump version ($CLIENT_VERSION) is older than server version ($SERVER_VERSION)."
-    log_error "pg_dump will fail or produce incomplete dumps. Upgrade postgresql-client to match server major version."
-    log_error "Run: sudo apt-get install -y postgresql-client-$SERVER_VERSION"
+if [[ "$CLIENT_MAJOR" -lt "$SERVER_MAJOR" ]]; then
+    log_error "VERSION MISMATCH ERROR: pg_dump client major version ($CLIENT_MAJOR) is older than PostgreSQL server major version ($SERVER_MAJOR)."
+    log_error "pg_dump from an older major version cannot dump from a newer PostgreSQL server."
+    log_error "Upgrade postgresql-client to version $SERVER_MAJOR on Ubuntu 22.04 via the official PGDG repo:"
+    log_error "  sudo sh -c 'echo \"deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main\" > /etc/apt/sources.list.d/pgdg.list'"
+    log_error "  curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/postgresql.gpg"
+    log_error "  sudo apt-get update && sudo apt-get install -y postgresql-client-$SERVER_MAJOR"
     exit 1
 fi
 

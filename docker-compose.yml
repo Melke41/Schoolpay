@@ -28,6 +28,9 @@ services:
       - APP_CORS_ALLOWED_ORIGINS=${APP_CORS_ALLOWED_ORIGINS:-http://localhost:3000}
       - SPRING_PROFILES_ACTIVE=dev
       - SEED_TEST_DATA=${SEED_TEST_DATA:-true}
+      - SENTRY_DSN=${SENTRY_DSN}
+      - SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT:-dev}
+      - SENTRY_RELEASE=${SENTRY_RELEASE:-}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/health"]
       interval: 30s
@@ -44,6 +47,7 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_API_BASE_URL=http://localhost:8080/api
+        - VITE_SENTRY_DSN=${VITE_SENTRY_DSN:-}
     container_name: schoolpay-frontend
     ports:
       - "3000:80"

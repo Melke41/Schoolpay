@@ -1370,7 +1370,15 @@ performant, deployable multi-school SaaS platform.
     - Decrypts with runtime `--key-file`, restores schema/data, and runs automated sanity checks (core table counts, latest payment, Flyway history, foreign key orphan checks), outputting a PASS/FAIL report.
   - `scripts/backup/schoolpay-backup.service` & `schoolpay-backup.timer`: Systemd timer for daily execution at 01:30 Africa/Addis_Ababa.
   - `docs/backup-restore.md`: Complete disaster recovery runbook covering full DB restore, single table restore, accidental school admin deletion recovery, Supabase tier PITR comparison, storage backup, and monthly drill checklist.
-  - Choice for `GET /api/superadmin/backup/status`: Exposes backup health and dead-man's-switch status without coupling production DB write-access to the external backup script.
+  - Backup Monitoring: Removed guessed `GET /api/superadmin/backup/status` to avoid returning unverified data. Backup freshness and alerting rely exclusively on Healthchecks.io dead-man's switch (`HEALTHCHECK_PING_URL`).
+  - `scripts/backup/backup-storage.sh`: Dedicated Supabase Storage backup script backing up school logos to off-site object storage via REST API and `rclone`.
+  - Step 5b Review Hardening:
+    - `docker-compose.prod.yml` & `docker-compose.yml`: Passes `SENTRY_DSN=${SENTRY_DSN}` without defaults to backend, and `VITE_SENTRY_DSN` build arg to frontend.
+    - Verified with `SentryInitializationTest`: Sentry is a complete no-op when `sentry.dsn` is blank, and initializes properly when DSN is set.
+    - `scripts/backup/restore-test.sh`: Enforces key safety interlock — refuses execution if age key is under `/root` or `/opt/schoolpay` unless `--i-understand-temporary-key` is supplied; shreds temporary key with `shred -u` immediately upon decryption or exit.
+    - `scripts/backup/backup-db.sh`: Compares client and server major versions cleanly and fails with exact PGDG repo upgrade commands if client < server. Tool prerequisites use official rclone installer (`curl https://rclone.org/install.sh | sudo bash`).
+    - `schoolpay-backup.timer`: Uses `OnCalendar=*-*-* 22:30:00 UTC` (01:30 EAT year-round) for host timezone neutrality; verified with `systemd-analyze calendar`.
+    - Documented URL-encoding rules for `DB_BACKUP_URL` passwords in `env.production.template` and `docs/backup-restore.md`.
 - **Part B: Error Tracking (Sentry):**
   - Backend: Added `io.sentry:sentry-spring-boot-starter-jakarta:7.18.1`. Complete no-op when `SENTRY_DSN` is empty.
   - Privacy enforcement: `sendDefaultPii=false`, request bodies dropped, authorization/cookies stripped, query strings scrubbed.
@@ -1404,7 +1412,7 @@ performant, deployable multi-school SaaS platform.
 - **Part D: Data Protection Documentation:**
   - `docs/data-protection.md`: Technical privacy breakdown detailing student/parent data collected, destination security, retention periods, and Ethiopian legal review notes.
 - **Testing & Verification:**
-  - Backend test suite: **171 automated tests, 100% passing** against real PostgreSQL 16 binaries (zero Docker).
+  - Backend test suite: **173 automated tests, 100% passing** against real PostgreSQL 16 binaries (zero Docker).
   - Frontend: `npm run build` passing with **zero TypeScript errors**.
 
 ## Known Issues & Fixes Applied

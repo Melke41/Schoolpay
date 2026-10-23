@@ -144,6 +144,7 @@ vercel --prod
 
 Set environment variables in Vercel dashboard:
 - VITE_API_BASE_URL: https://api.schoolpay.et/api
+- VITE_SENTRY_DSN: (Optional) https://public_key@oXXXXXX.ingest.us.sentry.io/XXXXXXX (leave blank to disable frontend Sentry)
 
 ### Option B: Deploy via GitHub Integration
 
@@ -156,6 +157,7 @@ Set environment variables in Vercel dashboard:
    - Node.js Version: 20
 4. Add Environment Variables:
    - VITE_API_BASE_URL = https://api.schoolpay.et/api
+   - VITE_SENTRY_DSN = (Optional) https://public_key@oXXXXXX.ingest.us.sentry.io/XXXXXXX
 5. Deploy
 
 ### Custom Domain on Vercel
