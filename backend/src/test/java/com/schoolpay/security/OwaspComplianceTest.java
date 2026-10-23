@@ -16,11 +16,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment = 
-    SpringBootTest.WebEnvironment.RANDOM_PORT)
-@TestPropertySource(locations = 
-    "classpath:application-test.properties")
-public class OwaspComplianceTest {
+public class OwaspComplianceTest extends com.schoolpay.AbstractPostgresIT {
 
     @LocalServerPort
     private int port;

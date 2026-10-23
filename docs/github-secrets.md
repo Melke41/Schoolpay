@@ -4,7 +4,7 @@ Go to: GitHub → Schoolpay repo → Settings →
 Secrets and variables → Actions
 
 ## CI Secrets (needed for tests)
-None required — CI uses test profile with H2
+None required — CI uses Embedded PostgreSQL 16 binaries (no external database or Docker required)
 
 ## CD Secrets (needed for deployment)
 

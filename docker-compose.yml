@@ -13,14 +13,21 @@ services:
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
       - JWT_SECRET=${JWT_SECRET}
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}
+      - COOKIE_DOMAIN=${COOKIE_DOMAIN:-localhost}
+      - COOKIE_SAME_SITE=${COOKIE_SAME_SITE:-Lax}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
       - AT_USERNAME=${AT_USERNAME:-sandbox}
-      - AT_API_KEY=${AT_API_KEY:-mock-api-key}
+      - AT_API_KEY=${AT_API_KEY}
       - AT_SENDER_ID=${AT_SENDER_ID:-SchoolPay}
       - AT_SANDBOX=${AT_SANDBOX:-true}
       - TELEBIRR_SANDBOX=${TELEBIRR_SANDBOX:-true}
       - CBE_SANDBOX=${CBE_SANDBOX:-true}
       - APP_CORS_ALLOWED_ORIGINS=${APP_CORS_ALLOWED_ORIGINS:-http://localhost:3000}
       - SPRING_PROFILES_ACTIVE=dev
+      - SEED_TEST_DATA=${SEED_TEST_DATA:-true}
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/health"]
       interval: 30s

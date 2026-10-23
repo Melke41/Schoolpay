@@ -9,8 +9,7 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
-public class SqlInjectionAuditTest {
+public class SqlInjectionAuditTest extends com.schoolpay.AbstractPostgresIT {
 
     @Autowired
     private InputSanitizer inputSanitizer;

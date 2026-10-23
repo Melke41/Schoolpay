@@ -92,5 +92,5 @@ Before going live with real schools:
 If production DB issues occur:
 1. Revert Docker image to previous tag
 2. Supabase point-in-time recovery available
-3. Schema changes are additive only (ddl-auto=update)
+3. Schema changes are versioned and additive via Flyway (ddl-auto=validate)
 4. No destructive migrations in codebase

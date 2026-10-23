@@ -33,12 +33,13 @@ SchoolPay/
 ## Tech Stack
 
 ### Backend
-- Java 25 (project uses Java 17 features, runs on 25)
+- Java 17 (project targets Java 17 bytecode, runs on Java 17-25)
 - Spring Boot 3.5.x
 - Spring Security 6 with JWT (jjwt library)
 - Spring Data JPA + Hibernate
+- Flyway (flyway-core, flyway-database-postgresql) — versioned schema migrations
 - PostgreSQL (Supabase) — production database
-- H2 (in-memory) — test database only
+- Embedded PostgreSQL 16 (`io.zonky.test`) — test database (real PostgreSQL binaries started by JVM, NO Docker)
 - Apache POI 5.2.5 — Excel report generation
 - OpenPDF 1.3.30 — PDF receipt generation
 - BCrypt — password hashing
@@ -58,13 +59,8 @@ SchoolPay/
 
 ## Database: Supabase PostgreSQL
 
-### Connection (Pooler URL — use this one):
-```
-Host: aws-0-eu-west-1.pooler.supabase.com
-Port: 5432
-Database: postgres
-User: postgres.ieclkebrnyhvdtfzjthl
-```
+### Connection:
+See backend/.env for database connection parameters.
 
 ### Tables (all created by Hibernate auto-ddl):
 - schools
@@ -94,10 +90,7 @@ User: postgres.ieclkebrnyhvdtfzjthl
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-$env:DB_URL="jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres?user=postgres.ieclkebrnyhvdtfzjthl&password=YOUR-SUPABASE-PASSWORD&sslmode=require"
-$env:DB_USERNAME="postgres"
-$env:DB_PASSWORD="YOUR-SUPABASE-PASSWORD"
-$env:JWT_SECRET="schoolpay_production_jwt_secret_key_that_is_at_least_64_characters_long_hs256"
+# Connection parameters and secrets are loaded from backend/.env (see backend/.env.example)
 cd 'C:\Users\hp\Desktop\School Pay\SchoolPay\backend'
 .\mvnw -DskipTests spring-boot:run
 ```
@@ -116,8 +109,8 @@ npm run dev
 ---
 
 ## Test Credentials
-- Super Admin: phone=0900000000 / password=Admin@2024!
-- School Admin: phone=0911000003 / password=Admin@123!
+- Super Admin: phone=0900000000 / password: see backend/.env (seeded via DataSeeder)
+- School Admin: phone=0911000003 / password: see backend/.env (seeded via DataSeeder)
 - School: Rift Valley Academy (ID: 3, Alaba, Ethiopia)
 - Students: Abebe Kebede (ID:2), Sara Tadesse (ID:3), 
   Dawit Haile (ID:4)
@@ -140,6 +133,8 @@ npm run dev
 9. Payment amount comes from feeType.amount — never from client
 10. Duplicate payment check: same studentId + feeTypeId + 
     month + year + PAID status = blocked
+11. Docker is NOT available on the dev machine: never use Testcontainers or suggest docker commands for local work
+12. All schema changes go through a new Flyway migration. Never use ddl-auto=update/create. Entity changes without a matching migration fail SchemaMigrationTest
 
 ### Frontend:
 1. TanStack Query v5 object syntax ONLY:
@@ -147,7 +142,7 @@ npm run dev
    useMutation({ mutationFn: ... })
    queryClient.invalidateQueries({ queryKey: [...] })
 2. All API calls through /frontend/src/api/client.ts axios instance
-3. BASE_URL hardcoded in client.ts as 'http://localhost:8080/api'
+3. API URL resolved dynamically via VITE_API_BASE_URL (defaults to 'http://localhost:8080/api' in dev; validated on startup via envCheck.ts)
 4. Auth state from Zustand store — never directly from localStorage
 5. Token stored under key: schoolpay_token
 6. User stored under key: schoolpay_user
@@ -923,37 +918,7 @@ All in /frontend/src/components/common/:
 
 ---
 
-## Phase 8: DevOps & Deployment — COMPLETE
-
-### Steps Completed
-- Step 1: Docker images (multi-stage, non-root)
-- Step 2: GitHub Actions CI/CD, env profiles
-- Step 3: DigitalOcean deployment, nginx SSL
-- Step 4: Vercel frontend, production DB checklist
-- Step 5: Monitoring, metrics, health endpoints
-
-### Deployment Architecture
-- Frontend: Vercel (global CDN) or Docker + nginx
-- Backend: DigitalOcean Droplet (Docker container)
-- Database: Supabase PostgreSQL (external)
-- DNS: schoolpay.et → DigitalOcean droplet
-- SSL: Let's Encrypt via certbot
-
-### Monitoring
-- Uptime: UptimeRobot (free, 5-min checks)
-- Health endpoint: GET /api/health (public)
-- Detailed health: GET /api/health/detailed (super admin)
-- Metrics: GET /api/superadmin/metrics (super admin)
-- Logs: Docker json-file driver, 10MB rotation
-- Backup: Daily CSV export, 30-day retention
-
-### CI/CD Flow
-1. Push to feature branch → CI tests run
-2. PR to develop → tests + Docker build check
-3. PR to main → CD deploys to DigitalOcean
-4. Vercel deploys frontend automatically on main push
-
-### Phase 9: Multi-School Onboarding
+## Phase 9: Multi-School Onboarding
 - Step 1: Self-service school registration (COMPLETE)
   - Backend:
     - `SchoolRegistration` entity extending `BaseEntity` (`schoolName`, `schoolAddress`, `schoolPhone`, `schoolType`, `estimatedStudentCount`, `city`, `region`, `contactName`, `contactPhone`, `contactEmail`, `contactRole`, `status`, `rejectionReason`, `approvedAt`, `approvedByPhone`, `createdSchoolId`).
@@ -1248,21 +1213,77 @@ All 5 steps of Phase 9 (Multi-School Onboarding) are COMPLETE:
 - Centralized triggerFileDownload in utils/download.ts
 
 ### Production Checklist (Before Going Live)
+- [x] Fail-fast validator halts prod startup on missing/placeholder secrets
+- [ ] Rotate database password in Supabase console
 - [ ] Set app.seed-test-data=false in prod
 - [ ] Set COOKIE_SECURE=true in prod
 - [ ] Set AT_SANDBOX=false (real SMS)
 - [ ] Set TELEBIRR_SANDBOX=false
 - [ ] Set CBE_SANDBOX=false
-- [ ] Change super admin password from Admin@2024!
+- [ ] Change default seeded super admin password
 - [ ] Set real SCHOOLPAY_MERCHANT_PHONE
 - [ ] Verify VITE_API_BASE_URL in Vercel/Docker
 - [ ] Run database indexes SQL in Supabase
 - [ ] Set up UptimeRobot monitoring
 - [ ] Configure GitHub secrets for CD
 
-### Project Status: PRODUCTION READY
-All 10 phases complete. SchoolPay is a secure,
+### Project Status: PRODUCTION READY & HARDENED
+All 10 phases complete, Phase 11 hardening underway. SchoolPay is a secure,
 performant, deployable multi-school SaaS platform.
+
+---
+
+## Phase 11: Production Hardening & Launch Readiness
+
+### Step 1 — Secrets, Config Validation & Documentation Cleanup (COMPLETE)
+- **Secrets Audit & Sanitization:**
+  - Audited git history and repository for committed secrets.
+  - Replaced all real-looking credentials and project references across `.env.docker.example`, `scripts/env.production.template`, `backend/.env.example`, `backend/src/main/resources/application.properties`, and documentation with clear placeholders (`CHANGE_ME_GENERATE_WITH_openssl_rand_base64_64`, `CHANGE_ME_SUPABASE_DB_PASSWORD`, etc.).
+  - Removed all database connection strings, project IDs, and seed passwords from `AGENT_MEMORY.md`, referencing `backend/.env` instead.
+- **Fail-Fast Configuration Validation (`ProductionConfigValidator`):**
+  - Removed default fallback value for `jwt.secret` in `application.properties`.
+  - Implemented `@Component` `ProductionConfigValidator` with `@PostConstruct` check that stops application startup in `prod` Spring profile if:
+    1. `JWT_SECRET` is shorter than 64 characters or equals a known placeholder/default.
+    2. `DB_PASSWORD` is empty or whitespace.
+    3. `COOKIE_SECURE` (`app.cookie.secure`) is not true.
+    4. Any sandbox mode (`payment.telebirr.sandbox-mode`, `payment.telebirr.cbe-sandbox-mode`, `sms.africastalking.sandbox-mode`) is true.
+    5. `app.seed-test-data` is true.
+  - In non-production profiles (`dev`, `test`, default), violations emit warnings rather than aborting startup.
+  - Created 13 unit tests in `ProductionConfigValidatorTest` and integration startup failure test in `ProdProfileStartupTest`. Total backend tests: 140, 100% passing.
+- **Docker Compose Consistency:**
+  - Standardized network name to `schoolpay-network` across both `docker-compose.yml` and `docker-compose.prod.yml`.
+  - Added all required environment variables to `docker-compose.prod.yml` (`COOKIE_SECURE`, `COOKIE_DOMAIN`, `COOKIE_SAME_SITE`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, Telebirr/CBE keys, merchant account, seed flags).
+  - Stripped all default values for secrets across both compose files.
+- **Documentation Overhaul:**
+  - Fully rewrote `README.md` with accurate stack (PostgreSQL/Supabase, Java 17), prerequisites, environment configuration, local run scripts, Docker instructions, and test commands.
+  - Cleaned `AGENT_MEMORY.md` of contradictions (Java version, 15m/7d JWT expiry, dynamic `VITE_API_BASE_URL`, removed duplicated Phase 8 section and stale MySQL references).
+
+### Step 2 — Flyway Migrations & Real-PostgreSQL Tests (NO DOCKER) (COMPLETE)
+- **Constraint Note:** Docker is NOT available on the dev machine: never use Testcontainers or suggest docker commands for local work. Tests run as a normal (non-admin) Windows user.
+- **Dependencies (`backend/pom.xml`):**
+  - Added `flyway-core` and `flyway-database-postgresql` (Spring Boot managed version).
+  - Added `io.zonky.test:embedded-postgres:2.2.2` (test scope) with `embedded-postgres-binaries-bom:16.7.0` (pinned to PostgreSQL 16.7.0 binaries). Real PostgreSQL binaries run by the JVM, 0 Docker dependencies.
+  - Added `flyway-maven-plugin` configured with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` env vars for baseline/migrate commands without Docker.
+- **Migration Scripts (`backend/src/main/resources/db/migration/`):**
+  - `V1__baseline_schema.sql`: Full baseline schema matching existing JPA entities (15 tables: `schools`, `admins`, `parents`, `students`, `fee_types`, `payments`, `subscriptions`, `notifications`, `reminder_logs`, `notification_preferences`, `refresh_tokens`, `login_attempts`, `audit_logs`, `school_registrations`, `import_jobs`).
+  - `V2__performance_indexes.sql`: 13 production performance and composite tenant indexes (`school_id + month + year` on payments, `school_id + is_active` on students, `student_id + paid_at DESC`, `school_id + year + month` on subscriptions, etc.).
+  - `V3__constraints_hardening.sql`: Safe domain constraints (CHECK `amount > 0` on payments & fee_types, CHECK `amount >= 0` on subscriptions, CHECK valid months 1-12, NOT NULL on tenant `school_id` for subscriptions, notifications, reminder_logs). All statements idempotent via `DO $$` blocks.
+- **Configuration per Profile:**
+  - `application.properties`: `spring.flyway.enabled=true`, `spring.flyway.validate-on-migrate=true`, `spring.jpa.hibernate.ddl-auto=validate`.
+  - Documented rule: existing production DB contains V1 schema and must be baselined at version 1 once via `mvnw flyway:baseline`. Fresh databases (dev, tests, staging) run V1-V3 automatically.
+  - Supabase advisory locks note: requires session pooler (port 5432) or direct connection, not transaction pooler (port 6543).
+  - Extended `ProductionConfigValidator`: halts production startup if `spring.jpa.hibernate.ddl-auto` is anything other than `validate` or `none`.
+- **Embedded PostgreSQL 16 Test Suite:**
+  - Created `AbstractPostgresIT`: starts ONE singleton embedded PostgreSQL 16 instance per JVM, dynamically configures DataSource properties, runs Flyway migrations, and registers clean shutdown hook.
+  - Migrated integration tests (`OwaspComplianceTest`, `SqlInjectionAuditTest`, `SchoolpayApplicationTests`) to extend `AbstractPostgresIT`.
+  - Created `SchemaMigrationTest`: validates clean V1-V3 migration on empty database, verifies Hibernate `validate` passes (no entity/migration drift), and verifies second migration is a no-op.
+  - Created `PostgreSqlRepositoryTest`: verifies PostgreSQL aggregation queries (`getMonthlyTotals`, `getFeeTypeBreakdown`, `getMethodBreakdown`, `getPeakPaymentDays` with standard HQL `DAY(p.paidAt)`), duplicate payment check, and unique constraint on `subscription_tx_ref`.
+  - Purged H2: Removed H2 dependency and `application-h2.properties`; updated `.github/workflows/ci.yml` to remove H2 profile flags.
+  - Total backend tests: 148 automated tests, 100% passing against real PostgreSQL 16.
+- **Golden Rules:**
+  - All schema changes go through a new Flyway migration (`V<N>__short_description.sql`).
+  - Never edit an applied migration file.
+  - Never use `ddl-auto=update` or `create`. Entity changes without a matching migration fail `SchemaMigrationTest`.
 
 ---
 
@@ -1270,11 +1291,11 @@ performant, deployable multi-school SaaS platform.
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
   $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-- Aiven MySQL free tier terminated — migrated to Supabase
+- Database hosted on Supabase PostgreSQL (multi-tenant schema)
 - VITE_API_BASE_URL properly configured via import.meta.env with localhost fallback and .env.production / build-args
 - CORS must include both port 5173 and 5174 — 
   Vite sometimes uses different ports
-- JWT tokens expire after 24 hours — re-login if 401 appears
+- JWT access tokens expire after 15 minutes; silent refresh automatically rotates via 7-day HttpOnly refresh cookies
 - PowerShell loses variables between sessions — 
   always re-login at start of each test session
 

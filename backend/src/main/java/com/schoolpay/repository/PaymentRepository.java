@@ -139,7 +139,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
         Pageable pageable);
 
     // Peak payment days — ONE aggregation
-    @Query("SELECT FUNCTION('DAY', p.paidAt), " +
+    @Query("SELECT DAY(p.paidAt), " +
            "COUNT(p), " +
            "COALESCE(SUM(p.amount), 0) " +
            "FROM Payment p " +
@@ -147,7 +147,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
            "AND p.year = :year " +
            "AND p.status = 'PAID' " +
            "AND p.paidAt IS NOT NULL " +
-           "GROUP BY FUNCTION('DAY', p.paidAt) " +
+           "GROUP BY DAY(p.paidAt) " +
            "ORDER BY COUNT(p) DESC")
     List<Object[]> getPeakPaymentDays(
         @Param("schoolId") Long schoolId,

@@ -12,7 +12,7 @@ SchoolPay utilizes GitHub Actions for continuous integration (CI) and continuous
 - **Jobs**:
   - `backend-test`:
     - Java 17 Temurin setup with Maven caching.
-    - Runs unit/integration tests with `SPRING_PROFILES_ACTIVE=test` against in-memory H2 database.
+    - Runs unit/integration tests against Embedded PostgreSQL 16 binaries (no Docker required).
     - Uploads Surefire test reports (`backend/target/surefire-reports/`).
     - Packages backend JAR without tests and uploads `backend-jar` artifact.
   - `frontend-test`:
@@ -50,4 +50,4 @@ SchoolPay utilizes GitHub Actions for continuous integration (CI) and continuous
 - `dev` (`application-dev.properties`): Verbose logging, relaxed rate limits, all payment gateways in sandbox mode.
 - `staging` (`application-staging.properties`): Info logging, production rate limits, sandbox payment providers, report notifications enabled.
 - `prod` (`application-prod.properties`): Minimal logging (WARN/ERROR), strict rate limits, production payment gateways, HikariCP connection pool tuning (pool-size: 10, min-idle: 2).
-- `test` (`application-test.properties`): In-memory H2 database, zero external dependencies, isolated integration test suite.
+- `test` (`application-test.properties`): Embedded PostgreSQL 16 database, zero external dependencies, isolated integration test suite.

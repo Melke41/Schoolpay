@@ -1,0 +1,141 @@
+package com.schoolpay.config;
+
+import jakarta.annotation.PostConstruct;
+import lombok.Getter;
+import lombok.Setter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+@Component
+@Getter
+@Setter
+public class ProductionConfigValidator {
+
+    private static final Logger log = LoggerFactory.getLogger(ProductionConfigValidator.class);
+
+    private static final Set<String> KNOWN_PLACEHOLDERS = Set.of(
+            "schoolpay_production_jwt_secret_key_that_is_at_least_64_characters_long_hs256",
+            "test_jwt_secret_key_that_is_at_least_64_characters_long_for_hs256",
+            "your_jwt_secret_key_minimum_64_characters",
+            "generate_a_64_char_secret_key_here"
+    );
+
+    @Value("${jwt.secret:}")
+    private String jwtSecret;
+
+    @Value("${spring.datasource.password:}")
+    private String dbPassword;
+
+    @Value("${app.cookie.secure:false}")
+    private boolean cookieSecure;
+
+    @Value("${payment.telebirr.sandbox-mode:false}")
+    private boolean telebirrSandbox;
+
+    @Value("${payment.telebirr.cbe-sandbox-mode:false}")
+    private boolean cbeSandbox;
+
+    @Value("${sms.africastalking.sandbox-mode:false}")
+    private boolean atSandbox;
+
+    @Value("${app.seed-test-data:false}")
+    private boolean seedTestData;
+
+    @Value("${spring.jpa.hibernate.ddl-auto:validate}")
+    private String ddlAuto;
+
+    @Autowired(required = false)
+    private Environment environment;
+
+    private Boolean forceProdProfile = null;
+
+    @PostConstruct
+    public void validateOnStartup() {
+        validate();
+    }
+
+    public List<String> validate() {
+        boolean isProd = isProdActive();
+        List<String> violations = getViolations();
+
+        if (isProd) {
+            if (!violations.isEmpty()) {
+                String errorMessage = "Production configuration validation failed with " + violations.size()
+                        + " violation(s):\n - " + String.join("\n - ", violations);
+                log.error("CRITICAL PRODUCTION CONFIGURATION ERROR:\n{}", errorMessage);
+                throw new IllegalStateException(errorMessage);
+            }
+            log.info("Production configuration validation passed: All production security and environment checks satisfied.");
+        } else {
+            for (String violation : violations) {
+                log.warn("Non-production configuration notice (dev/test): {}", violation);
+            }
+        }
+
+        return violations;
+    }
+
+    public List<String> getViolations() {
+        List<String> violations = new ArrayList<>();
+
+        if (isInvalidJwtSecret(jwtSecret)) {
+            violations.add("JWT_SECRET is shorter than 64 characters or equals a known placeholder");
+        }
+        if (dbPassword == null || dbPassword.trim().isEmpty()) {
+            violations.add("DB_PASSWORD is empty");
+        }
+        if (!cookieSecure) {
+            violations.add("COOKIE_SECURE (app.cookie.secure) is not true");
+        }
+        if (telebirrSandbox) {
+            violations.add("TELEBIRR_SANDBOX (payment.telebirr.sandbox-mode) is true");
+        }
+        if (cbeSandbox) {
+            violations.add("CBE_SANDBOX (payment.telebirr.cbe-sandbox-mode) is true");
+        }
+        if (atSandbox) {
+            violations.add("AT_SANDBOX (sms.africastalking.sandbox-mode) is true");
+        }
+        if (seedTestData) {
+            violations.add("app.seed-test-data is true");
+        }
+        if (ddlAuto == null || (!"validate".equalsIgnoreCase(ddlAuto.trim()) && !"none".equalsIgnoreCase(ddlAuto.trim()))) {
+            violations.add("spring.jpa.hibernate.ddl-auto must be 'validate' or 'none' in production (was '" + ddlAuto + "')");
+        }
+
+        return violations;
+    }
+
+    public boolean isInvalidJwtSecret(String secret) {
+        if (secret == null || secret.trim().length() < 64) {
+            return true;
+        }
+        String normalized = secret.trim().toLowerCase(Locale.ROOT);
+        if (normalized.contains("change_me")
+                || normalized.contains("generate")
+                || normalized.contains("your_")
+                || normalized.contains("your-")
+                || normalized.contains("yourproject")
+                || normalized.contains("placeholder")) {
+            return true;
+        }
+        return KNOWN_PLACEHOLDERS.contains(normalized);
+    }
+
+    public boolean isProdActive() {
+        if (forceProdProfile != null) {
+            return forceProdProfile;
+        }
+        return environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+    }
+}
