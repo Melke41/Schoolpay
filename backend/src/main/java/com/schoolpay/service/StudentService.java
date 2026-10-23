@@ -292,6 +292,7 @@ public class StudentService {
         return mapToResponse(saved);
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public StudentFeeStatusResponse getStudentFeeStatus(Long studentId, Long schoolId) {
         Student student = findStudentScoped(studentId, schoolId);
 

@@ -1,0 +1,156 @@
+{
+  "schoolId" : 1,
+  "schoolName" : "Alpha Academy",
+  "year" : 2026,
+  "currentMonthName" : "October",
+  "totalActiveStudents" : 3,
+  "totalStudentsPaidThisMonth" : 1,
+  "collectionRateThisMonth" : 33.3,
+  "totalCollectedThisMonth" : 200.00,
+  "totalCollectedThisYear" : 1900.00,
+  "totalPaymentsThisYear" : 5,
+  "monthlyTrend" : [ {
+    "month" : 1,
+    "monthName" : "Jan",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  }, {
+    "month" : 2,
+    "monthName" : "Feb",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  }, {
+    "month" : 3,
+    "monthName" : "Mar",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  }, {
+    "month" : 4,
+    "monthName" : "Apr",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  }, {
+    "month" : 5,
+    "monthName" : "May",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  }, {
+    "month" : 6,
+    "monthName" : "Jun",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  }, {
+    "month" : 7,
+    "monthName" : "Jul",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  }, {
+    "month" : 8,
+    "monthName" : "Aug",
+    "totalCollected" : 1200.00,
+    "paymentCount" : 3,
+    "studentsPaid" : 2,
+    "collectionRate" : 66.7
+  }, {
+    "month" : 9,
+    "monthName" : "Sep",
+    "totalCollected" : 500.00,
+    "paymentCount" : 1,
+    "studentsPaid" : 1,
+    "collectionRate" : 33.3
+  }, {
+    "month" : 10,
+    "monthName" : "Oct",
+    "totalCollected" : 200.00,
+    "paymentCount" : 1,
+    "studentsPaid" : 1,
+    "collectionRate" : 33.3
+  }, {
+    "month" : 11,
+    "monthName" : "Nov",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  }, {
+    "month" : 12,
+    "monthName" : "Dec",
+    "totalCollected" : 0,
+    "paymentCount" : 0,
+    "studentsPaid" : 0,
+    "collectionRate" : 0.0
+  } ],
+  "feeTypeBreakdown" : [ {
+    "feeTypeName" : "Grade 5 Tuition",
+    "feeTypeCategory" : "TUITION",
+    "totalCollected" : 1500.00,
+    "paymentCount" : 3,
+    "percentage" : 78.95
+  }, {
+    "feeTypeName" : "School Bus Service",
+    "feeTypeCategory" : "BUS",
+    "totalCollected" : 400.00,
+    "paymentCount" : 2,
+    "percentage" : 21.05
+  } ],
+  "methodBreakdown" : [ {
+    "method" : "CASH",
+    "count" : 2,
+    "totalAmount" : 700.00,
+    "percentage" : 36.84
+  }, {
+    "method" : "CBE",
+    "count" : 1,
+    "totalAmount" : 500.00,
+    "percentage" : 26.32
+  }, {
+    "method" : "TELEBIRR",
+    "count" : 2,
+    "totalAmount" : 700.00,
+    "percentage" : 36.84
+  } ],
+  "topUnpaidStudents" : [ {
+    "studentId" : 2,
+    "studentName" : "Hanna Bethlehem",
+    "grade" : "Grade 5",
+    "totalOutstanding" : 0,
+    "unpaidFeesCount" : 1
+  }, {
+    "studentId" : 3,
+    "studentName" : "Yonas Girma",
+    "grade" : "Grade 4",
+    "totalOutstanding" : 0,
+    "unpaidFeesCount" : 1
+  } ],
+  "peakPaymentDays" : [ {
+    "dayOfMonth" : 5,
+    "paymentCount" : 1,
+    "totalAmount" : 200.00
+  }, {
+    "dayOfMonth" : 10,
+    "paymentCount" : 2,
+    "totalAmount" : 1000.00
+  }, {
+    "dayOfMonth" : 11,
+    "paymentCount" : 1,
+    "totalAmount" : 200.00
+  }, {
+    "dayOfMonth" : 12,
+    "paymentCount" : 1,
+    "totalAmount" : 500.00
+  } ]
+}

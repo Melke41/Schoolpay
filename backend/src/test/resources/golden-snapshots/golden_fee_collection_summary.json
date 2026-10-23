@@ -1,0 +1,29 @@
+{
+  "month" : 10,
+  "year" : 2026,
+  "feeTypeSummary" : [ {
+    "feeTypeName" : "Grade 5 Tuition",
+    "category" : "Tuition",
+    "expected" : 1500.0,
+    "collected" : 0.0,
+    "rate" : "0.0%"
+  }, {
+    "feeTypeName" : "School Bus Service",
+    "category" : "Bus",
+    "expected" : 400.0,
+    "collected" : 200.0,
+    "rate" : "50.0%"
+  }, {
+    "feeTypeName" : "Grade 4 Tuition",
+    "category" : "Tuition",
+    "expected" : 1350.0,
+    "collected" : 0.0,
+    "rate" : "0.0%"
+  }, {
+    "feeTypeName" : "Total / Overall",
+    "category" : "",
+    "expected" : 3250.0,
+    "collected" : 200.0,
+    "rate" : "6.2%"
+  } ]
+}

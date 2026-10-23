@@ -1,0 +1,41 @@
+{
+  "month" : 10,
+  "year" : 2026,
+  "monthName" : "October",
+  "schoolId" : 1,
+  "schoolName" : "Alpha Academy",
+  "totalStudentsChecked" : 3,
+  "totalWithUnpaidFees" : 3,
+  "totalReminded" : 2,
+  "totalSkipped" : 1,
+  "totalAlreadyPaid" : 0,
+  "details" : [ {
+    "studentId" : 1,
+    "studentName" : "Kidus Alemayehu",
+    "grade" : "Grade 5",
+    "parentPhone" : "0911223344",
+    "hasParentAccount" : true,
+    "unpaidFeeNames" : [ "Grade 5 Tuition", "Grade 4 Tuition" ],
+    "totalOutstanding" : 950.00,
+    "reminderStatus" : "SENT"
+  }, {
+    "studentId" : 2,
+    "studentName" : "Hanna Bethlehem",
+    "grade" : "Grade 5",
+    "parentPhone" : "0922334455",
+    "hasParentAccount" : true,
+    "unpaidFeeNames" : [ "Grade 5 Tuition", "Grade 4 Tuition" ],
+    "totalOutstanding" : 950.00,
+    "reminderStatus" : "SENT"
+  }, {
+    "studentId" : 3,
+    "studentName" : "Yonas Girma",
+    "grade" : "Grade 4",
+    "parentPhone" : null,
+    "hasParentAccount" : false,
+    "unpaidFeeNames" : [ "Grade 5 Tuition", "School Bus Service", "Grade 4 Tuition" ],
+    "totalOutstanding" : 1150.00,
+    "reminderStatus" : "SKIPPED"
+  } ],
+  "sentAt" : "2026-10-23T10:00:00"
+}

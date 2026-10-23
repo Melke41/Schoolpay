@@ -1,0 +1,75 @@
+{
+  "totalStudents" : 4,
+  "activeStudents" : 3,
+  "collectedThisMonth" : 200.00,
+  "unpaidThisMonth" : 2,
+  "tuitionCollected" : 0,
+  "busCollected" : 200.00,
+  "last6MonthsTrend" : [ {
+    "monthName" : "May",
+    "month" : 5,
+    "year" : 2026,
+    "totalCollected" : 0
+  }, {
+    "monthName" : "Jun",
+    "month" : 6,
+    "year" : 2026,
+    "totalCollected" : 0
+  }, {
+    "monthName" : "Jul",
+    "month" : 7,
+    "year" : 2026,
+    "totalCollected" : 0
+  }, {
+    "monthName" : "Aug",
+    "month" : 8,
+    "year" : 2026,
+    "totalCollected" : 1200.00
+  }, {
+    "monthName" : "Sep",
+    "month" : 9,
+    "year" : 2026,
+    "totalCollected" : 500.00
+  }, {
+    "monthName" : "Oct",
+    "month" : 10,
+    "year" : 2026,
+    "totalCollected" : 200.00
+  } ],
+  "recentPayments" : [ {
+    "id" : 5,
+    "studentName" : "Kidus Alemayehu",
+    "feeTypeName" : "School Bus Service",
+    "amount" : 200.00,
+    "paymentMethod" : "CASH",
+    "paidAt" : "2026-10-05T14:00:00"
+  }, {
+    "id" : 4,
+    "studentName" : "Kidus Alemayehu",
+    "feeTypeName" : "Grade 5 Tuition",
+    "amount" : 500.00,
+    "paymentMethod" : "TELEBIRR",
+    "paidAt" : "2026-09-10T09:30:00"
+  }, {
+    "id" : 3,
+    "studentName" : "Hanna Bethlehem",
+    "feeTypeName" : "Grade 5 Tuition",
+    "amount" : 500.00,
+    "paymentMethod" : "CBE",
+    "paidAt" : "2026-08-12T12:00:00"
+  }, {
+    "id" : 2,
+    "studentName" : "Kidus Alemayehu",
+    "feeTypeName" : "School Bus Service",
+    "amount" : 200.00,
+    "paymentMethod" : "TELEBIRR",
+    "paidAt" : "2026-08-11T11:00:00"
+  }, {
+    "id" : 1,
+    "studentName" : "Kidus Alemayehu",
+    "feeTypeName" : "Grade 5 Tuition",
+    "amount" : 500.00,
+    "paymentMethod" : "CASH",
+    "paidAt" : "2026-08-10T10:00:00"
+  } ]
+}

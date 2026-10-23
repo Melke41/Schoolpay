@@ -1,0 +1,62 @@
+{
+  "month" : 10,
+  "year" : 2026,
+  "totalOutstanding" : 3050.0,
+  "items" : [ {
+    "studentName" : "Kidus Alemayehu",
+    "grade" : "Grade 5",
+    "parentName" : "Alemayehu Tadesse",
+    "parentPhone" : "0911223344",
+    "feeTypeName" : "Grade 5 Tuition",
+    "amountDue" : 500.0,
+    "status" : "UNPAID"
+  }, {
+    "studentName" : "Kidus Alemayehu",
+    "grade" : "Grade 5",
+    "parentName" : "Alemayehu Tadesse",
+    "parentPhone" : "0911223344",
+    "feeTypeName" : "Grade 4 Tuition",
+    "amountDue" : 450.0,
+    "status" : "UNPAID"
+  }, {
+    "studentName" : "Hanna Bethlehem",
+    "grade" : "Grade 5",
+    "parentName" : "Bethlehem Haile",
+    "parentPhone" : "0922334455",
+    "feeTypeName" : "Grade 5 Tuition",
+    "amountDue" : 500.0,
+    "status" : "UNPAID"
+  }, {
+    "studentName" : "Hanna Bethlehem",
+    "grade" : "Grade 5",
+    "parentName" : "Bethlehem Haile",
+    "parentPhone" : "0922334455",
+    "feeTypeName" : "Grade 4 Tuition",
+    "amountDue" : 450.0,
+    "status" : "UNPAID"
+  }, {
+    "studentName" : "Yonas Girma",
+    "grade" : "Grade 4",
+    "parentName" : "Girma Assefa",
+    "parentPhone" : "0933445566",
+    "feeTypeName" : "Grade 5 Tuition",
+    "amountDue" : 500.0,
+    "status" : "UNPAID"
+  }, {
+    "studentName" : "Yonas Girma",
+    "grade" : "Grade 4",
+    "parentName" : "Girma Assefa",
+    "parentPhone" : "0933445566",
+    "feeTypeName" : "School Bus Service",
+    "amountDue" : 200.0,
+    "status" : "UNPAID"
+  }, {
+    "studentName" : "Yonas Girma",
+    "grade" : "Grade 4",
+    "parentName" : "Girma Assefa",
+    "parentPhone" : "0933445566",
+    "feeTypeName" : "Grade 4 Tuition",
+    "amountDue" : 450.0,
+    "status" : "UNPAID"
+  } ]
+}
