@@ -2,7 +2,6 @@ package com.schoolpay.monitoring;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Tags;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -15,6 +14,11 @@ public class SchoolPayMetrics {
     private final Counter loginSuccessCounter;
     private final Counter loginFailureCounter;
     private final Counter smsCounter;
+    private final Counter webhookRejectedCounter;
+    private final Counter webhookReplayedCounter;
+    private final Counter paymentReviewQueuedCounter;
+    private final Counter reconciliationRunFailedCounter;
+    private final Counter smsFailedCounter;
 
     public SchoolPayMetrics(MeterRegistry meterRegistry) {
         this.meterRegistry = meterRegistry;
@@ -33,6 +37,26 @@ public class SchoolPayMetrics {
 
         this.smsCounter = Counter.builder("schoolpay.sms.sent")
             .description("SMS messages sent")
+            .register(meterRegistry);
+
+        this.webhookRejectedCounter = Counter.builder("webhook_rejected")
+            .description("Rejected webhooks due to invalid signature or bad payload")
+            .register(meterRegistry);
+
+        this.webhookReplayedCounter = Counter.builder("webhook_replayed")
+            .description("Duplicate replayed webhooks detected")
+            .register(meterRegistry);
+
+        this.paymentReviewQueuedCounter = Counter.builder("payment_review_queued")
+            .description("Payments queued for manual review")
+            .register(meterRegistry);
+
+        this.reconciliationRunFailedCounter = Counter.builder("reconciliation_run_failed")
+            .description("Failed daily payment reconciliation executions")
+            .register(meterRegistry);
+
+        this.smsFailedCounter = Counter.builder("sms_failed")
+            .description("SMS dispatch failures")
             .register(meterRegistry);
     }
 
@@ -69,6 +93,60 @@ public class SchoolPayMetrics {
             smsCounter.increment();
             if (type != null) {
                 meterRegistry.counter("schoolpay.sms.sent.by_type", "type", type).increment();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public void recordWebhookRejected(String gateway, String reason) {
+        try {
+            webhookRejectedCounter.increment();
+            if (gateway != null) {
+                meterRegistry.counter("webhook_rejected.by_gateway", "gateway", gateway).increment();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public void recordWebhookReplayed(String gateway) {
+        try {
+            webhookReplayedCounter.increment();
+            if (gateway != null) {
+                meterRegistry.counter("webhook_replayed.by_gateway", "gateway", gateway).increment();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public void recordPaymentReviewQueued(String reason) {
+        try {
+            paymentReviewQueuedCounter.increment();
+            if (reason != null) {
+                meterRegistry.counter("payment_review_queued.by_reason", "reason", reason).increment();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public void recordReconciliationRunFailed() {
+        try {
+            reconciliationRunFailedCounter.increment();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public void recordScheduledJobFailed(String jobName) {
+        try {
+            meterRegistry.counter("scheduled_job_failed", "job", jobName != null ? jobName : "unknown").increment();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public void recordSmsFailed(String type) {
+        try {
+            smsFailedCounter.increment();
+            if (type != null) {
+                meterRegistry.counter("sms_failed.by_type", "type", type).increment();
             }
         } catch (Exception ignored) {
         }

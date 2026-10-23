@@ -1,0 +1,15 @@
+[Unit]
+Description=SchoolPay Automated PostgreSQL Database Backup
+After=network.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/schoolpay
+EnvironmentFile=/opt/schoolpay/.env.production
+ExecStart=/bin/bash /opt/schoolpay/scripts/backup/backup-db.sh
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

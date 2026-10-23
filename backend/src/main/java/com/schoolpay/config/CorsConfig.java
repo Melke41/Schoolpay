@@ -41,13 +41,15 @@ public class CorsConfig {
             "Accept",
             "Origin",
             "X-Requested-With",
-            "X-Forwarded-For"
+            "X-Forwarded-For",
+            "X-Request-Id"
         ));
 
         // Expose these headers to the browser
         configuration.setExposedHeaders(Arrays.asList(
             "Content-Disposition",
-            "X-Rate-Limit-Remaining"
+            "X-Rate-Limit-Remaining",
+            "X-Request-Id"
         ));
 
         configuration.setAllowCredentials(true);

@@ -53,9 +53,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             } catch (RuntimeException e) {
                 response.setStatus(429); // Too Many Requests
                 response.setContentType("application/json");
+                String reqId = org.slf4j.MDC.get("requestId");
                 response.getWriter().write(
                     "{\"error\":\"Too Many Requests\"," +
-                    "\"message\":\"" + e.getMessage() + "\"}"
+                    "\"message\":\"" + e.getMessage() + "\"," +
+                    "\"requestId\":\"" + (reqId != null ? reqId : "") + "\"}"
                 );
             }
         } finally {

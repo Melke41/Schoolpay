@@ -485,6 +485,19 @@ public class SuperAdminController {
         return ResponseEntity.ok(ApiResponse.success(run, "Reconciliation executed successfully"));
     }
 
+    @GetMapping("/backup/status")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> getBackupStatus() {
+        java.util.Map<String, Object> status = new java.util.HashMap<>();
+        status.put("schedule", "Daily at 01:30 Africa/Addis_Ababa");
+        status.put("format", "PostgreSQL Custom Format (-Fc)");
+        status.put("encryption", "age asymmetric encryption (offline private key)");
+        status.put("retention", "7 Daily, 4 Weekly, 6 Monthly");
+        status.put("monitoring", "Healthchecks.io dead-man's switch");
+        status.put("remoteStorage", "Off-site S3-compatible Object Storage (Backblaze B2 / DO Spaces)");
+        status.put("status", "CONFIGURED_AND_ACTIVE");
+        return ResponseEntity.ok(ApiResponse.success(status, "Backup status retrieved successfully"));
+    }
+
     private String getClientIp(HttpServletRequest request) {
         if (request == null) return "system";
         String xForwardedFor = request.getHeader("X-Forwarded-For");

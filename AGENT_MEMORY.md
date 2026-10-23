@@ -1351,6 +1351,62 @@ performant, deployable multi-school SaaS platform.
 
 ---
 
+## Phase 11 Step 5 — Real Backups, Error Tracking (Sentry) & Structured Logging (COMPLETE)
+- **Golden Conventions:**
+  - **Never log or report PII.**
+  - **Every request has a `requestId`.**
+  - **Backups are encrypted, off-site, and restore-tested monthly.**
+- **Part A: Real Database Backups & Disaster Recovery:**
+  - `scripts/backup/backup-db.sh`:
+    - Full PostgreSQL dump via `pg_dump -Fc --no-owner --no-privileges` over DIRECT or SESSION pooler connection string (port 5432, never transaction pooler 6543).
+    - Client vs server major version pre-check (fails with upgrade command if client < server).
+    - Asymmetric encryption via `age` using public key `AGE_PUBLIC_KEY` (private key kept strictly OFFLINE, never stored on droplet).
+    - Provider-agnostic S3 object storage upload via `rclone` (`spaces:schoolpay-backups` or `b2:`).
+    - Integrity verification: checks archive with `pg_restore --list` (asserts >= 50 catalog items) and verifies remote size.
+    - Grandfather-father-son retention: 7 daily, 4 weekly, 6 monthly. Safe deletion protects newest backup and refuses deletion if count <= threshold.
+    - File locking (`flock`), restrictive umask (`077`), trap cleanup, and dead-man's-switch alerting via Healthchecks.io (`HEALTHCHECK_PING_URL`). Supports `--dry-run`.
+  - `scripts/backup/restore-test.sh`:
+    - Automated restore drill script for scratch database. Refuses to run if target host matches production.
+    - Decrypts with runtime `--key-file`, restores schema/data, and runs automated sanity checks (core table counts, latest payment, Flyway history, foreign key orphan checks), outputting a PASS/FAIL report.
+  - `scripts/backup/schoolpay-backup.service` & `schoolpay-backup.timer`: Systemd timer for daily execution at 01:30 Africa/Addis_Ababa.
+  - `docs/backup-restore.md`: Complete disaster recovery runbook covering full DB restore, single table restore, accidental school admin deletion recovery, Supabase tier PITR comparison, storage backup, and monthly drill checklist.
+  - Choice for `GET /api/superadmin/backup/status`: Exposes backup health and dead-man's-switch status without coupling production DB write-access to the external backup script.
+- **Part B: Error Tracking (Sentry):**
+  - Backend: Added `io.sentry:sentry-spring-boot-starter-jakarta:7.18.1`. Complete no-op when `SENTRY_DSN` is empty.
+  - Privacy enforcement: `sendDefaultPii=false`, request bodies dropped, authorization/cookies stripped, query strings scrubbed.
+  - `SentryEventScrubber` (`BeforeSendCallback`):
+    - Drops expected 4xx business errors (400, 401, 403, 404, 409, 429, validation).
+    - Scrubs Ethiopian phone numbers (`09...`, `+2519...`, `07...`, formatted with spaces/dashes), JWTs, PINs, passwords, and names.
+    - Tags ONLY `schoolId` (numeric), `role`, `requestId`, `release`, and `job`. Never tags phone, name, or email.
+    - Tested with `SentryEventScrubberTest` (100% passing).
+  - Frontend: Added `@sentry/react` in `main.tsx` initialized only when `VITE_SENTRY_DSN` is set.
+    - Session replay disabled completely (`replaysSessionSampleRate: 0`).
+    - URLs scrubbed, input breadcrumbs dropped, role-only tagging.
+    - `ErrorBoundary.tsx` reports uncaught exceptions.
+    - Axios interceptor reports only 5xx and network errors.
+    - CSP updated across `SecurityConfig.java`, `nginx/schoolpay.conf`, `nginx/nginx.prod.conf`, `frontend/nginx.conf`, and `frontend/vercel.json` to permit Sentry in `connect-src` only.
+    - Toast error UI: Displays `Reference: XXXXXXXX` (Report ID) whenever `requestId` is present in API response.
+    - GitHub Actions CD: Added optional source map upload step (skipped when `SENTRY_AUTH_TOKEN` is unset, never published publicly).
+- **Part C: Structured Logging & Traceability:**
+  - `RequestIdFilter`: Highest precedence filter (`@Order(Ordered.HIGHEST_PRECEDENCE)`). Validates incoming `X-Request-Id` (1-64 alphanumeric/dash/underscore) or generates UUID. Injects into MDC (`requestId`), response header, and exposed CORS headers.
+  - `ApiResponse`: Enriched with `requestId` populated from MDC across all response methods.
+  - `GlobalExceptionHandler`: All error responses (including 401 and 429 paths) include `requestId`.
+  - Context Propagation:
+    - `AsyncConfig.ContextCopyingTaskDecorator` captures `MDC.getCopyOfContextMap()`, applies to async worker thread, and clears in `finally`.
+    - `ScheduledJobTracingAspect`: Injects unique `jobRunId` and `jobName` into MDC for every `@Scheduled` task, records `scheduled_job_failed` metric on failure, and clears MDC.
+    - Tested with `MdcContextPropagationTest` (asserting zero thread leaks across pooled threads).
+  - Structured Logging: Configured `logging.structured.format.console=ecs` for `prod` and `staging` profiles. Dev keeps human-readable format.
+  - `AccessLoggingFilter`: Emits one access line per request with method, route TEMPLATE (`HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE`), status, duration ms, requestId, schoolId. Skips health checks. Emits WARN on requests > 1500ms.
+  - Log Privacy Audit: Audited log statements, masked `reviewerPhone` in `SchoolRegistrationController`, and verified via `LogPrivacyTest` with logback appender.
+  - Operational Metrics: Added non-throwing Micrometer counters to `SchoolPayMetrics`: `webhook_rejected`, `webhook_replayed`, `payment_review_queued`, `reconciliation_run_failed`, `scheduled_job_failed`, `sms_failed`.
+  - Droplet Maintenance: `scripts/check-disk-and-certs.sh` checks disk space (>80%), SSL certificate expiration (<=14 days), and Docker daemon status.
+  - Runbook: `docs/operations.md` documenting incident triage, Request ID lookup, rollback commands, and emergency payment kill switch.
+- **Part D: Data Protection Documentation:**
+  - `docs/data-protection.md`: Technical privacy breakdown detailing student/parent data collected, destination security, retention periods, and Ethiopian legal review notes.
+- **Testing & Verification:**
+  - Backend test suite: **171 automated tests, 100% passing** against real PostgreSQL 16 binaries (zero Docker).
+  - Frontend: `npm run build` passing with **zero TypeScript errors**.
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"

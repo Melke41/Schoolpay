@@ -1,6 +1,7 @@
 package com.schoolpay.exception;
 
 import com.schoolpay.dto.ApiResponse;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -14,6 +15,13 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private String getRequestId() {
+        String id = MDC.get("requestId");
+        return id != null ? id : "";
+    }
+
     @ExceptionHandler(RateLimitExceededException.class)
     public ResponseEntity<ApiResponse<Void>> handleRateLimitExceeded(RateLimitExceededException ex) {
         return ResponseEntity.status(429)
@@ -21,18 +29,20 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(IllegalPaymentStateException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalPaymentState(IllegalPaymentStateException ex) {
-        Map<String, String> body = new HashMap<>();
+    public ResponseEntity<Map<String, Object>> handleIllegalPaymentState(IllegalPaymentStateException ex) {
+        Map<String, Object> body = new HashMap<>();
         body.put("error", "Conflict");
         body.put("message", ex.getMessage());
+        body.put("requestId", getRequestId());
         return new ResponseEntity<>(body, HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleResourceNotFound(ResourceNotFoundException ex) {
-        Map<String, String> body = new HashMap<>();
+    public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
+        Map<String, Object> body = new HashMap<>();
         body.put("error", "Not Found");
         body.put("message", ex.getMessage());
+        body.put("requestId", getRequestId());
         return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
     }
 
@@ -44,20 +54,20 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(429)
                     .body(ApiResponse.rateLimitExceeded(ex.getMessage()));
         }
-        Map<String, String> body = new HashMap<>();
+        Map<String, Object> body = new HashMap<>();
         body.put("error", "Unauthorized");
         body.put("message", ex.getMessage());
+        body.put("requestId", getRequestId());
         return new ResponseEntity<>(body, HttpStatus.UNAUTHORIZED);
     }
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
-
     @ExceptionHandler(TenantAccessException.class)
-    public ResponseEntity<Map<String, String>> handleTenantAccess(TenantAccessException ex) {
+    public ResponseEntity<Map<String, Object>> handleTenantAccess(TenantAccessException ex) {
         log.warn("CROSS_TENANT_ACCESS_ATTEMPT: {}", ex.getMessage());
-        Map<String, String> body = new HashMap<>();
+        Map<String, Object> body = new HashMap<>();
         body.put("error", "Not Found");
         body.put("message", "Resource not found");
+        body.put("requestId", getRequestId());
         return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
     }
 
@@ -65,6 +75,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleValidationFailed(MethodArgumentNotValidException ex) {
         Map<String, Object> body = new HashMap<>();
         body.put("error", "Validation Failed");
+        body.put("requestId", getRequestId());
         
         Map<String, String> fields = new HashMap<>();
         ex.getBindingResult().getAllErrors().forEach(error -> {
@@ -87,17 +98,20 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(429)
                     .body(ApiResponse.rateLimitExceeded(message));
         }
-        Map<String, String> body = new HashMap<>();
+        Map<String, Object> body = new HashMap<>();
         body.put("error", "Bad Request");
         body.put("message", ex.getMessage());
+        body.put("requestId", getRequestId());
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, String>> handleGenericException(Exception ex) {
-        Map<String, String> body = new HashMap<>();
+    public ResponseEntity<Map<String, Object>> handleGenericException(Exception ex) {
+        log.error("Unhandled server exception [requestId={}]: {}", getRequestId(), ex.getMessage(), ex);
+        Map<String, Object> body = new HashMap<>();
         body.put("error", "Internal Server Error");
         body.put("message", "Something went wrong");
+        body.put("requestId", getRequestId());
         return new ResponseEntity<>(body, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }

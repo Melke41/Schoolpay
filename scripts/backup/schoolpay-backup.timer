@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SchoolPay Database Backup Daily at 01:30 Africa/Addis_Ababa
+Requires=schoolpay-backup.service
+
+[Timer]
+# 01:30 AM Africa/Addis_Ababa (EAT) is 22:30 UTC of previous day
+OnCalendar=*-*-* 01:30:00 Africa/Addis_Ababa
+Persistent=true
+
+[Install]
+WantedBy=timers.target

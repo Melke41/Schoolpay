@@ -57,6 +57,22 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Upload frontend source maps to Sentry (Optional)
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        run: |
+          echo "Uploading source maps to Sentry..."
+          cd ./frontend
+          npm ci
+          npm run build
+          npx @sentry/cli sourcemaps upload --release="${{ github.sha }}" ./dist
+          # Ensure source maps are never published publicly
+          find ./dist -name "*.map" -delete
+          echo "Source maps uploaded and stripped from public assets."
+
       - name: Deploy to DigitalOcean Droplet
         uses: appleboy/ssh-action@v1.0.0
         with:

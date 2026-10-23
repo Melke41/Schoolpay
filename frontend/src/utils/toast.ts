@@ -101,7 +101,7 @@ export const toastMessages = {
   unknownError: 'Something went wrong. Try again.',
 };
 
-// Extract error message from axios errors
+// Extract error message from axios errors and format with Report ID if available
 export const getErrorMessage = (
   error: unknown
 ): string => {
@@ -110,16 +110,29 @@ export const getErrorMessage = (
       response?: {
         data?: {
           message?: string;
+          error?: string;
+          requestId?: string;
         };
+        headers?: Record<string, string | undefined>;
       };
       message?: string;
     };
 
-    return (
+    const requestId =
+      axiosError.response?.data?.requestId ||
+      axiosError.response?.headers?.['x-request-id'];
+
+    const baseMessage =
       axiosError.response?.data?.message ||
+      axiosError.response?.data?.error ||
       axiosError.message ||
-      toastMessages.unknownError
-    );
+      toastMessages.unknownError;
+
+    if (requestId && requestId.trim()) {
+      return `${baseMessage} (Reference: ${requestId.trim()})`;
+    }
+
+    return baseMessage;
   }
   return toastMessages.unknownError;
 };

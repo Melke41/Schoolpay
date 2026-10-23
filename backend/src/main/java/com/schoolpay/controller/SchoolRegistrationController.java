@@ -25,6 +25,7 @@ public class SchoolRegistrationController {
 
     private final SchoolRegistrationService registrationService;
     private final SecurityUtil securityUtil;
+    private final com.schoolpay.util.LogMasker logMasker;
 
     // POST /api/register/school
     // PUBLIC — no auth required
@@ -82,7 +83,7 @@ public class SchoolRegistrationController {
             @Valid @RequestBody ReviewRegistrationRequest request,
             Principal principal) {
         String reviewerPhone = principal != null ? principal.getName() : securityUtil.getCurrentPhone();
-        log.info("Super admin [{}] reviewing registration ID: {} with action: {}", reviewerPhone, id, request.getAction());
+        log.info("Super admin [{}] reviewing registration ID: {} with action: {}", logMasker.maskPhone(reviewerPhone), id, request.getAction());
         SchoolRegistrationResponse response = registrationService.reviewRegistration(id, request, reviewerPhone);
         return ResponseEntity.ok(ApiResponse.success(response, "Registration " + request.getAction() + "ed successfully"));
     }

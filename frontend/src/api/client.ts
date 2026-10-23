@@ -117,6 +117,17 @@ apiClient.interceptors.response.use(
       }
     }
 
+    // Report only unexpected network / 5xx failures to Sentry, never 4xx business errors
+    const status = error.response?.status;
+    const isNetworkError = !error.response;
+    const isServerError = status && status >= 500 && status <= 599;
+
+    if ((isNetworkError || isServerError) && import.meta.env.VITE_SENTRY_DSN) {
+      import('@sentry/react').then((Sentry) => {
+        Sentry.captureException(error);
+      }).catch(() => {});
+    }
+
     return Promise.reject(error);
   }
 );

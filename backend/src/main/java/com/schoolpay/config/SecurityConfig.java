@@ -67,12 +67,18 @@ public class SecurityConfig {
                 .authenticationEntryPoint((request, response, authException) -> {
                     response.setContentType("application/json");
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.getWriter().write("{\"error\": \"Unauthorized\", \"message\": \"Invalid or missing token\"}");
+                    String reqId = org.slf4j.MDC.get("requestId");
+                    response.getWriter().write(String.format(
+                        "{\"error\": \"Unauthorized\", \"message\": \"Invalid or missing token\", \"requestId\": \"%s\"}",
+                        reqId != null ? reqId : ""));
                 })
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
                     response.setContentType("application/json");
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                    response.getWriter().write("{\"error\": \"Forbidden\", \"message\": \"You do not have access to this resource\"}");
+                    String reqId = org.slf4j.MDC.get("requestId");
+                    response.getWriter().write(String.format(
+                        "{\"error\": \"Forbidden\", \"message\": \"You do not have access to this resource\", \"requestId\": \"%s\"}",
+                        reqId != null ? reqId : ""));
                 })
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
@@ -92,7 +98,10 @@ public class SecurityConfig {
                         "font-src 'self'; " +
                         "connect-src 'self' " +
                         "http://localhost:8080 " +
-                        "https://*.supabase.co; " +
+                        "https://*.supabase.co " +
+                        "https://*.ingest.sentry.io " +
+                        "https://*.ingest.us.sentry.io " +
+                        "https://*.sentry.io; " +
                         "frame-ancestors 'none'"))
                 // HSTS — force HTTPS
                 .httpStrictTransportSecurity(hsts -> hsts

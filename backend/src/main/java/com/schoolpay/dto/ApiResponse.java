@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.slf4j.MDC;
 
 import java.time.LocalDateTime;
 
@@ -18,6 +19,15 @@ public class ApiResponse<T> {
     private String message;
     private T data;
     private LocalDateTime timestamp;
+    private String requestId;
+
+    private static String resolveRequestId() {
+        try {
+            return MDC.get("requestId");
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
 
     public static <T> ApiResponse<T> success(T data, String message) {
         return ApiResponse.<T>builder()
@@ -25,6 +35,7 @@ public class ApiResponse<T> {
                 .message(message)
                 .data(data)
                 .timestamp(LocalDateTime.now())
+                .requestId(resolveRequestId())
                 .build();
     }
 
@@ -34,6 +45,7 @@ public class ApiResponse<T> {
                 .message(message)
                 .data(null)
                 .timestamp(LocalDateTime.now())
+                .requestId(resolveRequestId())
                 .build();
     }
 
@@ -42,6 +54,7 @@ public class ApiResponse<T> {
         response.setSuccess(false);
         response.setMessage(message);
         response.setTimestamp(LocalDateTime.now());
+        response.setRequestId(resolveRequestId());
         return response;
     }
 }

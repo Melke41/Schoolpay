@@ -161,6 +161,13 @@
 			<version>1.17.2</version>
 		</dependency>
 
+		<!-- Sentry Error Tracking (Spring Boot 3 / Jakarta) -->
+		<dependency>
+			<groupId>io.sentry</groupId>
+			<artifactId>sentry-spring-boot-starter-jakarta</artifactId>
+			<version>7.18.1</version>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>

@@ -54,6 +54,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 authentication.setDetails(new JwtAuthenticationDetails(phone, schoolId, role, adminId));
                 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+
+                // MDC fields: requestId, schoolId, userId, role (NEVER phone, name, token)
+                if (schoolId != null) {
+                    org.slf4j.MDC.put("schoolId", String.valueOf(schoolId));
+                }
+                if (adminId != null) {
+                    org.slf4j.MDC.put("userId", String.valueOf(adminId));
+                }
+                if (role != null) {
+                    org.slf4j.MDC.put("role", role);
+                }
             }
         }
 

@@ -34,6 +34,7 @@ public class AsyncConfig implements AsyncConfigurer {
         public Runnable decorate(Runnable runnable) {
             Long capturedSchoolId = TenantContext.getCurrentSchoolId();
             SecurityContext capturedSecurityContext = SecurityContextHolder.getContext();
+            java.util.Map<String, String> capturedMdcContext = org.slf4j.MDC.getCopyOfContextMap();
 
             return () -> {
                 try {
@@ -47,10 +48,15 @@ public class AsyncConfig implements AsyncConfigurer {
                         SecurityContextHolder.setContext(capturedSecurityContext);
                     }
 
+                    if (capturedMdcContext != null) {
+                        org.slf4j.MDC.setContextMap(capturedMdcContext);
+                    }
+
                     runnable.run();
                 } finally {
                     TenantContext.clear();
                     SecurityContextHolder.clearContext();
+                    org.slf4j.MDC.clear();
                 }
             };
         }

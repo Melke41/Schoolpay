@@ -1,14 +1,58 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import './index.css'
-import App from './App.tsx'
-import { checkEnvironment } from './utils/envCheck'
-
-import { showError, getErrorMessage } from './utils/toast'
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as Sentry from '@sentry/react';
+import './index.css';
+import App from './App.tsx';
+import { checkEnvironment } from './utils/envCheck';
+import { showError, getErrorMessage } from './utils/toast';
 
 // Validate environment on startup
 checkEnvironment();
+
+// Initialize Sentry ONLY when VITE_SENTRY_DSN is explicitly configured
+const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
+if (sentryDsn) {
+  Sentry.init({
+    dsn: sentryDsn,
+    environment: import.meta.env.MODE || 'production',
+    release: import.meta.env.VITE_APP_VERSION || '1.0.0',
+    // Disable session replay completely to protect student/parent privacy
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
+    beforeSend(event) {
+      // Scrub sensitive query parameters from URLs
+      if (event.request?.url) {
+        event.request.url = event.request.url.replace(
+          /([?&])(token|refresh_token|pin|password|secret|key)=[^&#]*/gi,
+          '$1$2=[REDACTED]'
+        );
+      }
+
+      // Drop form input breadcrumbs
+      if (event.breadcrumbs) {
+        event.breadcrumbs = event.breadcrumbs.filter(
+          (b) => b.category !== 'ui.input' && !b.message?.toLowerCase().includes('password')
+        );
+      }
+
+      // Tag ONLY user role, never personal details
+      try {
+        const storedUser = localStorage.getItem('schoolpay_user');
+        if (storedUser) {
+          const user = JSON.parse(storedUser);
+          if (user?.role) {
+            event.tags = { ...event.tags, role: user.role };
+          }
+        }
+      } catch {
+        // Ignore parsing errors
+      }
+
+      return event;
+    },
+  });
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,4 +74,4 @@ createRoot(document.getElementById('root')!).render(
       <App />
     </QueryClientProvider>
   </StrictMode>,
-)
+);
