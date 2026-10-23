@@ -47,7 +47,8 @@ class TenantIsolationArchitectureTest {
                 "com.schoolpay.repository.NotificationRepository",
                 "com.schoolpay.repository.ReminderLogRepository",
                 "com.schoolpay.repository.AuditLogRepository",
-                "com.schoolpay.repository.ImportJobRepository"
+                "com.schoolpay.repository.ImportJobRepository",
+                "com.schoolpay.repository.StudentChargeRepository"
         );
 
         Set<String> unscopedMethods = Set.of("findById", "deleteById", "existsById", "getById");

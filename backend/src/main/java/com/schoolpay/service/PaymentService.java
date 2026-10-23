@@ -53,6 +53,9 @@ public class PaymentService {
     @Autowired(required = false)
     private PaymentStateMachine paymentStateMachine;
 
+    @Autowired(required = false)
+    private ChargeService chargeService;
+
     @Autowired
     public PaymentService(
             PaymentRepository paymentRepository,
@@ -93,6 +96,15 @@ public class PaymentService {
             throw new RuntimeException("Fee type is not active");
         }
 
+        com.schoolpay.model.StudentCharge charge = null;
+        if (chargeService != null) {
+            charge = chargeService.ensureCharge(
+                    student.getSchool().getId(), student.getId(), feeType.getId(), request.getMonth(), request.getYear());
+            if (charge != null && com.schoolpay.model.ChargeStatus.PAID.equals(charge.getStatus())) {
+                throw new RuntimeException("Payment already recorded for student in this month");
+            }
+        }
+
         boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
                 student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
         );
@@ -109,6 +121,7 @@ public class PaymentService {
                 .student(student)
                 .feeType(feeType)
                 .school(student.getSchool())
+                .charge(charge)
                 .amount(feeType.getAmount())
                 .status("PENDING")
                 .paymentMethod("CASH")

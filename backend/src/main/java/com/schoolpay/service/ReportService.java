@@ -12,6 +12,9 @@ import com.schoolpay.repository.FeeTypeRepository;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
+import com.schoolpay.repository.StudentChargeRepository;
+import com.schoolpay.model.StudentCharge;
+import com.schoolpay.model.ChargeStatus;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -53,6 +56,15 @@ public class ReportService {
     private final FeeTypeRepository feeTypeRepository;
     private final SubscriptionRepository subscriptionRepository;
     private final PdfReportBuilder pdfBuilder;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StudentChargeRepository studentChargeRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ChargeService chargeService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeeApplicabilityService feeApplicabilityService;
 
     public MonthlyReportData buildReportData(Long schoolId, Integer month, Integer year, Long adminId) {
         School school = schoolRepository.findById(schoolId)
@@ -1461,31 +1473,72 @@ public class ReportService {
         List<OutstandingItem> outstandingList = new ArrayList<>();
         BigDecimal totalOutstanding = BigDecimal.ZERO;
 
-        for (Student st : activeStudents) {
-            boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
-            List<FeeType> relevantFees = activeFeeTypes.stream()
-                    .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
-                    .collect(Collectors.toList());
-
-            for (FeeType ft : relevantFees) {
-                boolean isPaid = monthPayments.stream().anyMatch(p ->
-                        p.getStudent() != null && st.getId().equals(p.getStudent().getId())
-                                && p.getFeeType() != null && ft.getId().equals(p.getFeeType().getId())
-                );
-
-                if (!isPaid) {
-                    BigDecimal due = ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO;
-                    totalOutstanding = totalOutstanding.add(due);
-                    outstandingList.add(new OutstandingItem(
-                            st.getFullName(),
-                            st.getGrade(),
-                            st.getParentName(),
-                            st.getParentPhone(),
-                            ft.getName(),
-                            due,
-                            "UNPAID",
-                            "Overdue"
+        if (chargeService != null && feeApplicabilityService != null && studentChargeRepository != null) {
+            for (Student st : activeStudents) {
+                List<FeeType> applicable = feeApplicabilityService.getApplicableFeeTypes(st, activeFeeTypes);
+                for (FeeType ft : applicable) {
+                    chargeService.ensureCharge(schoolId, st.getId(), ft.getId(), month, year);
+                }
+            }
+            List<com.schoolpay.model.StudentCharge> charges = studentChargeRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year);
+            Map<Long, Map<Long, com.schoolpay.model.StudentCharge>> chargesByStudentAndFee = charges.stream()
+                    .filter(c -> c.getStudent() != null && c.getFeeType() != null)
+                    .collect(Collectors.groupingBy(
+                            c -> c.getStudent().getId(),
+                            Collectors.toMap(c -> c.getFeeType().getId(), c -> c, (a, b) -> a)
                     ));
+
+            for (Student st : activeStudents) {
+                List<FeeType> relevantFees = feeApplicabilityService.getApplicableFeeTypes(st, activeFeeTypes);
+                Map<Long, com.schoolpay.model.StudentCharge> studentCharges = chargesByStudentAndFee.getOrDefault(st.getId(), Collections.emptyMap());
+
+                for (FeeType ft : relevantFees) {
+                    com.schoolpay.model.StudentCharge sc = studentCharges.get(ft.getId());
+                    boolean isPaid = sc != null && com.schoolpay.model.ChargeStatus.PAID.equals(sc.getStatus());
+
+                    if (!isPaid) {
+                        BigDecimal due = sc != null ? sc.getAmountDue() : (ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
+                        totalOutstanding = totalOutstanding.add(due);
+                        outstandingList.add(new OutstandingItem(
+                                st.getFullName(),
+                                st.getGrade(),
+                                st.getParentName(),
+                                st.getParentPhone(),
+                                ft.getName(),
+                                due,
+                                "UNPAID",
+                                "Overdue"
+                        ));
+                    }
+                }
+            }
+        } else {
+            for (Student st : activeStudents) {
+                boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
+                List<FeeType> relevantFees = activeFeeTypes.stream()
+                        .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
+                        .collect(Collectors.toList());
+
+                for (FeeType ft : relevantFees) {
+                    boolean isPaid = monthPayments.stream().anyMatch(p ->
+                            p.getStudent() != null && st.getId().equals(p.getStudent().getId())
+                                    && p.getFeeType() != null && ft.getId().equals(p.getFeeType().getId())
+                    );
+
+                    if (!isPaid) {
+                        BigDecimal due = ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO;
+                        totalOutstanding = totalOutstanding.add(due);
+                        outstandingList.add(new OutstandingItem(
+                                st.getFullName(),
+                                st.getGrade(),
+                                st.getParentName(),
+                                st.getParentPhone(),
+                                ft.getName(),
+                                due,
+                                "UNPAID",
+                                "Overdue"
+                        ));
+                    }
                 }
             }
         }
@@ -1662,6 +1715,15 @@ public class ReportService {
         List<Payment> monthPayments = paymentRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year).stream()
                 .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
                 .collect(Collectors.toList());
+
+        if (chargeService != null && feeApplicabilityService != null) {
+            for (Student st : activeStudents) {
+                List<FeeType> applicable = feeApplicabilityService.getApplicableFeeTypes(st, activeFeeTypes);
+                for (FeeType ft : applicable) {
+                    chargeService.ensureCharge(schoolId, st.getId(), ft.getId(), month, year);
+                }
+            }
+        }
 
         // Calculate expected revenue
         BigDecimal totalExpected = BigDecimal.ZERO;

@@ -51,6 +51,9 @@ public class StudentService {
     @Autowired(required = false)
     private com.schoolpay.util.InputSanitizer inputSanitizer;
 
+    @Autowired(required = false)
+    private ChargeQueryService chargeQueryService;
+
     @Autowired
     public StudentService(
             SchoolRepository schoolRepository,
@@ -292,8 +295,12 @@ public class StudentService {
         return mapToResponse(saved);
     }
 
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @org.springframework.transaction.annotation.Transactional
     public StudentFeeStatusResponse getStudentFeeStatus(Long studentId, Long schoolId) {
+        if (chargeQueryService != null) {
+            return chargeQueryService.getStudentFeeStatus(studentId, schoolId, null, null);
+        }
+
         Student student = findStudentScoped(studentId, schoolId);
 
         LocalDate now = LocalDate.now();

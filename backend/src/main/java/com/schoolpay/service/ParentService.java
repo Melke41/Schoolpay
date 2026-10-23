@@ -36,6 +36,9 @@ public class ParentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AuditLogService auditLogService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ChargeQueryService chargeQueryService;
+
     @Transactional(readOnly = true)
     public ParentDashboardResponse getParentDashboard(Long parentId) {
         Parent parent = parentRepository.findById(parentId)
@@ -53,6 +56,14 @@ public class ParentService {
         BigDecimal totalPaidThisMonthAllStudents = BigDecimal.ZERO;
 
         for (Student student : students) {
+            if (chargeQueryService != null) {
+                StudentSummaryCard card = chargeQueryService.getParentStudentSummary(student, currentMonth, currentYear);
+                studentCards.add(card);
+                totalOutstandingAllStudents = totalOutstandingAllStudents.add(card.getTotalOutstanding());
+                totalPaidThisMonthAllStudents = totalPaidThisMonthAllStudents.add(card.getTotalPaid());
+                continue;
+            }
+
             Long schoolId = student.getSchool() != null ? student.getSchool().getId() : null;
             String schoolName = student.getSchool() != null ? student.getSchool().getName() : "";
 
@@ -149,7 +160,7 @@ public class ParentService {
                 .build();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public StudentFeeStatusResponse getStudentFeeStatus(Long studentId, Long parentId) {
         parentRepository.findById(parentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));

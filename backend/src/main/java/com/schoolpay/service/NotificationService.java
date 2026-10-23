@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.time.Month;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -63,6 +64,9 @@ public class NotificationService {
 
     @Autowired(required = false)
     private SecurityUtil securityUtil;
+
+    @Autowired(required = false)
+    private ChargeQueryService chargeQueryService;
 
     @Autowired(required = false)
     private NotificationCenterService notificationCenterService;
@@ -261,25 +265,39 @@ public class NotificationService {
         int totalWithUnpaidFees = 0;
         List<ReminderDetail> details = new ArrayList<>();
 
+        List<ChargeQueryService.StudentReminderClassification> classifications = (chargeQueryService != null)
+                ? chargeQueryService.classifyStudentsForReminders(schoolId, month, year)
+                : Collections.emptyList();
+        Map<Long, ChargeQueryService.StudentReminderClassification> classMap = classifications.stream()
+                .collect(Collectors.toMap(c -> c.getStudent().getId(), c -> c, (a, b) -> a));
+
         for (Student student : activeStudents) {
-            boolean hasBus = Boolean.TRUE.equals(student.getHasBus());
-            List<FeeType> relevantFeeTypes = activeFeeTypes.stream()
-                    .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
-                    .collect(Collectors.toList());
-
-            List<Payment> payments = paymentRepository.findByStudentIdAndMonthAndYear(student.getId(), month, year);
-
             List<String> unpaidFeeNames = new ArrayList<>();
             BigDecimal totalOutstanding = BigDecimal.ZERO;
 
-            for (FeeType ft : relevantFeeTypes) {
-                boolean isPaid = payments.stream()
-                        .anyMatch(p -> "PAID".equalsIgnoreCase(p.getStatus())
-                                && p.getFeeType() != null
-                                && p.getFeeType().getId().equals(ft.getId()));
-                if (!isPaid) {
-                    unpaidFeeNames.add(ft.getName());
-                    totalOutstanding = totalOutstanding.add(ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
+            if (chargeQueryService != null) {
+                ChargeQueryService.StudentReminderClassification currentClass = classMap.get(student.getId());
+                if (currentClass != null) {
+                    unpaidFeeNames = currentClass.getUnpaidFeeNames();
+                    totalOutstanding = currentClass.getTotalOutstanding();
+                }
+            } else {
+                boolean hasBus = Boolean.TRUE.equals(student.getHasBus());
+                List<FeeType> relevantFeeTypes = activeFeeTypes.stream()
+                        .filter(ft -> hasBus || !"BUS".equalsIgnoreCase(ft.getType()))
+                        .collect(Collectors.toList());
+
+                List<Payment> payments = paymentRepository.findByStudentIdAndMonthAndYear(student.getId(), month, year);
+
+                for (FeeType ft : relevantFeeTypes) {
+                    boolean isPaid = payments.stream()
+                            .anyMatch(p -> "PAID".equalsIgnoreCase(p.getStatus())
+                                    && p.getFeeType() != null
+                                    && p.getFeeType().getId().equals(ft.getId()));
+                    if (!isPaid) {
+                        unpaidFeeNames.add(ft.getName());
+                        totalOutstanding = totalOutstanding.add(ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
+                    }
                 }
             }
 

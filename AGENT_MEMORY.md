@@ -1415,6 +1415,24 @@ performant, deployable multi-school SaaS platform.
   - Backend test suite: **173 automated tests, 100% passing** against real PostgreSQL 16 binaries (zero Docker).
   - Frontend: `npm run build` passing with **zero TypeScript errors**.
 
+### Phase 11 Step 6A: Student Charge Ledger (Foundation)
+- **Objective**: Introduce immutable snapshot ledger (`student_charges`) for what each student owes and has paid per fee type, month, and year. Foundation for future discounts (6B) and late fees (6C).
+- **Zero Behaviour Change**: All endpoints, dashboards, reports, reminders, and payment amounts remain 100% identical. Golden regression test suite verified zero divergence.
+- **Key Changes**:
+  - `V6__student_charges_ledger.sql`: Added `student_charges` table with `base_amount`, `amount_paid`, `status` (`UNPAID`, `PARTIAL`, `PAID`, `WAIVED`, `CANCELLED`), `month` (1..12), `year`, unique constraint `(student_id, fee_type_id, month, year)`, check constraints, indexes, foreign keys, `payments.charge_id` column, idempotent backfill migration linking existing payments, and Step 4 RLS policy.
+  - `FeeApplicabilityService`: Single source of truth determining if student owes a fee (e.g. active student, active fee type, bus student for bus fee).
+  - `ChargeService`: Core snapshot generation and balance management.
+    - `ensureCharge()`: Takes immutable snapshot of `fee_type.amount` as `base_amount`. Runs in isolated read-write transaction (`REQUIRES_NEW`).
+    - `applyPayment()`: Atomic pessimistic-locked updates. Replays are idempotent. Amount mismatch routes to `payment_review_queue` (`AMOUNT_MISMATCH`).
+    - `@Scheduled` monthly job (1st of month 03:00 `Africa/Addis_Ababa`) with Postgres advisory lock `7429183742L`, unique MDC `jobRunId`, and per-school error isolation.
+  - `ChargeQueryService`: Batch queries without N+1 for student fee status.
+  - Read path migrations: `StudentService.getStudentFeeStatus`, `ParentService.getStudentFeeStatus`, `ParentService.getParentDashboard`, `NotificationService.sendBulkPaymentReminders`, `ReportService.generateOutstandingFeesReport`, `ReportService.generateFeeCollectionSummary`.
+  - Payment path migrations: `PaymentService.recordCashPayment`, `TelebirrPaymentService.initiatePayment`, `CbePaymentService.initiatePayment`, `PaymentStateMachine.transition` to `PAID`.
+  - Architecture: Annotated `ChargeService` with `@CrossTenantAccess` to support scheduled multi-school jobs and cross-tenant validation. Added `StudentChargeRepository` to `TenantIsolationArchitectureTest.ruleA`.
+- **Testing**:
+  - `FeeModelGoldenRegressionTest`: 7 golden snapshots across active/inactive/bus students and fee changes. 100% match before and after refactoring.
+  - `StudentChargeServiceIT`: 8 tests verifying backfill, concurrency (10 threads), immutability on fee changes, applicability filtering, school mismatch rejection, amount mismatch review queue routing, idempotent payment transitions, and scheduled runs.
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"

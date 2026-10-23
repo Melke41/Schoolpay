@@ -23,6 +23,10 @@ public class PaymentStateMachine {
     private final PaymentRepository paymentRepository;
     private final PaymentStatusHistoryRepository paymentStatusHistoryRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private ChargeService chargeService;
+
     private static final Map<PaymentStatus, Set<PaymentStatus>> ALLOWED_TRANSITIONS = new EnumMap<>(PaymentStatus.class);
 
     static {
@@ -101,6 +105,25 @@ public class PaymentStateMachine {
 
         log.info("Payment {} transitioned from {} to {} via {} [Reason: {}]",
                 payment.getId(), fromStatusStr, toStatusStr, source, reason);
+
+        if (targetStatus == PaymentStatus.PAID && chargeService != null
+                && updatedPayment.getSchool() != null && updatedPayment.getStudent() != null
+                && updatedPayment.getFeeType() != null && updatedPayment.getMonth() != null
+                && updatedPayment.getYear() != null) {
+            com.schoolpay.model.StudentCharge charge = updatedPayment.getCharge();
+            if (charge == null) {
+                charge = chargeService.ensureCharge(
+                        updatedPayment.getSchool().getId(),
+                        updatedPayment.getStudent().getId(),
+                        updatedPayment.getFeeType().getId(),
+                        updatedPayment.getMonth(),
+                        updatedPayment.getYear()
+                );
+            }
+            if (charge != null) {
+                chargeService.applyPayment(charge.getId(), updatedPayment.getId());
+            }
+        }
 
         return updatedPayment;
     }

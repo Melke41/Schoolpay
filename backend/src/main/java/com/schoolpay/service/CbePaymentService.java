@@ -48,6 +48,9 @@ public class CbePaymentService {
     @Autowired(required = false)
     private DashboardService dashboardService;
 
+    @Autowired(required = false)
+    private ChargeService chargeService;
+
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
         Parent parent = parentRepository.findById(parentId)
@@ -74,6 +77,15 @@ public class CbePaymentService {
 
         if (Boolean.FALSE.equals(feeType.getIsActive())) {
             throw new RuntimeException("Fee type is not active");
+        }
+
+        com.schoolpay.model.StudentCharge charge = null;
+        if (chargeService != null) {
+            charge = chargeService.ensureCharge(
+                    school.getId(), student.getId(), feeType.getId(), request.getMonth(), request.getYear());
+            if (charge != null && com.schoolpay.model.ChargeStatus.PAID.equals(charge.getStatus())) {
+                throw new RuntimeException("Fee already paid for this month");
+            }
         }
 
         // 6. Check for existing PAID payment this month
@@ -115,6 +127,7 @@ public class CbePaymentService {
                 .student(student)
                 .feeType(feeType)
                 .school(school)
+                .charge(charge)
                 .status("PENDING")
                 .paymentMethod("CBE")
                 .txRef(txRef)
