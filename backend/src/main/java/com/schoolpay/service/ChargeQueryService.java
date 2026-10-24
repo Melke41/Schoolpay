@@ -58,11 +58,6 @@ public class ChargeQueryService {
         List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
         List<FeeType> applicableFeeTypes = feeApplicabilityService.getApplicableFeeTypes(student, activeFeeTypes);
 
-        // Ensure charges exist lazily for applicable fee types
-        for (FeeType ft : applicableFeeTypes) {
-            chargeService.ensureCharge(schoolId, studentId, ft.getId(), month, year);
-        }
-
         List<StudentCharge> studentCharges = studentChargeRepository
                 .findBySchoolIdAndStudentIdAndMonthAndYear(schoolId, studentId, month, year);
 
@@ -82,20 +77,22 @@ public class ChargeQueryService {
                     : (ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
             totalOwedThisMonth = totalOwedThisMonth.add(amount);
 
-            boolean isPaid = charge != null && ChargeStatus.PAID.equals(charge.getStatus());
+            // Find linked payment or matching payment for metadata
+            Payment paidPayment = allStudentPayments.stream()
+                    .filter(p -> "PAID".equalsIgnoreCase(p.getStatus())
+                            && p.getMonth() != null && p.getMonth() == month
+                            && p.getYear() != null && p.getYear() == year
+                            && p.getFeeType() != null && p.getFeeType().getId().equals(ft.getId()))
+                    .findFirst()
+                    .orElse(null);
+
+            boolean isPaid = (charge != null && ChargeStatus.PAID.equals(charge.getStatus()))
+                    || (charge == null && paidPayment != null);
 
             if (isPaid) {
-                BigDecimal paidAmt = charge.getAmountPaid() != null ? charge.getAmountPaid() : amount;
+                BigDecimal paidAmt = charge != null && charge.getAmountPaid() != null ? charge.getAmountPaid()
+                        : (paidPayment != null && paidPayment.getAmount() != null ? paidPayment.getAmount() : amount);
                 totalPaidThisMonth = totalPaidThisMonth.add(paidAmt);
-
-                // Find linked payment or matching payment for metadata
-                Payment paidPayment = allStudentPayments.stream()
-                        .filter(p -> "PAID".equalsIgnoreCase(p.getStatus())
-                                && p.getMonth() != null && p.getMonth() == month
-                                && p.getYear() != null && p.getYear() == year
-                                && p.getFeeType() != null && p.getFeeType().getId().equals(ft.getId()))
-                        .findFirst()
-                        .orElse(null);
 
                 feeStatusItems.add(FeeStatusItem.builder()
                         .feeTypeId(ft.getId())
@@ -173,12 +170,6 @@ public class ChargeQueryService {
                 : Collections.emptyList();
         List<FeeType> relevantFeeTypes = feeApplicabilityService.getApplicableFeeTypes(student, activeFeeTypes);
 
-        if (schoolId != null) {
-            for (FeeType ft : relevantFeeTypes) {
-                chargeService.ensureCharge(schoolId, student.getId(), ft.getId(), month, year);
-            }
-        }
-
         List<StudentCharge> charges = schoolId != null
                 ? studentChargeRepository.findBySchoolIdAndStudentIdAndMonthAndYear(schoolId, student.getId(), month, year)
                 : Collections.emptyList();
@@ -191,13 +182,27 @@ public class ChargeQueryService {
         BigDecimal totalPaid = BigDecimal.ZERO;
         int unpaidFeesCount = 0;
 
+        List<Payment> studentPaidPayments = paymentRepository.findByStudentId(student.getId()).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus())
+                        && month.equals(p.getMonth())
+                        && year.equals(p.getYear()))
+                .collect(Collectors.toList());
+        Map<Long, Payment> paidByFeeTypeId = studentPaidPayments.stream()
+                .filter(p -> p.getFeeType() != null)
+                .collect(Collectors.toMap(p -> p.getFeeType().getId(), p -> p, (a, b) -> a));
+
         for (FeeType ft : relevantFeeTypes) {
             StudentCharge sc = chargeMap.get(ft.getId());
             BigDecimal amount = sc != null ? sc.getBaseAmount() : (ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
             totalOwed = totalOwed.add(amount);
 
-            if (sc != null && ChargeStatus.PAID.equals(sc.getStatus())) {
-                totalPaid = totalPaid.add(sc.getAmountPaid() != null ? sc.getAmountPaid() : amount);
+            boolean isPaid = (sc != null && ChargeStatus.PAID.equals(sc.getStatus()))
+                    || (sc == null && paidByFeeTypeId.containsKey(ft.getId()));
+
+            if (isPaid) {
+                BigDecimal paidAmt = sc != null ? (sc.getAmountPaid() != null ? sc.getAmountPaid() : amount)
+                        : (paidByFeeTypeId.get(ft.getId()).getAmount() != null ? paidByFeeTypeId.get(ft.getId()).getAmount() : amount);
+                totalPaid = totalPaid.add(paidAmt);
             } else {
                 unpaidFeesCount++;
             }
@@ -262,23 +267,25 @@ public class ChargeQueryService {
     /**
      * Classifies all active students for bulk reminder notifications using student_charges.
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public List<StudentReminderClassification> classifyStudentsForReminders(Long schoolId, Integer month, Integer year) {
         List<Student> activeStudents = studentRepository.findBySchoolIdAndIsActiveTrue(schoolId);
         List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
-
-        // Ensure charges for all active students and applicable fees
-        for (Student st : activeStudents) {
-            List<FeeType> applicable = feeApplicabilityService.getApplicableFeeTypes(st, activeFeeTypes);
-            for (FeeType ft : applicable) {
-                chargeService.ensureCharge(schoolId, st.getId(), ft.getId(), month, year);
-            }
-        }
 
         List<StudentCharge> allMonthCharges = studentChargeRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year);
         Map<Long, List<StudentCharge>> chargesByStudent = allMonthCharges.stream()
                 .filter(c -> c.getStudent() != null)
                 .collect(Collectors.groupingBy(c -> c.getStudent().getId()));
+
+        List<Payment> paidPayments = paymentRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year).stream()
+                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
+                .collect(Collectors.toList());
+        Map<Long, Set<Long>> paidFeeTypesByStudent = paidPayments.stream()
+                .filter(p -> p.getStudent() != null && p.getFeeType() != null)
+                .collect(Collectors.groupingBy(
+                        p -> p.getStudent().getId(),
+                        Collectors.mapping(p -> p.getFeeType().getId(), Collectors.toSet())
+                ));
 
         List<StudentReminderClassification> results = new ArrayList<>();
 
@@ -294,7 +301,8 @@ public class ChargeQueryService {
 
             for (FeeType ft : applicable) {
                 StudentCharge sc = chargeByFeeId.get(ft.getId());
-                boolean isPaid = sc != null && ChargeStatus.PAID.equals(sc.getStatus());
+                boolean isPaid = (sc != null && ChargeStatus.PAID.equals(sc.getStatus()))
+                        || (sc == null && paidFeeTypesByStudent.getOrDefault(student.getId(), Collections.emptySet()).contains(ft.getId()));
                 if (!isPaid) {
                     unpaidFeeNames.add(ft.getName());
                     BigDecimal due = sc != null ? sc.getAmountDue() : (ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);

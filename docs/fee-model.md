@@ -72,3 +72,33 @@ When adding new fee rules in future steps (e.g., Step 6B discounts, Step 6C late
 - **Concurrency Control**: Distributed PostgreSQL advisory lock (`7429183742L`) ensures only one cluster node executes generation.
 - **Tenant Isolation**: Iterates through each active school within isolated try/catch boundaries; an error in one tenant cannot block or corrupt another.
 - **Traceability**: All scheduled executions log under unique `jobRunId` MDC tokens.
+
+---
+
+## 6. Rollback Guidance (Operational Safety)
+
+> [!WARNING]
+> **DO NOT DROP `student_charges` ON PRODUCTION DURING APPLICATION ROLLBACK.**
+> Dropping `student_charges` destroys foreign key references and payment links created after deployment. It is ONLY acceptable in catastrophic pre-launch scenarios where zero new payments were made, and only after taking a verified database backup.
+
+### Safe Application Rollback Procedure
+1. **Leave Database Schema In Place**:
+   - The `student_charges` ledger table and `payments.charge_id` column are strictly additive and backwards-compatible. An older application version can run normally while these tables exist.
+2. **Start Older Application Image with Flyway Ignore Pattern**:
+   - When rolling back to an older backend image that lacks migration `V6` (or `V7`), set:
+     ```bash
+     SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS=*:missing
+     ```
+   - This prevents Flyway from failing on startup when it encounters migrations recorded in `flyway_schema_history` that do not exist in the older code binary.
+3. **Emergency Destruction (Forbidden If New Payments Made)**:
+   - If and only if no live payments have been processed and an explicit clean-slate DB rollback is mandated:
+     ```bash
+     # Take an immediate manual backup first:
+     ./scripts/backup/backup-db.sh
+     ```
+     ```sql
+     ALTER TABLE payments DROP COLUMN IF EXISTS charge_id;
+     DROP TABLE IF EXISTS student_charges CASCADE;
+     DELETE FROM flyway_schema_history WHERE version = '6';
+     ```
+

@@ -16,10 +16,27 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AdvisoryLockService {
 
     private final DataSource dataSource;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
     private final ConcurrentHashMap<Long, Connection> heldLocks = new ConcurrentHashMap<>();
 
     public static final long RECONCILIATION_LOCK_ID = 987654321L;
     public static final long EXPIRY_JOB_LOCK_ID = 987654322L;
+    public static final long MONTHLY_CHARGE_JOB_LOCK_ID = 7429183742L;
+
+    /**
+     * Attempts to acquire a transaction-scoped PostgreSQL advisory lock.
+     * MUST be called within an active @Transactional boundary.
+     * The lock is automatically released by PostgreSQL when the transaction finishes (commit or rollback).
+     */
+    public boolean tryXactLock(long lockId) {
+        try {
+            Boolean locked = jdbcTemplate.queryForObject("SELECT pg_try_advisory_xact_lock(?)", Boolean.class, lockId);
+            return Boolean.TRUE.equals(locked);
+        } catch (Exception e) {
+            log.warn("Advisory xact lock exception (allowing execution): {}", e.getMessage());
+            return true;
+        }
+    }
 
     /**
      * Attempts to acquire a PostgreSQL advisory lock on a dedicated connection.

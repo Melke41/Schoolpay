@@ -28,17 +28,13 @@ public class PendingPaymentExpiryService {
 
     @Transactional
     public int expireStalePendingPayments() {
-        boolean locked = advisoryLockService.tryLock(AdvisoryLockService.EXPIRY_JOB_LOCK_ID);
+        boolean locked = advisoryLockService.tryXactLock(AdvisoryLockService.EXPIRY_JOB_LOCK_ID);
         if (!locked) {
             log.info("Pending payment expiry job already running on another node. Skipping.");
             return 0;
         }
 
-        try {
-            return expirePendingPaymentsOlderThan(LocalDateTime.now().minusMinutes(30));
-        } finally {
-            advisoryLockService.unlock(AdvisoryLockService.EXPIRY_JOB_LOCK_ID);
-        }
+        return expirePendingPaymentsOlderThan(LocalDateTime.now().minusMinutes(30));
     }
 
     @Transactional

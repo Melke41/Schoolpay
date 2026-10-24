@@ -24,6 +24,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -295,7 +296,7 @@ public class StudentService {
         return mapToResponse(saved);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional(readOnly = true)
     public StudentFeeStatusResponse getStudentFeeStatus(Long studentId, Long schoolId) {
         if (chargeQueryService != null) {
             return chargeQueryService.getStudentFeeStatus(studentId, schoolId, null, null);

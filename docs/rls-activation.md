@@ -10,7 +10,10 @@
 
 ## 1. Architectural Overview & Pooler Caveats
 
-- **Why RLS is Inactive Today**: Flyway migration `V5__row_level_security.sql` creates policies applied to the `schoolpay_app` role. Because production connects as `postgres` (table owner/superuser) without `FORCE ROW LEVEL SECURITY`, the policies are 100% a no-op for existing production traffic.
+- **Why RLS is Inactive Today**: Flyway migration `V5__row_level_security.sql` and `V6__student_charges_ledger.sql` create policies applied to the `schoolpay_app` role. Because production connects as `postgres` (table owner/superuser) without `FORCE ROW LEVEL SECURITY`, the policies are 100% a no-op for existing production traffic.
+- **Protected School-Scoped Tables**:
+  - `students`, `fee_types`, `payments`, `subscriptions`, `notifications`, `reminder_logs`, `audit_logs`, `import_jobs`, `student_charges`.
+  - All protected tables are asserted by automated test `RowLevelSecurityIT.allSchoolScopedTablesHaveRlsPolicyAndGrants()`.
 - **Connection Pooler Mode (CRITICAL)**:
   - Supabase offers two connection pooler ports:
     - **Session Mode (Port 5432)**: Dedicated session per connection. Supports all session variables.

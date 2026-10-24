@@ -1473,13 +1473,7 @@ public class ReportService {
         List<OutstandingItem> outstandingList = new ArrayList<>();
         BigDecimal totalOutstanding = BigDecimal.ZERO;
 
-        if (chargeService != null && feeApplicabilityService != null && studentChargeRepository != null) {
-            for (Student st : activeStudents) {
-                List<FeeType> applicable = feeApplicabilityService.getApplicableFeeTypes(st, activeFeeTypes);
-                for (FeeType ft : applicable) {
-                    chargeService.ensureCharge(schoolId, st.getId(), ft.getId(), month, year);
-                }
-            }
+        if (feeApplicabilityService != null && studentChargeRepository != null) {
             List<com.schoolpay.model.StudentCharge> charges = studentChargeRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year);
             Map<Long, Map<Long, com.schoolpay.model.StudentCharge>> chargesByStudentAndFee = charges.stream()
                     .filter(c -> c.getStudent() != null && c.getFeeType() != null)
@@ -1494,7 +1488,10 @@ public class ReportService {
 
                 for (FeeType ft : relevantFees) {
                     com.schoolpay.model.StudentCharge sc = studentCharges.get(ft.getId());
-                    boolean isPaid = sc != null && com.schoolpay.model.ChargeStatus.PAID.equals(sc.getStatus());
+                    boolean isPaid = (sc != null && com.schoolpay.model.ChargeStatus.PAID.equals(sc.getStatus()))
+                            || (sc == null && monthPayments.stream().anyMatch(
+                                    p -> p.getStudent() != null && p.getStudent().getId().equals(st.getId())
+                                            && p.getFeeType() != null && p.getFeeType().getId().equals(ft.getId())));
 
                     if (!isPaid) {
                         BigDecimal due = sc != null ? sc.getAmountDue() : (ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
@@ -1715,15 +1712,6 @@ public class ReportService {
         List<Payment> monthPayments = paymentRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year).stream()
                 .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
                 .collect(Collectors.toList());
-
-        if (chargeService != null && feeApplicabilityService != null) {
-            for (Student st : activeStudents) {
-                List<FeeType> applicable = feeApplicabilityService.getApplicableFeeTypes(st, activeFeeTypes);
-                for (FeeType ft : applicable) {
-                    chargeService.ensureCharge(schoolId, st.getId(), ft.getId(), month, year);
-                }
-            }
-        }
 
         // Calculate expected revenue
         BigDecimal totalExpected = BigDecimal.ZERO;

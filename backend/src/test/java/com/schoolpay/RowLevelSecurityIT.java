@@ -179,4 +179,64 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
             assertEquals(2, names.size(), "Default postgres role must not be restricted (NO FORCE ROW LEVEL SECURITY)");
         }
     }
+
+    @Test
+    @DisplayName("RLS: Generic test that every table with a school_id column has RLS enabled, a policy, and grants to schoolpay_app")
+    void allSchoolScopedTablesHaveRlsPolicyAndGrants() throws Exception {
+        try (Connection conn = dataSource.getConnection();
+             Statement stmt = conn.createStatement()) {
+
+            // Discover all tables in schema 'public' containing a 'school_id' column
+            // Exclude tenant root 'schools' and system auth tables ('admins', 'refresh_tokens')
+            List<String> schoolScopedTables = new ArrayList<>();
+            String findTablesSql = "SELECT c.table_name " +
+                    "FROM information_schema.columns c " +
+                    "JOIN information_schema.tables t ON c.table_name = t.table_name AND c.table_schema = t.table_schema " +
+                    "WHERE c.table_schema = 'public' " +
+                    "  AND t.table_type = 'BASE TABLE' " +
+                    "  AND c.column_name = 'school_id' " +
+                    "  AND c.table_name NOT IN ('schools', 'admins', 'refresh_tokens') " +
+                    "ORDER BY c.table_name";
+
+            try (ResultSet rs = stmt.executeQuery(findTablesSql)) {
+                while (rs.next()) {
+                    schoolScopedTables.add(rs.getString("table_name"));
+                }
+            }
+
+            assertFalse(schoolScopedTables.isEmpty(), "Expected to find school-scoped tables");
+
+            for (String tableName : schoolScopedTables) {
+                // 1. Check RLS is enabled on table
+                try (ResultSet rs = stmt.executeQuery(
+                        "SELECT relrowsecurity FROM pg_class WHERE relname = '" + tableName + "'")) {
+                    assertTrue(rs.next(), "Table " + tableName + " should exist in pg_class");
+                    boolean rlsEnabled = rs.getBoolean("relrowsecurity");
+                    assertTrue(rlsEnabled, "Table " + tableName + " must have Row-Level Security ENABLED");
+                }
+
+                // 2. Check at least one RLS policy exists for the table
+                try (ResultSet rs = stmt.executeQuery(
+                        "SELECT count(*) FROM pg_policy WHERE polrelid = '" + tableName + "'::regclass")) {
+                    assertTrue(rs.next());
+                    int policyCount = rs.getInt(1);
+                    assertTrue(policyCount >= 1, "Table " + tableName + " must have at least one RLS policy defined");
+                }
+
+                // 3. Check schoolpay_app has SELECT, INSERT, UPDATE, DELETE privileges
+                try (ResultSet rs = stmt.executeQuery(
+                        "SELECT " +
+                                "has_table_privilege('schoolpay_app', '" + tableName + "', 'SELECT') AS can_select, " +
+                                "has_table_privilege('schoolpay_app', '" + tableName + "', 'INSERT') AS can_insert, " +
+                                "has_table_privilege('schoolpay_app', '" + tableName + "', 'UPDATE') AS can_update, " +
+                                "has_table_privilege('schoolpay_app', '" + tableName + "', 'DELETE') AS can_delete")) {
+                    assertTrue(rs.next());
+                    assertTrue(rs.getBoolean("can_select"), "schoolpay_app must have SELECT on " + tableName);
+                    assertTrue(rs.getBoolean("can_insert"), "schoolpay_app must have INSERT on " + tableName);
+                    assertTrue(rs.getBoolean("can_update"), "schoolpay_app must have UPDATE on " + tableName);
+                    assertTrue(rs.getBoolean("can_delete"), "schoolpay_app must have DELETE on " + tableName);
+                }
+            }
+        }
+    }
 }

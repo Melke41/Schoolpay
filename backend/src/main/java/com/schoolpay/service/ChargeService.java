@@ -44,6 +44,7 @@ public class ChargeService {
     private final FeeApplicabilityService feeApplicabilityService;
     private final JdbcTemplate jdbcTemplate;
     private final ObjectProvider<DashboardService> dashboardServiceProvider;
+    private final AdvisoryLockService advisoryLockService;
 
     /**
      * Idempotently ensures a charge exists for student + feeType + month + year.
@@ -52,7 +53,7 @@ public class ChargeService {
      * Inactive student, inactive fee type, or non-bus student for bus fee get no charge (returns null).
      * Enforces that schoolId matches both student and feeType.
      */
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    @Transactional
     public StudentCharge ensureCharge(Long schoolId, Long studentId, Long feeTypeId, Integer month, Integer year) {
         if (schoolId == null || studentId == null || feeTypeId == null || month == null || year == null) {
             throw new IllegalArgumentException("All parameters for ensureCharge must be non-null");
@@ -151,11 +152,11 @@ public class ChargeService {
      * Generates charges for all ACTIVE and TRIAL schools.
      */
     @Scheduled(cron = "0 0 3 1 * ?", zone = "Africa/Addis_Ababa")
+    @Transactional
     public void runMonthlyChargeGeneration() {
-        Boolean lockAcquired = jdbcTemplate.queryForObject(
-                "SELECT pg_try_advisory_lock(?)", Boolean.class, ADVISORY_LOCK_KEY);
+        boolean lockAcquired = advisoryLockService.tryXactLock(ADVISORY_LOCK_KEY);
 
-        if (!Boolean.TRUE.equals(lockAcquired)) {
+        if (!lockAcquired) {
             log.info("Advisory lock {} held by another instance. Skipping monthly charge generation.", ADVISORY_LOCK_KEY);
             return;
         }
@@ -187,11 +188,6 @@ public class ChargeService {
             }
             log.info("Completed monthly charge generation job {}", jobRunId);
         } finally {
-            try {
-                jdbcTemplate.queryForObject("SELECT pg_advisory_unlock(?)", Boolean.class, ADVISORY_LOCK_KEY);
-            } catch (Exception e) {
-                log.warn("Failed to release advisory lock {}: {}", ADVISORY_LOCK_KEY, e.getMessage());
-            }
             MDC.remove("jobRunId");
         }
     }

@@ -30,7 +30,7 @@ public class ReconciliationService {
 
     @Transactional
     public ReconciliationRun executeReconciliation() {
-        boolean locked = advisoryLockService.tryLock(AdvisoryLockService.RECONCILIATION_LOCK_ID);
+        boolean locked = advisoryLockService.tryXactLock(AdvisoryLockService.RECONCILIATION_LOCK_ID);
         if (!locked) {
             log.warn("Reconciliation job already in progress by another node. Skipping this run.");
             return null;
@@ -124,8 +124,6 @@ public class ReconciliationService {
             run.setStatus("FAILED");
             run.setErrorMessage(e.getMessage() != null ? e.getMessage().substring(0, Math.min(e.getMessage().length(), 500)) : "Unknown error");
             run.setFinishedAt(LocalDateTime.now());
-        } finally {
-            advisoryLockService.unlock(AdvisoryLockService.RECONCILIATION_LOCK_ID);
         }
 
         return reconciliationRunRepository.save(run);
