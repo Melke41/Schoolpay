@@ -1495,7 +1495,10 @@ public class ReportService {
 
                     if (!isPaid) {
                         BigDecimal due = sc != null ? sc.getAmountDue() : (ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO);
-                        totalOutstanding = totalOutstanding.add(due);
+                        BigDecimal paid = sc != null && sc.getAmountPaid() != null ? sc.getAmountPaid() : BigDecimal.ZERO;
+                        BigDecimal balance = sc != null ? sc.getOutstandingAmount() : due;
+                        String status = (sc != null && com.schoolpay.model.ChargeStatus.PARTIAL.equals(sc.getStatus())) ? "PARTIAL" : "UNPAID";
+                        totalOutstanding = totalOutstanding.add(balance);
                         outstandingList.add(new OutstandingItem(
                                 st.getFullName(),
                                 st.getGrade(),
@@ -1503,7 +1506,9 @@ public class ReportService {
                                 st.getParentPhone(),
                                 ft.getName(),
                                 due,
-                                "UNPAID",
+                                paid,
+                                balance,
+                                status,
                                 "Overdue"
                         ));
                     }
@@ -1554,19 +1559,29 @@ public class ReportService {
         final String parentPhone;
         final String feeTypeName;
         final BigDecimal amountDue;
+        final BigDecimal amountPaid;
+        final BigDecimal balance;
         final String status;
         final String daysOverdue;
 
         OutstandingItem(String studentName, String grade, String parentName, String parentPhone,
-                        String feeTypeName, BigDecimal amountDue, String status, String daysOverdue) {
+                        String feeTypeName, BigDecimal amountDue, BigDecimal amountPaid, BigDecimal balance,
+                        String status, String daysOverdue) {
             this.studentName = studentName;
             this.grade = grade;
             this.parentName = parentName;
             this.parentPhone = parentPhone;
             this.feeTypeName = feeTypeName;
             this.amountDue = amountDue;
+            this.amountPaid = amountPaid;
+            this.balance = balance;
             this.status = status;
             this.daysOverdue = daysOverdue;
+        }
+
+        OutstandingItem(String studentName, String grade, String parentName, String parentPhone,
+                        String feeTypeName, BigDecimal amountDue, String status, String daysOverdue) {
+            this(studentName, grade, parentName, parentPhone, feeTypeName, amountDue, BigDecimal.ZERO, amountDue, status, daysOverdue);
         }
     }
 
@@ -1595,8 +1610,8 @@ public class ReportService {
             summaryP.setSpacingAfter(8);
             document.add(summaryP);
 
-            String[] headers = {"Student Name", "Grade", "Parent Phone", "Fee Type", "Amount Due (ETB)"};
-            float[] widths = {2.5f, 1f, 2f, 2.5f, 2f};
+            String[] headers = {"Student Name", "Grade", "Parent Phone", "Fee Type", "Due (ETB)", "Paid (ETB)", "Balance (ETB)", "Status"};
+            float[] widths = {2.2f, 1f, 1.8f, 2f, 1.3f, 1.3f, 1.3f, 1.1f};
             PdfPTable table = pdfBuilder.createDataTable(headers, widths);
 
             for (int i = 0; i < list.size(); i++) {
@@ -1606,11 +1621,14 @@ public class ReportService {
                         item.grade,
                         item.parentPhone,
                         item.feeTypeName,
-                        "ETB " + formatAmount(item.amountDue)
+                        "ETB " + formatAmount(item.amountDue),
+                        "ETB " + formatAmount(item.amountPaid),
+                        "ETB " + formatAmount(item.balance),
+                        item.status
                 }, i);
             }
 
-            pdfBuilder.addTotalRow(table, "Total Outstanding Fees", "ETB " + formatAmount(totalOutstanding), 5);
+            pdfBuilder.addTotalRow(table, "Total Outstanding Fees", "ETB " + formatAmount(totalOutstanding), 8);
             document.add(table);
 
             document.close();
@@ -1637,9 +1655,9 @@ public class ReportService {
             String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
 
             buildHeaderBlock(sheet, school.getName(), "Outstanding Fees Follow-up Report",
-                    monthName + " " + year + " · " + list.size() + " Unpaid Fees (Parent Call List)", wb, colorMap, 8);
+                    monthName + " " + year + " · " + list.size() + " Unpaid Fees (Parent Call List)", wb, colorMap, 10);
 
-            String[] headers = {"#", "Student Name", "Grade", "Parent Name", "Parent Phone", "Fee Type", "Amount Due (ETB)", "Status"};
+            String[] headers = {"#", "Student Name", "Grade", "Parent Name", "Parent Phone", "Fee Type", "Amount Due (ETB)", "Status", "Paid (ETB)", "Balance (ETB)"};
             buildTableHeader(sheet, 4, headers, headerNavy);
 
             int rIdx = 5;
@@ -1675,6 +1693,12 @@ public class ReportService {
 
                 row.createCell(7).setCellValue(item.status);
                 row.getCell(7).setCellStyle(rStyle);
+
+                row.createCell(8).setCellValue(item.amountPaid != null ? item.amountPaid.doubleValue() : 0.0);
+                row.getCell(8).setCellStyle(cStyle);
+
+                row.createCell(9).setCellValue(item.balance != null ? item.balance.doubleValue() : 0.0);
+                row.getCell(9).setCellStyle(cStyle);
             }
 
             Row totalRow = sheet.createRow(rIdx);
@@ -1691,7 +1715,15 @@ public class ReportService {
             Cell stCell = totalRow.createCell(7);
             stCell.setCellStyle(totalLabel);
 
-            for (int i = 0; i < 8; i++) sheet.autoSizeColumn(i);
+            Cell paidTotalCell = totalRow.createCell(8);
+            paidTotalCell.setCellValue(list.stream().map(i -> i.amountPaid != null ? i.amountPaid : BigDecimal.ZERO).reduce(BigDecimal.ZERO, BigDecimal::add).doubleValue());
+            paidTotalCell.setCellStyle(totalValue);
+
+            Cell balTotalCell = totalRow.createCell(9);
+            balTotalCell.setCellValue(totalOutstanding.doubleValue());
+            balTotalCell.setCellStyle(totalValue);
+
+            for (int i = 0; i < 10; i++) sheet.autoSizeColumn(i);
 
             wb.write(baos);
             return baos.toByteArray();
@@ -1713,23 +1745,39 @@ public class ReportService {
                 .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
                 .collect(Collectors.toList());
 
-        // Calculate expected revenue
+        // Calculate expected revenue and collected revenue
         BigDecimal totalExpected = BigDecimal.ZERO;
-        for (Student st : activeStudents) {
-            boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
-            for (FeeType ft : activeFeeTypes) {
-                if (hasBus || !"BUS".equalsIgnoreCase(ft.getType())) {
-                    if (ft.getAmount() != null) {
-                        totalExpected = totalExpected.add(ft.getAmount());
+        BigDecimal totalCollected = BigDecimal.ZERO;
+
+        List<com.schoolpay.model.StudentCharge> charges = (studentChargeRepository != null)
+                ? studentChargeRepository.findBySchoolIdAndMonthAndYear(schoolId, month, year)
+                : Collections.emptyList();
+
+        if (!charges.isEmpty()) {
+            totalExpected = charges.stream()
+                    .map(com.schoolpay.model.StudentCharge::getAmountDue)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            totalCollected = charges.stream()
+                    .map(com.schoolpay.model.StudentCharge::getAmountPaid)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        } else {
+            for (Student st : activeStudents) {
+                boolean hasBus = Boolean.TRUE.equals(st.getHasBus());
+                for (FeeType ft : activeFeeTypes) {
+                    if (hasBus || !"BUS".equalsIgnoreCase(ft.getType())) {
+                        if (ft.getAmount() != null) {
+                            totalExpected = totalExpected.add(ft.getAmount());
+                        }
                     }
                 }
             }
+            totalCollected = monthPayments.stream()
+                    .map(Payment::getAmount)
+                    .filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
-
-        BigDecimal totalCollected = monthPayments.stream()
-                .map(Payment::getAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         double collectionRate = totalExpected.compareTo(BigDecimal.ZERO) > 0
                 ? Math.min(100.0, Math.round((totalCollected.doubleValue() / totalExpected.doubleValue()) * 1000.0) / 10.0)

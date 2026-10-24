@@ -51,6 +51,9 @@ public class CbePaymentService {
     @Autowired(required = false)
     private ChargeService chargeService;
 
+    @Autowired(required = false)
+    private PaymentAmountResolver paymentAmountResolver;
+
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
         Parent parent = parentRepository.findById(parentId)
@@ -83,17 +86,28 @@ public class CbePaymentService {
         if (chargeService != null) {
             charge = chargeService.ensureCharge(
                     school.getId(), student.getId(), feeType.getId(), request.getMonth(), request.getYear());
-            if (charge != null && com.schoolpay.model.ChargeStatus.PAID.equals(charge.getStatus())) {
-                throw new RuntimeException("Fee already paid for this month");
-            }
         }
 
-        // 6. Check for existing PAID payment this month
-        boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
-                student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
-        );
-        if (alreadyPaid) {
-            throw new RuntimeException("Fee already paid for this month");
+        BigDecimal paymentAmount;
+        if (paymentAmountResolver != null && charge != null) {
+            paymentAmount = paymentAmountResolver.resolveAndValidateAmount(charge, request.getAmount(), school.getId());
+        } else if (charge != null) {
+            BigDecimal outstanding = charge.getAmountDue().subtract(charge.getAmountPaid());
+            if (outstanding.compareTo(BigDecimal.ZERO) <= 0
+                    || com.schoolpay.model.ChargeStatus.PAID.equals(charge.getStatus())
+                    || com.schoolpay.model.ChargeStatus.WAIVED.equals(charge.getStatus())
+                    || com.schoolpay.model.ChargeStatus.CANCELLED.equals(charge.getStatus())) {
+                throw new RuntimeException("Fee already paid for this month");
+            }
+            paymentAmount = request.getAmount() != null ? request.getAmount() : outstanding;
+        } else {
+            boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
+                    student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
+            );
+            if (alreadyPaid) {
+                throw new RuntimeException("Fee already paid for this month");
+            }
+            paymentAmount = request.getAmount() != null ? request.getAmount() : feeType.getAmount();
         }
 
         // 7. Check for existing PENDING payment: return existing without creating duplicate
@@ -131,7 +145,7 @@ public class CbePaymentService {
                 .status("PENDING")
                 .paymentMethod("CBE")
                 .txRef(txRef)
-                .amount(feeType.getAmount())
+                .amount(paymentAmount)
                 .month(request.getMonth())
                 .year(request.getYear())
                 .paidAt(null)

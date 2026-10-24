@@ -225,13 +225,18 @@ public class PaymentProcessingService {
             if (payment.getStudent() != null) {
                 String parentPhone = payment.getStudent().getParentPhone();
                 if (parentPhone != null && !parentPhone.isBlank() && notificationService != null) {
+                    BigDecimal remainingBalance = null;
+                    if (payment.getCharge() != null) {
+                        remainingBalance = payment.getCharge().getAmountDue().subtract(payment.getCharge().getAmountPaid()).max(BigDecimal.ZERO);
+                    }
                     notificationService.sendPaymentConfirmation(
                             parentPhone,
                             payment.getStudent().getFullName(),
                             payment.getAmount(),
                             payment.getFeeType() != null ? payment.getFeeType().getName() : "School Fee",
                             getMonthName(payment.getMonth()) + " " + payment.getYear(),
-                            payment.getTxRef()
+                            payment.getTxRef(),
+                            remainingBalance
                     );
                 }
             }

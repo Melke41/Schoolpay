@@ -7,6 +7,7 @@ export interface InitiatePaymentRequest {
   month: number;
   year: number;
   paymentMethod: 'TELEBIRR' | 'CBE';
+  amount?: number;
 }
 
 export interface PaymentInitResponse {

@@ -31,7 +31,7 @@ public class SchemaMigrationTest extends AbstractPostgresIT {
         MigrationInfoService infoService = flyway.info();
         MigrationInfo[] appliedMigrations = infoService.applied();
 
-        assertTrue(appliedMigrations.length >= 6, "Expected at least 6 migrations (V1 to V6) to be applied");
+        assertTrue(appliedMigrations.length >= 7, "Expected at least 7 migrations (V1 to V7) to be applied");
         for (MigrationInfo info : appliedMigrations) {
             assertEquals(MigrationState.SUCCESS, info.getState(),
                     "Migration " + info.getScript() + " should have state SUCCESS");
@@ -44,6 +44,7 @@ public class SchemaMigrationTest extends AbstractPostgresIT {
         assertTrue(scripts.stream().anyMatch(s -> s.contains("V4__payment_hardening_and_state_machine.sql")), "V4 payment hardening must be applied");
         assertTrue(scripts.stream().anyMatch(s -> s.contains("V5__row_level_security.sql")), "V5 RLS must be applied");
         assertTrue(scripts.stream().anyMatch(s -> s.contains("V6__student_charges_ledger.sql")), "V6 student charges ledger must be applied");
+        assertTrue(scripts.stream().anyMatch(s -> s.contains("V7__partial_payments_discounts_and_siblings.sql")), "V7 partial payments, discounts and siblings must be applied");
     }
 
     @Test

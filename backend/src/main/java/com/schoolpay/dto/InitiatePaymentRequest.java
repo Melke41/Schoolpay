@@ -8,6 +8,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -27,6 +29,8 @@ public class InitiatePaymentRequest {
 
     @NotNull(message = "Year is required")
     private Integer year;
+
+    private BigDecimal amount;
 
     private String paymentMethod; // "TELEBIRR" or "CBE"
 }

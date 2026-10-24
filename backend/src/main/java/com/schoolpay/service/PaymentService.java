@@ -56,6 +56,9 @@ public class PaymentService {
     @Autowired(required = false)
     private ChargeService chargeService;
 
+    @Autowired(required = false)
+    private PaymentAmountResolver paymentAmountResolver;
+
     @Autowired
     public PaymentService(
             PaymentRepository paymentRepository,
@@ -100,16 +103,28 @@ public class PaymentService {
         if (chargeService != null) {
             charge = chargeService.ensureCharge(
                     student.getSchool().getId(), student.getId(), feeType.getId(), request.getMonth(), request.getYear());
-            if (charge != null && com.schoolpay.model.ChargeStatus.PAID.equals(charge.getStatus())) {
-                throw new RuntimeException("Payment already recorded for student in this month");
-            }
         }
 
-        boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
-                student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
-        );
-        if (alreadyPaid) {
-            throw new RuntimeException("Payment already recorded for student in this month");
+        BigDecimal paymentAmount;
+        if (paymentAmountResolver != null && charge != null) {
+            paymentAmount = paymentAmountResolver.resolveAndValidateAmount(charge, request.getAmount(), student.getSchool().getId());
+        } else if (charge != null) {
+            BigDecimal outstanding = charge.getAmountDue().subtract(charge.getAmountPaid());
+            if (outstanding.compareTo(BigDecimal.ZERO) <= 0
+                    || com.schoolpay.model.ChargeStatus.PAID.equals(charge.getStatus())
+                    || com.schoolpay.model.ChargeStatus.WAIVED.equals(charge.getStatus())
+                    || com.schoolpay.model.ChargeStatus.CANCELLED.equals(charge.getStatus())) {
+                throw new RuntimeException("Payment already recorded for student in this month");
+            }
+            paymentAmount = request.getAmount() != null ? request.getAmount() : outstanding;
+        } else {
+            boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
+                    student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
+            );
+            if (alreadyPaid) {
+                throw new RuntimeException("Payment already recorded for student in this month");
+            }
+            paymentAmount = request.getAmount() != null ? request.getAmount() : feeType.getAmount();
         }
 
         Admin admin = null;
@@ -122,7 +137,7 @@ public class PaymentService {
                 .feeType(feeType)
                 .school(student.getSchool())
                 .charge(charge)
-                .amount(feeType.getAmount())
+                .amount(paymentAmount)
                 .status("PENDING")
                 .paymentMethod("CASH")
                 .txRef(null)
@@ -151,13 +166,18 @@ public class PaymentService {
         if (student.getParent() != null && student.getParent().getPhone() != null) {
             String monthName = Month.of(request.getMonth())
                 .getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            BigDecimal remainingBalance = null;
+            if (saved.getCharge() != null) {
+                remainingBalance = saved.getCharge().getAmountDue().subtract(saved.getCharge().getAmountPaid()).max(BigDecimal.ZERO);
+            }
             notificationService.sendPaymentConfirmation(
                 student.getParent().getPhone(),
                 student.getFullName(),
                 payment.getAmount(),
                 feeType.getName(),
                 monthName + " " + request.getYear(),
-                "CASH-" + saved.getId()
+                "CASH-" + saved.getId(),
+                remainingBalance
             );
         }
 

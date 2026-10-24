@@ -40,6 +40,10 @@ public class Student extends BaseEntity {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    @Builder.Default
+    @Column(name = "exclude_from_sibling_discount", nullable = false)
+    private Boolean excludeFromSiblingDiscount = false;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id", nullable = true)
     private Parent parent;

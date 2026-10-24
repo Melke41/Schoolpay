@@ -90,10 +90,26 @@ public class ReceiptService {
                 ? feeType.getAcademicYear()
                 : (payment.getYear() + "-" + (payment.getYear() + 1));
 
+        BigDecimal totalDue;
+        BigDecimal paidToDate;
+        BigDecimal remainingBalance;
+        if (payment.getCharge() != null) {
+            totalDue = payment.getCharge().getAmountDue();
+            paidToDate = payment.getCharge().getAmountPaid();
+            remainingBalance = totalDue.subtract(paidToDate).max(BigDecimal.ZERO);
+        } else {
+            totalDue = payment.getAmount() != null ? payment.getAmount() : BigDecimal.ZERO;
+            paidToDate = payment.getAmount() != null ? payment.getAmount() : BigDecimal.ZERO;
+            remainingBalance = BigDecimal.ZERO;
+        }
+
         return ReceiptData.builder()
                 .paymentId(payment.getId())
                 .receiptNumber(receiptNumber)
                 .amount(payment.getAmount())
+                .totalDue(totalDue)
+                .paidToDate(paidToDate)
+                .remainingBalance(remainingBalance)
                 .feeTypeName(feeType != null ? feeType.getName() : "N/A")
                 .feeTypeType(feeType != null ? feeType.getType() : "N/A")
                 .paymentMethod(payment.getPaymentMethod() != null ? payment.getPaymentMethod() : "CASH")
@@ -217,6 +233,15 @@ public class ReceiptService {
         addKeyValue(document, "Period:", data.getMonthName() + " " + data.getYear(), bodyFont, bodyFont, usableWidth);
         addKeyValue(document, "Academic Year:", data.getAcademicYear(), bodyFont, bodyFont, usableWidth);
         addKeyValue(document, "Method:", data.getPaymentMethod(), bodyFont, bodyFont, usableWidth);
+        if (data.getTotalDue() != null) {
+            addKeyValue(document, "Total Due:", "ETB " + formatAmount(data.getTotalDue()), bodyFont, bodyFont, usableWidth);
+        }
+        if (data.getPaidToDate() != null) {
+            addKeyValue(document, "Paid to Date:", "ETB " + formatAmount(data.getPaidToDate()), bodyFont, bodyFont, usableWidth);
+        }
+        if (data.getRemainingBalance() != null) {
+            addKeyValue(document, "Remaining Balance:", "ETB " + formatAmount(data.getRemainingBalance()), bodyFont, bodyFont, usableWidth);
+        }
         if (data.getRecordedByName() != null && !data.getRecordedByName().isEmpty()) {
             addKeyValue(document, "Recorded by:", data.getRecordedByName(), bodyFont, bodyFont, usableWidth);
         }

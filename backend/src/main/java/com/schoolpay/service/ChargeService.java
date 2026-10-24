@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -45,6 +46,10 @@ public class ChargeService {
     private final JdbcTemplate jdbcTemplate;
     private final ObjectProvider<DashboardService> dashboardServiceProvider;
     private final AdvisoryLockService advisoryLockService;
+    private final StudentDiscountRepository studentDiscountRepository;
+    private final SchoolPaymentSettingsRepository schoolPaymentSettingsRepository;
+    private final ChargeAdjustmentRepository chargeAdjustmentRepository;
+    private final SiblingDiscountService siblingDiscountService;
 
     /**
      * Idempotently ensures a charge exists for student + feeType + month + year.
@@ -83,11 +88,11 @@ public class ChargeService {
             return existing.get();
         }
 
+        BigDecimal snapshotAmount = feeType.getAmount() != null ? feeType.getAmount() : BigDecimal.ZERO;
+
         // Check if there is already an existing PAID payment (e.g. from historical data or direct test seed)
         Optional<Payment> existingPaidPayment = paymentRepository
                 .findFirstByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(studentId, feeTypeId, month, year, "PAID");
-
-        BigDecimal snapshotAmount = feeType.getAmount() != null ? feeType.getAmount() : BigDecimal.ZERO;
 
         if (existingPaidPayment.isPresent()) {
             Payment p = existingPaidPayment.get();
@@ -104,24 +109,90 @@ public class ChargeService {
                     .orElse(null);
             if (charge != null && p.getCharge() == null) {
                 p.setCharge(charge);
+                p.setAppliedToCharge(true);
                 paymentRepository.save(p);
             }
             return charge;
         }
 
-        // Idempotent atomic insert for UNPAID charge (ON CONFLICT DO NOTHING)
+        // Evaluate discounts at charge creation time (snapshot)
+        List<com.schoolpay.fee.DiscountCandidate> candidates = new ArrayList<>();
+        if (studentDiscountRepository != null) {
+            List<StudentDiscount> studentDiscounts = studentDiscountRepository
+                    .findByStudentIdAndSchoolIdAndActiveTrue(studentId, schoolId);
+            for (StudentDiscount sd : studentDiscounts) {
+                boolean periodMatches = (sd.getStartYear() < year || (sd.getStartYear().equals(year) && sd.getStartMonth() <= month))
+                        && (sd.getEndYear() == null || (sd.getEndYear() > year || (sd.getEndYear().equals(year) && sd.getEndMonth() >= month)));
+                if (!periodMatches) continue;
+
+                boolean feeTypeMatches = (sd.getFeeType() != null && sd.getFeeType().getId().equals(feeTypeId))
+                        || (sd.getFeeType() == null && "TUITION".equalsIgnoreCase(feeType.getType()));
+                if (!feeTypeMatches) continue;
+
+                candidates.add(com.schoolpay.fee.DiscountCandidate.builder()
+                        .source(AdjustmentSource.STUDENT_DISCOUNT)
+                        .discountType(sd.getDiscountType())
+                        .value(sd.getValue())
+                        .reasonCode(sd.getReasonCode().name())
+                        .note(sd.getNote())
+                        .studentDiscountId(sd.getId())
+                        .build());
+            }
+        }
+
+        if (siblingDiscountService != null) {
+            Optional<com.schoolpay.fee.DiscountCandidate> siblingCandidate = siblingDiscountService
+                    .evaluateSiblingDiscount(student, feeType);
+            siblingCandidate.ifPresent(candidates::add);
+        }
+
+        boolean allowStacking = false;
+        if (schoolPaymentSettingsRepository != null) {
+            SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElse(null);
+            if (settings != null && Boolean.TRUE.equals(settings.getAllowDiscountStacking())) {
+                allowStacking = true;
+            }
+        }
+
+        com.schoolpay.fee.DiscountCalculationResult calcResult = com.schoolpay.fee.DiscountCalculator
+                .calculate(snapshotAmount, candidates, allowStacking);
+        BigDecimal discountAmount = calcResult.getDiscountTotal();
+        BigDecimal amountDue = calcResult.getAmountDue();
+        String initialStatus = amountDue.compareTo(BigDecimal.ZERO) == 0 ? "WAIVED" : "UNPAID";
+
+        // Idempotent atomic insert for charge (ON CONFLICT DO NOTHING)
         String sql = "INSERT INTO student_charges (" +
                 "school_id, student_id, fee_type_id, month, year, " +
                 "base_amount, discount_amount, late_fee_amount, amount_due, amount_paid, " +
                 "status, version, created_at, updated_at" +
-                ") VALUES (?, ?, ?, ?, ?, ?, 0.00, 0.00, ?, 0.00, 'UNPAID', 0, NOW(), NOW()) " +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, 0.00, ?, 0.00, ?, 0, NOW(), NOW()) " +
                 "ON CONFLICT (student_id, fee_type_id, month, year) DO NOTHING";
 
-        jdbcTemplate.update(sql, schoolId, studentId, feeTypeId, month, year, snapshotAmount, snapshotAmount);
+        jdbcTemplate.update(sql, schoolId, studentId, feeTypeId, month, year, snapshotAmount, discountAmount, amountDue, initialStatus);
 
-        return studentChargeRepository
+        StudentCharge charge = studentChargeRepository
                 .findBySchoolIdAndStudentIdAndFeeTypeIdAndMonthAndYear(schoolId, studentId, feeTypeId, month, year)
                 .orElseThrow(() -> new IllegalStateException("Failed to load or insert charge for student " + studentId));
+
+        // Write discount adjustments in the same transaction
+        if (chargeAdjustmentRepository != null && !calcResult.getAdjustments().isEmpty()) {
+            List<ChargeAdjustment> existingAdjustments = chargeAdjustmentRepository.findByChargeId(charge.getId());
+            if (existingAdjustments.isEmpty()) {
+                for (com.schoolpay.fee.AdjustmentItem item : calcResult.getAdjustments()) {
+                    chargeAdjustmentRepository.save(ChargeAdjustment.builder()
+                            .school(student.getSchool())
+                            .charge(charge)
+                            .type(item.getType())
+                            .amount(item.getAmount())
+                            .source(item.getSource())
+                            .reasonCode(item.getReasonCode())
+                            .note(item.getNote())
+                            .build());
+                }
+            }
+        }
+
+        return charge;
     }
 
     /**
@@ -144,6 +215,12 @@ public class ChargeService {
             }
         }
         log.info("Generated/ensured {} charges for school {} in period {}/{}", count, schoolId, month, year);
+        if (count > 0) {
+            DashboardService dashboardService = dashboardServiceProvider.getIfAvailable();
+            if (dashboardService != null) {
+                dashboardService.evictDashboardCache(schoolId);
+            }
+        }
         return count;
     }
 
@@ -197,7 +274,8 @@ public class ChargeService {
      * Must be called in the same transaction as payment state transition to PAID.
      * Acquires a pessimistic row lock on the charge.
      *
-     * In 6A only full payments exist: if payment.amount != outstanding, routes to review queue and does NOT mark charge paid.
+     * In 6B: amount_paid += payment.amount; status PARTIAL or PAID.
+     * An amount above outstanding goes to the review queue (AMOUNT_MISMATCH), charge untouched.
      * Idempotent for repeated webhooks.
      */
     @Transactional
@@ -213,26 +291,32 @@ public class ChargeService {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
 
-        // Idempotency: if charge is already PAID and this payment is linked
+        BigDecimal outstanding = charge.getAmountDue().subtract(charge.getAmountPaid());
+
+        // Idempotency: if this payment has already been applied, or charge is already PAID and this payment is linked
+        if (Boolean.TRUE.equals(payment.getAppliedToCharge())) {
+            log.info("Payment {} has already been applied to charge {}. Idempotent no-op.", paymentId, chargeId);
+            return true;
+        }
         if (ChargeStatus.PAID.equals(charge.getStatus())) {
-            if (payment.getCharge() != null && payment.getCharge().getId().equals(charge.getId())) {
+            if (payment.getCharge() != null && payment.getCharge().getId().equals(charge.getId())
+                    && ("PAID".equalsIgnoreCase(payment.getStatus()) || "SUCCESS".equalsIgnoreCase(payment.getStatus()))) {
                 log.info("Charge {} is already PAID for payment {}. Idempotent no-op.", chargeId, paymentId);
                 return true;
             }
         }
 
-        BigDecimal outstanding = charge.getAmountDue().subtract(charge.getAmountPaid());
-
-        // Amount verification: in 6A, only full payments exist
-        if (payment.getAmount() == null || payment.getAmount().compareTo(outstanding) != 0) {
-            log.warn("Payment amount mismatch for charge {}: outstanding is ETB {} but payment is ETB {}. Routing to review queue.",
+        // Amount verification: payment amount cannot exceed outstanding balance
+        if (payment.getAmount() == null || payment.getAmount().compareTo(BigDecimal.ZERO) <= 0
+                || payment.getAmount().compareTo(outstanding) > 0) {
+            log.warn("Payment amount exceeds outstanding for charge {}: outstanding is ETB {} but payment is ETB {}. Routing to review queue.",
                     chargeId, outstanding, payment.getAmount());
 
             paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
                     .payment(payment)
                     .txRef(payment.getTxRef())
                     .reason("AMOUNT_MISMATCH")
-                    .details(String.format(Locale.US, "Charge amount due is ETB %.2f but payment amount is ETB %.2f",
+                    .details(String.format(Locale.US, "Payment amount exceeds outstanding balance: outstanding is ETB %.2f but payment amount is ETB %.2f",
                             outstanding, payment.getAmount() != null ? payment.getAmount() : BigDecimal.ZERO))
                     .status("OPEN")
                     .build());
@@ -240,12 +324,18 @@ public class ChargeService {
             return false;
         }
 
-        // Apply full payment
-        charge.setAmountPaid(charge.getAmountPaid().add(payment.getAmount()));
-        charge.setStatus(ChargeStatus.PAID);
+        // Apply payment (full or partial)
+        BigDecimal newAmountPaid = charge.getAmountPaid().add(payment.getAmount()).setScale(2, RoundingMode.HALF_UP);
+        charge.setAmountPaid(newAmountPaid);
+        if (newAmountPaid.compareTo(charge.getAmountDue()) >= 0) {
+            charge.setStatus(ChargeStatus.PAID);
+        } else {
+            charge.setStatus(ChargeStatus.PARTIAL);
+        }
         studentChargeRepository.save(charge);
 
         payment.setCharge(charge);
+        payment.setAppliedToCharge(true);
         paymentRepository.save(payment);
 
         DashboardService dashboardService = dashboardServiceProvider.getIfAvailable();
@@ -253,8 +343,8 @@ public class ChargeService {
             dashboardService.evictDashboardCache(charge.getSchool().getId());
         }
 
-        log.info("Applied payment {} (ETB {}) to charge {}. Charge status now PAID.",
-                paymentId, payment.getAmount(), chargeId);
+        log.info("Applied payment {} (ETB {}) to charge {}. Charge status now {}.",
+                paymentId, payment.getAmount(), chargeId, charge.getStatus());
 
         return true;
     }

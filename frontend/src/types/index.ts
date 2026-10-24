@@ -30,6 +30,7 @@ export interface Student {
   parentPhone: string;
   hasBus: boolean;
   isActive: boolean;
+  excludeFromSiblingDiscount?: boolean;
 }
 
 export type StudentResponse = Student;
@@ -75,6 +76,7 @@ export interface RecordCashPaymentRequest {
   month: number;
   year: number;
   notes?: string;
+  amount?: number;
 }
 
 export interface PaymentResponse {
@@ -175,10 +177,15 @@ export interface FeeStatusItem {
   feeTypeName: string;
   feeTypeCategory: 'TUITION' | 'BUS';
   amount: number;
-  status: 'PAID' | 'UNPAID';
+  status: 'PAID' | 'UNPAID' | 'PARTIAL' | string;
   paidAt: string | null;
   paymentId: number | null;
   academicYear: string;
+  baseAmount?: number;
+  discountAmount?: number;
+  amountDue?: number;
+  amountPaid?: number;
+  balance?: number;
 }
 
 export interface StudentFeeStatusResponse {
@@ -189,6 +196,7 @@ export interface StudentFeeStatusResponse {
   parentPhone: string;
   hasBus: boolean;
   isActive: boolean;
+  excludeFromSiblingDiscount?: boolean;
   currentMonth: number;
   currentYear: number;
   currentMonthName: string;
@@ -196,6 +204,8 @@ export interface StudentFeeStatusResponse {
   totalOwedThisMonth: number;
   totalPaidThisMonth: number;
   fullyPaidThisMonth: boolean;
+  allowPartialPayments?: boolean;
+  minPartialAmount?: number;
   paymentHistory: PaymentResponse[];
   totalPaidAllTime: number;
   totalPaymentsCount: number;

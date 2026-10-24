@@ -1,0 +1,363 @@
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  getPaymentSettings,
+  updatePaymentSettings,
+  type PaymentSettingsDto,
+} from '../../api/payment-settings';
+import { Button, Card, Input, Modal, Skeleton } from '../../components/common';
+import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
+import { RecalculateChargesModal } from '../../components/admin/RecalculateChargesModal';
+
+export const AdminPaymentSettingsPage: React.FC = () => {
+  const queryClient = useQueryClient();
+
+  const [allowPartial, setAllowPartial] = useState(false);
+  const [minPartial, setMinPartial] = useState<string>('');
+  const [siblingEnabled, setSiblingEnabled] = useState(false);
+  const [sibling2nd, setSibling2nd] = useState<number>(0);
+  const [sibling3rd, setSibling3rd] = useState<number>(0);
+  const [allowStacking, setAllowStacking] = useState(false);
+
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showRecalculateModal, setShowRecalculateModal] = useState(false);
+
+  const { data: settingsData, isLoading, error } = useQuery({
+    queryKey: ['admin', 'payment-settings'],
+    queryFn: async () => {
+      const res = await getPaymentSettings();
+      return res.data?.data;
+    },
+  });
+
+  useEffect(() => {
+    if (settingsData) {
+      setAllowPartial(Boolean(settingsData.allowPartialPayments));
+      setMinPartial(settingsData.minPartialAmount != null ? String(settingsData.minPartialAmount) : '');
+      setSiblingEnabled(Boolean(settingsData.siblingDiscountEnabled));
+      setSibling2nd(settingsData.sibling2ndPercent ?? 0);
+      setSibling3rd(settingsData.sibling3rdPlusPercent ?? 0);
+      setAllowStacking(Boolean(settingsData.allowDiscountStacking));
+    }
+  }, [settingsData]);
+
+  const saveMutation = useMutation({
+    mutationFn: (payload: PaymentSettingsDto) => updatePaymentSettings(payload),
+    onSuccess: () => {
+      showSuccess('Payment and discount settings updated successfully');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'payment-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      setShowConfirmModal(false);
+    },
+    onError: (err: unknown) => {
+      showError(getErrorMessage(err));
+      setShowConfirmModal(false);
+    },
+  });
+
+  const handleSaveClick = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (allowPartial && minPartial && parseFloat(minPartial) <= 0) {
+      showError('Minimum partial payment amount must be greater than zero');
+      return;
+    }
+    if (siblingEnabled) {
+      if (sibling2nd < 0 || sibling2nd > 100 || sibling3rd < 0 || sibling3rd > 100) {
+        showError('Sibling discount percentages must be between 0% and 100%');
+        return;
+      }
+    }
+
+    setShowConfirmModal(true);
+  };
+
+  const confirmSave = () => {
+    const payload: PaymentSettingsDto = {
+      allowPartialPayments: allowPartial,
+      minPartialAmount: allowPartial && minPartial ? parseFloat(minPartial) : null,
+      siblingDiscountEnabled: siblingEnabled,
+      sibling2ndPercent: sibling2nd,
+      sibling3rdPlusPercent: sibling3rd,
+      allowDiscountStacking: allowStacking,
+    };
+    saveMutation.mutate(payload);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="p-6 max-w-5xl mx-auto space-y-6">
+        <Skeleton variant="line" height="h-8" />
+        <Skeleton variant="card" height="h-48" />
+        <Skeleton variant="card" height="h-48" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 max-w-5xl mx-auto text-center space-y-3">
+        <div className="text-3xl text-red-500 mx-auto">⚠️</div>
+        <p className="text-red-600 font-medium">Failed to load payment settings.</p>
+        <Button variant="secondary" onClick={() => queryClient.invalidateQueries({ queryKey: ['admin', 'payment-settings'] })}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 max-w-5xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Payment & Discount Settings</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Configure partial payments, sibling discount rules, and discount stacking policy.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="secondary"
+            onClick={() => setShowRecalculateModal(true)}
+            className="flex items-center gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+          >
+            <span>🔄</span>
+            Recalculate Charges
+          </Button>
+          <Button
+            variant="primary"
+            onClick={handleSaveClick}
+            disabled={saveMutation.isPending}
+            className="shadow-sm"
+          >
+            {saveMutation.isPending ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </div>
+      </div>
+
+      {/* Non-retroactive Info Banner */}
+      <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-amber-900">
+        <span className="text-xl shrink-0">🛡️</span>
+        <div className="text-xs space-y-1">
+          <p className="font-semibold text-amber-950">Non-Retroactivity Policy</p>
+          <p className="text-amber-800 leading-relaxed">
+            Changes to these settings apply only to future charges generated after saving. Existing charges
+            (paid or unpaid) will NOT change automatically. To update existing unpaid or partial charges,
+            preview and apply using the <strong>Recalculate Charges</strong> action.
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSaveClick} className="space-y-6">
+        {/* Partial Payments Section */}
+        <Card className="p-6 border border-gray-200 rounded-xl shadow-sm">
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600 shrink-0 text-xl">
+              💳
+            </div>
+            <div className="flex-1 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">Partial Payments</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Allow parents and cash administrators to pay school fees in installments.
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={allowPartial}
+                    onChange={(e) => setAllowPartial(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+              </div>
+
+              {allowPartial && (
+                <div className="pt-3 border-t border-gray-100 max-w-sm">
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Minimum Partial Amount (ETB) <span className="text-gray-400 font-normal">(Optional)</span>
+                  </label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    placeholder="e.g. 200.00"
+                    value={minPartial}
+                    onChange={(e) => setMinPartial(e.target.value)}
+                    className="w-full"
+                  />
+                  <p className="text-[11px] text-gray-500 mt-1">
+                    Payments below this minimum will be rejected by the payment gateway.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {/* Sibling Discounts Section */}
+        <Card className="p-6 border border-gray-200 rounded-xl shadow-sm">
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 rounded-lg bg-purple-50 text-purple-600 shrink-0 text-xl">
+              👨‍👩‍👧‍👦
+            </div>
+            <div className="flex-1 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">Sibling Discount Rules</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Automatically discount TUITION fees for active students sharing the same parent phone number.
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={siblingEnabled}
+                    onChange={(e) => setSiblingEnabled(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                </label>
+              </div>
+
+              {siblingEnabled && (
+                <div className="pt-3 border-t border-gray-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      2nd Sibling Discount (%)
+                    </label>
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value={sibling2nd}
+                        onChange={(e) => setSibling2nd(parseFloat(e.target.value) || 0)}
+                        className="w-full pr-8"
+                      />
+                      <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-1">
+                      Applied to the second child ordered by enrollment date.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      3rd+ Sibling Discount (%)
+                    </label>
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value={sibling3rd}
+                        onChange={(e) => setSibling3rd(parseFloat(e.target.value) || 0)}
+                        className="w-full pr-8"
+                      />
+                      <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-1">
+                      Applied to the third and subsequent children.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {/* Discount Stacking Section */}
+        <Card className="p-6 border border-gray-200 rounded-xl shadow-sm">
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-600 shrink-0 text-xl">
+              🥞
+            </div>
+            <div className="flex-1 space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">Allow Discount Stacking</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Combine sibling discounts and individual student scholarships.
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={allowStacking}
+                    onChange={(e) => setAllowStacking(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                </label>
+              </div>
+
+              <p className="text-xs text-gray-600 bg-gray-50 p-3 rounded-lg leading-relaxed">
+                {allowStacking
+                  ? 'Stacking is ON: A student eligible for both a sibling discount (e.g. 20%) and a scholarship discount (e.g. 15%) will receive both (35% total, capped at base amount).'
+                  : 'Stacking is OFF (Default): Only the single largest eligible discount applies. If a student qualifies for 20% sibling and 15% scholarship, 20% is applied.'}
+              </p>
+            </div>
+          </div>
+        </Card>
+      </form>
+
+      {/* Confirmation Modal */}
+      <Modal
+        isOpen={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        title="Confirm Policy Changes"
+        size="md"
+      >
+        <div className="space-y-4 py-2">
+          <div className="flex items-start gap-3 bg-amber-50 p-3.5 rounded-lg border border-amber-200 text-amber-900">
+            <span className="text-xl shrink-0">⚠️</span>
+            <div className="text-xs leading-relaxed space-y-1">
+              <p className="font-semibold text-amber-950">Reminder: Changes are not retroactive</p>
+              <p>
+                These settings will apply to new monthly charges generated moving forward.
+                Existing charges are untouched.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-xs text-gray-600 space-y-2">
+            <p className="font-medium text-gray-800">Summary of settings to save:</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>Partial payments: <strong>{allowPartial ? `Enabled (Min: ETB ${minPartial || '0.00'})` : 'Disabled'}</strong></li>
+              <li>Sibling discounts: <strong>{siblingEnabled ? `Enabled (2nd: ${sibling2nd}%, 3rd+: ${sibling3rd}%)` : 'Disabled'}</strong></li>
+              <li>Discount stacking: <strong>{allowStacking ? 'Enabled' : 'Disabled (Single largest applies)'}</strong></li>
+            </ul>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+            <Button variant="secondary" onClick={() => setShowConfirmModal(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={confirmSave}
+              disabled={saveMutation.isPending}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+            >
+              {saveMutation.isPending ? 'Saving...' : 'Confirm & Save'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Recalculate Charges Modal */}
+      {showRecalculateModal && (
+        <RecalculateChargesModal
+          isOpen={showRecalculateModal}
+          onClose={() => setShowRecalculateModal(false)}
+        />
+      )}
+    </div>
+  );
+};

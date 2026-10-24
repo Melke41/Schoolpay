@@ -136,7 +136,7 @@ public class DashboardService {
         log.debug("All dashboard cache evicted");
     }
 
-    @CacheEvict(value = "dashboard-stats", key = "#schoolId")
+    @CacheEvict(value = "dashboard-stats", allEntries = true)
     public void evictDashboardCache(Long schoolId) {
         log.debug("Dashboard cache evicted for school {}", schoolId);
     }

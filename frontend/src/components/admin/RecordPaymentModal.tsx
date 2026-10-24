@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { recordCashPayment } from '../../api/payments';
+import { getPaymentSettings } from '../../api/payment-settings';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
 import type { RecordCashPaymentRequest } from '../../types';
@@ -37,8 +38,21 @@ export const RecordPaymentModal = ({
   const [selectedFeeTypeId, setSelectedFeeTypeId] = useState<string>('');
   const [formMonth, setFormMonth] = useState<number>(defaultMonth || (currentDate.getMonth() + 1));
   const [formYear, setFormYear] = useState<number>(defaultYear || currentDate.getFullYear());
+  const [partialAmount, setPartialAmount] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [modalError, setModalError] = useState<string | null>(null);
+
+  const { data: settingsData } = useQuery({
+    queryKey: ['admin', 'payment-settings'],
+    queryFn: async () => {
+      const res = await getPaymentSettings();
+      return res.data?.data;
+    },
+    enabled: isOpen,
+  });
+
+  const allowPartial = Boolean(settingsData?.allowPartialPayments);
+  const minPartial = settingsData?.minPartialAmount;
 
   const { data: activeStudentsData } = useQuery({
     queryKey: ['students', 'active'],
@@ -59,6 +73,7 @@ export const RecordPaymentModal = ({
       setSelectedFeeTypeId(defaultFeeTypeId ? defaultFeeTypeId.toString() : '');
       setFormMonth(defaultMonth || (new Date().getMonth() + 1));
       setFormYear(defaultYear || new Date().getFullYear());
+      setPartialAmount('');
       setNotes('');
     }
   }, [isOpen, defaultStudentId, defaultFeeTypeId, defaultMonth, defaultYear]);
@@ -90,11 +105,26 @@ export const RecordPaymentModal = ({
       return;
     }
 
+    let amt: number | undefined = undefined;
+    if (allowPartial && partialAmount.trim()) {
+      const parsed = parseFloat(partialAmount.trim());
+      if (isNaN(parsed) || parsed <= 0) {
+        setModalError('Partial payment amount must be a positive number.');
+        return;
+      }
+      if (minPartial && parsed < minPartial) {
+        setModalError(`Minimum partial payment allowed is ETB ${minPartial.toFixed(2)}.`);
+        return;
+      }
+      amt = parsed;
+    }
+
     const payload: RecordCashPaymentRequest = {
       studentId: Number(selectedStudentId),
       feeTypeId: Number(selectedFeeTypeId),
       month: Number(formMonth),
       year: Number(formYear),
+      amount: amt,
       notes: notes.trim() || undefined,
     };
 
@@ -186,6 +216,25 @@ export const RecordPaymentModal = ({
             />
           </div>
         </div>
+
+        {allowPartial && (
+          <div>
+            <Input
+              label="Custom Payment Amount (ETB) — Leave blank for full amount"
+              type="number"
+              step="0.01"
+              min={minPartial || 1}
+              value={partialAmount}
+              onChange={(e) => setPartialAmount(e.target.value)}
+              placeholder="e.g. 500.00"
+            />
+            {minPartial && (
+              <p className="text-[11px] text-gray-500 mt-1">
+                Minimum partial payment allowed: ETB {Number(minPartial).toFixed(2)}
+              </p>
+            )}
+          </div>
+        )}
 
         <Input
           label="Notes (Optional)"

@@ -69,4 +69,12 @@ public class StudentCharge extends BaseEntity {
     @Version
     @Column(nullable = false)
     private Long version;
+
+    @Transient
+    public BigDecimal getOutstandingAmount() {
+        BigDecimal due = amountDue != null ? amountDue : (baseAmount != null ? baseAmount : BigDecimal.ZERO);
+        BigDecimal paid = amountPaid != null ? amountPaid : BigDecimal.ZERO;
+        BigDecimal diff = due.subtract(paid);
+        return diff.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : diff;
+    }
 }

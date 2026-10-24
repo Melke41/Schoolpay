@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -25,6 +27,8 @@ public class RecordCashPaymentRequest {
 
     @NotNull(message = "Year is required")
     private Integer year;
+
+    private BigDecimal amount;
 
     private String notes;
 }

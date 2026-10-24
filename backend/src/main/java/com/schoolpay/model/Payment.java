@@ -59,4 +59,8 @@ public class Payment extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "charge_id")
     private StudentCharge charge;
+
+    @Column(name = "applied_to_charge", nullable = false)
+    @Builder.Default
+    private Boolean appliedToCharge = false;
 }

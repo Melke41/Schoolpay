@@ -364,6 +364,13 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                 "/api/admin/notifications/unread-count",
                 "/api/admin/notifications/{id}/read",
                 "/api/admin/notifications/mark-all-read",
+                "/api/admin/settings/payments",
+                "/api/admin/students/{id}/discounts",
+                "/api/admin/students/{id}/discounts/{discountId}/end",
+                "/api/admin/students/{id}/sibling-exclusion",
+                "/api/admin/charges/{id}/adjustments",
+                "/api/admin/charges/recalculate/preview",
+                "/api/admin/charges/recalculate/apply",
                 "/api/parent/dashboard",
                 "/api/parent/students/{studentId}/fee-status",
                 "/api/parent/students/{studentId}/payments",
@@ -576,5 +583,35 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
         for (AuditLog logItem : logsB) {
             assertEquals(schoolB.getId(), logItem.getSchoolId());
         }
+    }
+
+    @Test
+    @DisplayName("Cross-tenant Step 6B endpoints return 404 when Admin A targets School B resources")
+    void crossTenant_step6bEndpoints_return404() throws Exception {
+        // Admin A trying to get discounts for Student B
+        mockMvc.perform(get("/api/admin/students/" + studentB.getId() + "/discounts")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isNotFound());
+
+        // Admin A trying to add discount to Student B
+        mockMvc.perform(post("/api/admin/students/" + studentB.getId() + "/discounts")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"feeTypeId\":" + feeTypeB.getId() + ",\"discountType\":\"PERCENT\",\"value\":10.00,\"reasonCode\":\"SCHOLARSHIP\",\"startMonth\":1,\"startYear\":2026}"))
+                .andExpect(status().isNotFound());
+
+        // Admin A trying to update sibling exclusion on Student B
+        mockMvc.perform(put("/api/admin/students/" + studentB.getId() + "/sibling-exclusion")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"excludeFromSiblingDiscount\":true}"))
+                .andExpect(status().isNotFound());
+
+        // Admin A trying to add manual adjustment to non-existent or School B charge
+        mockMvc.perform(post("/api/admin/charges/999999/adjustments")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amount\":50.00,\"reasonCode\":\"OTHER\",\"note\":\"Test\"}"))
+                .andExpect(status().isNotFound());
     }
 }

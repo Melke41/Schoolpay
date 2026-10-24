@@ -111,12 +111,30 @@ public class NotificationService {
             String feeTypeName,
             String period,
             String txRef) {
+        sendPaymentConfirmation(phone, studentName, amount, feeTypeName, period, txRef, null);
+    }
 
-        String message = String.format(
-            "SchoolPay: ETB %.2f paid for %s (%s - %s). " +
-            "Ref: %s. Thank you!",
-            amount, studentName, feeTypeName, period, txRef
-        );
+    public void sendPaymentConfirmation(
+            String phone,
+            String studentName,
+            BigDecimal amount,
+            String feeTypeName,
+            String period,
+            String txRef,
+            BigDecimal remainingBalance) {
+
+        String message;
+        if (remainingBalance != null && remainingBalance.compareTo(BigDecimal.ZERO) > 0) {
+            message = String.format(java.util.Locale.US,
+                "SchoolPay: ETB %.2f paid for %s (%s - %s). Remaining balance: ETB %.2f. Ref: %s. Thank you!",
+                amount, studentName, feeTypeName, period, remainingBalance, txRef
+            );
+        } else {
+            message = String.format(java.util.Locale.US,
+                "SchoolPay: ETB %.2f paid for %s (%s - %s). Ref: %s. Thank you!",
+                amount, studentName, feeTypeName, period, txRef
+            );
+        }
 
         sendSms(phone, message, "payment_confirmation");
     }

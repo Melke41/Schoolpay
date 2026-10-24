@@ -68,6 +68,7 @@ public class AdminController {
     private final AuditLogService auditLogService;
     private final SchoolService schoolService;
     private final CsvImportService csvImportService;
+    private final com.schoolpay.service.ChargeAdminService chargeAdminService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -549,5 +550,94 @@ public class AdminController {
         String actorPhone = securityUtil.getCurrentPhone();
         SchoolBrandingResponse response = schoolService.deleteSchoolLogo(schoolId, actorPhone);
         return ResponseEntity.ok(ApiResponse.success(response, "Logo deleted successfully"));
+    }
+
+    // ── Payment Settings ─────────────────────────────────────────────────────────
+
+    @GetMapping("/settings/payments")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.PaymentSettingsDto>> getPaymentSettings() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        return ResponseEntity.ok(ApiResponse.success(chargeAdminService.getPaymentSettings(schoolId)));
+    }
+
+    @PutMapping("/settings/payments")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.PaymentSettingsDto>> updatePaymentSettings(
+            @Valid @RequestBody com.schoolpay.dto.PaymentSettingsDto dto) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+        com.schoolpay.dto.PaymentSettingsDto updated = chargeAdminService.updatePaymentSettings(schoolId, adminId, dto);
+        return ResponseEntity.ok(ApiResponse.success(updated, "Payment settings updated successfully"));
+    }
+
+    // ── Student Discounts ────────────────────────────────────────────────────────
+
+    @GetMapping("/students/{id}/discounts")
+    public ResponseEntity<ApiResponse<List<com.schoolpay.dto.StudentDiscountResponse>>> getStudentDiscounts(
+            @PathVariable("id") Long studentId) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        List<com.schoolpay.dto.StudentDiscountResponse> discounts = chargeAdminService.getStudentDiscounts(schoolId, studentId);
+        return ResponseEntity.ok(ApiResponse.success(discounts, "Student discounts retrieved successfully"));
+    }
+
+    @PostMapping("/students/{id}/discounts")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.StudentDiscountResponse>> addStudentDiscount(
+            @PathVariable("id") Long studentId,
+            @Valid @RequestBody com.schoolpay.dto.StudentDiscountRequest req) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+        com.schoolpay.dto.StudentDiscountResponse response = chargeAdminService.addStudentDiscount(schoolId, studentId, adminId, req);
+        return ResponseEntity.ok(ApiResponse.success(response, "Student discount added successfully"));
+    }
+
+    @PutMapping("/students/{id}/discounts/{discountId}/end")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.StudentDiscountResponse>> endStudentDiscount(
+            @PathVariable("id") Long studentId,
+            @PathVariable("discountId") Long discountId) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+        com.schoolpay.dto.StudentDiscountResponse response = chargeAdminService.endStudentDiscount(schoolId, studentId, discountId, adminId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Student discount ended successfully"));
+    }
+
+    @PutMapping("/students/{id}/sibling-exclusion")
+    public ResponseEntity<ApiResponse<Void>> updateSiblingExclusion(
+            @PathVariable("id") Long studentId,
+            @Valid @RequestBody com.schoolpay.dto.SiblingExclusionRequest req) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+        chargeAdminService.updateSiblingExclusion(schoolId, studentId, adminId, Boolean.TRUE.equals(req.getExcludeFromSiblingDiscount()));
+        return ResponseEntity.ok(ApiResponse.success(null, "Sibling exclusion updated successfully"));
+    }
+
+    // ── Manual Charge Adjustments ────────────────────────────────────────────────
+
+    @PostMapping("/charges/{id}/adjustments")
+    public ResponseEntity<ApiResponse<com.schoolpay.model.StudentCharge>> applyManualAdjustment(
+            @PathVariable("id") Long chargeId,
+            @Valid @RequestBody com.schoolpay.dto.ManualAdjustmentRequest req) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+        com.schoolpay.model.StudentCharge charge = chargeAdminService.applyManualAdjustment(schoolId, chargeId, adminId, req);
+        return ResponseEntity.ok(ApiResponse.success(charge, "Adjustment applied successfully"));
+    }
+
+    // ── Recalculation Preview & Apply ────────────────────────────────────────────
+
+    @PostMapping("/charges/recalculate/preview")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.RecalculatePreviewResponse>> previewRecalculate(
+            @RequestParam("month") Integer month,
+            @RequestParam("year") Integer year) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        com.schoolpay.dto.RecalculatePreviewResponse preview = chargeAdminService.previewRecalculate(schoolId, month, year);
+        return ResponseEntity.ok(ApiResponse.success(preview, "Recalculation preview generated successfully"));
+    }
+
+    @PostMapping("/charges/recalculate/apply")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.RecalculatePreviewResponse>> applyRecalculate(
+            @Valid @RequestBody com.schoolpay.dto.RecalculateApplyRequest req) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+        com.schoolpay.dto.RecalculatePreviewResponse applied = chargeAdminService.applyRecalculate(schoolId, adminId, req);
+        return ResponseEntity.ok(ApiResponse.success(applied, "Recalculation applied successfully"));
     }
 }

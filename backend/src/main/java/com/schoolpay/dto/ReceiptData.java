@@ -26,6 +26,9 @@ public class ReceiptData {
     private Long paymentId;
     private String receiptNumber;  // formatted: SP-2025-000001
     private BigDecimal amount;
+    private BigDecimal totalDue;
+    private BigDecimal paidToDate;
+    private BigDecimal remainingBalance;
     private String feeTypeName;
     private String feeTypeType;    // TUITION or BUS
     private String paymentMethod;  // CASH, TELEBIRR, CBE

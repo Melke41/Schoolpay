@@ -84,11 +84,30 @@ export const ParentPayPage: React.FC = () => {
   const [isConfirmingSandbox, setIsConfirmingSandbox] = useState(false);
   const [pollingStatusText, setPollingStatusText] = useState('');
 
+  // Partial payment state
+  const [payPartMode, setPayPartMode] = useState(false);
+  const [customAmount, setCustomAmount] = useState<string>('');
+
   const pollingIntervalRef = useRef<number | null>(null);
   const pollingTimeoutRef = useRef<number | null>(null);
 
   const selectedFee = unpaidFees.find((f) => f.feeTypeId === selectedFeeTypeId);
   const selectedStudent = students.find((s) => s.studentId === selectedStudentId);
+
+  const remainingBalance = selectedFee
+    ? (selectedFee.balance !== undefined
+        ? selectedFee.balance
+        : (selectedFee.amountDue !== undefined
+            ? Math.max(0, selectedFee.amountDue - (selectedFee.amountPaid || 0))
+            : selectedFee.amount))
+    : 0;
+
+  const allowPartial = Boolean(feeStatus?.allowPartialPayments);
+  const minPartial = feeStatus?.minPartialAmount || 1;
+
+  const effectiveAmountToPay = payPartMode && customAmount
+    ? Number(customAmount) || 0
+    : remainingBalance;
 
   const formatCurrency = (val: number | undefined | null) => {
     return Number(val || 0).toLocaleString(undefined, {
@@ -121,12 +140,25 @@ export const ParentPayPage: React.FC = () => {
       return;
     }
 
+    if (payPartMode) {
+      const parsed = parseFloat(customAmount);
+      if (isNaN(parsed) || parsed < minPartial) {
+        showError(`${t('minPartialAmountError')} (min ETB ${formatCurrency(minPartial)})`);
+        return;
+      }
+      if (parsed > remainingBalance) {
+        showError(`${t('maxPartialAmountError')} (max ETB ${formatCurrency(remainingBalance)})`);
+        return;
+      }
+    }
+
     initiateMutation.mutate({
       studentId: selectedStudentId,
       feeTypeId: selectedFeeTypeId,
       month: feeStatus.currentMonth,
       year: feeStatus.currentYear,
       paymentMethod: paymentMethod,
+      amount: payPartMode && customAmount ? parseFloat(customAmount) : undefined,
     });
   };
 
@@ -436,11 +468,76 @@ export const ParentPayPage: React.FC = () => {
               </span>
             </div>
             <div className="flex justify-between text-gray-600">
+              <span>{t('remainingBalance')}:</span>
+              <span className="font-bold text-gray-900">
+                ETB {formatCurrency(remainingBalance)}
+              </span>
+            </div>
+            <div className="flex justify-between text-gray-600">
               <span>Method:</span>
               <span className="font-semibold text-gray-900">
                 {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'}
               </span>
             </div>
+
+            {/* Partial Payment Options if enabled */}
+            {allowPartial && (
+              <div className="pt-2.5 border-t border-gray-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-gray-700">Payment Type:</span>
+                  <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPayPartMode(false);
+                        setCustomAmount('');
+                      }}
+                      className={`px-3 py-1 font-semibold transition ${
+                        !payPartMode
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-white text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
+                      {t('payFull')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPayPartMode(true)}
+                      className={`px-3 py-1 font-semibold transition ${
+                        payPartMode
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-white text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
+                      {t('payPart')}
+                    </button>
+                  </div>
+                </div>
+
+                {payPartMode && (
+                  <div className="p-2.5 bg-blue-50/60 rounded-xl border border-blue-100 space-y-1">
+                    <label className="text-[11px] font-bold text-blue-900 block">
+                      Custom Amount (ETB)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={minPartial}
+                      max={remainingBalance}
+                      placeholder={`Min ETB ${formatCurrency(minPartial)}`}
+                      value={customAmount}
+                      onChange={(e) => setCustomAmount(e.target.value)}
+                      className="w-full px-3 py-1.5 text-sm bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                    />
+                    <div className="text-[10px] text-blue-700 flex justify-between font-medium">
+                      <span>Min: ETB {formatCurrency(minPartial)}</span>
+                      <span>Max: ETB {formatCurrency(remainingBalance)}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="pt-2 border-t border-gray-200 flex justify-between items-center text-sm">
               <span className="font-bold text-gray-900">Total to Pay:</span>
               <span
@@ -448,7 +545,7 @@ export const ParentPayPage: React.FC = () => {
                   paymentMethod === 'CBE' ? 'text-green-700' : 'text-blue-700'
                 }`}
               >
-                ETB {formatCurrency(selectedFee.amount)}
+                ETB {formatCurrency(effectiveAmountToPay)}
               </span>
             </div>
           </div>
@@ -470,13 +567,18 @@ export const ParentPayPage: React.FC = () => {
               }`}
               onClick={handlePay}
               loading={initiateMutation.isPending}
-              disabled={!isOnline || initiateMutation.isPending || !selectedFeeTypeId}
+              disabled={
+                !isOnline ||
+                initiateMutation.isPending ||
+                !selectedFeeTypeId ||
+                (payPartMode && (!customAmount || Number(customAmount) <= 0))
+              }
             >
               {!isOnline
                 ? t('paymentRequiresInternet')
                 : initiateMutation.isPending
                   ? t('processingPayment')
-                  : `${t('payWith')} ${paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} (ETB ${formatCurrency(selectedFee.amount)})`}
+                  : `${t('payWith')} ${paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} (ETB ${formatCurrency(effectiveAmountToPay)})`}
             </Button>
           </div>
         </Card>

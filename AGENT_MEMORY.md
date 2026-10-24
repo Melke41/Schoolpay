@@ -1433,6 +1433,47 @@ performant, deployable multi-school SaaS platform.
   - `FeeModelGoldenRegressionTest`: 7 golden snapshots across active/inactive/bus students and fee changes. 100% match before and after refactoring.
   - `StudentChargeServiceIT`: 8 tests verifying backfill, concurrency (10 threads), immutability on fee changes, applicability filtering, school mismatch rejection, amount mismatch review queue routing, idempotent payment transitions, and scheduled runs.
 
+### Phase 11 Step 6B: Partial Payments, Discounts, Sibling Rules & Adjustments
+- **Objective**: Extend immutable ledger with partial payments, append-only adjustments, configurable sibling discounts on TUITION, student discounts (scholarship/hardship), and atomic non-retroactive recalculation.
+- **Zero Regression Principle**: All features are per-school and OFF by default. With default settings, behavior and figures match Step 6A 100%. Golden test suite remains 100% green.
+- **Key Backend Components**:
+  - `V7__partial_payments_discounts_and_siblings.sql`:
+    - Columns on `student_charges`: `discount_amount`, `late_fee_amount`, `amount_due` (`chk_student_charges_amount_due_math`), `due_date`, `version`.
+    - `charge_adjustments` table (`DISCOUNT`, `LATE_FEE`, `WAIVER`, sources `SIBLING_RULE`, `STUDENT_DISCOUNT`, `ADMIN_MANUAL`, `SYSTEM`).
+    - `student_discounts` table (`PERCENT`, `FIXED`, reasons `SCHOLARSHIP`, `STAFF_CHILD`, `HARDSHIP`, `OTHER`, private notes).
+    - `school_payment_settings` table (`allow_partial_payments`, `min_partial_amount`, `sibling_discount_enabled`, `sibling_2nd_percent`, `sibling_3rd_plus_percent`, `allow_discount_stacking`).
+    - `students.exclude_from_sibling_discount` column.
+    - `payments.applied_to_charge` column and backfill.
+    - `idx_payments_unique_pending_charge` partial unique index on `payments (charge_id) WHERE status = 'PENDING'`.
+    - Row-Level Security on all 3 new tables with `schoolpay_app` policies.
+  - `com.schoolpay.fee.DiscountCalculator`: Pure stateless math engine. Formula: `amount_due = base_amount - discount_amount + late_fee_amount`. Math is `RoundingMode.HALF_UP` to 2 decimal places. Capped at `base_amount`. Stacking: default single largest, or additive if enabled.
+  - `com.schoolpay.util.PhoneNormalizer`: Canonical Ethiopian phone normalizer (`+2519...`).
+  - `SiblingDiscountService`: Evaluates active TUITION students by parent phone sorted by `createdAt ASC, id ASC`, respecting `excludeFromSiblingDiscount`.
+  - `ChargeService`: `ensureCharge` snapshots discounts & writes adjustments; `applyPayment` supports partial payments and routes overpayment to `payment_review_queue` (`AMOUNT_MISMATCH`). Added cache eviction.
+  - `PaymentAmountResolver`: Enforces payment amount constraints across Cash, Telebirr, and CBE.
+  - `ChargeAdminService` & `AdminController`: 9 admin endpoints for settings, discounts, sibling exclusions, manual adjustments, preview/apply recalculation with 409 conflict validation.
+  - `ReportService`: Enhanced Outstanding Fees Report with Due, Paid, and Balance tracking while preserving existing column indices for 6A compatibility.
+  - `DashboardService`: Cache eviction updated to `allEntries = true`.
+- **Key Frontend Components**:
+  - `api/payment-settings.ts`: Types and API client functions.
+  - `AdminPaymentSettingsPage.tsx`: Settings configuration with non-retroactivity confirmation modal, partial payment threshold, sibling rules, discount stacking toggle, and recalculation trigger.
+  - `RecalculateChargesModal.tsx`: Dry-run preview with KPI summary, charge diffs, family grouping tree, 409 conflict handling, and atomic apply.
+  - `StudentFeeStatusModal.tsx`: 4-stat cards (Due, Discount, Paid, Balance), sibling exclusion toggle, and student discounts management (list + add form).
+  - `ParentPayPage.tsx`: Remaining balance display, partial payment mode, and amount validation (`minPartial <= amount <= balance`).
+  - `translations.ts`: English and Amharic translations for `partial`, `payPart`, `payFull`, `remainingBalance`, `discount`, `minPartialAmountError`, `maxPartialAmountError`.
+- **Testing & Verification**:
+  - 24/24 integration tests passing against embedded PostgreSQL 16:
+    - `FeeModelGoldenRegressionTest` (7 tests): All golden snapshots pass unchanged.
+    - `PartialPaymentsIT` (4 tests): Underpayment, partial installments, webhook idempotency, and concurrent overpayments.
+    - `SiblingDiscountsIT` (6 tests): Position ordering, TUITION-only constraint, sibling exclusion, stacking toggle, phone normalization, and mixed families.
+    - `ChargeNonRetroactivityIT` (4 tests): Fee amount immutability, preview delta verification, 409 conflict detection, and recalculation apply.
+    - `DiscountPrivacyIT` (2 tests): Zero leakage in logs, Sentry, SMS, receipts, and parent endpoints.
+    - `MigrationV7LegacySeededIT` (1 test): Seamless Flyway migration on pre-existing data.
+  - `CrossTenantAttackIT`: 10/10 tests passing with 404 enforcement across all Step 6B endpoints.
+  - `TenantIsolationArchitectureTest`: 3/3 ArchUnit tests passing.
+  - `DiscountCalculatorTest`: Table-driven tests + 1,000 randomized property tests.
+  - Frontend production build (`npm run build`): Passing with zero TypeScript errors.
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"

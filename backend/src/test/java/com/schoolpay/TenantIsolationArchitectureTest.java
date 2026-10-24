@@ -48,7 +48,10 @@ class TenantIsolationArchitectureTest {
                 "com.schoolpay.repository.ReminderLogRepository",
                 "com.schoolpay.repository.AuditLogRepository",
                 "com.schoolpay.repository.ImportJobRepository",
-                "com.schoolpay.repository.StudentChargeRepository"
+                "com.schoolpay.repository.StudentChargeRepository",
+                "com.schoolpay.repository.ChargeAdjustmentRepository",
+                "com.schoolpay.repository.StudentDiscountRepository",
+                "com.schoolpay.repository.SchoolPaymentSettingsRepository"
         );
 
         Set<String> unscopedMethods = Set.of("findById", "deleteById", "existsById", "getById");
@@ -124,7 +127,11 @@ class TenantIsolationArchitectureTest {
                 "com.schoolpay.repository.PaymentRepository",
                 "com.schoolpay.repository.SubscriptionRepository",
                 "com.schoolpay.repository.NotificationRepository",
-                "com.schoolpay.repository.ImportJobRepository"
+                "com.schoolpay.repository.ImportJobRepository",
+                "com.schoolpay.repository.StudentChargeRepository",
+                "com.schoolpay.repository.ChargeAdjustmentRepository",
+                "com.schoolpay.repository.StudentDiscountRepository",
+                "com.schoolpay.repository.SchoolPaymentSettingsRepository"
         );
 
         for (String repoName : tenantRepositories) {
