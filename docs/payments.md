@@ -172,3 +172,43 @@ When onboarding a new payment provider or completing real Telebirr / CBE integra
 - [ ] `parseWebhook(rawPayload, headers)`: Map payload to `GatewayWebhookResult` (txRef, eventId, amount, status).
 - [ ] `queryStatus(txRef)`: Implement remote status inquiry endpoint.
 - [ ] Register adapter bean in Spring context (automatically picked up by `GatewayRegistry`).
+
+---
+
+## 9. GATEWAY DOCS NEEDED
+
+The following technical specifications, credentials, and documentation items must be formally requested and obtained from Ethio Telecom (Telebirr) and Commercial Bank of Ethiopia (CBE Birr) developer support before switching from sandbox to live production (`payment.telebirr.sandbox-mode=false` and `payment.telebirr.cbe-sandbox-mode=false`):
+
+### A. Ethio Telecom — Telebirr Production Specifications
+*(Source: `TelebirrGatewayAdapter.java`)*
+- [ ] **Payment Initiation Endpoint & Encryption**:
+  - Official production API endpoint URL for checkout order creation (H5 / SuperApp / Web).
+  - Public RSA key for payload encryption (if payload encryption is required prior to transport).
+  - Exact JSON payload structure and merchant parameters (`appId`, `shortCode`, `notifyUrl`, `returnUrl`, `outTradeNo`, `subject`, `totalAmount`).
+- [ ] **Cryptographic Webhook Signature Scheme**:
+  - Exact HTTP header key used to deliver webhook signatures (e.g. `X-Telebirr-Signature` vs `sign` inside JSON payload).
+  - Hashing algorithm: Confirmation whether Telebirr uses HMAC-SHA256 with an `appKey` or RSA-SHA256 with Telebirr's official public certificate.
+  - Canonical string construction format: Order of fields concatenated to calculate/verify the cryptographic digest.
+- [ ] **Order Status Inquiry Endpoint**:
+  - Production API endpoint for query status (`adapter.queryStatus(txRef)`).
+  - Authentication headers, merchant signature requirements on inquiry requests, and expected JSON response status values (`SUCCESS`, `FAIL`, `PENDING`).
+- [ ] **Test Sandbox Credentials**:
+  - Dedicated partner merchant sandbox account credentials (test phone, test PIN, test appId, and shortCode) for staging end-to-end verification.
+- [ ] **Settlement Rules & Transaction Fees**:
+  - Daily settlement settlement cycle (T+1 vs instant payout).
+  - Ethio Telecom per-transaction merchant commission rates and chargeback/refund procedures.
+
+### B. Commercial Bank of Ethiopia — CBE Birr Production Specifications
+*(Source: `CbeGatewayAdapter.java`)*
+- [ ] **Payment Initiation Endpoint & Credentials**:
+  - Official CBE Birr checkout initiation API endpoint URL.
+  - Merchant credentials format (`cbeAppId`, `cbeAppKey`, `cbeMerchantId`) and payload encryption format.
+- [ ] **Webhook Signature Verification**:
+  - Official signature header name (e.g. `X-CBE-Signature` vs in-payload signature attribute).
+  - Signing algorithm (HMAC-SHA256 / SHA256withRSA) and secret key or public certificate.
+  - Webhook payload schema: Field mapping for transaction reference, CBE transaction ID, amount, and payment timestamp.
+- [ ] **Status Inquiry API**:
+  - Dedicated order status inquiry endpoint, request headers, query parameters, and response status codes.
+- [ ] **Settlement & Regulatory Compliance**:
+  - Settlement schedule for direct-to-school merchant bank accounts versus third-party aggregation account.
+  - CBE fee schedule per transaction and dispute resolution contact windows.
