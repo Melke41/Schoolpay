@@ -138,53 +138,57 @@ Check active timer status:
 systemctl list-timers schoolpay-backup.timer
 ```
 
+### Healthchecks.io Dead-Man's Switch Configuration
+Configure your check on [Healthchecks.io](https://healthchecks.io):
+- **Check Name**: `SchoolPay Daily Database Backup`
+- **Period**: `1 day` (24 hours)
+- **Grace Time**: `2 hours` (allows for variable backup duration and network fluctuations)
+- **Ping URL**: Assign to `HEALTHCHECK_PING_URL` in `.env.production`
+- **Failure Notification**: If the script encounters an error, it pings `${HEALTHCHECK_PING_URL}/fail`. If the timer doesn't run by 03:30 EAT, Healthchecks alerts immediately via Telegram/Slack/Email.
+
+For storage backups (`scripts/backup/backup-storage.sh`):
+- **Check Name**: `SchoolPay Daily Storage Backup`
+- **Period**: `1 day`
+- **Grace Time**: `2 hours`
+- **Ping URL**: Assign to `STORAGE_HEALTHCHECK_URL` in `.env.production`
+
 ---
 
 ## 7. Monthly Restore Drill & Verification
 
 Testing backups is as important as creating them. SchoolPay provides `scripts/backup/restore-test.sh` to download the latest backup, decrypt it, restore it into a scratch database, and run automated integrity queries.
 
-### Option A: Run Drill from a Separate Machine (PREFERRED)
-The safest approach is running the drill on your development PC or a dedicated staging machine, keeping the private key off the production droplet entirely:
-```bash
-# On your local PC or staging machine with PostgreSQL running:
-./scripts/backup/restore-test.sh \
-  --scratch-url "postgresql://postgres:postgres@localhost:5432/schoolpay_restore_test" \
-  --key-file /path/to/offline/schoolpay-backup-key.txt
-```
-
-### Option B: Run Drill on the Production Droplet with a Temporary Scratch Server
-Since the production droplet only has `postgresql-client` installed (application runs in Docker), follow these steps to spin up a temporary scratch database:
-
-1. **Install and start temporary PostgreSQL server**:
-   ```bash
-   sudo apt-get update && sudo apt-get install -y postgresql
-   sudo systemctl start postgresql
-   sudo -u postgres psql -c "CREATE USER scratch_user WITH PASSWORD 'scratch_pass' SUPERUSER;"
-   sudo -u postgres createdb -O scratch_user schoolpay_restore_test
-   ```
-
-2. **Supply the temporary key file and execute drill**:
-   Copy your private key to `/tmp/temp-age-key.txt`.
-   The script enforces an interlock: if the key is located under `/root` or `/opt/schoolpay`, it refuses to run unless `--i-understand-temporary-key` is passed, and it shreds the key with `shred -u` immediately upon decryption or script termination.
+### Option A: Run Drill on a Separate Machine or Temporary Droplet (STRONGLY PREFERRED)
+The recommended approach is to run the drill completely off the production server:
+1. Spin up a temporary droplet on DigitalOcean (e.g., $4/mo basic droplet destroyed after drill) or use a local development PC.
+2. Mount a ramdisk on tmpfs (`/dev/shm` or `/run/user/<uid>/`) and copy the private key there.
+3. Run:
    ```bash
    ./scripts/backup/restore-test.sh \
-     --scratch-url "postgresql://scratch_user:scratch_pass@localhost:5432/schoolpay_restore_test" \
-     --key-file /tmp/temp-age-key.txt \
-     --i-understand-temporary-key
+     --scratch-url "postgresql://postgres:password@localhost:5432/schoolpay_restore_test" \
+     --key-file /dev/shm/schoolpay-backup-key.txt
    ```
+4. Verify the report displays `[PASS]` for all table counts and foreign key checks.
+5. Destroy the temporary droplet or drop the test database.
 
-3. **Verify Report**:
-   Ensure all table counts (schools, students, payments, flyway migrations) and orphan checks report `[PASS]`.
-
-4. **Tear down and remove temporary PostgreSQL server**:
+### Option B: Run Drill with Containerized Scratch Database
+If testing on a staging droplet:
+1. Run an isolated scratch PostgreSQL container:
    ```bash
-   sudo -u postgres dropdb schoolpay_restore_test
-   sudo -u postgres dropuser scratch_user
-   sudo systemctl stop postgresql
-   sudo apt-get purge -y postgresql postgresql-contrib
-   sudo rm -rf /var/lib/postgresql /etc/postgresql
+   docker run --name restore-drill-pg -e POSTGRES_PASSWORD=scratch_pass -p 5433:5432 -d postgres:16-alpine
    ```
+2. Place your private key in `/dev/shm/temp-key.txt` (tmpfs RAM disk, never physical storage).
+3. Execute the drill:
+   ```bash
+   ./scripts/backup/restore-test.sh \
+     --scratch-url "postgresql://postgres:scratch_pass@localhost:5433/postgres" \
+     --key-file /dev/shm/temp-key.txt
+   ```
+4. Stop and remove the scratch container:
+   ```bash
+   docker rm -f restore-drill-pg
+   ```
+*(Never purge system packages or `/var/lib/postgresql` on an active droplet).*
 
 ---
 

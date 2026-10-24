@@ -83,13 +83,24 @@ if [[ -f "$ENV_FILE" ]]; then
     source "$ENV_FILE"
     set +a
 elif [[ "$DRY_RUN" == true ]]; then
-    log "Notice: $ENV_FILE not found. Using placeholder configuration for dry-run plan."
+    log "Notice: $ENV_FILE not found. Checking environment variables for dry-run plan."
     DB_BACKUP_URL="${DB_BACKUP_URL:-postgresql://postgres:placeholder@aws-0-eu-central-1.pooler.supabase.com:5432/postgres}"
-    AGE_PUBLIC_KEY="${AGE_PUBLIC_KEY:-age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p}"
     RCLONE_REMOTE="${RCLONE_REMOTE:-spaces:schoolpay-backups}"
     HEALTHCHECK_PING_URL="${HEALTHCHECK_PING_URL:-https://hc-ping.com/00000000-0000-0000-0000-000000000000}"
 else
     log_error "Environment file not found at $ENV_FILE"
+    exit 1
+fi
+
+# Validate AGE_PUBLIC_KEY (must come from environment, never documentation default)
+EXAMPLE_AGE_KEY="age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p"
+if [[ -z "${AGE_PUBLIC_KEY:-}" ]]; then
+    log_error "SECURITY INTERLOCK: AGE_PUBLIC_KEY is missing or empty! Encryption cannot proceed."
+    exit 1
+fi
+if [[ "${AGE_PUBLIC_KEY}" == "$EXAMPLE_AGE_KEY" ]]; then
+    log_error "SECURITY INTERLOCK: AGE_PUBLIC_KEY is the insecure example key from age documentation ($EXAMPLE_AGE_KEY)!"
+    log_error "Refusing execution. You must generate your own offline keypair using 'age-keygen'."
     exit 1
 fi
 
@@ -106,7 +117,6 @@ if [[ "$DB_BACKUP_URL" =~ :6543/ ]]; then
     exit 1
 fi
 
-: "${AGE_PUBLIC_KEY:?AGE_PUBLIC_KEY must be set in environment for backup encryption}"
 : "${RCLONE_REMOTE:?RCLONE_REMOTE must be set (e.g. spaces:schoolpay-backups or b2:schoolpay-backups)}"
 HEALTHCHECK_PING_URL="${HEALTHCHECK_PING_URL:-}"
 
@@ -208,10 +218,13 @@ chmod 700 "$TEMP_DIR"
 LOCAL_DUMP="${TEMP_DIR}/${DUMP_FILE_NAME}"
 LOCAL_ENCRYPTED="${TEMP_DIR}/${ENCRYPTED_FILE_NAME}"
 
-log "Starting database dump (custom format, all schemas)..."
+log "Starting database dump (custom format, restricted to application schema 'public')..."
+# Restrict to public schema (application tables, sequences, flyway_schema_history)
+# Excludes Supabase-managed internal schemas (auth, storage, graphql, realtime, vault)
 # Exclude owner and privileges to ensure portability across PostgreSQL instances
 pg_dump "$DB_BACKUP_URL" \
     --format=custom \
+    --schema=public \
     --no-owner \
     --no-privileges \
     --file="$LOCAL_DUMP"
