@@ -17,6 +17,10 @@ export const AdminPaymentSettingsPage: React.FC = () => {
   const [siblingEnabled, setSiblingEnabled] = useState(false);
   const [sibling2nd, setSibling2nd] = useState<number>(0);
   const [sibling3rd, setSibling3rd] = useState<number>(0);
+  const [sibling4thPlus, setSibling4thPlus] = useState<string>('');
+  const [siblingCategories, setSiblingCategories] = useState<string>('TUITION');
+  const [siblingOrdering, setSiblingOrdering] = useState<string>('OLDEST_FIRST');
+  const [staffChildDefault, setStaffChildDefault] = useState<number>(0);
   const [allowStacking, setAllowStacking] = useState(false);
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -37,6 +41,10 @@ export const AdminPaymentSettingsPage: React.FC = () => {
       setSiblingEnabled(Boolean(settingsData.siblingDiscountEnabled));
       setSibling2nd(settingsData.sibling2ndPercent ?? 0);
       setSibling3rd(settingsData.sibling3rdPlusPercent ?? 0);
+      setSibling4thPlus(settingsData.sibling4thPlusPercent != null ? String(settingsData.sibling4thPlusPercent) : '');
+      setSiblingCategories(settingsData.siblingFeeCategories || 'TUITION');
+      setSiblingOrdering(settingsData.siblingOrdering || 'OLDEST_FIRST');
+      setStaffChildDefault(settingsData.staffChildDefaultPercent ?? 0);
       setAllowStacking(Boolean(settingsData.allowDiscountStacking));
     }
   }, [settingsData]);
@@ -79,6 +87,10 @@ export const AdminPaymentSettingsPage: React.FC = () => {
       siblingDiscountEnabled: siblingEnabled,
       sibling2ndPercent: sibling2nd,
       sibling3rdPlusPercent: sibling3rd,
+      sibling4thPlusPercent: sibling4thPlus ? parseFloat(sibling4thPlus) : null,
+      siblingFeeCategories: siblingCategories,
+      siblingOrdering: siblingOrdering,
+      staffChildDefaultPercent: staffChildDefault,
       allowDiscountStacking: allowStacking,
     };
     saveMutation.mutate(payload);
@@ -224,50 +236,154 @@ export const AdminPaymentSettingsPage: React.FC = () => {
               </div>
 
               {siblingEnabled && (
-                <div className="pt-3 border-t border-gray-100 grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      2nd Sibling Discount (%)
-                    </label>
-                    <div className="relative">
-                      <Input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="1"
-                        value={sibling2nd}
-                        onChange={(e) => setSibling2nd(parseFloat(e.target.value) || 0)}
-                        className="w-full pr-8"
-                      />
-                      <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
-                    </div>
-                    <p className="text-[11px] text-gray-500 mt-1">
-                      Applied to the second child ordered by enrollment date.
-                    </p>
+                <div className="pt-3 border-t border-gray-100 space-y-4">
+                  {/* Plain language summary banner */}
+                  <div className="bg-purple-50/70 border border-purple-200/80 rounded-lg p-3 text-xs text-purple-900 flex items-center gap-2">
+                    <span className="font-semibold">Summary:</span>
+                    <span>
+                      2nd child: {sibling2nd}% off {siblingCategories || 'Tuition'}. 3rd child: {sibling3rd}%.
+                      {sibling4thPlus ? ` 4th and later: ${sibling4thPlus}%.` : ` 4th and later: ${sibling3rd}%.`}
+                    </span>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                      3rd+ Sibling Discount (%)
-                    </label>
-                    <div className="relative">
-                      <Input
-                        type="number"
-                        min="0"
-                        max="100"
-                        step="1"
-                        value={sibling3rd}
-                        onChange={(e) => setSibling3rd(parseFloat(e.target.value) || 0)}
-                        className="w-full pr-8"
-                      />
-                      <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        2nd Sibling Discount (%)
+                      </label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value={sibling2nd}
+                          onChange={(e) => setSibling2nd(parseFloat(e.target.value) || 0)}
+                          className="w-full pr-8"
+                        />
+                        <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-1">
+                        Applied to 2nd child.
+                      </p>
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-1">
-                      Applied to the third and subsequent children.
-                    </p>
+
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        3rd Sibling Discount (%)
+                      </label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="1"
+                          value={sibling3rd}
+                          onChange={(e) => setSibling3rd(parseFloat(e.target.value) || 0)}
+                          className="w-full pr-8"
+                        />
+                        <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-1">
+                        Applied to 3rd child.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        4th+ Sibling Discount (%)
+                      </label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="1"
+                          placeholder={`Default (${sibling3rd}%)`}
+                          value={sibling4thPlus}
+                          onChange={(e) => setSibling4thPlus(e.target.value)}
+                          className="w-full pr-8"
+                        />
+                        <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-1">
+                        Leave blank to match 3rd child rate ({sibling3rd}%).
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Sibling Ordering Mode
+                      </label>
+                      <select
+                        value={siblingOrdering}
+                        onChange={(e) => setSiblingOrdering(e.target.value)}
+                        className="w-full text-xs rounded-lg border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 py-2 px-3 border"
+                      >
+                        <option value="OLDEST_FIRST">Oldest First (Default — First Enrolled Pays Full)</option>
+                        <option value="YOUNGEST_FIRST">Youngest First (Newest Enrolled Pays Full)</option>
+                        <option value="HIGHEST_GRADE_FIRST">Highest Grade First (Senior Child Pays Full)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Applicable Fee Categories
+                      </label>
+                      <Input
+                        type="text"
+                        value={siblingCategories}
+                        onChange={(e) => setSiblingCategories(e.target.value)}
+                        placeholder="TUITION"
+                        className="w-full text-xs"
+                      />
+                      <p className="text-[11px] text-gray-500 mt-1">
+                        Comma-separated categories (e.g. TUITION).
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </Card>
+
+        {/* Staff Child Benefits Card */}
+        <Card className="p-6 border border-gray-200 rounded-xl shadow-sm">
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600 shrink-0 text-xl">
+              🎓
+            </div>
+            <div className="flex-1 space-y-4">
+              <div>
+                <h2 className="text-base font-semibold text-gray-900">Staff Child Benefit Policy</h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Default discount percentage applied for children of school teachers and administrative staff.
+                </p>
+              </div>
+
+              <div className="max-w-xs">
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Staff Child Default Discount (%)
+                </label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={staffChildDefault}
+                    onChange={(e) => setStaffChildDefault(parseFloat(e.target.value) || 0)}
+                    className="w-full pr-8"
+                  />
+                  <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
+                </div>
+                <p className="text-[11px] text-gray-500 mt-1">
+                  Used as the one-click default when adding a Staff Child scholarship to any student.
+                </p>
+              </div>
             </div>
           </div>
         </Card>
@@ -302,6 +418,49 @@ export const AdminPaymentSettingsPage: React.FC = () => {
                   ? 'Stacking is ON: A student eligible for both a sibling discount (e.g. 20%) and a scholarship discount (e.g. 15%) will receive both (35% total, capped at base amount).'
                   : 'Stacking is OFF (Default): Only the single largest eligible discount applies. If a student qualifies for 20% sibling and 15% scholarship, 20% is applied.'}
               </p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Step 6C Scope Control: Late Fee Settings (Coming Soon / Disabled) */}
+        <Card className="p-6 border border-gray-200/60 bg-gray-50/50 rounded-xl shadow-sm opacity-75">
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 rounded-lg bg-gray-100 text-gray-400 shrink-0 text-xl">
+              ⏰
+            </div>
+            <div className="flex-1 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-semibold text-gray-500">Late Fee & Grace Period Policy</h2>
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full border border-amber-200 uppercase tracking-wide">
+                      Coming Soon (Step 6C)
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Automated overdue penalties, due day of month, and grace periods will become active in Phase 11 Step 6C.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2">
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Due Day of Month</label>
+                  <input type="number" disabled value="10" className="w-full text-xs bg-gray-100 border-gray-200 text-gray-400 rounded-lg p-2 cursor-not-allowed border" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Grace Period (Days)</label>
+                  <input type="number" disabled value="5" className="w-full text-xs bg-gray-100 border-gray-200 text-gray-400 rounded-lg p-2 cursor-not-allowed border" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Late Fee Type</label>
+                  <input type="text" disabled value="FIXED" className="w-full text-xs bg-gray-100 border-gray-200 text-gray-400 rounded-lg p-2 cursor-not-allowed border" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-400 mb-1">Late Fee Amount</label>
+                  <input type="text" disabled value="0.00" className="w-full text-xs bg-gray-100 border-gray-200 text-gray-400 rounded-lg p-2 cursor-not-allowed border" />
+                </div>
+              </div>
             </div>
           </div>
         </Card>

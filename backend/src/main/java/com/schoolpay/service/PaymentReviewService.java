@@ -72,23 +72,14 @@ public class PaymentReviewService {
 
         if ("ACCEPT_PAYMENT".equals(action)) {
             if (payment != null) {
-                // If the payment is EXPIRED or PENDING, transition it to PAID
-                PaymentStatus currentStatus = paymentStateMachine.parseStatus(payment.getStatus());
-                if (currentStatus == PaymentStatus.EXPIRED) {
-                    // For an expired late payment manually approved by admin:
-                    // Set status to PENDING first or directly transition to PAID
-                    payment.setStatus("PENDING");
-                    paymentStateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.ADMIN,
-                            "Manual review approved by " + resolvedBy + ": " + request.getResolutionNote());
-                } else if (currentStatus == PaymentStatus.PENDING) {
-                    paymentStateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.ADMIN,
-                            "Manual review approved by " + resolvedBy + ": " + request.getResolutionNote());
-                }
+                // If the payment is EXPIRED or PENDING, transition it directly to PAID via PaymentStateMachine
+                paymentStateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.ADMIN_REVIEW,
+                        "Manual review approved by " + resolvedBy + ": " + request.getResolutionNote());
             }
             log.info("Payment review {} accepted by {}", reviewId, resolvedBy);
         } else {
             if (payment != null && "PENDING".equalsIgnoreCase(payment.getStatus())) {
-                paymentStateMachine.transition(payment, PaymentStatus.FAILED, PaymentTransitionSource.ADMIN,
+                paymentStateMachine.transition(payment, PaymentStatus.FAILED, PaymentTransitionSource.ADMIN_REVIEW,
                         "Manual review rejected by " + resolvedBy + ": " + request.getResolutionNote());
             }
             log.info("Payment review {} rejected by {}", reviewId, resolvedBy);

@@ -40,7 +40,9 @@ public class PaymentStateMachine {
                 PaymentStatus.REFUNDED
         ));
         ALLOWED_TRANSITIONS.put(PaymentStatus.FAILED, Collections.emptySet());
-        ALLOWED_TRANSITIONS.put(PaymentStatus.EXPIRED, Collections.emptySet());
+        ALLOWED_TRANSITIONS.put(PaymentStatus.EXPIRED, Set.of(
+                PaymentStatus.PAID // Explicit transition for manual review resolution of late payments
+        ));
         ALLOWED_TRANSITIONS.put(PaymentStatus.CANCELLED, Collections.emptySet());
         ALLOWED_TRANSITIONS.put(PaymentStatus.REFUNDED, Collections.emptySet());
     }

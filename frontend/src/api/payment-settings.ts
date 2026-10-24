@@ -7,6 +7,10 @@ export interface PaymentSettingsDto {
   siblingDiscountEnabled: boolean;
   sibling2ndPercent: number;
   sibling3rdPlusPercent: number;
+  sibling4thPlusPercent?: number | null;
+  siblingFeeCategories?: string;
+  siblingOrdering?: string;
+  staffChildDefaultPercent?: number;
   allowDiscountStacking: boolean;
 }
 

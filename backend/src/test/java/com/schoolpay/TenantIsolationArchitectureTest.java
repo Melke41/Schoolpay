@@ -141,4 +141,27 @@ class TenantIsolationArchitectureTest {
             assertTrue(hasScopedMethod, repoName + " must declare at least one school-scoped query method!");
         }
     }
+
+    // Rule D: Only PaymentStateMachine may call setStatus on a Payment entity
+    @Test
+    void ruleD_onlyPaymentStateMachineMayCallSetStatusOnPayment() {
+        ArchRule rule = methods()
+                .that().areDeclaredInClassesThat().areNotAssignableTo(com.schoolpay.service.PaymentStateMachine.class)
+                .and().areDeclaredInClassesThat().areNotAssignableTo(com.schoolpay.model.Payment.class)
+                .should(new ArchCondition<com.tngtech.archunit.core.domain.JavaMethod>("not call Payment.setStatus") {
+                    @Override
+                    public void check(com.tngtech.archunit.core.domain.JavaMethod method, ConditionEvents events) {
+                        for (com.tngtech.archunit.core.domain.JavaMethodCall call : method.getMethodCallsFromSelf()) {
+                            if (call.getTargetOwner().isAssignableTo(com.schoolpay.model.Payment.class) &&
+                                "setStatus".equals(call.getTarget().getName())) {
+                                String msg = String.format("Method %s calls Payment.setStatus(). Only PaymentStateMachine may mutate Payment status!",
+                                        method.getFullName());
+                                events.add(SimpleConditionEvent.violated(method, msg));
+                            }
+                        }
+                    }
+                });
+
+        rule.check(importedClasses);
+    }
 }

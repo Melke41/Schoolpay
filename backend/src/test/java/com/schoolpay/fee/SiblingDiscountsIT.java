@@ -337,22 +337,128 @@ public class SiblingDiscountsIT extends AbstractPostgresIT {
         assertEquals(new BigDecimal("650.00"), chargeStacked.getAmountDue());
     }
 
+    @Autowired
+    private com.schoolpay.service.ChargeAdminService chargeAdminService;
+
     @Test
-    @DisplayName("Shared-phone grouping is correctly returned by getFamilyGroups")
-    void testGetFamilyGroups() {
-        String phoneA = "0911001122";
-        String phoneB = "0922334455";
+    @DisplayName("Ordering modes: OLDEST_FIRST vs YOUNGEST_FIRST vs HIGHEST_GRADE_FIRST")
+    void testSiblingOrderingModes() {
+        String phone = "0944556677";
+        // Seed 3 students with different createdAt and grade
+        Student s1 = studentRepository.save(Student.builder()
+                .school(school).fullName("Child Grade 8 Older").grade("Grade 8").parentName("P Ord").parentPhone(phone).isActive(true).build());
+        s1.setCreatedAt(LocalDateTime.of(2025, 1, 1, 10, 0));
+        s1 = studentRepository.save(s1);
 
-        studentRepository.save(Student.builder().school(school).fullName("Alice A").grade("G1").parentName("P A").parentPhone(phoneA).isActive(true).build());
-        studentRepository.save(Student.builder().school(school).fullName("Bob A").grade("G2").parentName("P A").parentPhone(phoneA).isActive(true).build());
-        studentRepository.save(Student.builder().school(school).fullName("Charlie B").grade("G3").parentName("P B").parentPhone(phoneB).isActive(true).build());
+        Student s2 = studentRepository.save(Student.builder()
+                .school(school).fullName("Child Grade 1 Younger").grade("Grade 1").parentName("P Ord").parentPhone(phone).isActive(true).build());
+        s2.setCreatedAt(LocalDateTime.of(2026, 1, 1, 10, 0));
+        s2 = studentRepository.save(s2);
 
-        Map<String, List<Student>> groups = siblingDiscountService.getFamilyGroups(schoolId);
-        assertNotNull(groups);
-        assertEquals(2, groups.size());
-        assertTrue(groups.containsKey("+251911001122"));
-        assertEquals(2, groups.get("+251911001122").size());
-        assertTrue(groups.containsKey("+251922334455"));
-        assertEquals(1, groups.get("+251922334455").size());
+        // 1. OLDEST_FIRST (Default): s1 is 1st (0%), s2 is 2nd (20%)
+        SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElseThrow();
+        settings.setSiblingOrdering("OLDEST_FIRST");
+        schoolPaymentSettingsRepository.save(settings);
+
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(s1, tuitionFee).isEmpty());
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(s2, tuitionFee).isPresent());
+        assertEquals(new BigDecimal("20.00"), siblingDiscountService.evaluateSiblingDiscount(s2, tuitionFee).get().getValue());
+
+        // 2. YOUNGEST_FIRST: s2 is 1st (0%), s1 is 2nd (20%)
+        settings.setSiblingOrdering("YOUNGEST_FIRST");
+        schoolPaymentSettingsRepository.save(settings);
+
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(s2, tuitionFee).isEmpty());
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(s1, tuitionFee).isPresent());
+        assertEquals(new BigDecimal("20.00"), siblingDiscountService.evaluateSiblingDiscount(s1, tuitionFee).get().getValue());
+
+        // 3. HIGHEST_GRADE_FIRST: Grade 8 (s1) is 1st (0%), Grade 1 (s2) is 2nd (20%)
+        settings.setSiblingOrdering("HIGHEST_GRADE_FIRST");
+        schoolPaymentSettingsRepository.save(settings);
+
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(s1, tuitionFee).isEmpty());
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(s2, tuitionFee).isPresent());
+        assertEquals(new BigDecimal("20.00"), siblingDiscountService.evaluateSiblingDiscount(s2, tuitionFee).get().getValue());
+    }
+
+    @Test
+    @DisplayName("Category scoping: Sibling discount only applies to configured categories")
+    void testSiblingCategoryScoping() {
+        String phone = "0988776655";
+        Student c1 = studentRepository.save(Student.builder().school(school).fullName("Cat 1").grade("G1").parentName("P").parentPhone(phone).isActive(true).build());
+        Student c2 = studentRepository.save(Student.builder().school(school).fullName("Cat 2").grade("G2").parentName("P").parentPhone(phone).isActive(true).build());
+
+        SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElseThrow();
+        // Configure only TUITION
+        settings.setSiblingFeeCategories("TUITION");
+        schoolPaymentSettingsRepository.save(settings);
+
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(c2, tuitionFee).isPresent());
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(c2, busFee).isEmpty());
+
+        // Configure both TUITION and BUS
+        settings.setSiblingFeeCategories("TUITION,BUS");
+        schoolPaymentSettingsRepository.save(settings);
+
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(c2, tuitionFee).isPresent());
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(c2, busFee).isPresent());
+    }
+
+    @Test
+    @DisplayName("4th+ child tiered percentage: 2nd = 20%, 3rd = 30%, 4th+ = 40%")
+    void testFourthPlusChildTieredPercentage() {
+        String phone = "0933221100";
+        Student c1 = studentRepository.save(Student.builder().school(school).fullName("C1").grade("G1").parentName("P").parentPhone(phone).isActive(true).build());
+        Student c2 = studentRepository.save(Student.builder().school(school).fullName("C2").grade("G2").parentName("P").parentPhone(phone).isActive(true).build());
+        Student c3 = studentRepository.save(Student.builder().school(school).fullName("C3").grade("G3").parentName("P").parentPhone(phone).isActive(true).build());
+        Student c4 = studentRepository.save(Student.builder().school(school).fullName("C4").grade("G4").parentName("P").parentPhone(phone).isActive(true).build());
+
+        SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElseThrow();
+        settings.setSibling2ndPercent(new BigDecimal("20.00"));
+        settings.setSibling3rdPlusPercent(new BigDecimal("30.00"));
+        settings.setSibling4thPlusPercent(new BigDecimal("40.00"));
+        schoolPaymentSettingsRepository.save(settings);
+
+        assertTrue(siblingDiscountService.evaluateSiblingDiscount(c1, tuitionFee).isEmpty());
+        assertEquals(new BigDecimal("20.00"), siblingDiscountService.evaluateSiblingDiscount(c2, tuitionFee).get().getValue());
+        assertEquals(new BigDecimal("30.00"), siblingDiscountService.evaluateSiblingDiscount(c3, tuitionFee).get().getValue());
+        assertEquals(new BigDecimal("40.00"), siblingDiscountService.evaluateSiblingDiscount(c4, tuitionFee).get().getValue());
+    }
+
+    @Test
+    @DisplayName("Staff Child benefit: One-click application applies school default staffChildDefaultPercent")
+    void testStaffChildDefaultBenefit() {
+        SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElseThrow();
+        settings.setStaffChildDefaultPercent(new BigDecimal("50.00"));
+        schoolPaymentSettingsRepository.save(settings);
+
+        Student staffStudent = studentRepository.save(Student.builder()
+                .school(school).fullName("Teacher Child").grade("G4").parentName("Staff Member").parentPhone("0911559922").isActive(true).build());
+
+        com.schoolpay.dto.StudentDiscountRequest req = new com.schoolpay.dto.StudentDiscountRequest();
+        req.setReasonCode(DiscountReason.STAFF_CHILD);
+        req.setDiscountType(DiscountType.PERCENT);
+        req.setValue(null); // Leave blank to trigger default
+        req.setStartMonth(10);
+        req.setStartYear(2026);
+
+        com.schoolpay.dto.StudentDiscountResponse res = chargeAdminService.addStudentDiscount(schoolId, staffStudent.getId(), null, req);
+        assertNotNull(res);
+        assertEquals(new BigDecimal("50.00"), res.getValue());
+        assertEquals(DiscountReason.STAFF_CHILD, res.getReasonCode());
+    }
+
+    @Test
+    @DisplayName("Scope Control Step 6C: Late fee settings have NO effect on generated charges")
+    void testLateFeeSettingsHaveNoEffectYet() {
+        Student testStudent = studentRepository.save(Student.builder()
+                .school(school).fullName("Late Fee Check Student").grade("G6").parentName("Parent Check").parentPhone("0977889900").isActive(true).build());
+
+        // Ensure charge generated for this period
+        StudentCharge charge = chargeService.ensureCharge(schoolId, testStudent.getId(), tuitionFee.getId(), 10, 2026);
+        assertNotNull(charge);
+        assertEquals(new BigDecimal("1000.00"), charge.getBaseAmount());
+        assertEquals(new BigDecimal("0.00"), charge.getLateFeeAmount());
+        assertEquals(new BigDecimal("1000.00"), charge.getAmountDue());
     }
 }

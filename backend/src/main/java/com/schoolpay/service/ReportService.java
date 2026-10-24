@@ -141,21 +141,28 @@ public class ReportService {
         List<OutstandingStudent> outstandingStudents = new ArrayList<>();
         for (Student student : activeStudents) {
             List<String> unpaidFeeTypes = new ArrayList<>();
-            BigDecimal totalOutstanding = BigDecimal.ZERO;
+            BigDecimal totalDue = BigDecimal.ZERO;
+            BigDecimal totalPaid = BigDecimal.ZERO;
 
             for (FeeType ft : activeFeeTypes) {
-                boolean paid = paidPayments.stream().anyMatch(p ->
-                        p.getStudent() != null && p.getStudent().getId().equals(student.getId()) &&
-                        p.getFeeType() != null && p.getFeeType().getId().equals(ft.getId())
-                );
+                BigDecimal ftDue = ft.getAmount() != null ? ft.getAmount() : BigDecimal.ZERO;
+                totalDue = totalDue.add(ftDue);
 
-                if (!paid) {
+                BigDecimal ftPaid = paidPayments.stream()
+                        .filter(p -> p.getStudent() != null && p.getStudent().getId().equals(student.getId()) &&
+                                     p.getFeeType() != null && p.getFeeType().getId().equals(ft.getId()))
+                        .map(Payment::getAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                totalPaid = totalPaid.add(ftPaid);
+
+                if (ftPaid.compareTo(ftDue) < 0) {
                     unpaidFeeTypes.add(ft.getName());
-                    if (ft.getAmount() != null) {
-                        totalOutstanding = totalOutstanding.add(ft.getAmount());
-                    }
                 }
             }
+
+            BigDecimal totalOutstanding = totalDue.subtract(totalPaid).max(BigDecimal.ZERO);
 
             if (!unpaidFeeTypes.isEmpty()) {
                 outstandingStudents.add(OutstandingStudent.builder()
@@ -164,6 +171,8 @@ public class ReportService {
                         .parentName(student.getParentName())
                         .parentPhone(student.getParentPhone())
                         .unpaidFeeTypes(unpaidFeeTypes)
+                        .totalDue(totalDue)
+                        .totalPaid(totalPaid)
                         .totalOutstanding(totalOutstanding)
                         .build());
             }

@@ -18,5 +18,7 @@ public class OutstandingStudent {
     private String parentName;
     private String parentPhone;
     private List<String> unpaidFeeTypes; // fee type names not yet paid
-    private BigDecimal totalOutstanding; // sum of unpaid fee amounts
+    private BigDecimal totalDue;         // Total amount due for period
+    private BigDecimal totalPaid;        // Total amount paid to date
+    private BigDecimal totalOutstanding; // Remaining balance (Due - Paid)
 }

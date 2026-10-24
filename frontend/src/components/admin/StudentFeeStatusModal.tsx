@@ -56,6 +56,16 @@ export const StudentFeeStatusModal = ({
     enabled: studentId !== null,
   });
 
+  const { data: paymentSettingsData } = useQuery({
+    queryKey: ['admin', 'payment-settings'],
+    queryFn: async () => {
+      const res = await (await import('../../api/payment-settings')).getPaymentSettings();
+      return res.data?.data;
+    },
+  });
+
+  const staffDefaultPct = paymentSettingsData?.staffChildDefaultPercent ?? 0;
+
   const siblingExclusionMutation = useMutation({
     mutationFn: ({ exclude }: { exclude: boolean }) =>
       updateSiblingExclusion(studentId!, exclude),
@@ -445,10 +455,31 @@ export const StudentFeeStatusModal = ({
                     </div>
 
                     <div>
-                      <label className="font-medium text-gray-700 block mb-1">Reason</label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-medium text-gray-700 block">Reason</label>
+                        {reasonCode === 'STAFF_CHILD' && staffDefaultPct > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDiscountType('PERCENT');
+                              setDiscountValue(String(staffDefaultPct));
+                            }}
+                            className="text-[10px] text-blue-600 hover:text-blue-800 underline font-semibold"
+                          >
+                            Apply school default ({staffDefaultPct}%)
+                          </button>
+                        )}
+                      </div>
                       <select
                         value={reasonCode}
-                        onChange={(e) => setReasonCode(e.target.value as any)}
+                        onChange={(e) => {
+                          const val = e.target.value as any;
+                          setReasonCode(val);
+                          if (val === 'STAFF_CHILD' && staffDefaultPct > 0 && !discountValue) {
+                            setDiscountType('PERCENT');
+                            setDiscountValue(String(staffDefaultPct));
+                          }
+                        }}
                         className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
                       >
                         <option value="SCHOLARSHIP">Scholarship</option>

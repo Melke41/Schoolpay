@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.math.BigDecimal;
 
 import java.time.LocalDateTime;
 import com.schoolpay.annotation.CrossTenantAccess;
@@ -188,6 +189,9 @@ public class CbePaymentService {
         handleWebhook(payload, java.util.Collections.emptyMap());
     }
 
+    @Autowired(required = false)
+    private PaymentStateMachine paymentStateMachine;
+
     @Transactional
     public void handleWebhook(WebhookPayload payload, java.util.Map<String, String> headers) {
         if (payload == null || payload.getTxRef() == null) {
@@ -214,15 +218,18 @@ public class CbePaymentService {
 
         Payment payment = paymentOpt.get();
 
-        if ("SUCCESS".equalsIgnoreCase(payload.getStatus())) {
-            payment.setStatus("PAID");
-            payment.setPaidAt(LocalDateTime.now());
-            paymentRepository.save(payment);
-            log.info("Payment {} confirmed as PAID via CBE webhook", payload.getTxRef());
-        } else if ("FAILED".equalsIgnoreCase(payload.getStatus())) {
-            payment.setStatus("FAILED");
-            paymentRepository.save(payment);
-            log.warn("Payment {} failed via CBE webhook", payload.getTxRef());
+        if (paymentStateMachine != null) {
+            if ("SUCCESS".equalsIgnoreCase(payload.getStatus())) {
+                paymentStateMachine.transition(payment, com.schoolpay.model.PaymentStatus.PAID,
+                        com.schoolpay.model.PaymentTransitionSource.WEBHOOK, "CBE webhook confirmed payment");
+                log.info("Payment {} confirmed as PAID via CBE webhook", payload.getTxRef());
+            } else if ("FAILED".equalsIgnoreCase(payload.getStatus())) {
+                paymentStateMachine.transition(payment, com.schoolpay.model.PaymentStatus.FAILED,
+                        com.schoolpay.model.PaymentTransitionSource.WEBHOOK, "CBE webhook reported failure");
+                log.warn("Payment {} failed via CBE webhook", payload.getTxRef());
+            }
+        } else {
+            throw new IllegalStateException("PaymentStateMachine is required to process payment transitions");
         }
     }
 

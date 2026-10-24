@@ -557,7 +557,7 @@ public class AdminController {
     @GetMapping("/settings/payments")
     public ResponseEntity<ApiResponse<com.schoolpay.dto.PaymentSettingsDto>> getPaymentSettings() {
         Long schoolId = securityUtil.getCurrentSchoolId();
-        return ResponseEntity.ok(ApiResponse.success(chargeAdminService.getPaymentSettings(schoolId)));
+        return ResponseEntity.ok(ApiResponse.success(chargeAdminService.getPaymentSettings(schoolId), "Payment settings retrieved"));
     }
 
     @PutMapping("/settings/payments")

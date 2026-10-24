@@ -79,12 +79,15 @@ public class ChargeAdminService {
                             .build();
                 });
 
-        Map<String, Object> beforeState = new LinkedHashMap<>();
         beforeState.put("allowPartialPayments", settings.getAllowPartialPayments());
         beforeState.put("minPartialAmount", settings.getMinPartialAmount());
         beforeState.put("siblingDiscountEnabled", settings.getSiblingDiscountEnabled());
         beforeState.put("sibling2ndPercent", settings.getSibling2ndPercent());
         beforeState.put("sibling3rdPlusPercent", settings.getSibling3rdPlusPercent());
+        beforeState.put("sibling4thPlusPercent", settings.getSibling4thPlusPercent());
+        beforeState.put("siblingFeeCategories", settings.getSiblingFeeCategories());
+        beforeState.put("siblingOrdering", settings.getSiblingOrdering());
+        beforeState.put("staffChildDefaultPercent", settings.getStaffChildDefaultPercent());
         beforeState.put("allowDiscountStacking", settings.getAllowDiscountStacking());
 
         settings.setAllowPartialPayments(Boolean.TRUE.equals(dto.getAllowPartialPayments()));
@@ -95,6 +98,14 @@ public class ChargeAdminService {
                 ? dto.getSibling2ndPercent().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         settings.setSibling3rdPlusPercent(dto.getSibling3rdPlusPercent() != null
                 ? dto.getSibling3rdPlusPercent().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        settings.setSibling4thPlusPercent(dto.getSibling4thPlusPercent() != null
+                ? dto.getSibling4thPlusPercent().setScale(2, RoundingMode.HALF_UP) : null);
+        settings.setSiblingFeeCategories(dto.getSiblingFeeCategories() != null && !dto.getSiblingFeeCategories().isBlank()
+                ? dto.getSiblingFeeCategories().trim() : "TUITION");
+        settings.setSiblingOrdering(dto.getSiblingOrdering() != null && !dto.getSiblingOrdering().isBlank()
+                ? dto.getSiblingOrdering().trim().toUpperCase() : "OLDEST_FIRST");
+        settings.setStaffChildDefaultPercent(dto.getStaffChildDefaultPercent() != null
+                ? dto.getStaffChildDefaultPercent().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         settings.setAllowDiscountStacking(Boolean.TRUE.equals(dto.getAllowDiscountStacking()));
 
         SchoolPaymentSettings saved = schoolPaymentSettingsRepository.save(settings);
@@ -105,6 +116,10 @@ public class ChargeAdminService {
         afterState.put("siblingDiscountEnabled", saved.getSiblingDiscountEnabled());
         afterState.put("sibling2ndPercent", saved.getSibling2ndPercent());
         afterState.put("sibling3rdPlusPercent", saved.getSibling3rdPlusPercent());
+        afterState.put("sibling4thPlusPercent", saved.getSibling4thPlusPercent());
+        afterState.put("siblingFeeCategories", saved.getSiblingFeeCategories());
+        afterState.put("siblingOrdering", saved.getSiblingOrdering());
+        afterState.put("staffChildDefaultPercent", saved.getStaffChildDefaultPercent());
         afterState.put("allowDiscountStacking", saved.getAllowDiscountStacking());
 
         if (auditLogService != null) {
@@ -157,12 +172,23 @@ public class ChargeAdminService {
 
         Admin admin = (adminId != null) ? adminRepository.findById(adminId).orElse(null) : null;
 
+        BigDecimal discountValue = req.getValue();
+        if (com.schoolpay.model.DiscountReason.STAFF_CHILD.equals(req.getReasonCode()) && (discountValue == null || discountValue.compareTo(BigDecimal.ZERO) <= 0)) {
+            SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElse(null);
+            if (settings != null && settings.getStaffChildDefaultPercent() != null && settings.getStaffChildDefaultPercent().compareTo(BigDecimal.ZERO) > 0) {
+                discountValue = settings.getStaffChildDefaultPercent();
+            }
+        }
+        if (discountValue == null) {
+            discountValue = BigDecimal.ZERO;
+        }
+
         StudentDiscount discount = StudentDiscount.builder()
                 .school(student.getSchool())
                 .student(student)
                 .feeType(feeType)
-                .discountType(req.getDiscountType())
-                .value(req.getValue().setScale(2, RoundingMode.HALF_UP))
+                .discountType(req.getDiscountType() != null ? req.getDiscountType() : com.schoolpay.model.DiscountType.PERCENT)
+                .value(discountValue.setScale(2, RoundingMode.HALF_UP))
                 .reasonCode(req.getReasonCode())
                 .note(note)
                 .startMonth(req.getStartMonth())
@@ -361,8 +387,12 @@ public class ChargeAdminService {
                 if (!excluded && settings != null && Boolean.TRUE.equals(settings.getSiblingDiscountEnabled())) {
                     if (i == 1) {
                         discountPct = settings.getSibling2ndPercent();
-                    } else if (i >= 2) {
+                    } else if (i == 2) {
                         discountPct = settings.getSibling3rdPlusPercent();
+                    } else if (i >= 3) {
+                        discountPct = settings.getSibling4thPlusPercent() != null
+                                ? settings.getSibling4thPlusPercent()
+                                : settings.getSibling3rdPlusPercent();
                     }
                 }
 
@@ -551,6 +581,10 @@ public class ChargeAdminService {
                 .siblingDiscountEnabled(s.getSiblingDiscountEnabled())
                 .sibling2ndPercent(s.getSibling2ndPercent())
                 .sibling3rdPlusPercent(s.getSibling3rdPlusPercent())
+                .sibling4thPlusPercent(s.getSibling4thPlusPercent())
+                .siblingFeeCategories(s.getSiblingFeeCategories())
+                .siblingOrdering(s.getSiblingOrdering())
+                .staffChildDefaultPercent(s.getStaffChildDefaultPercent())
                 .allowDiscountStacking(s.getAllowDiscountStacking())
                 .build();
     }

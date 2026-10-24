@@ -8,6 +8,8 @@ import com.schoolpay.repository.PaymentReviewQueueRepository;
 import com.schoolpay.repository.PaymentStatusHistoryRepository;
 import com.schoolpay.repository.WebhookEventRepository;
 import com.schoolpay.service.PaymentProcessingService;
+import com.schoolpay.service.PaymentReviewService;
+import com.schoolpay.service.PaymentStateMachine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -176,11 +178,18 @@ public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
         assertTrue(queue.get(0).getDetails().contains("Expected ETB 2500.00 but gateway reported ETB 1500.00"));
     }
 
+    @Autowired
+    private PaymentReviewService paymentReviewService;
+
+    @Autowired
+    private PaymentStateMachine paymentStateMachine;
+
     @Test
-    @DisplayName("Late payment: PAID webhook for EXPIRED payment is queued for manual review")
-    void testLatePaymentQueuedForReview() {
-        payment.setStatus("EXPIRED");
-        paymentRepository.save(payment);
+    @DisplayName("Late payment: PAID webhook for EXPIRED payment is queued for manual review, and admin resolution produces status history")
+    void testLatePaymentQueuedForReviewAndResolvedByAdmin() {
+        // Expire the payment via state machine
+        paymentStateMachine.transition(payment, com.schoolpay.model.PaymentStatus.EXPIRED,
+                com.schoolpay.model.PaymentTransitionSource.SCHEDULER, "Payment expired after 30 minutes");
 
         String payload = String.format("{\"txRef\":\"%s\",\"status\":\"SUCCESS\",\"amount\":2500.00}", payment.getTxRef());
 
@@ -192,7 +201,29 @@ public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
 
         List<PaymentReviewQueue> queue = reviewQueueRepository.findAll();
         assertEquals(1, queue.size());
-        assertEquals("LATE_PAYMENT", queue.get(0).getReason());
+        PaymentReviewQueue reviewItem = queue.get(0);
+        assertEquals("LATE_PAYMENT", reviewItem.getReason());
+
+        // Now admin resolves the review item
+        com.schoolpay.dto.ResolvePaymentReviewRequest resolveRequest = new com.schoolpay.dto.ResolvePaymentReviewRequest();
+        resolveRequest.setAction("ACCEPT_PAYMENT");
+        resolveRequest.setResolutionNote("Bank confirmation receipt verified manually");
+
+        paymentReviewService.resolveReview(reviewItem.getId(), resolveRequest, null);
+
+        // Verify payment is now PAID
+        Payment resolvedPayment = paymentRepository.findById(payment.getId()).orElseThrow();
+        assertEquals("PAID", resolvedPayment.getStatus());
+
+        // Verify status history row
+        List<PaymentStatusHistory> history = historyRepository.findByPaymentIdOrderByCreatedAtDesc(payment.getId());
+        // History should contain: EXPIRED -> PAID (source ADMIN_REVIEW), and PENDING -> EXPIRED (source SCHEDULER)
+        assertTrue(history.size() >= 2);
+        PaymentStatusHistory latestTransition = history.get(0);
+        assertEquals("EXPIRED", latestTransition.getFromStatus());
+        assertEquals("PAID", latestTransition.getToStatus());
+        assertEquals("ADMIN_REVIEW", latestTransition.getSource());
+        assertTrue(latestTransition.getReason().contains("Bank confirmation receipt verified manually"));
     }
 
     @Test

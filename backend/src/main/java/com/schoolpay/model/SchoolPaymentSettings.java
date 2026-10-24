@@ -44,6 +44,21 @@ public class SchoolPaymentSettings extends BaseEntity {
     @Column(name = "sibling_3rd_plus_percent", nullable = false, precision = 5, scale = 2)
     private BigDecimal sibling3rdPlusPercent = BigDecimal.ZERO;
 
+    @Column(name = "sibling_4th_plus_percent", precision = 5, scale = 2)
+    private BigDecimal sibling4thPlusPercent;
+
+    @Builder.Default
+    @Column(name = "sibling_fee_categories", nullable = false)
+    private String siblingFeeCategories = "TUITION";
+
+    @Builder.Default
+    @Column(name = "sibling_ordering", nullable = false)
+    private String siblingOrdering = "OLDEST_FIRST";
+
+    @Builder.Default
+    @Column(name = "staff_child_default_percent", nullable = false, precision = 5, scale = 2)
+    private BigDecimal staffChildDefaultPercent = BigDecimal.ZERO;
+
     @Builder.Default
     @Column(name = "allow_discount_stacking", nullable = false)
     private Boolean allowDiscountStacking = false;

@@ -14,14 +14,14 @@ All payment status mutations in SchoolPay are governed exclusively by `PaymentSt
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING: Payment Initiated
-    PENDING --> PAID: Webhook Confirm / Reconciled
+    PENDING --> PAID: Webhook Confirm / Reconciled / Admin
     PENDING --> FAILED: Gateway Failure Webhook
     PENDING --> EXPIRED: 30-min Timeout (Scheduler)
     PENDING --> CANCELLED: User/Admin Cancellation
+    EXPIRED --> PAID: Manual Review Resolution (ADMIN_REVIEW)
     PAID --> REFUNDED: Admin Refund (Reserved)
     
     FAILED --> [*]: Terminal
-    EXPIRED --> [*]: Terminal
     CANCELLED --> [*]: Terminal
     REFUNDED --> [*]: Terminal
 ```
@@ -34,10 +34,11 @@ stateDiagram-v2
 | `PENDING` | `FAILED` | Yes | `WEBHOOK`, `RECONCILIATION` | Explicit failure reported by gateway |
 | `PENDING` | `EXPIRED` | Yes | `SCHEDULER` | 30-min pending payment expiry job |
 | `PENDING` | `CANCELLED` | Yes | `ADMIN`, `SYSTEM` | Explicit cancellation |
+| `EXPIRED` | `PAID` | Yes | `ADMIN_REVIEW` | Manual review resolution for late webhooks |
 | `PAID` | `REFUNDED` | Yes | `ADMIN` | Reserved for refund processing |
 | `PAID` | Any other | No | — | Illegal (Throws 409) |
 | `FAILED` | Any other | No | — | Terminal state (Throws 409) |
-| `EXPIRED` | Any other | No | — | Terminal state (Throws 409, late webhooks moved to Review Queue) |
+| `EXPIRED` | Any except `PAID` | No | — | Terminal state except explicit `ADMIN_REVIEW` resolution |
 | `CANCELLED` | Any other | No | — | Terminal state (Throws 409) |
 | `REFUNDED` | Any other | No | — | Terminal state (Throws 409) |
 

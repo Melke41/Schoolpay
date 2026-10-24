@@ -147,20 +147,27 @@ FROM pg_tables
 WHERE tablename IN ('charge_adjustments', 'student_discounts', 'school_payment_settings');
 ```
 
-### C. Safe Rollback SQL Procedure
-> [!WARNING]
-> Database rollbacks destroy created discount records and adjustments. Use only if application rollback to Step 6A is strictly necessary.
+### C. Safe Non-Destructive Rollback Procedure (Zero Data Loss)
+> [!IMPORTANT]
+> **NO DROP TABLE. NO EDITING `flyway_schema_history`.**
+> Dropping tables destroys created discount records, audit adjustments, and partial payment history.
+> The production database schema is purely additive and backward-compatible with Step 6A and earlier backend containers.
 
-```sql
--- Drop Step 6B tables and columns
-DROP TABLE IF EXISTS charge_adjustments CASCADE;
-DROP TABLE IF EXISTS student_discounts CASCADE;
-DROP TABLE IF EXISTS school_payment_settings CASCADE;
+#### Rollback Steps:
+1. **Redeploy Previous Backend Image**:
+   - Redeploy the previous backend release tag / container image (from Step 6A).
+   - Set the following environment variable in the deployment container or `.env.production`:
+     ```bash
+     SPRING_FLYWAY_IGNORE_MIGRATION_PATTERNS=*:missing
+     ```
+   - This instructs Flyway to ignore migrations present in `flyway_schema_history` that are not present in the older jar's classpath (`V7` or `V8`), allowing the Step 6A application to boot cleanly without throwing Flyway migration validation errors.
 
-ALTER TABLE students DROP COLUMN IF EXISTS exclude_from_sibling_discount;
-ALTER TABLE payments DROP COLUMN IF EXISTS applied_to_charge;
-DROP INDEX IF EXISTS idx_payments_unique_pending_charge;
+2. **Database Schema State**:
+   - Leave the database schema and tables (`charge_adjustments`, `student_discounts`, `school_payment_settings`) completely in place.
+   - Do **NOT** drop columns or delete rows from `flyway_schema_history`.
 
--- Remove V7 migration entry
-DELETE FROM flyway_schema_history WHERE version = '7';
-```
+3. **Orphaned Data Impact**:
+   - If discounts or charge adjustments were created while the newer version was running, they will remain safely stored in the database.
+   - The Step 6A application code does not read from `student_discounts` or `school_payment_settings`; it will simply read from `student_charges` (using `amount_due` and `amount_paid`), which remain valid and mathematically consistent.
+   - Any payments made under partial payment rules (`PARTIAL` status) will continue to exist; Step 6A treats any charge with `amount_paid < amount_due` as unpaid.
+   - No data is corrupted or lost. When the fix is redeployed, all created records will resume being active.

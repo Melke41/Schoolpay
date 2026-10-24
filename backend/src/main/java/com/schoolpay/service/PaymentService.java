@@ -147,15 +147,13 @@ public class PaymentService {
                 .recordedBy(admin)
                 .build();
 
+        Payment pending = paymentRepository.save(payment);
         Payment saved;
         if (paymentStateMachine != null) {
-            Payment pending = paymentRepository.save(payment);
             saved = paymentStateMachine.transition(pending, com.schoolpay.model.PaymentStatus.PAID,
                     com.schoolpay.model.PaymentTransitionSource.ADMIN, "Cash payment recorded by admin ID: " + adminId);
         } else {
-            payment.setStatus("PAID");
-            payment.setPaidAt(LocalDateTime.now());
-            saved = paymentRepository.save(payment);
+            throw new IllegalStateException("PaymentStateMachine is required to process payment transitions");
         }
 
         if (schoolPayMetrics != null) {
