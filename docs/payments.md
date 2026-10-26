@@ -18,13 +18,15 @@ stateDiagram-v2
     PENDING --> FAILED: Gateway Failure Webhook
     PENDING --> EXPIRED: 30-min Timeout (Scheduler)
     PENDING --> CANCELLED: User/Admin Cancellation
-    EXPIRED --> PAID: Manual Review Resolution (ADMIN_REVIEW)
+    EXPIRED --> PAID: Manual Review Resolution (ADMIN_REVIEW only, non-blank reason)
     PAID --> REFUNDED: Admin Refund (Reserved)
     
     FAILED --> [*]: Terminal
     CANCELLED --> [*]: Terminal
     REFUNDED --> [*]: Terminal
 ```
+
+> **Note on EXPIRED -> PAID:** `EXPIRED` is a terminal state for all general and automated sources (including `WEBHOOK`, `RECONCILIATION`, `SCHEDULER`, and `SYSTEM`). A late `PAID` webhook arriving for an `EXPIRED` payment **never** transitions the payment directly; it is quarantined in `payment_review_queue` as `LATE_PAYMENT`. Only an explicit manual review action by an administrator via `PaymentReviewService` may transition `EXPIRED -> PAID`, using transition source `ADMIN_REVIEW` and requiring a non-blank reason.
 
 ### Transition Table
 
@@ -34,11 +36,11 @@ stateDiagram-v2
 | `PENDING` | `FAILED` | Yes | `WEBHOOK`, `RECONCILIATION` | Explicit failure reported by gateway |
 | `PENDING` | `EXPIRED` | Yes | `SCHEDULER` | 30-min pending payment expiry job |
 | `PENDING` | `CANCELLED` | Yes | `ADMIN`, `SYSTEM` | Explicit cancellation |
-| `EXPIRED` | `PAID` | Yes | `ADMIN_REVIEW` | Manual review resolution for late webhooks |
+| `EXPIRED` | `PAID` | **Conditional** | `ADMIN_REVIEW` only | Manual review resolution only; requires non-blank reason. Rejected for all other sources. |
 | `PAID` | `REFUNDED` | Yes | `ADMIN` | Reserved for refund processing |
 | `PAID` | Any other | No | — | Illegal (Throws 409) |
 | `FAILED` | Any other | No | — | Terminal state (Throws 409) |
-| `EXPIRED` | Any except `PAID` | No | — | Terminal state except explicit `ADMIN_REVIEW` resolution |
+| `EXPIRED` | Any except `PAID` | No | — | Terminal state except explicit `ADMIN_REVIEW` resolution with reason |
 | `CANCELLED` | Any other | No | — | Terminal state (Throws 409) |
 | `REFUNDED` | Any other | No | — | Terminal state (Throws 409) |
 
@@ -47,7 +49,7 @@ Every transition automatically writes an immutable audit record to `payment_stat
 - `from_status`
 - `to_status`
 - `reason`
-- `source` (`WEBHOOK`, `ADMIN`, `SCHEDULER`, `RECONCILIATION`, `SYSTEM`)
+- `source` (`WEBHOOK`, `ADMIN`, `ADMIN_REVIEW`, `SCHEDULER`, `RECONCILIATION`, `SYSTEM`)
 - `created_at`
 
 ---

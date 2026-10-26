@@ -160,12 +160,52 @@ public class PaymentStateMachineTest extends AbstractPostgresIT {
     }
 
     @Test
-    @DisplayName("Terminal state: EXPIRED -> PAID is illegal")
-    void testExpiredToPaidIsIllegal() {
+    @DisplayName("Terminal state: EXPIRED -> PAID is illegal for every non-review source")
+    void testExpiredToPaidIsIllegalForNonReviewSources() {
         stateMachine.transition(payment, PaymentStatus.EXPIRED, PaymentTransitionSource.SCHEDULER, "Expired");
 
+        for (PaymentTransitionSource nonReviewSource : List.of(
+                PaymentTransitionSource.WEBHOOK,
+                PaymentTransitionSource.SCHEDULER,
+                PaymentTransitionSource.RECONCILIATION,
+                PaymentTransitionSource.SYSTEM,
+                PaymentTransitionSource.ADMIN)) {
+            assertThrows(IllegalPaymentStateException.class, () ->
+                    stateMachine.transition(payment, PaymentStatus.PAID, nonReviewSource, "Late pay attempt"),
+                    "Transition EXPIRED -> PAID should be illegal for source " + nonReviewSource);
+        }
+    }
+
+    @Test
+    @DisplayName("Terminal state: EXPIRED -> PAID is legal for review source (ADMIN_REVIEW) with a non-blank reason")
+    void testExpiredToPaidIsLegalForReviewSourceWithReason() {
+        stateMachine.transition(payment, PaymentStatus.EXPIRED, PaymentTransitionSource.SCHEDULER, "Expired");
+
+        Payment updated = stateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.ADMIN_REVIEW, "Late payment verified manually via bank statement");
+
+        assertEquals("PAID", updated.getStatus());
+        assertNotNull(updated.getPaidAt());
+
+        List<PaymentStatusHistory> history = historyRepository.findByPaymentIdOrderByCreatedAtDesc(payment.getId());
+        assertEquals(2, history.size());
+        assertEquals("EXPIRED", history.get(0).getFromStatus());
+        assertEquals("PAID", history.get(0).getToStatus());
+        assertEquals(PaymentTransitionSource.ADMIN_REVIEW.name(), history.get(0).getSource());
+        assertEquals("Late payment verified manually via bank statement", history.get(0).getReason());
+    }
+
+    @Test
+    @DisplayName("Terminal state: EXPIRED -> PAID is illegal for review source (ADMIN_REVIEW) without a reason")
+    void testExpiredToPaidIsIllegalForReviewSourceWithoutReason() {
+        stateMachine.transition(payment, PaymentStatus.EXPIRED, PaymentTransitionSource.SCHEDULER, "Expired");
+
+        // null reason
         assertThrows(IllegalPaymentStateException.class, () ->
-                stateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.WEBHOOK, "Late pay"));
+                stateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.ADMIN_REVIEW, null));
+
+        // blank reason
+        assertThrows(IllegalPaymentStateException.class, () ->
+                stateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.ADMIN_REVIEW, "   "));
     }
 
     @Test

@@ -13,8 +13,10 @@ import com.schoolpay.model.Student;
 import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.repository.FeeTypeRepository;
 import com.schoolpay.repository.PaymentRepository;
+import com.schoolpay.repository.PaymentStatusHistoryRepository;
 import com.schoolpay.repository.StudentRepository;
 import com.schoolpay.service.PaymentService;
+import com.schoolpay.service.PaymentStateMachine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -31,10 +33,12 @@ import static org.mockito.Mockito.*;
 class PaymentServiceTest {
 
     private PaymentRepository paymentRepository;
+    private PaymentStatusHistoryRepository paymentStatusHistoryRepository;
     private StudentRepository studentRepository;
     private FeeTypeRepository feeTypeRepository;
     private AdminRepository adminRepository;
     private com.schoolpay.service.NotificationService notificationService;
+    private PaymentStateMachine paymentStateMachine;
     private PaymentService paymentService;
 
     private School school;
@@ -45,12 +49,16 @@ class PaymentServiceTest {
     @BeforeEach
     void setUp() {
         paymentRepository = Mockito.mock(PaymentRepository.class);
+        paymentStatusHistoryRepository = Mockito.mock(PaymentStatusHistoryRepository.class);
         studentRepository = Mockito.mock(StudentRepository.class);
         feeTypeRepository = Mockito.mock(FeeTypeRepository.class);
         adminRepository = Mockito.mock(AdminRepository.class);
         notificationService = Mockito.mock(com.schoolpay.service.NotificationService.class);
 
+        paymentStateMachine = new PaymentStateMachine(paymentRepository, paymentStatusHistoryRepository);
+
         paymentService = new PaymentService(paymentRepository, studentRepository, feeTypeRepository, adminRepository, notificationService);
+        org.springframework.test.util.ReflectionTestUtils.setField(paymentService, "paymentStateMachine", paymentStateMachine);
 
         school = School.builder().id(10L).name("Test School").build();
 
@@ -94,21 +102,15 @@ class PaymentServiceTest {
                 .thenReturn(false);
         when(adminRepository.findById(5L)).thenReturn(Optional.of(admin));
 
-        Payment savedPayment = Payment.builder()
-                .id(100L)
-                .student(student)
-                .feeType(feeType)
-                .school(school)
-                .amount(new BigDecimal("1500.00"))
-                .status("PAID")
-                .paymentMethod("CASH")
-                .paidAt(LocalDateTime.now())
-                .month(7)
-                .year(2025)
-                .recordedBy(admin)
-                .build();
-
-        when(paymentRepository.save(any(Payment.class))).thenReturn(savedPayment);
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> {
+            Payment p = invocation.getArgument(0);
+            if (p.getId() == null) {
+                p.setId(100L);
+            }
+            return p;
+        });
+        when(paymentStatusHistoryRepository.save(any(com.schoolpay.model.PaymentStatusHistory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         PaymentResponse response = paymentService.recordCashPayment(request, 10L, 5L);
 
@@ -121,7 +123,13 @@ class PaymentServiceTest {
         assertEquals("PAID", response.getStatus());
         assertEquals("CASH", response.getPaymentMethod());
         assertEquals("School Admin", response.getRecordedByName());
-        verify(paymentRepository, times(1)).save(any(Payment.class));
+        verify(paymentRepository, times(2)).save(any(Payment.class));
+        verify(paymentStatusHistoryRepository, times(1)).save(argThat(h ->
+                h.getPayment() != null
+                && "PENDING".equals(h.getFromStatus())
+                && "PAID".equals(h.getToStatus())
+                && com.schoolpay.model.PaymentTransitionSource.ADMIN.name().equals(h.getSource())
+        ));
     }
 
     @Test

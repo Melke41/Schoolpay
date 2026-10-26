@@ -40,9 +40,7 @@ public class PaymentStateMachine {
                 PaymentStatus.REFUNDED
         ));
         ALLOWED_TRANSITIONS.put(PaymentStatus.FAILED, Collections.emptySet());
-        ALLOWED_TRANSITIONS.put(PaymentStatus.EXPIRED, Set.of(
-                PaymentStatus.PAID // Explicit transition for manual review resolution of late payments
-        ));
+        ALLOWED_TRANSITIONS.put(PaymentStatus.EXPIRED, Collections.emptySet());
         ALLOWED_TRANSITIONS.put(PaymentStatus.CANCELLED, Collections.emptySet());
         ALLOWED_TRANSITIONS.put(PaymentStatus.REFUNDED, Collections.emptySet());
     }
@@ -78,7 +76,16 @@ public class PaymentStateMachine {
             return payment;
         }
 
-        if (!isValidTransition(currentStatus, targetStatus)) {
+        boolean allowed = isValidTransition(currentStatus, targetStatus);
+        // Special restriction: EXPIRED -> PAID is legal ONLY when the transition source is the manual review resolution (ADMIN_REVIEW)
+        // AND a non-blank reason is supplied. Late webhooks or other automated sources must never transition directly.
+        if (!allowed && currentStatus == PaymentStatus.EXPIRED && targetStatus == PaymentStatus.PAID) {
+            if (source == PaymentTransitionSource.ADMIN_REVIEW && reason != null && !reason.trim().isEmpty()) {
+                allowed = true;
+            }
+        }
+
+        if (!allowed) {
             String errorMsg = String.format("Illegal payment transition from %s to %s for payment ID %d (txRef: %s, source: %s)",
                     currentStatus, targetStatus, payment.getId(), payment.getTxRef(), source);
             log.warn(errorMsg);
