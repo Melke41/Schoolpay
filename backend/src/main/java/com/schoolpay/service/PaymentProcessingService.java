@@ -139,17 +139,18 @@ public class PaymentProcessingService {
 
             // 5. Handle Status Transitions and Validations
             if ("SUCCESS".equalsIgnoreCase(result.getStatus())) {
-            // Amount Verification
-            if (result.getAmount() != null && payment.getAmount() != null
-                    && payment.getAmount().compareTo(result.getAmount()) != 0) {
-                log.warn("Amount mismatch on payment {}: expected {} but received {}",
-                        payment.getTxRef(), payment.getAmount(), result.getAmount());
+            // Amount Verification (Gateway amount must equal gross_amount)
+            BigDecimal expectedGross = payment.getGrossAmount() != null ? payment.getGrossAmount() : payment.getAmount();
+            if (result.getAmount() != null && expectedGross != null
+                    && expectedGross.compareTo(result.getAmount()) != 0) {
+                log.warn("Amount mismatch on payment {}: expected gross {} but received {}",
+                        payment.getTxRef(), expectedGross, result.getAmount());
                 paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
                         .payment(payment)
                         .txRef(payment.getTxRef())
                         .reason("AMOUNT_MISMATCH")
                         .details(String.format(Locale.US, "Expected ETB %.2f but gateway reported ETB %.2f",
-                                payment.getAmount(), result.getAmount()))
+                                expectedGross, result.getAmount()))
                         .status("OPEN")
                         .build());
 
@@ -159,7 +160,7 @@ public class PaymentProcessingService {
                             "PAYMENT_REVIEW",
                             "Payment Amount Mismatch",
                             String.format("Payment %s amount mismatch: expected ETB %s, reported ETB %s",
-                                    payment.getTxRef(), payment.getAmount(), result.getAmount()),
+                                    payment.getTxRef(), expectedGross, result.getAmount()),
                             payment.getId(),
                             "PAYMENT"
                     );

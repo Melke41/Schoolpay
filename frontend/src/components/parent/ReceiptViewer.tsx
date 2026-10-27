@@ -173,16 +173,38 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
               <span>Reference:</span>
               <span className="font-mono text-[11px] text-gray-700">{payment.txRef || 'CASH'}</span>
             </div>
+
+            {/* Principal Amount */}
+            <div className="flex justify-between text-gray-600 pt-1 border-t border-gray-100">
+              <span>Principal Amount:</span>
+              <span className="font-semibold text-gray-900">ETB {formatCurrency(payment.amount)}</span>
+            </div>
+
+            {/* Early-Payment Discount */}
+            {payment.earlyDiscountAmount != null && payment.earlyDiscountAmount > 0 && (
+              <div className="flex justify-between text-emerald-700 font-medium">
+                <span>{t('earlyDiscount')}:</span>
+                <span>-ETB {formatCurrency(payment.earlyDiscountAmount)}</span>
+              </div>
+            )}
+
+            {/* Platform Processing Fee (Only when added to parent) */}
+            {payment.platformFeeAmount != null && payment.platformFeeAmount > 0 && payment.feeModeSnapshot === 'ADDED_TO_PARENT' && (
+              <div className="flex justify-between text-blue-700 font-medium">
+                <span>{t('platformFee')}:</span>
+                <span>+ETB {formatCurrency(payment.platformFeeAmount)}</span>
+              </div>
+            )}
           </div>
 
           {/* Amount Paid Callout */}
           <div className="mt-3 p-3 bg-emerald-50/80 rounded-xl border border-emerald-200 flex items-center justify-between">
             <div>
               <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">
-                {t('amountPaid')}
+                {t('grossAmount')}
               </span>
               <span className="text-base font-extrabold text-emerald-700">
-                ETB {formatCurrency(payment.amount)}
+                ETB {formatCurrency(payment.grossAmount != null ? payment.grossAmount : payment.amount)}
               </span>
             </div>
             <span className="px-2 py-1 bg-emerald-600 text-white text-[10px] font-extrabold uppercase rounded-md tracking-wider">

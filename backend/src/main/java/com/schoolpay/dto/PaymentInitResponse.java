@@ -15,6 +15,9 @@ public class PaymentInitResponse {
     private String checkoutUrl;     // redirect parent here
     private String txRef;           // transaction reference
     private BigDecimal amount;
+    private BigDecimal grossAmount;
+    private BigDecimal earlyDiscountAmount;
+    private BigDecimal platformFeeAmount;
     private String currency;        // "ETB"
     private String studentName;
     private String feeTypeName;

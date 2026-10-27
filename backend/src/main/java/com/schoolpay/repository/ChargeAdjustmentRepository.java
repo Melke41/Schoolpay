@@ -19,4 +19,8 @@ public interface ChargeAdjustmentRepository extends JpaRepository<ChargeAdjustme
     Optional<ChargeAdjustment> findByIdAndSchoolId(Long id, Long schoolId);
 
     List<ChargeAdjustment> findByChargeId(Long chargeId);
+ 
+    boolean existsByChargeIdAndTypeIn(Long chargeId, java.util.Collection<com.schoolpay.model.AdjustmentType> types);
+
+    List<ChargeAdjustment> findByChargeIdAndType(Long chargeId, com.schoolpay.model.AdjustmentType type);
 }

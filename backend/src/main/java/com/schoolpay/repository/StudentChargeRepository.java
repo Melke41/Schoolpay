@@ -58,4 +58,22 @@ public interface StudentChargeRepository extends JpaRepository<StudentCharge, Lo
 
     @Query("SELECT COUNT(DISTINCT c.student.id) FROM StudentCharge c WHERE c.school.id = :schoolId AND c.month = :month AND c.year = :year AND c.status = 'PAID'")
     Long countDistinctStudentsPaid(@Param("schoolId") Long schoolId, @Param("month") Integer month, @Param("year") Integer year);
+
+    @Query("SELECT c FROM StudentCharge c WHERE c.school.id = :schoolId AND c.month = :month AND c.year = :year " +
+           "AND c.status IN (com.schoolpay.model.ChargeStatus.UNPAID, com.schoolpay.model.ChargeStatus.PARTIAL) " +
+           "AND c.dueDate IS NULL")
+    List<StudentCharge> findUnpaidChargesWithoutDueDate(@Param("schoolId") Long schoolId,
+                                                       @Param("month") Integer month,
+                                                       @Param("year") Integer year);
+
+    @Query("SELECT c FROM StudentCharge c WHERE c.school.id = :schoolId " +
+           "AND c.status IN (com.schoolpay.model.ChargeStatus.UNPAID, com.schoolpay.model.ChargeStatus.PARTIAL) " +
+           "AND c.dueDate IS NOT NULL")
+    List<StudentCharge> findPotentiallyOverdueCharges(@Param("schoolId") Long schoolId);
+
+    @Query("SELECT c FROM StudentCharge c WHERE c.school.id = :schoolId " +
+           "AND c.status IN (com.schoolpay.model.ChargeStatus.UNPAID, com.schoolpay.model.ChargeStatus.PARTIAL) " +
+           "AND c.dueDate = :dueDate AND c.reminderSentAt IS NULL")
+    List<StudentCharge> findChargesDueForReminder(@Param("schoolId") Long schoolId,
+                                                 @Param("dueDate") java.time.LocalDate dueDate);
 }

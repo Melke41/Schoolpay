@@ -90,8 +90,23 @@ public class CbePaymentService {
         }
 
         BigDecimal paymentAmount;
+        BigDecimal earlyDiscountAmount = BigDecimal.ZERO;
+        BigDecimal platformFeeAmount = BigDecimal.ZERO;
+        BigDecimal grossAmount;
+        String feeModeSnapshot = "NONE";
+        BigDecimal feePercentSnapshot = BigDecimal.ZERO;
+        BigDecimal feeFlatSnapshot = BigDecimal.ZERO;
+
         if (paymentAmountResolver != null && charge != null) {
-            paymentAmount = paymentAmountResolver.resolveAndValidateAmount(charge, request.getAmount(), school.getId());
+            PaymentAmountResolver.PaymentAmountQuote quote = paymentAmountResolver.resolveQuote(
+                    charge, request.getAmount(), school.getId(), "CBE", com.schoolpay.fee.DueDateCalculator.getTodayInAddis());
+            paymentAmount = quote.getPrincipalAmount();
+            earlyDiscountAmount = quote.getEarlyDiscountAmount();
+            platformFeeAmount = quote.getPlatformFeeAmount();
+            grossAmount = quote.getGrossAmount();
+            feeModeSnapshot = quote.getFeeModeSnapshot();
+            feePercentSnapshot = quote.getFeePercentSnapshot();
+            feeFlatSnapshot = quote.getFeeFlatSnapshot();
         } else if (charge != null) {
             BigDecimal outstanding = charge.getAmountDue().subtract(charge.getAmountPaid());
             if (outstanding.compareTo(BigDecimal.ZERO) <= 0
@@ -101,6 +116,7 @@ public class CbePaymentService {
                 throw new RuntimeException("Fee already paid for this month");
             }
             paymentAmount = request.getAmount() != null ? request.getAmount() : outstanding;
+            grossAmount = paymentAmount;
         } else {
             boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
                     student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
@@ -109,6 +125,7 @@ public class CbePaymentService {
                 throw new RuntimeException("Fee already paid for this month");
             }
             paymentAmount = request.getAmount() != null ? request.getAmount() : feeType.getAmount();
+            grossAmount = paymentAmount;
         }
 
         // 7. Check for existing PENDING payment: return existing without creating duplicate
@@ -117,14 +134,18 @@ public class CbePaymentService {
         );
         if (existingPending.isPresent()) {
             Payment p = existingPending.get();
+            BigDecimal effectiveGross = p.getGrossAmount() != null ? p.getGrossAmount() : p.getAmount();
             String checkoutUrl = paymentConfig.isCbeSandboxMode()
-                    ? String.format("http://localhost:5173/parent/payment/sandbox?txRef=%s&amount=%s&method=CBE", p.getTxRef(), p.getAmount())
+                    ? String.format("http://localhost:5173/parent/payment/sandbox?txRef=%s&amount=%s&method=CBE", p.getTxRef(), effectiveGross)
                     : (paymentConfig.getCbeReturnUrl() + "?txRef=" + p.getTxRef());
 
             return PaymentInitResponse.builder()
                     .checkoutUrl(checkoutUrl)
                     .txRef(p.getTxRef())
                     .amount(p.getAmount())
+                    .grossAmount(effectiveGross)
+                    .earlyDiscountAmount(p.getEarlyDiscountAmount())
+                    .platformFeeAmount(p.getPlatformFeeAmount())
                     .currency("ETB")
                     .studentName(student.getFullName())
                     .feeTypeName(feeType.getName())
@@ -147,6 +168,12 @@ public class CbePaymentService {
                 .paymentMethod("CBE")
                 .txRef(txRef)
                 .amount(paymentAmount)
+                .earlyDiscountAmount(earlyDiscountAmount)
+                .platformFeeAmount(platformFeeAmount)
+                .grossAmount(grossAmount)
+                .feeModeSnapshot(feeModeSnapshot)
+                .feePercentSnapshot(feePercentSnapshot)
+                .feeFlatSnapshot(feeFlatSnapshot)
                 .month(request.getMonth())
                 .year(request.getYear())
                 .paidAt(null)
@@ -159,7 +186,7 @@ public class CbePaymentService {
         String checkoutUrl;
         if (paymentConfig.isCbeSandboxMode()) {
             checkoutUrl = String.format("http://localhost:5173/parent/payment/sandbox?txRef=%s&amount=%s&method=CBE",
-                    payment.getTxRef(), payment.getAmount());
+                    payment.getTxRef(), payment.getGrossAmount());
         } else {
             // Real CBE Birr placeholder URL
             checkoutUrl = paymentConfig.getCbeReturnUrl() + "?txRef=" + payment.getTxRef();
@@ -169,6 +196,9 @@ public class CbePaymentService {
                 .checkoutUrl(checkoutUrl)
                 .txRef(payment.getTxRef())
                 .amount(payment.getAmount())
+                .grossAmount(payment.getGrossAmount())
+                .earlyDiscountAmount(payment.getEarlyDiscountAmount())
+                .platformFeeAmount(payment.getPlatformFeeAmount())
                 .currency("ETB")
                 .studentName(student.getFullName())
                 .feeTypeName(feeType.getName())
@@ -271,6 +301,10 @@ public class CbePaymentService {
                 .schoolName(payment.getSchool() != null ? payment.getSchool().getName() : null)
                 .parentName(payment.getStudent() != null && payment.getStudent().getParent() != null ? payment.getStudent().getParent().getName() : null)
                 .amount(payment.getAmount())
+                .grossAmount(payment.getGrossAmount() != null ? payment.getGrossAmount() : payment.getAmount())
+                .earlyDiscountAmount(payment.getEarlyDiscountAmount())
+                .platformFeeAmount(payment.getPlatformFeeAmount())
+                .feeModeSnapshot(payment.getFeeModeSnapshot())
                 .status(payment.getStatus())
                 .paymentMethod(payment.getPaymentMethod())
                 .txRef(payment.getTxRef())

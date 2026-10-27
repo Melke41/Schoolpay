@@ -31,6 +31,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByYear(Integer year);
     List<Payment> findByMonthAndYear(Integer month, Integer year);
     Optional<Payment> findFirstByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(Long studentId, Long feeTypeId, Integer month, Integer year, String status);
+    boolean existsByChargeIdAndStatus(Long chargeId, String status);
 
     @Query("SELECT COUNT(p) FROM Payment p WHERE (:schoolId IS NULL OR p.school.id = :schoolId) AND p.month = :month AND p.year = :year AND p.status = :status")
     Long countBySchoolIdAndMonthAndYearAndStatus(@Param("schoolId") Long schoolId,

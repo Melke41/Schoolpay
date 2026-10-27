@@ -7,6 +7,7 @@ import type { School } from '../../types';
 import { Button, Card, Input, Badge, Skeleton, Modal, validateEthiopianPhone, validateName } from '../../components/common';
 import { updateSchool } from '../../api/schools';
 import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
+import { SchoolFeeSettingsModal } from '../../components/superadmin/SchoolFeeSettingsModal';
 
 export const SuperAdminSchoolsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -24,6 +25,10 @@ export const SuperAdminSchoolsPage: React.FC = () => {
   const [editSettlementMethod, setEditSettlementMethod] = useState<string>('VIA_SCHOOLPAY');
   const [editMerchantAccountRef, setEditMerchantAccountRef] = useState<string>('');
   const [editLoading, setEditLoading] = useState<boolean>(false);
+
+  // Platform Fee Settings State
+  const [selectedFeeSchool, setSelectedFeeSchool] = useState<{ id: number; name: string } | null>(null);
+  const [feeSettingsModalOpen, setFeeSettingsModalOpen] = useState(false);
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -479,6 +484,16 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                         >
                           Settlement
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedFeeSchool({ id: school.id, name: school.name });
+                            setFeeSettingsModalOpen(true);
+                          }}
+                          className="text-indigo-600 hover:text-indigo-800 font-medium hover:underline cursor-pointer"
+                        >
+                          Platform Fee
+                        </button>
                       </td>
                     </tr>
                   );
@@ -683,6 +698,19 @@ export const SuperAdminSchoolsPage: React.FC = () => {
             </div>
           </form>
         </Modal>
+      )}
+
+      {/* Platform Fee Settings Modal */}
+      {feeSettingsModalOpen && selectedFeeSchool && (
+        <SchoolFeeSettingsModal
+          isOpen={feeSettingsModalOpen}
+          onClose={() => {
+            setFeeSettingsModalOpen(false);
+            setSelectedFeeSchool(null);
+          }}
+          schoolId={selectedFeeSchool.id}
+          schoolName={selectedFeeSchool.name}
+        />
       )}
     </div>
   );

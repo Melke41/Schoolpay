@@ -2847,4 +2847,125 @@ public class ReportService {
 
         return result;
     }
+
+    public byte[] generatePlatformFeeSummaryExcel(List<PlatformFeeSummaryDto> summaryList, int month, int year) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            XSSFSheet sheet = wb.createSheet("Platform Fees");
+            sheet.setDisplayGridlines(true);
+
+            IndexedColorMap colorMap = wb.getStylesTable().getIndexedColors();
+
+            // Title style
+            XSSFCellStyle titleStyle = wb.createCellStyle();
+            XSSFFont titleFont = wb.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 14);
+            titleFont.setColor(new XSSFColor(new byte[]{(byte) 0x1B, (byte) 0x2A, (byte) 0x4A}, colorMap));
+            titleStyle.setFont(titleFont);
+
+            // Header style
+            XSSFCellStyle headerStyle = wb.createCellStyle();
+            XSSFFont headerFont = wb.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(new XSSFColor(new byte[]{(byte) 0xFF, (byte) 0xFF, (byte) 0xFF}, colorMap));
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(new XSSFColor(new byte[]{(byte) 0x1B, (byte) 0x2A, (byte) 0x4A}, colorMap));
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+
+            // Data style
+            XSSFCellStyle dataStyle = wb.createCellStyle();
+            XSSFFont dataFont = wb.createFont();
+            dataFont.setFontHeightInPoints((short) 10);
+            dataStyle.setFont(dataFont);
+
+            // Currency style
+            XSSFCellStyle currencyStyle = wb.createCellStyle();
+            currencyStyle.setFont(dataFont);
+            currencyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            DataFormat df = wb.createDataFormat();
+            currencyStyle.setDataFormat(df.getFormat("#,##0.00"));
+
+            // Total style
+            XSSFCellStyle totalStyle = wb.createCellStyle();
+            XSSFFont totalFont = wb.createFont();
+            totalFont.setBold(true);
+            totalStyle.setFont(totalFont);
+            totalStyle.setAlignment(HorizontalAlignment.RIGHT);
+            totalStyle.setDataFormat(df.getFormat("#,##0.00"));
+            totalStyle.setBorderTop(BorderStyle.THIN);
+            totalStyle.setBorderBottom(BorderStyle.DOUBLE);
+
+            // Row 0: Title
+            Row titleRow = sheet.createRow(0);
+            Cell titleCell = titleRow.createCell(0);
+            String monthName = Month.of(Math.max(1, Math.min(12, month))).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            titleCell.setCellValue(String.format("SchoolPay — Platform Fee Summary (%s %d)", monthName, year));
+            titleCell.setCellStyle(titleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 4));
+
+            // Row 2: Headers
+            String[] headers = {"School ID", "School Name", "Fee Mode", "Transactions", "Platform Fee (ETB)"};
+            Row headerRow = sheet.createRow(2);
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowIdx = 3;
+            long grandTransactions = 0;
+            BigDecimal grandTotalFee = BigDecimal.ZERO;
+
+            for (PlatformFeeSummaryDto item : summaryList) {
+                Row row = sheet.createRow(rowIdx++);
+                Cell c0 = row.createCell(0);
+                c0.setCellValue(item.getSchoolId());
+                c0.setCellStyle(dataStyle);
+
+                Cell c1 = row.createCell(1);
+                c1.setCellValue(item.getSchoolName() != null ? item.getSchoolName() : "");
+                c1.setCellStyle(dataStyle);
+
+                Cell c2 = row.createCell(2);
+                c2.setCellValue(item.getFeeMode() != null ? item.getFeeMode().name() : "NONE");
+                c2.setCellStyle(dataStyle);
+
+                Cell c3 = row.createCell(3);
+                c3.setCellValue(item.getTransactionCount() != null ? item.getTransactionCount() : 0);
+                c3.setCellStyle(dataStyle);
+
+                Cell c4 = row.createCell(4);
+                double feeVal = item.getTotalFee() != null ? item.getTotalFee().doubleValue() : 0.0;
+                c4.setCellValue(feeVal);
+                c4.setCellStyle(currencyStyle);
+
+                grandTransactions += (item.getTransactionCount() != null ? item.getTransactionCount() : 0);
+                grandTotalFee = grandTotalFee.add(item.getTotalFee() != null ? item.getTotalFee() : BigDecimal.ZERO);
+            }
+
+            // Total row
+            Row totalRow = sheet.createRow(rowIdx);
+            Cell tLabel = totalRow.createCell(1);
+            tLabel.setCellValue("Total");
+            tLabel.setCellStyle(totalStyle);
+
+            Cell tTx = totalRow.createCell(3);
+            tTx.setCellValue(grandTransactions);
+            tTx.setCellStyle(totalStyle);
+
+            Cell tFee = totalRow.createCell(4);
+            tFee.setCellValue(grandTotalFee.doubleValue());
+            tFee.setCellStyle(totalStyle);
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate platform fee Excel report: " + e.getMessage(), e);
+        }
+    }
 }

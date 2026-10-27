@@ -90,6 +90,10 @@ export interface PaymentResponse {
   schoolName?: string;
   parentName?: string;
   amount: number;
+  grossAmount?: number | null;
+  earlyDiscountAmount?: number | null;
+  platformFeeAmount?: number | null;
+  feeModeSnapshot?: string | null;
   status: 'PENDING' | 'PAID' | 'FAILED';
   paymentMethod: 'TELEBIRR' | 'CBE' | 'CASH';
   txRef: string | null;
@@ -183,9 +187,14 @@ export interface FeeStatusItem {
   academicYear: string;
   baseAmount?: number;
   discountAmount?: number;
+  lateFeeAmount?: number;
   amountDue?: number;
   amountPaid?: number;
   balance?: number;
+  dueDate?: string | null;
+  isOverdue?: boolean;
+  isEarlyDiscountEligible?: boolean;
+  earlyDiscountAmount?: number;
 }
 
 export interface StudentFeeStatusResponse {

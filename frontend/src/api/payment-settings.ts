@@ -12,6 +12,21 @@ export interface PaymentSettingsDto {
   siblingOrdering?: string;
   staffChildDefaultPercent?: number;
   allowDiscountStacking: boolean;
+
+  // Step 6C: Due dates, late fees, early discount
+  dueDatesEnabled?: boolean;
+  defaultDueDay?: number | null;
+  gracePeriodDays?: number;
+  lateFeeEnabled?: boolean;
+  lateFeeType?: 'FLAT' | 'PERCENT';
+  lateFeeAmount?: number;
+  lateFeePercent?: number;
+  lateFeeMaxAmount?: number | null;
+  lateFeeCategories?: string;
+  earlyDiscountEnabled?: boolean;
+  earlyDiscountPercent?: number;
+  earlyDiscountDaysBeforeDue?: number;
+  preDueReminderDays?: number;
 }
 
 export interface StudentDiscountResponse {
@@ -89,6 +104,51 @@ export interface RecalculateApplyRequest {
   expectedTotalChange: number;
 }
 
+export interface SchoolFeeSettingsDto {
+  schoolId?: number;
+  schoolName?: string;
+  platformFeeMode: 'NONE' | 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL';
+  feePercent: number;
+  feeFlatAmount: number;
+  feeMinAmount?: number | null;
+  feeMaxAmount?: number | null;
+  updatedByAdminName?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface PlatformFeeSummaryDto {
+  schoolId: number;
+  schoolName: string;
+  feeMode: string;
+  totalPaymentsCount: number;
+  grossVolume: number;
+  netPrincipalVolume: number;
+  platformFeeAccrued: number;
+  platformFeeVoided: number;
+  netPlatformFee: number;
+}
+
+export interface DueDatePreviewItem {
+  chargeId: number;
+  studentName: string;
+  feeTypeName: string;
+  amountDue: number;
+  newDueDate: string;
+}
+
+export interface DueDatePreviewResponse {
+  month: number;
+  year: number;
+  affectedCount: number;
+  charges: DueDatePreviewItem[];
+}
+
+export interface SetDueDatesApplyRequest {
+  month: number;
+  year: number;
+  expectedAffectedCount: number;
+}
+
 // ── Endpoints ──────────────────────────────────────────────
 
 export const getPaymentSettings = () =>
@@ -117,3 +177,36 @@ export const previewRecalculateCharges = (month: number, year: number) =>
 
 export const applyRecalculateCharges = (data: RecalculateApplyRequest) =>
   apiClient.post<ApiResponse<RecalculatePreviewResponse>>('/admin/charges/recalculate/apply', data);
+
+// Step 6C Endpoints
+export const previewSetDueDates = (month: number, year: number) =>
+  apiClient.post<ApiResponse<DueDatePreviewResponse>>(`/admin/charges/due-dates/preview?month=${month}&year=${year}`);
+
+export const applySetDueDates = (data: SetDueDatesApplyRequest) =>
+  apiClient.post<ApiResponse<DueDatePreviewResponse>>('/admin/charges/due-dates/apply', data);
+
+export const waiveLateFee = (chargeId: number, reason: string) =>
+  apiClient.post<ApiResponse<any>>(`/admin/charges/${chargeId}/waive-late-fee`, { reason });
+
+export const getSchoolFeeSettings = () =>
+  apiClient.get<ApiResponse<SchoolFeeSettingsDto>>('/admin/settings/fees');
+
+export const getSuperAdminSchoolFeeSettings = (schoolId: number) =>
+  apiClient.get<ApiResponse<SchoolFeeSettingsDto>>(`/super-admin/schools/${schoolId}/fee-settings`);
+
+export const updateSuperAdminSchoolFeeSettings = (schoolId: number, data: SchoolFeeSettingsDto) =>
+  apiClient.put<ApiResponse<SchoolFeeSettingsDto>>(`/super-admin/schools/${schoolId}/fee-settings`, data);
+
+export const getPlatformFeeSummary = (month: number, year: number) =>
+  apiClient.get<ApiResponse<PlatformFeeSummaryDto[]>>(`/super-admin/reports/platform-fees?month=${month}&year=${year}`);
+
+export const exportPlatformFeeSummary = (month: number, year: number) =>
+  apiClient.get(`/super-admin/reports/platform-fees/export?month=${month}&year=${year}`, {
+    responseType: 'blob',
+  });
+
+export const exportFeeStatement = (month: number, year: number) =>
+  apiClient.get(`/admin/reports/fee-statement?month=${month}&year=${year}`, {
+    responseType: 'blob',
+  });
+

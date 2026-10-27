@@ -106,8 +106,23 @@ public class PaymentService {
         }
 
         BigDecimal paymentAmount;
+        BigDecimal earlyDiscountAmount = BigDecimal.ZERO;
+        BigDecimal platformFeeAmount = BigDecimal.ZERO;
+        BigDecimal grossAmount;
+        String feeModeSnapshot = "NONE";
+        BigDecimal feePercentSnapshot = BigDecimal.ZERO;
+        BigDecimal feeFlatSnapshot = BigDecimal.ZERO;
+
         if (paymentAmountResolver != null && charge != null) {
-            paymentAmount = paymentAmountResolver.resolveAndValidateAmount(charge, request.getAmount(), student.getSchool().getId());
+            PaymentAmountResolver.PaymentAmountQuote quote = paymentAmountResolver.resolveQuote(
+                    charge, request.getAmount(), student.getSchool().getId(), "CASH", com.schoolpay.fee.DueDateCalculator.getTodayInAddis());
+            paymentAmount = quote.getPrincipalAmount();
+            earlyDiscountAmount = quote.getEarlyDiscountAmount();
+            platformFeeAmount = quote.getPlatformFeeAmount();
+            grossAmount = quote.getGrossAmount();
+            feeModeSnapshot = quote.getFeeModeSnapshot();
+            feePercentSnapshot = quote.getFeePercentSnapshot();
+            feeFlatSnapshot = quote.getFeeFlatSnapshot();
         } else if (charge != null) {
             BigDecimal outstanding = charge.getAmountDue().subtract(charge.getAmountPaid());
             if (outstanding.compareTo(BigDecimal.ZERO) <= 0
@@ -117,6 +132,7 @@ public class PaymentService {
                 throw new RuntimeException("Payment already recorded for student in this month");
             }
             paymentAmount = request.getAmount() != null ? request.getAmount() : outstanding;
+            grossAmount = paymentAmount;
         } else {
             boolean alreadyPaid = paymentRepository.existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
                     student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PAID"
@@ -125,6 +141,7 @@ public class PaymentService {
                 throw new RuntimeException("Payment already recorded for student in this month");
             }
             paymentAmount = request.getAmount() != null ? request.getAmount() : feeType.getAmount();
+            grossAmount = paymentAmount;
         }
 
         Admin admin = null;
@@ -138,6 +155,12 @@ public class PaymentService {
                 .school(student.getSchool())
                 .charge(charge)
                 .amount(paymentAmount)
+                .earlyDiscountAmount(earlyDiscountAmount)
+                .platformFeeAmount(platformFeeAmount)
+                .grossAmount(grossAmount)
+                .feeModeSnapshot(feeModeSnapshot)
+                .feePercentSnapshot(feePercentSnapshot)
+                .feeFlatSnapshot(feeFlatSnapshot)
                 .status("PENDING")
                 .paymentMethod("CASH")
                 .txRef(null)
@@ -304,6 +327,10 @@ public class PaymentService {
                 .feeTypeName(p.getFeeType() != null ? p.getFeeType().getName() : null)
                 .schoolId(p.getSchool() != null ? p.getSchool().getId() : null)
                 .amount(p.getAmount())
+                .grossAmount(p.getGrossAmount() != null ? p.getGrossAmount() : p.getAmount())
+                .earlyDiscountAmount(p.getEarlyDiscountAmount())
+                .platformFeeAmount(p.getPlatformFeeAmount())
+                .feeModeSnapshot(p.getFeeModeSnapshot())
                 .status(p.getStatus())
                 .paymentMethod(p.getPaymentMethod())
                 .txRef(p.getTxRef())

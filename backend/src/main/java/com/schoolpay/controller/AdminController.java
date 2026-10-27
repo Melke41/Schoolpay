@@ -69,6 +69,9 @@ public class AdminController {
     private final SchoolService schoolService;
     private final CsvImportService csvImportService;
     private final com.schoolpay.service.ChargeAdminService chargeAdminService;
+    private final com.schoolpay.service.ChargeService chargeService;
+    private final com.schoolpay.service.LateFeeService lateFeeService;
+    private final com.schoolpay.service.PlatformFeeLedgerService platformFeeLedgerService;
 
     @PostMapping("/students")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(@Valid @RequestBody CreateStudentRequest request) {
@@ -639,5 +642,50 @@ public class AdminController {
         Long adminId = securityUtil.getCurrentAdminId();
         com.schoolpay.dto.RecalculatePreviewResponse applied = chargeAdminService.applyRecalculate(schoolId, adminId, req);
         return ResponseEntity.ok(ApiResponse.success(applied, "Recalculation applied successfully"));
+    }
+
+    // ── Due Dates & Late Fees ────────────────────────────────────────────────────
+
+    @PostMapping("/charges/due-dates/preview")
+    public ResponseEntity<ApiResponse<com.schoolpay.service.ChargeService.DueDatesPreviewResponse>> previewDueDates() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        var preview = chargeService.previewSetDueDates(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(preview, "Due dates preview generated successfully"));
+    }
+
+    @PostMapping("/charges/due-dates/apply")
+    public ResponseEntity<ApiResponse<Integer>> applyDueDates(
+            @Valid @RequestBody com.schoolpay.dto.ApplyDueDatesRequest req) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        int count = chargeService.applySetDueDates(schoolId, req.getExpectedCount());
+        return ResponseEntity.ok(ApiResponse.success(count, "Due dates applied successfully to " + count + " charges"));
+    }
+
+    @PostMapping("/charges/{id}/late-fee/waive")
+    public ResponseEntity<ApiResponse<com.schoolpay.model.StudentCharge>> waiveLateFee(
+            @PathVariable("id") Long chargeId,
+            @Valid @RequestBody com.schoolpay.dto.WaiveLateFeeRequest req) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        Long adminId = securityUtil.getCurrentAdminId();
+        var charge = lateFeeService.waiveLateFee(chargeId, schoolId, adminId, req.getReason());
+        return ResponseEntity.ok(ApiResponse.success(charge, "Late fee waived successfully"));
+    }
+
+    // ── Platform Fee Settings (Read-Only for School Admin) ────────────────────────
+
+    @GetMapping("/fee-settings")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.SchoolFeeSettingsDto>> getSchoolFeeSettings() {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        var settings = platformFeeLedgerService.getSchoolFeeSettings(schoolId);
+        return ResponseEntity.ok(ApiResponse.success(settings, "School fee settings retrieved successfully"));
+    }
+
+    @GetMapping("/reports/fee-statement")
+    public ResponseEntity<ApiResponse<List<com.schoolpay.model.PlatformFeeLedger>>> getFeeStatement(
+            @RequestParam(value = "month", required = false) Integer month,
+            @RequestParam(value = "year", required = false) Integer year) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        var statement = platformFeeLedgerService.getSchoolMonthlyLedger(schoolId, month, year);
+        return ResponseEntity.ok(ApiResponse.success(statement, "Fee statement retrieved successfully"));
     }
 }

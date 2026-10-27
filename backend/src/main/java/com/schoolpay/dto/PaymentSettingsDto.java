@@ -42,4 +42,22 @@ public class PaymentSettingsDto {
     private BigDecimal staffChildDefaultPercent;
 
     private Boolean allowDiscountStacking;
+
+    // Step 6C: Due Dates, Late Fees, and Early Discount
+    private Boolean dueDatesEnabled;
+    private Integer defaultDueDay;
+    private Integer gracePeriodDays;
+
+    private Boolean lateFeeEnabled;
+    private String lateFeeType; // FLAT, PERCENT
+    private BigDecimal lateFeeAmount;
+    private BigDecimal lateFeePercent;
+    private BigDecimal lateFeeMaxAmount;
+    private String lateFeeCategories;
+
+    private Boolean earlyDiscountEnabled;
+    private BigDecimal earlyDiscountPercent;
+    private Integer earlyDiscountDaysBeforeDue;
+
+    private Integer preDueReminderDays;
 }

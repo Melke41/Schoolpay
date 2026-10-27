@@ -19,6 +19,7 @@ public class SystemAnalyticsResponse {
     private Long totalPaymentsThisYear;
     private BigDecimal totalVolumeThisYear; // all payments
     private BigDecimal totalRevenueThisYear; // subscriptions
+    private BigDecimal totalPlatformFeeRevenue; // accrued platform fees
     
     // Growth
     private List<MonthlyCollectionData> systemMonthlyTrend;

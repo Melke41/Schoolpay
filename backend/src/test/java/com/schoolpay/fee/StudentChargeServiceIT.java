@@ -41,6 +41,9 @@ public class StudentChargeServiceIT extends AbstractPostgresIT {
     private PaymentReviewQueueRepository paymentReviewQueueRepository;
 
     @Autowired
+    private PlatformFeeLedgerRepository platformFeeLedgerRepository;
+
+    @Autowired
     private ChargeService chargeService;
 
     @Autowired
@@ -57,6 +60,7 @@ public class StudentChargeServiceIT extends AbstractPostgresIT {
     @BeforeEach
     void setUp() {
         paymentReviewQueueRepository.deleteAll();
+        platformFeeLedgerRepository.deleteAll();
         paymentRepository.deleteAll();
         studentChargeRepository.deleteAll();
         studentRepository.deleteAll();

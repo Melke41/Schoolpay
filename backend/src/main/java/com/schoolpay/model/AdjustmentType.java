@@ -3,5 +3,6 @@ package com.schoolpay.model;
 public enum AdjustmentType {
     DISCOUNT,
     LATE_FEE,
-    WAIVER
+    WAIVER,
+    LATE_FEE_WAIVER
 }

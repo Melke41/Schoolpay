@@ -1474,6 +1474,42 @@ performant, deployable multi-school SaaS platform.
   - `DiscountCalculatorTest`: Table-driven tests + 1,000 randomized property tests.
   - Frontend production build (`npm run build`): Passing with zero TypeScript errors.
 
+### Phase 11 Step 6C — Due Dates, Late Fees, Early-Payment Discount & Platform Fee Ledger (COMPLETED)
+- **Git Branch**: `phase11-step6c` (branched from `phase11-step6b-fix`).
+- **Core Principles**:
+  - Default OFF for all new toggles: preserves previous baseline identically.
+  - Non-retroactivity: Charges without due dates are never fined or early-discounted.
+  - Single Late Fee Invariant: Applied at most once per charge (no compounding, no daily accumulation).
+  - Early-Payment Discount: Requires clearing 100% of the remaining balance before or on cutoff date. Partial payments never receive early discount.
+  - Platform Fee: Governed by `school_fee_settings` (`NONE`, `ADDED_TO_PARENT`, `DEDUCTED_FROM_SCHOOL`). `Payment.amount` is ALWAYS the pure school principal. Double-entry ledger (`platform_fee_ledger`) records `ACCRUED` on `PAID` and `VOIDED` on `REFUNDED`. Digital only (Telebirr, CBE), never cash, never subscriptions.
+- **Database & Flyway**:
+  - `V9__due_dates_late_fees_and_platform_fees.sql`:
+    - Columns added to `school_payment_settings`: `due_date_enabled`, `due_date_day_of_month`, `late_fee_enabled`, `late_fee_type`, `late_fee_amount`, `late_fee_grace_days`, `late_fee_categories`, `early_discount_enabled`, `early_discount_cutoff_days`, `early_discount_type`, `early_discount_amount`, `pre_due_reminder_enabled`.
+    - Columns added to `student_charges`: `due_date` (DATE).
+    - Columns added to `payments`: `early_discount_amount`, `platform_fee_amount`, `gross_amount` (NOT NULL, backfilled), `fee_mode_snapshot`, `fee_percent_snapshot`, `fee_flat_snapshot`.
+    - New table `school_fee_settings`: Super Admin platform fee config (mode, percent, flat, min/max caps) with RLS.
+    - New table `platform_fee_ledger`: Append-only platform fee ledger with `payment_id` FK (CASCADE), status (`ACCRUED`, `VOIDED`), and RLS.
+- **Backend Architecture & Services**:
+  - `DueDateCalculator`: Pure engine computing clamped due dates and early discount cutoffs.
+  - `LateFeeCalculator`: Pure engine computing flat/percentage late fees, grace days check, and category matching.
+  - `PlatformFeeCalculator`: Pure engine computing gross amounts, platform fee components, and school payouts.
+  - `LateFeeService`: Daily scheduled job (01:00 Africa/Addis_Ababa, advisory lock `7429183743L`) applying single late fees to overdue charges, skipping in-flight pending payments.
+  - `PreDueReminderService`: Daily scheduled job (08:00 Africa/Addis_Ababa, advisory lock `7429183744L`) sending SMS reminders 3 days before due date.
+  - `PlatformFeeLedgerService`: Double-entry transaction accounting recording fee accruals and voiding on refunds.
+  - `ChargeService`: Atomically handles early discount adjustments at checkout confirmation, enforces `allowPartialPayments`, and evicts dashboard caches.
+  - `ChargeAdminService`: Late fee waiver workflow (`waiveLateFee`) with audit tracking, due dates preview/apply modal, and platform fee summary export.
+- **Frontend Enhancements**:
+  - `AdminPaymentSettingsPage.tsx`: Interactive cards for Due Dates, Late Fees, and Early-Payment Discounts, Read-Only Platform Fee card with Fee Statement download, and Set Due Dates modal.
+  - `SuperAdminSchoolsPage.tsx`: "Platform Fee" action modal on school rows for fee mode, percent, flat fee, and caps.
+  - `SuperAdminReportsPage.tsx`: Platform Transaction Fees breakdown table and monthly Excel export.
+  - `ReceiptViewer.tsx`: Itemized breakdown displaying Principal, Early Discount, Platform Fee, and Total Paid.
+  - `StudentFeeStatusModal.tsx`: Displays Due Date and Late Fee with inline administrator Late Fee Waiver prompt.
+  - `translations.ts`: English and Amharic translations for all Step 6C labels.
+- **Testing & Verification**:
+  - Pure unit & property tests: `DiscountCalculatorTest` (10/10), `DueDateCalculatorTest` (6/6), `LateFeeCalculatorTest` (7/7), `PlatformFeeCalculatorTest` (5/5).
+  - Regression & IT tests: `FeeModelGoldenRegressionTest` (7/7), `EarlyPaymentDiscountIT` (3/3), `LateFeeServiceIT` (6/6), `PlatformFeeIT` (4/4), `StudentChargeServiceIT` (8/8).
+  - Frontend build: `npm run build` cleanly passing (`tsc -b && vite build`) with zero errors.
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"

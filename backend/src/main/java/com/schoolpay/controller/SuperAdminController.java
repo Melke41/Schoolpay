@@ -79,6 +79,9 @@ public class SuperAdminController {
     @Autowired(required = false)
     private MeterRegistry meterRegistry;
 
+    @Autowired(required = false)
+    private com.schoolpay.service.PlatformFeeLedgerService platformFeeLedgerService;
+
     public SuperAdminController(SchoolService schoolService, AdminService adminService,
                                 com.schoolpay.service.NotificationService notificationService,
                                 SubscriptionService subscriptionService,
@@ -483,6 +486,47 @@ public class SuperAdminController {
             );
         }
         return ResponseEntity.ok(ApiResponse.success(run, "Reconciliation executed successfully"));
+    }
+
+    // ── Platform Fee Settings & Ledger ──────────────────────────────────────────
+
+    @GetMapping("/schools/{id}/fee-settings")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.SchoolFeeSettingsDto>> getSchoolFeeSettings(
+            @PathVariable("id") Long id) {
+        var settings = platformFeeLedgerService != null ? platformFeeLedgerService.getSchoolFeeSettings(id) : null;
+        return ResponseEntity.ok(ApiResponse.success(settings, "School fee settings retrieved successfully"));
+    }
+
+    @PutMapping("/schools/{id}/fee-settings")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.SchoolFeeSettingsDto>> updateSchoolFeeSettings(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody com.schoolpay.dto.SchoolFeeSettingsDto dto) {
+        Long superAdminId = securityUtil != null ? securityUtil.getCurrentAdminId() : null;
+        String superAdminPhone = securityUtil != null ? securityUtil.getCurrentPhone() : null;
+        var settings = platformFeeLedgerService != null ? platformFeeLedgerService.updateSchoolFeeSettings(id, superAdminId, superAdminPhone, dto) : null;
+        return ResponseEntity.ok(ApiResponse.success(settings, "School fee settings updated successfully"));
+    }
+
+    @GetMapping("/platform-fees/summary")
+    public ResponseEntity<ApiResponse<List<com.schoolpay.dto.PlatformFeeSummaryDto>>> getPlatformFeeSummary(
+            @RequestParam(value = "month", required = false) Integer month,
+            @RequestParam(value = "year", required = false) Integer year) {
+        var summary = platformFeeLedgerService != null ? platformFeeLedgerService.getMonthlySummary(month, year) : List.<com.schoolpay.dto.PlatformFeeSummaryDto>of();
+        return ResponseEntity.ok(ApiResponse.success(summary, "Platform fee summary retrieved successfully"));
+    }
+
+    @GetMapping("/platform-fees/export")
+    public ResponseEntity<byte[]> exportPlatformFees(
+            @RequestParam(value = "month", required = false) Integer month,
+            @RequestParam(value = "year", required = false) Integer year) {
+        int targetMonth = month != null ? month : com.schoolpay.fee.DueDateCalculator.getTodayInAddis().getMonthValue();
+        int targetYear = year != null ? year : com.schoolpay.fee.DueDateCalculator.getTodayInAddis().getYear();
+        var summary = platformFeeLedgerService != null ? platformFeeLedgerService.getMonthlySummary(targetMonth, targetYear) : List.<com.schoolpay.dto.PlatformFeeSummaryDto>of();
+        byte[] excel = reportService.generatePlatformFeeSummaryExcel(summary, targetMonth, targetYear);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"platform_fees_" + targetYear + "_" + targetMonth + ".xlsx\"")
+                .header(HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .body(excel);
     }
 
     private String getClientIp(HttpServletRequest request) {

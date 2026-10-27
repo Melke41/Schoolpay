@@ -55,6 +55,11 @@ public class ChargeAdminService {
                     .sibling2ndPercent(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP))
                     .sibling3rdPlusPercent(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP))
                     .allowDiscountStacking(false)
+                    .dueDatesEnabled(false)
+                    .gracePeriodDays(0)
+                    .lateFeeEnabled(false)
+                    .earlyDiscountEnabled(false)
+                    .preDueReminderDays(3)
                     .build();
         }
 
@@ -76,9 +81,15 @@ public class ChargeAdminService {
                             .allowPartialPayments(false)
                             .siblingDiscountEnabled(false)
                             .allowDiscountStacking(false)
+                            .dueDatesEnabled(false)
+                            .gracePeriodDays(0)
+                            .lateFeeEnabled(false)
+                            .earlyDiscountEnabled(false)
+                            .reminderDaysBeforeDue(3)
                             .build();
                 });
 
+        Map<String, Object> beforeState = new LinkedHashMap<>();
         beforeState.put("allowPartialPayments", settings.getAllowPartialPayments());
         beforeState.put("minPartialAmount", settings.getMinPartialAmount());
         beforeState.put("siblingDiscountEnabled", settings.getSiblingDiscountEnabled());
@@ -89,6 +100,19 @@ public class ChargeAdminService {
         beforeState.put("siblingOrdering", settings.getSiblingOrdering());
         beforeState.put("staffChildDefaultPercent", settings.getStaffChildDefaultPercent());
         beforeState.put("allowDiscountStacking", settings.getAllowDiscountStacking());
+        beforeState.put("dueDatesEnabled", settings.getDueDatesEnabled());
+        beforeState.put("dueDayOfMonth", settings.getDueDayOfMonth());
+        beforeState.put("gracePeriodDays", settings.getGracePeriodDays());
+        beforeState.put("lateFeeEnabled", settings.getLateFeeEnabled());
+        beforeState.put("lateFeeType", settings.getLateFeeType());
+        beforeState.put("lateFeeFlatAmount", settings.getLateFeeFlatAmount());
+        beforeState.put("lateFeePercent", settings.getLateFeePercent());
+        beforeState.put("lateFeeMaxAmount", settings.getLateFeeMaxAmount());
+        beforeState.put("lateFeeCategories", settings.getLateFeeCategories());
+        beforeState.put("earlyDiscountEnabled", settings.getEarlyDiscountEnabled());
+        beforeState.put("earlyDiscountPercent", settings.getEarlyDiscountPercent());
+        beforeState.put("earlyDiscountDaysBeforeDue", settings.getEarlyDiscountDaysBeforeDue());
+        beforeState.put("reminderDaysBeforeDue", settings.getReminderDaysBeforeDue());
 
         settings.setAllowPartialPayments(Boolean.TRUE.equals(dto.getAllowPartialPayments()));
         settings.setMinPartialAmount(dto.getMinPartialAmount() != null
@@ -108,6 +132,32 @@ public class ChargeAdminService {
                 ? dto.getStaffChildDefaultPercent().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         settings.setAllowDiscountStacking(Boolean.TRUE.equals(dto.getAllowDiscountStacking()));
 
+        // Step 6C settings
+        settings.setDueDatesEnabled(Boolean.TRUE.equals(dto.getDueDatesEnabled()));
+        settings.setDueDayOfMonth(dto.getDefaultDueDay());
+        settings.setGracePeriodDays(dto.getGracePeriodDays() != null ? dto.getGracePeriodDays() : 0);
+
+        settings.setLateFeeEnabled(Boolean.TRUE.equals(dto.getLateFeeEnabled()));
+        if (dto.getLateFeeType() != null && !dto.getLateFeeType().isBlank()) {
+            settings.setLateFeeType(LateFeeType.valueOf(dto.getLateFeeType().trim().toUpperCase()));
+        } else {
+            settings.setLateFeeType(LateFeeType.FLAT);
+        }
+        settings.setLateFeeFlatAmount(dto.getLateFeeAmount() != null
+                ? dto.getLateFeeAmount().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        settings.setLateFeePercent(dto.getLateFeePercent() != null
+                ? dto.getLateFeePercent().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        settings.setLateFeeMaxAmount(dto.getLateFeeMaxAmount() != null
+                ? dto.getLateFeeMaxAmount().setScale(2, RoundingMode.HALF_UP) : null);
+        settings.setLateFeeCategories(dto.getLateFeeCategories() != null && !dto.getLateFeeCategories().isBlank()
+                ? dto.getLateFeeCategories().trim() : "TUITION");
+
+        settings.setEarlyDiscountEnabled(Boolean.TRUE.equals(dto.getEarlyDiscountEnabled()));
+        settings.setEarlyDiscountPercent(dto.getEarlyDiscountPercent() != null
+                ? dto.getEarlyDiscountPercent().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        settings.setEarlyDiscountDaysBeforeDue(dto.getEarlyDiscountDaysBeforeDue() != null ? dto.getEarlyDiscountDaysBeforeDue() : 0);
+        settings.setReminderDaysBeforeDue(dto.getPreDueReminderDays() != null ? dto.getPreDueReminderDays() : 3);
+
         SchoolPaymentSettings saved = schoolPaymentSettingsRepository.save(settings);
 
         Map<String, Object> afterState = new LinkedHashMap<>();
@@ -121,6 +171,19 @@ public class ChargeAdminService {
         afterState.put("siblingOrdering", saved.getSiblingOrdering());
         afterState.put("staffChildDefaultPercent", saved.getStaffChildDefaultPercent());
         afterState.put("allowDiscountStacking", saved.getAllowDiscountStacking());
+        afterState.put("dueDatesEnabled", saved.getDueDatesEnabled());
+        afterState.put("dueDayOfMonth", saved.getDueDayOfMonth());
+        afterState.put("gracePeriodDays", saved.getGracePeriodDays());
+        afterState.put("lateFeeEnabled", saved.getLateFeeEnabled());
+        afterState.put("lateFeeType", saved.getLateFeeType());
+        afterState.put("lateFeeFlatAmount", saved.getLateFeeFlatAmount());
+        afterState.put("lateFeePercent", saved.getLateFeePercent());
+        afterState.put("lateFeeMaxAmount", saved.getLateFeeMaxAmount());
+        afterState.put("lateFeeCategories", saved.getLateFeeCategories());
+        afterState.put("earlyDiscountEnabled", saved.getEarlyDiscountEnabled());
+        afterState.put("earlyDiscountPercent", saved.getEarlyDiscountPercent());
+        afterState.put("earlyDiscountDaysBeforeDue", saved.getEarlyDiscountDaysBeforeDue());
+        afterState.put("reminderDaysBeforeDue", saved.getReminderDaysBeforeDue());
 
         if (auditLogService != null) {
             String adminPhone = null;
@@ -586,6 +649,19 @@ public class ChargeAdminService {
                 .siblingOrdering(s.getSiblingOrdering())
                 .staffChildDefaultPercent(s.getStaffChildDefaultPercent())
                 .allowDiscountStacking(s.getAllowDiscountStacking())
+                .dueDatesEnabled(s.getDueDatesEnabled())
+                .defaultDueDay(s.getDueDayOfMonth())
+                .gracePeriodDays(s.getGracePeriodDays())
+                .lateFeeEnabled(s.getLateFeeEnabled())
+                .lateFeeType(s.getLateFeeType() != null ? s.getLateFeeType().name() : null)
+                .lateFeeAmount(s.getLateFeeFlatAmount())
+                .lateFeePercent(s.getLateFeePercent())
+                .lateFeeMaxAmount(s.getLateFeeMaxAmount())
+                .lateFeeCategories(s.getLateFeeCategories())
+                .earlyDiscountEnabled(s.getEarlyDiscountEnabled())
+                .earlyDiscountPercent(s.getEarlyDiscountPercent())
+                .earlyDiscountDaysBeforeDue(s.getEarlyDiscountDaysBeforeDue())
+                .preDueReminderDays(s.getReminderDaysBeforeDue())
                 .build();
     }
 

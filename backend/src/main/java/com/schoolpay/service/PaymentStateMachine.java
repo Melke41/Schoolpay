@@ -27,6 +27,10 @@ public class PaymentStateMachine {
     @org.springframework.context.annotation.Lazy
     private ChargeService chargeService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private PlatformFeeLedgerService platformFeeLedgerService;
+
     private static final Map<PaymentStatus, Set<PaymentStatus>> ALLOWED_TRANSITIONS = new EnumMap<>(PaymentStatus.class);
 
     static {
@@ -131,6 +135,20 @@ public class PaymentStateMachine {
             }
             if (charge != null) {
                 chargeService.applyPayment(charge.getId(), updatedPayment.getId());
+            }
+        }
+
+        if (targetStatus == PaymentStatus.PAID && platformFeeLedgerService != null) {
+            try {
+                platformFeeLedgerService.recordAccruedFee(updatedPayment);
+            } catch (Exception e) {
+                log.error("Failed to record accrued platform fee for payment ID {}: {}", updatedPayment.getId(), e.getMessage(), e);
+            }
+        } else if (targetStatus == PaymentStatus.REFUNDED && platformFeeLedgerService != null) {
+            try {
+                platformFeeLedgerService.voidFee(updatedPayment);
+            } catch (Exception e) {
+                log.error("Failed to void platform fee for payment ID {}: {}", updatedPayment.getId(), e.getMessage(), e);
             }
         }
 

@@ -3,11 +3,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getPaymentSettings,
   updatePaymentSettings,
+  getSchoolFeeSettings,
+  exportFeeStatement,
   type PaymentSettingsDto,
 } from '../../api/payment-settings';
 import { Button, Card, Input, Modal, Skeleton } from '../../components/common';
 import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
 import { RecalculateChargesModal } from '../../components/admin/RecalculateChargesModal';
+import { SetDueDatesModal } from '../../components/admin/SetDueDatesModal';
 
 export const AdminPaymentSettingsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -23,13 +26,40 @@ export const AdminPaymentSettingsPage: React.FC = () => {
   const [staffChildDefault, setStaffChildDefault] = useState<number>(0);
   const [allowStacking, setAllowStacking] = useState(false);
 
+  // Step 6C State
+  const [dueDatesEnabled, setDueDatesEnabled] = useState(false);
+  const [defaultDueDay, setDefaultDueDay] = useState<number>(10);
+  const [gracePeriodDays, setGracePeriodDays] = useState<number>(5);
+  const [preDueReminderDays, setPreDueReminderDays] = useState<number>(3);
+
+  const [lateFeeEnabled, setLateFeeEnabled] = useState(false);
+  const [lateFeeType, setLateFeeType] = useState<'FLAT' | 'PERCENT'>('FLAT');
+  const [lateFeeAmount, setLateFeeAmount] = useState<string>('100.00');
+  const [lateFeePercent, setLateFeePercent] = useState<number>(5);
+  const [lateFeeMaxAmount, setLateFeeMaxAmount] = useState<string>('');
+  const [lateFeeCategories, setLateFeeCategories] = useState<string>('TUITION');
+
+  const [earlyDiscountEnabled, setEarlyDiscountEnabled] = useState(false);
+  const [earlyDiscountPercent, setEarlyDiscountPercent] = useState<number>(5);
+  const [earlyDiscountDaysBeforeDue, setEarlyDiscountDaysBeforeDue] = useState<number>(10);
+
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showRecalculateModal, setShowRecalculateModal] = useState(false);
+  const [showSetDueDatesModal, setShowSetDueDatesModal] = useState(false);
+  const [exportStatementLoading, setExportStatementLoading] = useState(false);
 
   const { data: settingsData, isLoading, error } = useQuery({
     queryKey: ['admin', 'payment-settings'],
     queryFn: async () => {
       const res = await getPaymentSettings();
+      return res.data?.data;
+    },
+  });
+
+  const { data: feeSettingsData, isLoading: isFeeSettingsLoading } = useQuery({
+    queryKey: ['admin', 'school-fee-settings'],
+    queryFn: async () => {
+      const res = await getSchoolFeeSettings();
       return res.data?.data;
     },
   });
@@ -46,6 +76,21 @@ export const AdminPaymentSettingsPage: React.FC = () => {
       setSiblingOrdering(settingsData.siblingOrdering || 'OLDEST_FIRST');
       setStaffChildDefault(settingsData.staffChildDefaultPercent ?? 0);
       setAllowStacking(Boolean(settingsData.allowDiscountStacking));
+
+      // Step 6C initialization
+      setDueDatesEnabled(Boolean(settingsData.dueDatesEnabled));
+      setDefaultDueDay(settingsData.defaultDueDay ?? 10);
+      setGracePeriodDays(settingsData.gracePeriodDays ?? 0);
+      setPreDueReminderDays(settingsData.preDueReminderDays ?? 0);
+      setLateFeeEnabled(Boolean(settingsData.lateFeeEnabled));
+      setLateFeeType(settingsData.lateFeeType || 'FLAT');
+      setLateFeeAmount(settingsData.lateFeeAmount != null ? String(settingsData.lateFeeAmount) : '0.00');
+      setLateFeePercent(settingsData.lateFeePercent ?? 0);
+      setLateFeeMaxAmount(settingsData.lateFeeMaxAmount != null ? String(settingsData.lateFeeMaxAmount) : '');
+      setLateFeeCategories(settingsData.lateFeeCategories || 'TUITION');
+      setEarlyDiscountEnabled(Boolean(settingsData.earlyDiscountEnabled));
+      setEarlyDiscountPercent(settingsData.earlyDiscountPercent ?? 0);
+      setEarlyDiscountDaysBeforeDue(settingsData.earlyDiscountDaysBeforeDue ?? 5);
     }
   }, [settingsData]);
 
@@ -76,6 +121,44 @@ export const AdminPaymentSettingsPage: React.FC = () => {
         return;
       }
     }
+    if (dueDatesEnabled) {
+      if (defaultDueDay < 1 || defaultDueDay > 31) {
+        showError('Due day of month must be between 1 and 31');
+        return;
+      }
+      if (gracePeriodDays < 0 || gracePeriodDays > 60) {
+        showError('Grace period days must be between 0 and 60');
+        return;
+      }
+    }
+    if (lateFeeEnabled) {
+      if (!dueDatesEnabled) {
+        showError('Due dates must be enabled before enabling late fees');
+        return;
+      }
+      if (lateFeeType === 'FLAT' && (parseFloat(lateFeeAmount) <= 0 || isNaN(parseFloat(lateFeeAmount)))) {
+        showError('Late fee flat amount must be greater than zero');
+        return;
+      }
+      if (lateFeeType === 'PERCENT' && (lateFeePercent <= 0 || lateFeePercent > 100)) {
+        showError('Late fee percentage must be between 1% and 100%');
+        return;
+      }
+    }
+    if (earlyDiscountEnabled) {
+      if (!dueDatesEnabled) {
+        showError('Due dates must be enabled before enabling early payment discounts');
+        return;
+      }
+      if (earlyDiscountPercent <= 0 || earlyDiscountPercent > 100) {
+        showError('Early discount percentage must be between 1% and 100%');
+        return;
+      }
+      if (earlyDiscountDaysBeforeDue < 1) {
+        showError('Early discount days before due must be at least 1 day');
+        return;
+      }
+    }
 
     setShowConfirmModal(true);
   };
@@ -92,6 +175,21 @@ export const AdminPaymentSettingsPage: React.FC = () => {
       siblingOrdering: siblingOrdering,
       staffChildDefaultPercent: staffChildDefault,
       allowDiscountStacking: allowStacking,
+
+      // Step 6C
+      dueDatesEnabled,
+      defaultDueDay,
+      gracePeriodDays,
+      preDueReminderDays,
+      lateFeeEnabled,
+      lateFeeType,
+      lateFeeAmount: lateFeeType === 'FLAT' ? parseFloat(lateFeeAmount) || 0 : undefined,
+      lateFeePercent: lateFeeType === 'PERCENT' ? lateFeePercent : undefined,
+      lateFeeMaxAmount: lateFeeMaxAmount ? parseFloat(lateFeeMaxAmount) : null,
+      lateFeeCategories,
+      earlyDiscountEnabled,
+      earlyDiscountPercent,
+      earlyDiscountDaysBeforeDue,
     };
     saveMutation.mutate(payload);
   };
@@ -422,45 +520,371 @@ export const AdminPaymentSettingsPage: React.FC = () => {
           </div>
         </Card>
 
-        {/* Step 6C Scope Control: Late Fee Settings (Coming Soon / Disabled) */}
-        <Card className="p-6 border border-gray-200/60 bg-gray-50/50 rounded-xl shadow-sm opacity-75">
+        {/* Step 6C: Due Dates & Grace Period Policy */}
+        <Card className="p-6 border border-gray-200 rounded-xl shadow-sm">
           <div className="flex items-start gap-4">
-            <div className="p-2.5 rounded-lg bg-gray-100 text-gray-400 shrink-0 text-xl">
+            <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600 shrink-0 text-xl">
+              📅
+            </div>
+            <div className="flex-1 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">Due Dates & Grace Period Policy</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Assign calendar payment deadlines to monthly charges and configure pre-due SMS reminders.
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={dueDatesEnabled}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      setDueDatesEnabled(enabled);
+                      if (!enabled) {
+                        setLateFeeEnabled(false);
+                        setEarlyDiscountEnabled(false);
+                      }
+                    }}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </label>
+              </div>
+
+              {dueDatesEnabled && (
+                <div className="space-y-4 pt-2">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Default Due Day of Month (1 - 31)
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="31"
+                        value={defaultDueDay}
+                        onChange={(e) => setDefaultDueDay(parseInt(e.target.value) || 1)}
+                        className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 font-semibold focus:ring-2 focus:ring-blue-500"
+                      />
+                      <span className="text-[10px] text-gray-400 mt-0.5 block">
+                        Clamped automatically for shorter months (e.g. Feb 28/29).
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Grace Period (Days, 0 - 60)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="60"
+                        value={gracePeriodDays}
+                        onChange={(e) => setGracePeriodDays(parseInt(e.target.value) || 0)}
+                        className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 font-semibold focus:ring-2 focus:ring-blue-500"
+                      />
+                      <span className="text-[10px] text-gray-400 mt-0.5 block">
+                        Days after due date before late fees apply.
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Pre-Due Reminder (Days Before)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="30"
+                        value={preDueReminderDays}
+                        onChange={(e) => setPreDueReminderDays(parseInt(e.target.value) || 0)}
+                        className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 font-semibold focus:ring-2 focus:ring-blue-500"
+                      />
+                      <span className="text-[10px] text-gray-400 mt-0.5 block">
+                        SMS reminder sent at 07:30 (0 = disabled).
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Manual Assignment Utility */}
+                  <div className="pt-2 flex items-center justify-between bg-blue-50/60 p-3 rounded-lg border border-blue-100 text-xs text-blue-900">
+                    <div>
+                      <p className="font-semibold">Assign Due Dates to Existing Charges</p>
+                      <p className="text-[11px] text-blue-700 mt-0.5">
+                        Set due dates on charges for this month that currently have no deadline.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setShowSetDueDatesModal(true)}
+                    >
+                      📅 Set Due Dates...
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {/* Step 6C: Late Fee Policy */}
+        <Card className={`p-6 border border-gray-200 rounded-xl shadow-sm ${!dueDatesEnabled ? 'opacity-60 bg-gray-50/50' : ''}`}>
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 rounded-lg bg-amber-50 text-amber-600 shrink-0 text-xl">
               ⏰
+            </div>
+            <div className="flex-1 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">Late Fee Policy</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Automated one-time penalty assessed after the grace period passes (daily 04:00 job).
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={lateFeeEnabled}
+                    disabled={!dueDatesEnabled}
+                    onChange={(e) => setLateFeeEnabled(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                </label>
+              </div>
+
+              {lateFeeEnabled && (
+                <div className="space-y-4 pt-2">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Late Fee Type
+                      </label>
+                      <select
+                        value={lateFeeType}
+                        onChange={(e) => setLateFeeType(e.target.value as 'FLAT' | 'PERCENT')}
+                        className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 font-semibold focus:ring-2 focus:ring-amber-500"
+                      >
+                        <option value="FLAT">Flat Amount (ETB)</option>
+                        <option value="PERCENT">Percentage (%)</option>
+                      </select>
+                    </div>
+
+                    {lateFeeType === 'FLAT' ? (
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Flat Amount (ETB)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={lateFeeAmount}
+                          onChange={(e) => setLateFeeAmount(e.target.value)}
+                          className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 font-semibold focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Late Fee Percentage (%)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max="100"
+                            value={lateFeePercent}
+                            onChange={(e) => setLateFeePercent(parseFloat(e.target.value) || 0)}
+                            className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 font-semibold focus:ring-2 focus:ring-amber-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-gray-700 mb-1">
+                            Maximum Cap (ETB, Optional)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="No cap"
+                            value={lateFeeMaxAmount}
+                            onChange={(e) => setLateFeeMaxAmount(e.target.value)}
+                            className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-amber-500"
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Applicable Fee Categories
+                    </label>
+                    <input
+                      type="text"
+                      value={lateFeeCategories}
+                      onChange={(e) => setLateFeeCategories(e.target.value)}
+                      placeholder="e.g. TUITION,TRANSPORT"
+                      className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-amber-500"
+                    />
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">
+                      Comma-separated list of fee type categories subject to late fees (default: TUITION).
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {/* Step 6C: Early-Payment Discount Policy */}
+        <Card className={`p-6 border border-gray-200 rounded-xl shadow-sm ${!dueDatesEnabled ? 'opacity-60 bg-gray-50/50' : ''}`}>
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 rounded-lg bg-teal-50 text-teal-600 shrink-0 text-xl">
+              🎁
+            </div>
+            <div className="flex-1 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">Early-Payment Discount Policy</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Incentivize on-time settlements with an automated percentage discount for full balance clearance.
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={earlyDiscountEnabled}
+                    disabled={!dueDatesEnabled}
+                    onChange={(e) => setEarlyDiscountEnabled(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600"></div>
+                </label>
+              </div>
+
+              {earlyDiscountEnabled && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Early Discount Percentage (%)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      value={earlyDiscountPercent}
+                      onChange={(e) => setEarlyDiscountPercent(parseFloat(e.target.value) || 0)}
+                      className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 font-semibold focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Cutoff (Days Before Due Date)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="30"
+                      value={earlyDiscountDaysBeforeDue}
+                      onChange={(e) => setEarlyDiscountDaysBeforeDue(parseInt(e.target.value) || 1)}
+                      className="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 font-semibold focus:ring-2 focus:ring-teal-500"
+                    />
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">
+                      Must pay at least this many days prior to due date (applies only to full payments).
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {/* Platform Fee Policy (Read-Only School Admin View) */}
+        <Card className="p-6 border border-gray-200 rounded-xl shadow-sm bg-gray-50/40">
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 rounded-lg bg-purple-50 text-purple-600 shrink-0 text-xl">
+              💳
             </div>
             <div className="flex-1 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold text-gray-500">Late Fee & Grace Period Policy</h2>
-                    <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full border border-amber-200 uppercase tracking-wide">
-                      Coming Soon (Step 6C)
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    Automated overdue penalties, due day of month, and grace periods will become active in Phase 11 Step 6C.
+                  <h2 className="text-base font-semibold text-gray-900">Platform Transaction Fee Policy</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Configured by SchoolPay Super Admin. Applies strictly to digital payments (Telebirr, CBE Birr).
                   </p>
                 </div>
+                {feeSettingsData?.platformFeeMode && (
+                  <span className={`px-2.5 py-1 text-xs font-bold rounded-full ${
+                    feeSettingsData.platformFeeMode === 'ADDED_TO_PARENT'
+                      ? 'bg-blue-100 text-blue-800'
+                      : feeSettingsData.platformFeeMode === 'DEDUCTED_FROM_SCHOOL'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}>
+                    {feeSettingsData.platformFeeMode === 'ADDED_TO_PARENT'
+                      ? 'Parent Pays Fee'
+                      : feeSettingsData.platformFeeMode === 'DEDUCTED_FROM_SCHOOL'
+                      ? 'School Absorbs Fee'
+                      : 'No Fee'}
+                  </span>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2">
-                <div>
-                  <label className="block text-xs font-medium text-gray-400 mb-1">Due Day of Month</label>
-                  <input type="number" disabled value="10" className="w-full text-xs bg-gray-100 border-gray-200 text-gray-400 rounded-lg p-2 cursor-not-allowed border" />
+              {isFeeSettingsLoading ? (
+                <Skeleton variant="line" height="h-6" />
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-white rounded-lg border border-gray-200 text-xs">
+                  <div>
+                    <span className="text-gray-400 block text-[10px] uppercase font-bold">Fee Rate</span>
+                    <span className="font-semibold text-gray-900">
+                      {feeSettingsData?.feePercent || 0}% + ETB {feeSettingsData?.feeFlatAmount || '0.00'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-400 block text-[10px] uppercase font-bold">Min / Max Cap</span>
+                    <span className="font-semibold text-gray-900">
+                      {feeSettingsData?.feeMinAmount ? `Min: ETB ${feeSettingsData.feeMinAmount}` : 'No min'} ·{' '}
+                      {feeSettingsData?.feeMaxAmount ? `Max: ETB ${feeSettingsData.feeMaxAmount}` : 'No cap'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-end">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      loading={exportStatementLoading}
+                      onClick={async () => {
+                        setExportStatementLoading(true);
+                        try {
+                          const now = new Date();
+                          const resp = await exportFeeStatement(now.getMonth() + 1, now.getFullYear());
+                          const url = window.URL.createObjectURL(new Blob([resp.data]));
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `Fee_Statement_${now.getMonth() + 1}_${now.getFullYear()}.xlsx`;
+                          document.body.appendChild(a);
+                          a.click();
+                          a.remove();
+                          showSuccess('Fee statement downloaded successfully');
+                        } catch (err) {
+                          showError(getErrorMessage(err));
+                        } finally {
+                          setExportStatementLoading(false);
+                        }
+                      }}
+                    >
+                      📊 Download Statement
+                    </Button>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-400 mb-1">Grace Period (Days)</label>
-                  <input type="number" disabled value="5" className="w-full text-xs bg-gray-100 border-gray-200 text-gray-400 rounded-lg p-2 cursor-not-allowed border" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-400 mb-1">Late Fee Type</label>
-                  <input type="text" disabled value="FIXED" className="w-full text-xs bg-gray-100 border-gray-200 text-gray-400 rounded-lg p-2 cursor-not-allowed border" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-400 mb-1">Late Fee Amount</label>
-                  <input type="text" disabled value="0.00" className="w-full text-xs bg-gray-100 border-gray-200 text-gray-400 rounded-lg p-2 cursor-not-allowed border" />
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </Card>
@@ -491,6 +915,9 @@ export const AdminPaymentSettingsPage: React.FC = () => {
               <li>Partial payments: <strong>{allowPartial ? `Enabled (Min: ETB ${minPartial || '0.00'})` : 'Disabled'}</strong></li>
               <li>Sibling discounts: <strong>{siblingEnabled ? `Enabled (2nd: ${sibling2nd}%, 3rd+: ${sibling3rd}%)` : 'Disabled'}</strong></li>
               <li>Discount stacking: <strong>{allowStacking ? 'Enabled' : 'Disabled (Single largest applies)'}</strong></li>
+              <li>Due dates: <strong>{dueDatesEnabled ? `Enabled (Day ${defaultDueDay}, Grace: ${gracePeriodDays}d)` : 'Disabled'}</strong></li>
+              <li>Late fees: <strong>{lateFeeEnabled ? `Enabled (${lateFeeType === 'FLAT' ? `ETB ${lateFeeAmount}` : `${lateFeePercent}%`})` : 'Disabled'}</strong></li>
+              <li>Early discount: <strong>{earlyDiscountEnabled ? `Enabled (${earlyDiscountPercent}%, ${earlyDiscountDaysBeforeDue}d before due)` : 'Disabled'}</strong></li>
             </ul>
           </div>
 
@@ -515,6 +942,15 @@ export const AdminPaymentSettingsPage: React.FC = () => {
         <RecalculateChargesModal
           isOpen={showRecalculateModal}
           onClose={() => setShowRecalculateModal(false)}
+        />
+      )}
+
+      {/* Set Due Dates Modal */}
+      {showSetDueDatesModal && (
+        <SetDueDatesModal
+          isOpen={showSetDueDatesModal}
+          onClose={() => setShowSetDueDatesModal(false)}
+          defaultDueDay={defaultDueDay}
         />
       )}
     </div>

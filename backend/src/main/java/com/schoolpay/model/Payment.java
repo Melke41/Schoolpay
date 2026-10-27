@@ -63,4 +63,38 @@ public class Payment extends BaseEntity {
     @Column(name = "applied_to_charge", nullable = false)
     @Builder.Default
     private Boolean appliedToCharge = false;
+
+    @Builder.Default
+    @Column(name = "early_discount_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal earlyDiscountAmount = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column(name = "platform_fee_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal platformFeeAmount = BigDecimal.ZERO;
+
+    @Column(name = "gross_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal grossAmount;
+
+    @Column(name = "fee_mode_snapshot", length = 30)
+    private String feeModeSnapshot;
+
+    @Column(name = "fee_percent_snapshot", precision = 5, scale = 2)
+    private BigDecimal feePercentSnapshot;
+
+    @Column(name = "fee_flat_snapshot", precision = 12, scale = 2)
+    private BigDecimal feeFlatSnapshot;
+
+    @PrePersist
+    @PreUpdate
+    protected void ensureFeeDefaults() {
+        if (this.earlyDiscountAmount == null) {
+            this.earlyDiscountAmount = BigDecimal.ZERO;
+        }
+        if (this.platformFeeAmount == null) {
+            this.platformFeeAmount = BigDecimal.ZERO;
+        }
+        if (this.grossAmount == null && this.amount != null) {
+            this.grossAmount = this.amount;
+        }
+    }
 }

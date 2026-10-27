@@ -21,6 +21,10 @@ public class PaymentResponse {
     private String schoolName;
     private String parentName;
     private BigDecimal amount;
+    private BigDecimal grossAmount;
+    private BigDecimal earlyDiscountAmount;
+    private BigDecimal platformFeeAmount;
+    private String feeModeSnapshot;
     private String status;        // PENDING, PAID, FAILED
     private String paymentMethod; // TELEBIRR, CBE, CASH
     private String txRef;         // null for cash payments

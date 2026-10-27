@@ -1,9 +1,15 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   downloadSystemSummary,
   downloadRevenueReport,
   downloadSchoolsPerformance,
 } from '../../api/payments';
+import {
+  getPlatformFeeSummary,
+  exportPlatformFeeSummary,
+  type PlatformFeeSummaryDto,
+} from '../../api/payment-settings';
 import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
 
 export const SuperAdminReportsPage = () => {
@@ -246,6 +252,147 @@ export const SuperAdminReportsPage = () => {
           </div>
         </div>
       </div>
+
+      {/* SECTION 3: PLATFORM TRANSACTION FEES & COMMISSION AUDIT (STEP 6C) */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <div className="bg-gradient-to-r from-purple-900 to-indigo-900 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="p-2 bg-white/10 rounded-lg text-lg">💳</span>
+            <div>
+              <h2 className="text-base font-semibold text-white tracking-wide uppercase">Platform Transaction Fees</h2>
+              <p className="text-xs text-purple-200">Digital collection micro-fees (Telebirr & CBE Birr) across all schools</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-platform-fees-xlsx"
+              disabled={loadingStates['platform-fees-xlsx']}
+              onClick={() =>
+                handleDownload('platform-fees-xlsx', async () => {
+                  const resp = await exportPlatformFeeSummary(monthlyMonth, monthlyYear);
+                  const url = window.URL.createObjectURL(new Blob([resp.data]));
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `Platform_Fees_Summary_${monthlyMonth}_${monthlyYear}.xlsx`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                })
+              }
+              className="inline-flex items-center gap-2 px-4 py-1.5 text-xs font-semibold text-purple-950 bg-white hover:bg-purple-50 rounded-lg transition disabled:opacity-50 shadow-sm"
+            >
+              {loadingStates['platform-fees-xlsx'] ? (
+                <span className="inline-block animate-spin w-3.5 h-3.5 border-2 border-purple-800 border-t-transparent rounded-full" />
+              ) : (
+                <span>📊</span>
+              )}
+              <span>Export Excel (.xlsx) ↓</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6">
+          <p className="text-xs text-gray-500 mb-4">
+            Showing fee accruals and voided refunds for period: <strong>{months.find((m) => m.value === monthlyMonth)?.label} {monthlyYear}</strong>.
+            Platform fee revenue is tracked strictly separate from subscription revenue.
+          </p>
+
+          <PlatformFeeSummaryTable month={monthlyMonth} year={monthlyYear} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const PlatformFeeSummaryTable: React.FC<{ month: number; year: number }> = ({ month, year }) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ['superadmin', 'platform-fee-summary', month, year],
+    queryFn: async () => {
+      const res = await getPlatformFeeSummary(month, year);
+      return res.data?.data || [];
+    },
+  });
+
+  const formatCurrency = (val: number) => {
+    return Number(val || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  if (isLoading) {
+    return <div className="py-6 text-center text-xs text-gray-400">Loading platform fee ledger summary...</div>;
+  }
+
+  const items: PlatformFeeSummaryDto[] = data || [];
+
+  if (items.length === 0) {
+    return (
+      <div className="p-6 text-center text-xs text-gray-400 bg-gray-50 rounded-xl border border-gray-100">
+        No digital transactions or platform fee records found for this period.
+      </div>
+    );
+  }
+
+  const totalGross = items.reduce((acc, i) => acc + (i.grossVolume || 0), 0);
+  const totalPrincipal = items.reduce((acc, i) => acc + (i.netPrincipalVolume || 0), 0);
+  const totalAccrued = items.reduce((acc, i) => acc + (i.platformFeeAccrued || 0), 0);
+  const totalVoided = items.reduce((acc, i) => acc + (i.platformFeeVoided || 0), 0);
+  const totalNet = items.reduce((acc, i) => acc + (i.netPlatformFee || 0), 0);
+
+  return (
+    <div className="border border-gray-200 rounded-xl overflow-hidden overflow-x-auto">
+      <table className="w-full text-left text-xs">
+        <thead className="bg-gray-50 text-gray-600 font-bold border-b border-gray-200">
+          <tr>
+            <th className="px-3.5 py-2.5">School</th>
+            <th className="px-3.5 py-2.5">Fee Mode</th>
+            <th className="px-3.5 py-2.5 text-center">Tx Count</th>
+            <th className="px-3.5 py-2.5 text-right">Gross Volume</th>
+            <th className="px-3.5 py-2.5 text-right">Net Principal</th>
+            <th className="px-3.5 py-2.5 text-right">Accrued</th>
+            <th className="px-3.5 py-2.5 text-right">Voided</th>
+            <th className="px-3.5 py-2.5 text-right font-extrabold text-purple-900">Net Fee Rev</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100 bg-white">
+          {items.map((row) => (
+            <tr key={row.schoolId} className="hover:bg-gray-50/70">
+              <td className="px-3.5 py-2 font-medium text-gray-900">{row.schoolName}</td>
+              <td className="px-3.5 py-2">
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  row.feeMode === 'ADDED_TO_PARENT'
+                    ? 'bg-blue-100 text-blue-800'
+                    : row.feeMode === 'DEDUCTED_FROM_SCHOOL'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-gray-100 text-gray-600'
+                }`}>
+                  {row.feeMode}
+                </span>
+              </td>
+              <td className="px-3.5 py-2 text-center text-gray-600">{row.totalPaymentsCount}</td>
+              <td className="px-3.5 py-2 text-right font-semibold text-gray-900">ETB {formatCurrency(row.grossVolume)}</td>
+              <td className="px-3.5 py-2 text-right text-gray-600">ETB {formatCurrency(row.netPrincipalVolume)}</td>
+              <td className="px-3.5 py-2 text-right text-emerald-700 font-medium">ETB {formatCurrency(row.platformFeeAccrued)}</td>
+              <td className="px-3.5 py-2 text-right text-rose-600 font-medium">{row.platformFeeVoided > 0 ? `-ETB ${formatCurrency(row.platformFeeVoided)}` : '0.00'}</td>
+              <td className="px-3.5 py-2 text-right font-extrabold text-purple-700">ETB {formatCurrency(row.netPlatformFee)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="bg-gray-100/80 font-bold border-t border-gray-200 text-gray-900">
+          <tr>
+            <td className="px-3.5 py-2.5">Total Combined</td>
+            <td className="px-3.5 py-2.5">—</td>
+            <td className="px-3.5 py-2.5 text-center">{items.reduce((acc, i) => acc + i.totalPaymentsCount, 0)}</td>
+            <td className="px-3.5 py-2.5 text-right">ETB {formatCurrency(totalGross)}</td>
+            <td className="px-3.5 py-2.5 text-right">ETB {formatCurrency(totalPrincipal)}</td>
+            <td className="px-3.5 py-2.5 text-right text-emerald-800">ETB {formatCurrency(totalAccrued)}</td>
+            <td className="px-3.5 py-2.5 text-right text-rose-700">{totalVoided > 0 ? `-ETB ${formatCurrency(totalVoided)}` : '0.00'}</td>
+            <td className="px-3.5 py-2.5 text-right text-purple-900 text-sm">ETB {formatCurrency(totalNet)}</td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   );
 };

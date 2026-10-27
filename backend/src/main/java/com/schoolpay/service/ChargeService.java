@@ -147,9 +147,10 @@ public class ChargeService {
         }
 
         boolean allowStacking = false;
+        SchoolPaymentSettings schoolSettings = null;
         if (schoolPaymentSettingsRepository != null) {
-            SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElse(null);
-            if (settings != null && Boolean.TRUE.equals(settings.getAllowDiscountStacking())) {
+            schoolSettings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElse(null);
+            if (schoolSettings != null && Boolean.TRUE.equals(schoolSettings.getAllowDiscountStacking())) {
                 allowStacking = true;
             }
         }
@@ -160,15 +161,22 @@ public class ChargeService {
         BigDecimal amountDue = calcResult.getAmountDue();
         String initialStatus = amountDue.compareTo(BigDecimal.ZERO) == 0 ? "WAIVED" : "UNPAID";
 
+        LocalDate dueDate = null;
+        if (schoolSettings != null && Boolean.TRUE.equals(schoolSettings.getDueDatesEnabled()) && schoolSettings.getDueDayOfMonth() != null) {
+            dueDate = com.schoolpay.fee.DueDateCalculator.calculateDueDate(year, month, schoolSettings.getDueDayOfMonth());
+        }
+
         // Idempotent atomic insert for charge (ON CONFLICT DO NOTHING)
         String sql = "INSERT INTO student_charges (" +
                 "school_id, student_id, fee_type_id, month, year, " +
                 "base_amount, discount_amount, late_fee_amount, amount_due, amount_paid, " +
-                "status, version, created_at, updated_at" +
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, 0.00, ?, 0.00, ?, 0, NOW(), NOW()) " +
+                "status, due_date, version, created_at, updated_at" +
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, 0.00, ?, 0.00, ?, ?, 0, NOW(), NOW()) " +
                 "ON CONFLICT (student_id, fee_type_id, month, year) DO NOTHING";
 
-        jdbcTemplate.update(sql, schoolId, studentId, feeTypeId, month, year, snapshotAmount, discountAmount, amountDue, initialStatus);
+        jdbcTemplate.update(sql, schoolId, studentId, feeTypeId, month, year,
+                snapshotAmount, discountAmount, amountDue, initialStatus,
+                dueDate != null ? java.sql.Date.valueOf(dueDate) : null);
 
         StudentCharge charge = studentChargeRepository
                 .findBySchoolIdAndStudentIdAndFeeTypeIdAndMonthAndYear(schoolId, studentId, feeTypeId, month, year)
@@ -306,6 +314,44 @@ public class ChargeService {
             }
         }
 
+        // Early payment discount verification and atomic application
+        BigDecimal earlyDiscount = payment.getEarlyDiscountAmount() != null ? payment.getEarlyDiscountAmount() : BigDecimal.ZERO;
+        if (earlyDiscount.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal expectedTotalToClear = payment.getAmount().add(earlyDiscount);
+            if (expectedTotalToClear.compareTo(outstanding) != 0 || "EXPIRED".equalsIgnoreCase(payment.getStatus())) {
+                log.warn("Early discount quote mismatch on charge {}: outstanding is ETB {} but expected is ETB {}. Routing to review queue.",
+                        chargeId, outstanding, expectedTotalToClear);
+
+                paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                        .payment(payment)
+                        .txRef(payment.getTxRef())
+                        .reason("AMOUNT_MISMATCH")
+                        .details(String.format(Locale.US, "Early discount quote mismatch: outstanding is ETB %.2f but quote expected ETB %.2f",
+                                outstanding, expectedTotalToClear))
+                        .status("OPEN")
+                        .build());
+                return false;
+            }
+
+            // Write early payment discount adjustment atomically
+            if (chargeAdjustmentRepository != null) {
+                chargeAdjustmentRepository.save(ChargeAdjustment.builder()
+                        .school(charge.getSchool())
+                        .charge(charge)
+                        .type(AdjustmentType.DISCOUNT)
+                        .amount(earlyDiscount)
+                        .source(AdjustmentSource.EARLY_PAYMENT)
+                        .reasonCode("EARLY_PAYMENT_DISCOUNT")
+                        .note("Early payment discount applied at confirmation")
+                        .build());
+            }
+
+            // Update charge discount and amount_due
+            charge.setDiscountAmount(charge.getDiscountAmount().add(earlyDiscount));
+            charge.setAmountDue(charge.getBaseAmount().subtract(charge.getDiscountAmount()).add(charge.getLateFeeAmount()));
+            outstanding = charge.getAmountDue().subtract(charge.getAmountPaid());
+        }
+
         // Amount verification: payment amount cannot exceed outstanding balance
         if (payment.getAmount() == null || payment.getAmount().compareTo(BigDecimal.ZERO) <= 0
                 || payment.getAmount().compareTo(outstanding) > 0) {
@@ -322,6 +368,33 @@ public class ChargeService {
                     .build());
 
             return false;
+        }
+
+        // If payment is less than outstanding, verify that partial payments are enabled and meet minimum
+        if (payment.getAmount().compareTo(outstanding) < 0) {
+            SchoolPaymentSettings settings = schoolPaymentSettingsRepository != null && charge.getSchool() != null
+                    ? schoolPaymentSettingsRepository.findBySchoolId(charge.getSchool().getId()).orElse(null)
+                    : null;
+            boolean allowPartial = settings != null && Boolean.TRUE.equals(settings.getAllowPartialPayments());
+            BigDecimal minPartial = (settings != null && settings.getMinPartialAmount() != null)
+                    ? settings.getMinPartialAmount()
+                    : BigDecimal.ZERO;
+
+            if (!allowPartial || payment.getAmount().compareTo(minPartial) < 0) {
+                log.warn("Partial payment not allowed or below minimum for charge {}: amount is ETB {}, min is ETB {}, allowPartial={}",
+                        chargeId, payment.getAmount(), minPartial, allowPartial);
+
+                paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                        .payment(payment)
+                        .txRef(payment.getTxRef())
+                        .reason("AMOUNT_MISMATCH")
+                        .details(String.format(Locale.US, "Partial payment not permitted: charge outstanding is ETB %.2f but payment amount is ETB %.2f",
+                                outstanding, payment.getAmount()))
+                        .status("OPEN")
+                        .build());
+
+                return false;
+            }
         }
 
         // Apply payment (full or partial)
@@ -347,5 +420,84 @@ public class ChargeService {
                 paymentId, payment.getAmount(), chargeId, charge.getStatus());
 
         return true;
+    }
+
+    public record DueDatesPreviewResponse(
+            int affectedCount,
+            LocalDate calculatedDueDate,
+            List<ChargeDueDateItem> items
+    ) {}
+
+    public record ChargeDueDateItem(
+            Long chargeId,
+            Long studentId,
+            String studentName,
+            String feeTypeName,
+            BigDecimal amountDue
+    ) {}
+
+    public DueDatesPreviewResponse previewSetDueDates(Long schoolId) {
+        SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId)
+                .orElseThrow(() -> new IllegalArgumentException("Payment settings not found"));
+
+        if (!Boolean.TRUE.equals(settings.getDueDatesEnabled()) || settings.getDueDayOfMonth() == null) {
+            throw new IllegalArgumentException("Due dates are not enabled for this school");
+        }
+
+        LocalDate today = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
+        int month = today.getMonthValue();
+        int year = today.getYear();
+
+        LocalDate calculatedDueDate = com.schoolpay.fee.DueDateCalculator.calculateDueDate(year, month, settings.getDueDayOfMonth());
+
+        List<StudentCharge> unpaidCharges = studentChargeRepository
+                .findUnpaidChargesWithoutDueDate(schoolId, month, year);
+
+        List<ChargeDueDateItem> items = unpaidCharges.stream()
+                .map(c -> new ChargeDueDateItem(
+                        c.getId(),
+                        c.getStudent().getId(),
+                        c.getStudent().getFullName(),
+                        c.getFeeType() != null ? c.getFeeType().getName() : "Fee",
+                        c.getAmountDue()
+                ))
+                .collect(Collectors.toList());
+
+        return new DueDatesPreviewResponse(unpaidCharges.size(), calculatedDueDate, items);
+    }
+
+    @Transactional
+    public int applySetDueDates(Long schoolId, int expectedCount) {
+        SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId)
+                .orElseThrow(() -> new IllegalArgumentException("Payment settings not found"));
+
+        if (!Boolean.TRUE.equals(settings.getDueDatesEnabled()) || settings.getDueDayOfMonth() == null) {
+            throw new IllegalArgumentException("Due dates are not enabled for this school");
+        }
+
+        LocalDate today = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
+        int month = today.getMonthValue();
+        int year = today.getYear();
+
+        LocalDate calculatedDueDate = com.schoolpay.fee.DueDateCalculator.calculateDueDate(year, month, settings.getDueDayOfMonth());
+
+        List<StudentCharge> unpaidCharges = studentChargeRepository
+                .findUnpaidChargesWithoutDueDate(schoolId, month, year);
+
+        if (unpaidCharges.size() != expectedCount) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    String.format("Conflict: expected %d charges to update but found %d. Preview again.",
+                            expectedCount, unpaidCharges.size()));
+        }
+
+        for (StudentCharge charge : unpaidCharges) {
+            charge.setDueDate(calculatedDueDate);
+            studentChargeRepository.save(charge);
+        }
+
+        log.info("Applied due date {} to {} unpaid charges for school {}",
+                calculatedDueDate, unpaidCharges.size(), schoolId);
+        return unpaidCharges.size();
     }
 }

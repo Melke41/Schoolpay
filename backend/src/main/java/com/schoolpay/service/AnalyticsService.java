@@ -41,6 +41,9 @@ public class AnalyticsService {
     @Autowired(required = false)
     private SubscriptionRepository subscriptionRepository;
 
+    @Autowired(required = false)
+    private com.schoolpay.repository.PlatformFeeLedgerRepository platformFeeLedgerRepository;
+
     public SchoolAnalyticsResponse getSchoolAnalytics(Long schoolId, Integer year) {
         LocalDate today = LocalDate.now();
         int targetYear = (year != null) ? year : today.getYear();
@@ -289,6 +292,14 @@ public class AnalyticsService {
             response.setTotalRevenueThisYear(subRevenue);
         } else {
             response.setTotalRevenueThisYear(BigDecimal.ZERO);
+        }
+
+        // Platform fee revenue
+        if (platformFeeLedgerRepository != null) {
+            BigDecimal feeRev = platformFeeLedgerRepository.getTotalFeeRevenueByStatus(com.schoolpay.model.PlatformFeeStatus.ACCRUED);
+            response.setTotalPlatformFeeRevenue(feeRev != null ? feeRev.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        } else {
+            response.setTotalPlatformFeeRevenue(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         }
 
         // Top schools — empty list or pre-calculated

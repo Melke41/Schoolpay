@@ -7,6 +7,7 @@ import {
   addStudentDiscount,
   endStudentDiscount,
   updateSiblingExclusion,
+  waiveLateFee,
   type StudentDiscountResponse,
   type StudentDiscountRequest,
 } from '../../api/payment-settings';
@@ -100,6 +101,25 @@ export const StudentFeeStatusModal = ({
       showSuccess('Discount ended');
       queryClient.invalidateQueries({ queryKey: ['student-discounts', studentId] });
       queryClient.invalidateQueries({ queryKey: ['student-fee-status', studentId] });
+    },
+    onError: (err) => {
+      showError(getErrorMessage(err));
+    },
+  });
+
+  // Late fee waiver state and mutation
+  const [waivingChargeId, setWaivingChargeId] = useState<number | null>(null);
+  const [waiverReason, setWaiverReason] = useState('');
+
+  const waiveLateFeeMutation = useMutation({
+    mutationFn: ({ chargeId, reason }: { chargeId: number; reason: string }) =>
+      waiveLateFee(chargeId, reason),
+    onSuccess: () => {
+      showSuccess('Late fee waived successfully');
+      setWaivingChargeId(null);
+      setWaiverReason('');
+      queryClient.invalidateQueries({ queryKey: ['student-fee-status', studentId] });
+      queryClient.invalidateQueries({ queryKey: ['students'] });
     },
     onError: (err) => {
       showError(getErrorMessage(err));
@@ -327,11 +347,33 @@ export const StudentFeeStatusModal = ({
                     >
                       <div className="space-y-0.5">
                         <p className="text-sm font-semibold text-gray-900">{fee.feeTypeName}</p>
-                        <div className="flex items-center gap-2 text-[10px] text-gray-500">
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-gray-500">
                           <span className="uppercase font-semibold tracking-wider">{fee.feeTypeCategory}</span>
+                          {fee.dueDate && (
+                            <span className="text-blue-600 font-medium">
+                              · Due: {fee.dueDate}
+                            </span>
+                          )}
                           {fee.discountAmount !== undefined && fee.discountAmount > 0 && (
                             <span className="text-amber-700 font-medium">
                               · Discount: -ETB {formatCurrency(fee.discountAmount)}
+                            </span>
+                          )}
+                          {fee.lateFeeAmount !== undefined && fee.lateFeeAmount > 0 && (
+                            <span className="text-rose-700 font-medium inline-flex items-center gap-1">
+                              · Late Fee: +ETB {formatCurrency(fee.lateFeeAmount)}
+                              {fee.status !== 'PAID' && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setWaivingChargeId(fee.feeTypeId);
+                                    setWaiverReason('');
+                                  }}
+                                  className="text-[9px] text-blue-600 hover:text-blue-800 underline font-semibold cursor-pointer ml-1"
+                                >
+                                  Waive
+                                </button>
+                              )}
                             </span>
                           )}
                           {fee.amountPaid !== undefined && fee.amountPaid > 0 && fee.status !== 'PAID' && (
@@ -340,6 +382,43 @@ export const StudentFeeStatusModal = ({
                             </span>
                           )}
                         </div>
+
+                        {waivingChargeId === fee.feeTypeId && (
+                          <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2 mt-2">
+                            <input
+                              type="text"
+                              placeholder="Waiver reason (e.g. Bank transfer delay confirmed)..."
+                              value={waiverReason}
+                              onChange={(e) => setWaiverReason(e.target.value)}
+                              className="flex-1 px-2.5 py-1 text-xs bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500"
+                            />
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              disabled={!waiverReason.trim() || waiveLateFeeMutation.isPending}
+                              onClick={() => {
+                                waiveLateFeeMutation.mutate({
+                                  chargeId: fee.feeTypeId,
+                                  reason: waiverReason.trim(),
+                                });
+                              }}
+                              className="text-xs bg-amber-600 hover:bg-amber-700 text-white"
+                            >
+                              {waiveLateFeeMutation.isPending ? 'Waiving...' : 'Confirm'}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setWaivingChargeId(null);
+                                setWaiverReason('');
+                              }}
+                              className="text-xs"
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-3">

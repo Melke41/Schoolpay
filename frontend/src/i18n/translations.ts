@@ -59,6 +59,12 @@ export const translations = {
     viewReceipt: 'View Receipt',
     backToHome: 'Back to Home',
     tryAgain: 'Try Again',
+    dueDate: 'Due Date',
+    lateFee: 'Late Fee',
+    earlyDiscount: 'Early-Payment Discount',
+    platformFee: 'Platform Processing Fee',
+    grossAmount: 'Total Charged',
+    overdue: 'Overdue',
 
     // History
     paymentHistory: 'Payment History',
@@ -177,6 +183,12 @@ export const translations = {
     viewReceipt: 'ደረሰኝ ይመልከቱ',
     backToHome: 'ወደ ዋና ገጽ ተመለስ',
     tryAgain: 'እንደገና ሞክር',
+    dueDate: 'የመጨረሻ የመክፈያ ቀን',
+    lateFee: 'የዘገየ ክፍያ ቅጣት',
+    earlyDiscount: 'የቅድመ-ክፍያ ቅናሽ',
+    platformFee: 'የፕላትፎርም አገልግሎት ክፍያ',
+    grossAmount: 'አጠቃላይ የተከፈለው',
+    overdue: 'ቀነ-ገደቡ ያለፈበት',
 
     // History
     paymentHistory: 'የክፍያ ታሪክ',

@@ -66,6 +66,9 @@ public class StudentCharge extends BaseEntity {
     @Column(name = "due_date")
     private LocalDate dueDate;
 
+    @Column(name = "reminder_sent_at")
+    private java.time.LocalDateTime reminderSentAt;
+
     @Version
     @Column(nullable = false)
     private Long version;
