@@ -135,6 +135,7 @@ npm run dev
     month + year + PAID status = blocked
 11. Docker is NOT available on the dev machine: never use Testcontainers or suggest docker commands for local work
 12. All schema changes go through a new Flyway migration. Never use ddl-auto=update/create. Entity changes without a matching migration fail SchemaMigrationTest
+13. Never leave a branch in a non-compiling state. Run mvnw compile before every commit.
 
 ### Frontend:
 1. TanStack Query v5 object syntax ONLY:

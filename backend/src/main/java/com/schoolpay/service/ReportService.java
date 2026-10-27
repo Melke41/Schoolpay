@@ -2853,7 +2853,7 @@ public class ReportService {
             XSSFSheet sheet = wb.createSheet("Platform Fees");
             sheet.setDisplayGridlines(true);
 
-            IndexedColorMap colorMap = wb.getStylesTable().getIndexedColors();
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
 
             // Title style
             XSSFCellStyle titleStyle = wb.createCellStyle();
