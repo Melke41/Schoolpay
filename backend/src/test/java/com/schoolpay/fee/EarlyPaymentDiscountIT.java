@@ -52,6 +52,15 @@ public class EarlyPaymentDiscountIT extends AbstractPostgresIT {
     @Autowired
     private ChargeService chargeService;
 
+    @Autowired
+    private com.schoolpay.service.PaymentService paymentService;
+
+    @Autowired
+    private com.schoolpay.service.PaymentProcessingService paymentProcessingService;
+
+    @Autowired
+    private PaymentReviewQueueRepository paymentReviewQueueRepository;
+
     private School school;
     private Student student;
     private FeeType ftTuition;
@@ -247,5 +256,97 @@ public class EarlyPaymentDiscountIT extends AbstractPostgresIT {
 
         assertEquals(0, BigDecimal.ZERO.compareTo(quote.getEarlyDiscountAmount()), "Early discount must be 0 past cutoff");
         assertEquals(0, new BigDecimal("1000.00").compareTo(quote.getPrincipalAmount()));
+    }
+
+    @Test
+    @DisplayName("Cash Payment: Admin cash payment preview calculates early discount and shows itemized breakdown")
+    void testAdminCashPaymentPreview() {
+        LocalDate today = LocalDate.now();
+        LocalDate dueDate = today.plusDays(15);
+
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(today.getMonthValue())
+                .year(today.getYear())
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .dueDate(dueDate)
+                .build());
+
+        com.schoolpay.dto.RecordCashPaymentRequest req = com.schoolpay.dto.RecordCashPaymentRequest.builder()
+                .studentId(student.getId())
+                .feeTypeId(ftTuition.getId())
+                .month(charge.getMonth())
+                .year(charge.getYear())
+                .build();
+
+        com.schoolpay.dto.CashPaymentPreviewResponse preview = paymentService.previewCashPayment(req, school.getId());
+
+        assertNotNull(preview);
+        assertEquals(student.getId(), preview.getStudentId());
+        assertEquals(ftTuition.getId(), preview.getFeeTypeId());
+        assertEquals(0, new BigDecimal("1000.00").compareTo(preview.getBaseAmount()));
+        assertEquals(0, new BigDecimal("50.00").compareTo(preview.getEarlyDiscountAmount()), "Preview must calculate 5% discount");
+        assertEquals(0, new BigDecimal("950.00").compareTo(preview.getPrincipalAmount()), "Principal must be 950.00");
+        assertEquals(0, new BigDecimal("950.00").compareTo(preview.getGrossAmount()));
+        assertTrue(preview.isEarlyDiscountApplied());
+    }
+
+    @Test
+    @DisplayName("Confirmation: EXPIRED payment arriving via webhook routes to review queue (never silently honoured)")
+    void testExpiredPaymentRoutesToReviewQueue() {
+        LocalDate today = LocalDate.now();
+        LocalDate dueDate = today.plusDays(15);
+
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(today.getMonthValue())
+                .year(today.getYear())
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .dueDate(dueDate)
+                .build());
+
+        String txRef = "TX_EXPIRED_EARLY_001";
+        Payment payment = paymentRepository.save(Payment.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .charge(charge)
+                .amount(new BigDecimal("950.00"))
+                .earlyDiscountAmount(new BigDecimal("50.00"))
+                .grossAmount(new BigDecimal("950.00"))
+                .status("EXPIRED")
+                .paymentMethod("TELEBIRR")
+                .month(charge.getMonth())
+                .year(charge.getYear())
+                .txRef(txRef)
+                .build());
+
+        String payload = String.format("{\"outTradeNo\":\"%s\",\"totalAmount\":\"950.00\",\"tradeStatus\":\"Completed\"}", txRef);
+        String outcome = paymentProcessingService.processWebhook("TELEBIRR", payload, java.util.Collections.emptyMap());
+
+        assertEquals("late_payment_queued", outcome);
+        PaymentReviewQueue queueItem = paymentReviewQueueRepository.findAll().stream()
+                .filter(q -> txRef.equals(q.getTxRef()))
+                .findFirst().orElseThrow();
+        assertEquals("LATE_PAYMENT", queueItem.getReason());
+
+        // Verify charge status is still UNPAID and discount was NOT applied
+        StudentCharge reloaded = studentChargeRepository.findById(charge.getId()).orElseThrow();
+        assertEquals(ChargeStatus.UNPAID, reloaded.getStatus());
+        assertEquals(0, BigDecimal.ZERO.compareTo(reloaded.getDiscountAmount()));
     }
 }

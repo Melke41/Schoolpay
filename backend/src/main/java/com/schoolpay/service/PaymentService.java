@@ -19,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -84,6 +85,92 @@ public class PaymentService {
             AdminRepository adminRepository,
             NotificationService notificationService) {
         this(paymentRepository, studentRepository, feeTypeRepository, adminRepository, notificationService, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public com.schoolpay.dto.CashPaymentPreviewResponse previewCashPayment(RecordCashPaymentRequest request, Long schoolId) {
+        if (inputSanitizer != null) {
+            inputSanitizer.validateMonth(request.getMonth());
+            inputSanitizer.validateYear(request.getYear());
+        }
+
+        Student student = findStudentScoped(request.getStudentId(), schoolId);
+        FeeType feeType = findFeeTypeScoped(request.getFeeTypeId(), schoolId);
+
+        if (Boolean.FALSE.equals(feeType.getIsActive())) {
+            throw new RuntimeException("Fee type is not active");
+        }
+
+        com.schoolpay.model.StudentCharge charge = null;
+        if (chargeService != null) {
+            charge = chargeService.ensureCharge(
+                    student.getSchool().getId(), student.getId(), feeType.getId(), request.getMonth(), request.getYear());
+        }
+
+        BigDecimal baseAmount = feeType.getAmount();
+        BigDecimal discountAmount = BigDecimal.ZERO;
+        BigDecimal lateFeeAmount = BigDecimal.ZERO;
+        BigDecimal amountDue = feeType.getAmount();
+        BigDecimal amountPaid = BigDecimal.ZERO;
+        BigDecimal balance = feeType.getAmount();
+        java.time.LocalDate dueDate = null;
+
+        BigDecimal paymentAmount;
+        BigDecimal earlyDiscountAmount = BigDecimal.ZERO;
+        BigDecimal platformFeeAmount = BigDecimal.ZERO;
+        BigDecimal grossAmount;
+
+        if (paymentAmountResolver != null && charge != null) {
+            baseAmount = charge.getBaseAmount();
+            discountAmount = charge.getDiscountAmount();
+            lateFeeAmount = charge.getLateFeeAmount();
+            amountDue = charge.getAmountDue();
+            amountPaid = charge.getAmountPaid();
+            balance = amountDue.subtract(amountPaid);
+            dueDate = charge.getDueDate();
+
+            PaymentAmountResolver.PaymentAmountQuote quote = paymentAmountResolver.resolveQuote(
+                    charge, request.getAmount(), student.getSchool().getId(), "CASH", com.schoolpay.fee.DueDateCalculator.getTodayInAddis());
+            paymentAmount = quote.getPrincipalAmount();
+            earlyDiscountAmount = quote.getEarlyDiscountAmount();
+            platformFeeAmount = quote.getPlatformFeeAmount();
+            grossAmount = quote.getGrossAmount();
+        } else if (charge != null) {
+            baseAmount = charge.getBaseAmount();
+            discountAmount = charge.getDiscountAmount();
+            lateFeeAmount = charge.getLateFeeAmount();
+            amountDue = charge.getAmountDue();
+            amountPaid = charge.getAmountPaid();
+            balance = amountDue.subtract(amountPaid);
+            dueDate = charge.getDueDate();
+
+            paymentAmount = request.getAmount() != null ? request.getAmount() : balance;
+            grossAmount = paymentAmount;
+        } else {
+            paymentAmount = request.getAmount() != null ? request.getAmount() : feeType.getAmount();
+            grossAmount = paymentAmount;
+        }
+
+        return com.schoolpay.dto.CashPaymentPreviewResponse.builder()
+                .studentId(student.getId())
+                .studentName(student.getFullName())
+                .feeTypeId(feeType.getId())
+                .feeTypeName(feeType.getName())
+                .month(request.getMonth())
+                .year(request.getYear())
+                .baseAmount(baseAmount)
+                .discountAmount(discountAmount)
+                .lateFeeAmount(lateFeeAmount)
+                .amountDue(amountDue)
+                .amountPaid(amountPaid)
+                .balance(balance)
+                .dueDate(dueDate)
+                .principalAmount(paymentAmount)
+                .earlyDiscountAmount(earlyDiscountAmount)
+                .platformFeeAmount(platformFeeAmount)
+                .grossAmount(grossAmount)
+                .earlyDiscountApplied(earlyDiscountAmount != null && earlyDiscountAmount.compareTo(BigDecimal.ZERO) > 0)
+                .build();
     }
 
     public PaymentResponse recordCashPayment(RecordCashPaymentRequest request, Long schoolId, Long adminId) {

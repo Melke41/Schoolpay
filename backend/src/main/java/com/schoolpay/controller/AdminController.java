@@ -258,6 +258,14 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(resp, "Fee type reactivated successfully"));
     }
 
+    @PostMapping("/payments/cash/preview")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.CashPaymentPreviewResponse>> previewCashPayment(@Valid @RequestBody RecordCashPaymentRequest request) {
+        Long schoolId = securityUtil.getCurrentSchoolId();
+        securityUtil.checkSchoolSubscription(schoolId);
+        com.schoolpay.dto.CashPaymentPreviewResponse response = paymentService.previewCashPayment(request, schoolId);
+        return ResponseEntity.ok(ApiResponse.success(response, "Cash payment preview generated successfully"));
+    }
+
     // Payment endpoints
     @PostMapping("/payments/cash")
     public ResponseEntity<ApiResponse<PaymentResponse>> recordCashPayment(@Valid @RequestBody RecordCashPaymentRequest request) {

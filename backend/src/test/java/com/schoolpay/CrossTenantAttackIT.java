@@ -27,6 +27,7 @@ import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
@@ -371,6 +372,12 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                 "/api/admin/charges/{id}/adjustments",
                 "/api/admin/charges/recalculate/preview",
                 "/api/admin/charges/recalculate/apply",
+                "/api/admin/payments/cash/preview",
+                "/api/admin/charges/due-dates/preview",
+                "/api/admin/charges/due-dates/apply",
+                "/api/admin/charges/{id}/late-fee/waive",
+                "/api/admin/fee-settings",
+                "/api/admin/reports/fee-statement",
                 "/api/parent/dashboard",
                 "/api/parent/students/{studentId}/fee-status",
                 "/api/parent/students/{studentId}/payments",
@@ -613,5 +620,35 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"amount\":50.00,\"reasonCode\":\"OTHER\",\"note\":\"Test\"}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Cross-tenant Step 6C endpoints return 404 or strictly scoped data")
+    void crossTenant_step6cEndpoints_isolated() throws Exception {
+        // Admin A trying to waive late fee on non-existent or School B charge
+        mockMvc.perform(post("/api/admin/charges/999999/late-fee/waive")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Valid administrative waiver reason\"}"))
+                .andExpect(status().isNotFound());
+
+        // Admin A trying to preview cash payment for Student B
+        mockMvc.perform(post("/api/admin/payments/cash/preview")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":" + studentB.getId() + ",\"feeTypeId\":" + feeTypeA.getId() + ",\"month\":10,\"year\":2026}"))
+                .andExpect(status().isNotFound());
+
+        // Admin A accessing fee settings gets school A's settings only
+        mockMvc.perform(get("/api/admin/fee-settings")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.feeMode").exists());
+
+        // Admin A accessing fee statement gets school A's statement only
+        mockMvc.perform(get("/api/admin/reports/fee-statement")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray());
     }
 }

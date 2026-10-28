@@ -125,7 +125,10 @@ When an administrator modifies a policy and wishes to apply it to an ongoing mon
   - `late_fee_categories` (comma-separated string e.g. "TUITION,BUS", null or empty = all fee types)
 - **Single Late Fee Invariant**: A late fee is applied **at most once per charge**. There is **no daily recurring accumulation** and no compounding.
 - **Pending Payment Protection**: Charges with an in-flight online payment (`PENDING` status on CBE or Telebirr) are skipped by the daily late fee job until the payment completes or expires.
-- **Daily Scheduler**: Runs every day at 01:00 Africa/Addis_Ababa protected by PostgreSQL session advisory lock (`7429183743L`).
+- **Daily Scheduler**: Runs every day at 01:00 Africa/Addis_Ababa protected by PostgreSQL transaction-level advisory lock (`pg_try_advisory_xact_lock(7429183743L)`).
+- **Documented Design Decisions**:
+  - **1-28 Due Day Limit**: `due_date_day_of_month` is strictly constrained between 1 and 28 (enforced by database constraint `chk_sps_due_date_day_of_month`). *Decision rationale*: Guarantees that every calendar month (including February in non-leap years) contains the configured day, preventing month-end clamping ambiguities and ensuring consistent monthly billing dates for schools and parents.
+  - **01:00 EAT Daily Job**: The late fee evaluation job runs daily at 01:00 Africa/Addis_Ababa (`0 0 1 * * *`). *Decision rationale*: Executes past-due evaluation during off-peak hours immediately after the grace period deadline has elapsed, well before schools open and before the 07:30 pre-due reminder job fires, preventing concurrent write contention with day-to-day parent payments.
 
 ### Late Fee Waiver Flow
 - Administrative action via `POST /api/admin/charges/{chargeId}/waive-late-fee`.

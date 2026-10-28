@@ -41,11 +41,11 @@ public class LateFeeService {
     private final JdbcTemplate jdbcTemplate;
 
     /**
-     * Daily scheduled job at 04:00 Africa/Addis_Ababa.
+     * Daily scheduled job at 01:00 Africa/Addis_Ababa.
      * Evaluates active and trial schools with late fees enabled.
      * Protected by transaction-level advisory lock.
      */
-    @Scheduled(cron = "0 0 4 * * *", zone = "Africa/Addis_Ababa")
+    @Scheduled(cron = "0 0 1 * * *", zone = "Africa/Addis_Ababa")
     @Transactional
     public void runDailyLateFeeJob() {
         Boolean lockAcquired = jdbcTemplate.queryForObject(

@@ -8,6 +8,30 @@ export const recordCashPayment = (data: RecordCashPaymentRequest) =>
   apiClient.post<ApiResponse<PaymentResponse>>(
     '/admin/payments/cash', data);
 
+export const previewCashPayment = async (data: RecordCashPaymentRequest) => {
+  const resp = await apiClient.post<ApiResponse<{
+    studentId: number;
+    studentName: string;
+    feeTypeId: number;
+    feeTypeName: string;
+    month: number;
+    year: number;
+    baseAmount: number;
+    discountAmount: number;
+    lateFeeAmount: number;
+    amountDue: number;
+    amountPaid: number;
+    balance: number;
+    dueDate: string | null;
+    principalAmount: number;
+    earlyDiscountAmount: number;
+    platformFeeAmount: number;
+    grossAmount: number;
+    earlyDiscountApplied: boolean;
+  }>>('/admin/payments/cash/preview', data);
+  return resp.data;
+};
+
 export const getAdminPayments = (params?: {
   page?: number;
   size?: number;

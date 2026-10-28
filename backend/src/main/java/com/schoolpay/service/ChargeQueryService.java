@@ -41,6 +41,9 @@ public class ChargeQueryService {
     private final ChargeService chargeService;
     private final FeeApplicabilityService feeApplicabilityService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PaymentAmountResolver paymentAmountResolver;
+
     /**
      * Retrieves student fee status for a given month and year.
      * Reads through student_charges, lazily ensuring charges exist for applicable fee types.
@@ -89,16 +92,40 @@ public class ChargeQueryService {
             boolean isPaid = (charge != null && ChargeStatus.PAID.equals(charge.getStatus()))
                     || (charge == null && paidPayment != null);
 
+            BigDecimal baseAmt = charge != null ? charge.getBaseAmount() : ft.getAmount();
+            BigDecimal discAmt = charge != null ? charge.getDiscountAmount() : BigDecimal.ZERO;
+            BigDecimal lateFeeAmt = charge != null ? charge.getLateFeeAmount() : BigDecimal.ZERO;
+            BigDecimal amtDue = charge != null ? charge.getAmountDue() : ft.getAmount();
+            BigDecimal amtPaid = charge != null ? charge.getAmountPaid() : (paidPayment != null && paidPayment.getAmount() != null ? paidPayment.getAmount() : BigDecimal.ZERO);
+            BigDecimal bal = amtDue.subtract(amtPaid).max(BigDecimal.ZERO);
+            java.time.LocalDate dDate = charge != null ? charge.getDueDate() : null;
+
+            BigDecimal earlyDisc = BigDecimal.ZERO;
+            if (!isPaid && charge != null && paymentAmountResolver != null) {
+                try {
+                    com.schoolpay.service.PaymentAmountResolver.PaymentAmountQuote quote =
+                            paymentAmountResolver.resolveQuote(charge, bal, schoolId, "TELEBIRR", com.schoolpay.fee.DueDateCalculator.getTodayInAddis());
+                    earlyDisc = quote.getEarlyDiscountAmount();
+                } catch (Exception ignored) {
+                }
+            }
+
             if (isPaid) {
-                BigDecimal paidAmt = charge != null && charge.getAmountPaid() != null ? charge.getAmountPaid()
-                        : (paidPayment != null && paidPayment.getAmount() != null ? paidPayment.getAmount() : amount);
-                totalPaidThisMonth = totalPaidThisMonth.add(paidAmt);
+                totalPaidThisMonth = totalPaidThisMonth.add(amtPaid);
 
                 feeStatusItems.add(FeeStatusItem.builder()
                         .feeTypeId(ft.getId())
                         .feeTypeName(ft.getName())
                         .feeTypeCategory(ft.getType() != null ? ft.getType() : "TUITION")
                         .amount(amount)
+                        .baseAmount(baseAmt)
+                        .discountAmount(discAmt)
+                        .lateFeeAmount(lateFeeAmt)
+                        .amountDue(amtDue)
+                        .amountPaid(amtPaid)
+                        .balance(BigDecimal.ZERO)
+                        .dueDate(dDate)
+                        .earlyDiscountAmount(BigDecimal.ZERO)
                         .status("PAID")
                         .paidAt(paidPayment != null ? paidPayment.getPaidAt() : (charge != null ? charge.getUpdatedAt() : null))
                         .paymentId(paidPayment != null ? paidPayment.getId() : null)
@@ -110,6 +137,14 @@ public class ChargeQueryService {
                         .feeTypeName(ft.getName())
                         .feeTypeCategory(ft.getType() != null ? ft.getType() : "TUITION")
                         .amount(amount)
+                        .baseAmount(baseAmt)
+                        .discountAmount(discAmt)
+                        .lateFeeAmount(lateFeeAmt)
+                        .amountDue(amtDue)
+                        .amountPaid(amtPaid)
+                        .balance(bal)
+                        .dueDate(dDate)
+                        .earlyDiscountAmount(earlyDisc)
                         .status("UNPAID")
                         .paidAt(null)
                         .paymentId(null)

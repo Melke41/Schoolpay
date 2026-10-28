@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { recordCashPayment } from '../../api/payments';
+import { recordCashPayment, previewCashPayment } from '../../api/payments';
 import { getPaymentSettings } from '../../api/payment-settings';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
@@ -77,6 +77,20 @@ export const RecordPaymentModal = ({
       setNotes('');
     }
   }, [isOpen, defaultStudentId, defaultFeeTypeId, defaultMonth, defaultYear]);
+
+  const { data: previewData } = useQuery({
+    queryKey: ['cash-preview', selectedStudentId, selectedFeeTypeId, formMonth, formYear, partialAmount],
+    queryFn: () => previewCashPayment({
+      studentId: Number(selectedStudentId),
+      feeTypeId: Number(selectedFeeTypeId),
+      month: Number(formMonth),
+      year: Number(formYear),
+      amount: partialAmount && Number(partialAmount) > 0 ? Number(partialAmount) : undefined,
+    }),
+    enabled: Boolean(selectedStudentId && selectedFeeTypeId && formMonth && formYear && isOpen),
+    staleTime: 5000,
+  });
+  const preview = previewData?.data;
 
   const recordMutation = useMutation({
     mutationFn: recordCashPayment,
@@ -233,6 +247,51 @@ export const RecordPaymentModal = ({
                 Minimum partial payment allowed: ETB {Number(minPartial).toFixed(2)}
               </p>
             )}
+          </div>
+        )}
+
+        {/* Live Cash Payment Breakdown Preview */}
+        {preview && (
+          <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-xl space-y-1.5 text-xs">
+            <div className="text-[10px] font-bold text-blue-900 uppercase tracking-wider">
+              Fee Breakdown Preview
+            </div>
+            <div className="flex justify-between text-gray-600">
+              <span>Base Fee:</span>
+              <span className="font-semibold text-gray-900">
+                ETB {Number(preview.baseAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+            {preview.discountAmount > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <span>Sibling/Student Discount:</span>
+                <span className="font-semibold">
+                  -ETB {Number(preview.discountAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+            )}
+            {preview.lateFeeAmount > 0 && (
+              <div className="flex justify-between text-red-600">
+                <span>Late Fee:</span>
+                <span className="font-semibold">
+                  +ETB {Number(preview.lateFeeAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+            )}
+            {preview.earlyDiscountAmount > 0 && (
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Early Payment Discount:</span>
+                <span>
+                  -ETB {Number(preview.earlyDiscountAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between items-center pt-1.5 border-t border-blue-200 font-bold text-gray-900">
+              <span>Total to Collect:</span>
+              <span className="text-sm font-extrabold text-blue-700">
+                ETB {Number(preview.principalAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
           </div>
         )}
 

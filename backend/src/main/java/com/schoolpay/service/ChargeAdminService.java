@@ -59,7 +59,7 @@ public class ChargeAdminService {
                     .gracePeriodDays(0)
                     .lateFeeEnabled(false)
                     .earlyDiscountEnabled(false)
-                    .preDueReminderDays(3)
+                    .preDueReminderDays(0)
                     .build();
         }
 
@@ -85,7 +85,7 @@ public class ChargeAdminService {
                             .gracePeriodDays(0)
                             .lateFeeEnabled(false)
                             .earlyDiscountEnabled(false)
-                            .reminderDaysBeforeDue(3)
+                            .reminderDaysBeforeDue(0)
                             .build();
                 });
 
@@ -134,6 +134,11 @@ public class ChargeAdminService {
 
         // Step 6C settings
         settings.setDueDatesEnabled(Boolean.TRUE.equals(dto.getDueDatesEnabled()));
+        if (Boolean.TRUE.equals(dto.getDueDatesEnabled())) {
+            if (dto.getDefaultDueDay() == null || dto.getDefaultDueDay() < 1 || dto.getDefaultDueDay() > 28) {
+                throw new IllegalArgumentException("Default due day of month must be between 1 and 28");
+            }
+        }
         settings.setDueDayOfMonth(dto.getDefaultDueDay());
         settings.setGracePeriodDays(dto.getGracePeriodDays() != null ? dto.getGracePeriodDays() : 0);
 
@@ -156,7 +161,7 @@ public class ChargeAdminService {
         settings.setEarlyDiscountPercent(dto.getEarlyDiscountPercent() != null
                 ? dto.getEarlyDiscountPercent().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         settings.setEarlyDiscountDaysBeforeDue(dto.getEarlyDiscountDaysBeforeDue() != null ? dto.getEarlyDiscountDaysBeforeDue() : 0);
-        settings.setReminderDaysBeforeDue(dto.getPreDueReminderDays() != null ? dto.getPreDueReminderDays() : 3);
+        settings.setReminderDaysBeforeDue(dto.getPreDueReminderDays() != null ? dto.getPreDueReminderDays() : 0);
 
         SchoolPaymentSettings saved = schoolPaymentSettingsRepository.save(settings);
 

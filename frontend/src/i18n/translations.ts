@@ -63,8 +63,14 @@ export const translations = {
     lateFee: 'Late Fee',
     earlyDiscount: 'Early-Payment Discount',
     platformFee: 'Platform Processing Fee',
+    serviceFee: 'Service Fee',
+    baseFee: 'Base Fee',
+    principalAmount: 'Principal Amount',
     grossAmount: 'Total Charged',
+    totalToPay: 'Total to Pay',
+    waivedLateFee: 'Waived Late Fee',
     overdue: 'Overdue',
+    paymentBreakdown: 'Payment Breakdown',
 
     // History
     paymentHistory: 'Payment History',
@@ -187,8 +193,14 @@ export const translations = {
     lateFee: 'የዘገየ ክፍያ ቅጣት',
     earlyDiscount: 'የቅድመ-ክፍያ ቅናሽ',
     platformFee: 'የፕላትፎርም አገልግሎት ክፍያ',
+    serviceFee: 'የአገልግሎት ክፍያ',
+    baseFee: 'መሰረታዊ ክፍያ',
+    principalAmount: 'ዋና ክፍያ',
     grossAmount: 'አጠቃላይ የተከፈለው',
+    totalToPay: 'አጠቃላይ የሚከፈል',
+    waivedLateFee: 'የተሰረዘ የዘገየ ክፍያ ቅጣት',
     overdue: 'ቀነ-ገደቡ ያለፈበት',
+    paymentBreakdown: 'የክፍያ ዝርዝር',
 
     // History
     paymentHistory: 'የክፍያ ታሪክ',

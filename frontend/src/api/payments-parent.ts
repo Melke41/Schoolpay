@@ -14,6 +14,7 @@ export interface PaymentInitResponse {
   checkoutUrl: string;
   txRef: string;
   amount: number;
+  grossAmount?: number;
   currency: string;
   studentName: string;
   feeTypeName: string;

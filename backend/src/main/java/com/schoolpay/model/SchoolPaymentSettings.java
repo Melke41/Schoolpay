@@ -67,8 +67,23 @@ public class SchoolPaymentSettings extends BaseEntity {
     @Column(name = "due_dates_enabled", nullable = false)
     private Boolean dueDatesEnabled = false;
 
-    @Column(name = "due_day_of_month")
-    private Integer dueDayOfMonth;
+    @Column(name = "due_date_day_of_month")
+    private Integer dueDateDayOfMonth;
+
+    public Integer getDueDayOfMonth() {
+        return dueDateDayOfMonth;
+    }
+
+    public void setDueDayOfMonth(Integer dueDayOfMonth) {
+        this.dueDateDayOfMonth = dueDayOfMonth;
+    }
+
+    public static class SchoolPaymentSettingsBuilder {
+        public SchoolPaymentSettingsBuilder dueDayOfMonth(Integer dueDayOfMonth) {
+            this.dueDateDayOfMonth = dueDayOfMonth;
+            return this;
+        }
+    }
 
     @Builder.Default
     @Column(name = "grace_period_days", nullable = false)

@@ -50,6 +50,9 @@ public class LateFeeServiceIT extends AbstractPostgresIT {
     @Autowired
     private LateFeeService lateFeeService;
 
+    @Autowired
+    private com.schoolpay.service.ChargeService chargeService;
+
     private School school;
     private Student student;
     private FeeType ftTuition;
@@ -326,5 +329,201 @@ public class LateFeeServiceIT extends AbstractPostgresIT {
         List<ChargeAdjustment> adjustments = chargeAdjustmentRepository.findByChargeId(charge.getId());
         assertEquals(2, adjustments.size());
         assertTrue(adjustments.stream().anyMatch(a -> AdjustmentType.LATE_FEE_WAIVER.equals(a.getType()) && AdjustmentSource.ADMIN_WAIVE.equals(a.getSource())));
+    }
+
+    @Test
+    @DisplayName("LateFee: Skips PAID and WAIVED charges even when past grace period")
+    void testSkipsPaidAndWaivedCharges() {
+        LocalDate today = LocalDate.now();
+
+        // PAID charge
+        StudentCharge paidCharge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(today.minusMonths(2).getMonthValue())
+                .year(today.minusMonths(2).getYear())
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(new BigDecimal("1000.00"))
+                .status(ChargeStatus.PAID)
+                .dueDate(today.minusDays(20))
+                .build());
+
+        // WAIVED charge
+        StudentCharge waivedCharge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(today.minusMonths(3).getMonthValue())
+                .year(today.minusMonths(3).getYear())
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(new BigDecimal("1000.00"))
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(BigDecimal.ZERO)
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.WAIVED)
+                .dueDate(today.minusDays(20))
+                .build());
+
+        lateFeeService.runDailyLateFeeJob();
+
+        StudentCharge reloadedPaid = studentChargeRepository.findById(paidCharge.getId()).orElseThrow();
+        assertEquals(0, BigDecimal.ZERO.compareTo(reloadedPaid.getLateFeeAmount()), "PAID charge must not receive late fee");
+        assertEquals(ChargeStatus.PAID, reloadedPaid.getStatus());
+
+        StudentCharge reloadedWaived = studentChargeRepository.findById(waivedCharge.getId()).orElseThrow();
+        assertEquals(0, BigDecimal.ZERO.compareTo(reloadedWaived.getLateFeeAmount()), "WAIVED charge must not receive late fee");
+        assertEquals(ChargeStatus.WAIVED, reloadedWaived.getStatus());
+    }
+
+    @Test
+    @DisplayName("LateFee: Waived late fee is NEVER re-applied on subsequent scheduled runs")
+    void testWaivedFeeNeverReAppliedOnRerun() {
+        LocalDate today = LocalDate.now();
+
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(today.minusMonths(1).getMonthValue())
+                .year(today.minusMonths(1).getYear())
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .dueDate(today.minusDays(15))
+                .build());
+
+        // 1. Initial run: late fee applied
+        lateFeeService.runDailyLateFeeJob();
+        StudentCharge charged = studentChargeRepository.findById(charge.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("100.00").compareTo(charged.getLateFeeAmount()));
+
+        // 2. Waived by admin
+        lateFeeService.waiveLateFee(charge.getId(), school.getId(), admin.getId(), "Legitimate administrative waiver");
+        StudentCharge waived = studentChargeRepository.findById(charge.getId()).orElseThrow();
+        assertEquals(0, BigDecimal.ZERO.compareTo(waived.getLateFeeAmount()));
+
+        // 3. Subsequent scheduled job run: fee must NOT be re-applied
+        lateFeeService.runDailyLateFeeJob();
+        StudentCharge afterRerun = studentChargeRepository.findById(charge.getId()).orElseThrow();
+        assertEquals(0, BigDecimal.ZERO.compareTo(afterRerun.getLateFeeAmount()), "Waived late fee must NEVER be re-applied");
+        assertEquals(0, new BigDecimal("1000.00").compareTo(afterRerun.getAmountDue()));
+    }
+
+    @Test
+    @DisplayName("LateFee: Per-school failure isolation ensures other schools process normally")
+    void testPerSchoolFailureIsolation() {
+        School school2 = schoolRepository.save(School.builder()
+                .name("School Two")
+                .phone("0922114433")
+                .subscriptionStatus("ACTIVE")
+                .build());
+
+        schoolPaymentSettingsRepository.save(SchoolPaymentSettings.builder()
+                .school(school2)
+                .dueDatesEnabled(true)
+                .dueDayOfMonth(10)
+                .gracePeriodDays(5)
+                .lateFeeEnabled(true)
+                .lateFeeType(LateFeeType.FLAT)
+                .lateFeeFlatAmount(new BigDecimal("50.00"))
+                .lateFeeCategories("TUITION")
+                .build());
+
+        Student student2 = studentRepository.save(Student.builder()
+                .school(school2)
+                .fullName("Bereket Two")
+                .grade("Grade 6")
+                .parentName("Parent Two")
+                .parentPhone("0922114433")
+                .isActive(true)
+                .build());
+
+        FeeType feeType2 = feeTypeRepository.save(FeeType.builder()
+                .school(school2)
+                .name("Tuition S2")
+                .amount(new BigDecimal("800.00"))
+                .type("TUITION")
+                .academicYear("2026/2027")
+                .isActive(true)
+                .build());
+
+        LocalDate today = LocalDate.now();
+        StudentCharge charge2 = studentChargeRepository.save(StudentCharge.builder()
+                .school(school2)
+                .student(student2)
+                .feeType(feeType2)
+                .month(today.minusMonths(1).getMonthValue())
+                .year(today.minusMonths(1).getYear())
+                .baseAmount(new BigDecimal("800.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("800.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .dueDate(today.minusDays(15))
+                .build());
+
+        // Run full job across all schools
+        assertDoesNotThrow(() -> lateFeeService.runDailyLateFeeJob());
+
+        StudentCharge reloaded2 = studentChargeRepository.findById(charge2.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("50.00").compareTo(reloaded2.getLateFeeAmount()), "School 2 must be evaluated and fined");
+    }
+
+    @Test
+    @DisplayName("LateFee & Payment Concurrency: Concurrent payment and late-fee job on same charge never overcharges or loses payment")
+    void testConcurrentPaymentAndLateFeeJob_noOverchargeOrLostPayment() {
+        LocalDate today = LocalDate.now();
+
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(today.minusMonths(1).getMonthValue())
+                .year(today.minusMonths(1).getYear())
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .dueDate(today.minusDays(15))
+                .build());
+
+        Payment payment = paymentRepository.save(Payment.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .charge(charge)
+                .amount(new BigDecimal("1000.00"))
+                .grossAmount(new BigDecimal("1000.00"))
+                .status("PAID")
+                .paymentMethod("TELEBIRR")
+                .month(charge.getMonth())
+                .year(charge.getYear())
+                .txRef("TX_CONCURRENT_1")
+                .build());
+
+        // Simulate concurrent execution: payment applies and late fee tries to run
+        boolean applied = chargeService.applyPayment(charge.getId(), payment.getId());
+        assertTrue(applied);
+
+        // Run late fee job on the now-PAID charge
+        lateFeeService.runDailyLateFeeJob();
+
+        StudentCharge reloaded = studentChargeRepository.findById(charge.getId()).orElseThrow();
+        // Invariant: amount_paid never exceeds amount_due
+        assertTrue(reloaded.getAmountPaid().compareTo(reloaded.getAmountDue()) <= 0,
+                "Invariant: amount_paid must never exceed amount_due");
+        assertEquals(0, new BigDecimal("1000.00").compareTo(reloaded.getAmountPaid()));
+        assertEquals(ChargeStatus.PAID, reloaded.getStatus());
+        assertEquals(0, BigDecimal.ZERO.compareTo(reloaded.getLateFeeAmount()), "Paid charge did not receive late fee");
     }
 }

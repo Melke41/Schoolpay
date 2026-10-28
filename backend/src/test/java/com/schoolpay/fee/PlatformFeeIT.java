@@ -56,6 +56,12 @@ public class PlatformFeeIT extends AbstractPostgresIT {
     @Autowired
     private PlatformFeeLedgerService platformFeeLedgerService;
 
+    @Autowired
+    private com.schoolpay.service.PaymentProcessingService paymentProcessingService;
+
+    @Autowired
+    private PaymentReviewQueueRepository paymentReviewQueueRepository;
+
     private School school;
     private Student student;
     private FeeType ftTuition;
@@ -306,5 +312,197 @@ public class PlatformFeeIT extends AbstractPostgresIT {
 
         assertEquals(0, BigDecimal.ZERO.compareTo(quote.getPlatformFeeAmount()), "CASH payments must have 0 platform fee");
         assertEquals(0, new BigDecimal("1000.00").compareTo(quote.getGrossAmount()));
+    }
+
+    @Test
+    @DisplayName("Gateway Amount Verification: Webhook compares against gross_amount (paying principal only routes to review queue)")
+    void testGatewayAmountVerificationComparesAgainstGrossAmount() {
+        // Payment with principal 1000 and fee 25 -> gross = 1025.00
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(1)
+                .year(2026)
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .build());
+
+        String txRefMismatch = "TX_VERIFY_MISMATCH_001";
+        Payment paymentMismatch = paymentRepository.save(Payment.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .charge(charge)
+                .amount(new BigDecimal("1000.00"))
+                .platformFeeAmount(new BigDecimal("25.00"))
+                .grossAmount(new BigDecimal("1025.00"))
+                .feeModeSnapshot("ADDED_TO_PARENT")
+                .status("PENDING")
+                .paymentMethod("TELEBIRR")
+                .month(1)
+                .year(2026)
+                .txRef(txRefMismatch)
+                .build());
+
+        // 1. Gateway reports 1000.00 (principal only): must fail with AMOUNT_MISMATCH
+        String payloadPrincipalOnly = String.format("{\"outTradeNo\":\"%s\",\"totalAmount\":\"1000.00\",\"tradeStatus\":\"Completed\"}", txRefMismatch);
+        String outcomeMismatch = paymentProcessingService.processWebhook("TELEBIRR", payloadPrincipalOnly, java.util.Collections.emptyMap());
+
+        assertEquals("amount_mismatch_queued", outcomeMismatch);
+        Optional<PaymentReviewQueue> queueEntry = paymentReviewQueueRepository.findAll().stream()
+                .filter(q -> txRefMismatch.equals(q.getTxRef()))
+                .findFirst();
+        assertTrue(queueEntry.isPresent(), "Mismatch must be queued in review queue");
+        assertEquals("AMOUNT_MISMATCH", queueEntry.get().getReason());
+
+        // 2. Gateway reports 1025.00 (gross amount): succeeds and transitions to PAID
+        StudentCharge charge2 = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(2)
+                .year(2026)
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .build());
+
+        String txRefCorrect = "TX_VERIFY_CORRECT_002";
+        Payment paymentCorrect = paymentRepository.save(Payment.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .charge(charge2)
+                .amount(new BigDecimal("1000.00"))
+                .platformFeeAmount(new BigDecimal("25.00"))
+                .grossAmount(new BigDecimal("1025.00"))
+                .feeModeSnapshot("ADDED_TO_PARENT")
+                .status("PENDING")
+                .paymentMethod("TELEBIRR")
+                .month(1)
+                .year(2026)
+                .txRef(txRefCorrect)
+                .build());
+
+        String payloadGross = String.format("{\"outTradeNo\":\"%s\",\"totalAmount\":\"1025.00\",\"tradeStatus\":\"Completed\"}", txRefCorrect);
+        String outcomeCorrect = paymentProcessingService.processWebhook("TELEBIRR", payloadGross, java.util.Collections.emptyMap());
+
+        assertEquals("success", outcomeCorrect);
+        Payment reloaded = paymentRepository.findById(paymentCorrect.getId()).orElseThrow();
+        assertEquals("PAID", reloaded.getStatus());
+        // Verify ledger accrued
+        assertTrue(platformFeeLedgerRepository.findByPaymentId(paymentCorrect.getId()).isPresent());
+    }
+
+    @Test
+    @DisplayName("Settings Immutability: Changing fee settings later never alters existing payments or ledger entries")
+    void testChangingFeeSettingsLaterNeverAltersExistingPayments() {
+        SchoolFeeSettings initialSettings = schoolFeeSettingsRepository.save(SchoolFeeSettings.builder()
+                .school(school)
+                .platformFeeMode(PlatformFeeMode.ADDED_TO_PARENT)
+                .feePercent(new BigDecimal("2.00"))
+                .feeFlatAmount(new BigDecimal("5.00"))
+                .build());
+
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(1)
+                .year(2026)
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .build());
+
+        Payment payment = paymentRepository.save(Payment.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .charge(charge)
+                .amount(new BigDecimal("1000.00"))
+                .platformFeeAmount(new BigDecimal("25.00"))
+                .grossAmount(new BigDecimal("1025.00"))
+                .feeModeSnapshot("ADDED_TO_PARENT")
+                .feePercentSnapshot(new BigDecimal("2.00"))
+                .feeFlatSnapshot(new BigDecimal("5.00"))
+                .status("PAID")
+                .paymentMethod("TELEBIRR")
+                .month(1)
+                .year(2026)
+                .txRef("TX_IMMUTABLE_001")
+                .build());
+
+        platformFeeLedgerService.recordAccruedFee(payment);
+
+        // Later: Admin dramatically changes settings to 10% + 50 ETB flat
+        initialSettings.setFeePercent(new BigDecimal("10.00"));
+        initialSettings.setFeeFlatAmount(new BigDecimal("50.00"));
+        schoolFeeSettingsRepository.save(initialSettings);
+
+        // Existing payment and ledger must remain completely unchanged
+        Payment reloadedPayment = paymentRepository.findById(payment.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("25.00").compareTo(reloadedPayment.getPlatformFeeAmount()));
+        assertEquals(0, new BigDecimal("1025.00").compareTo(reloadedPayment.getGrossAmount()));
+        assertEquals(0, new BigDecimal("2.00").compareTo(reloadedPayment.getFeePercentSnapshot()));
+        assertEquals(0, new BigDecimal("5.00").compareTo(reloadedPayment.getFeeFlatSnapshot()));
+
+        PlatformFeeLedger ledger = platformFeeLedgerRepository.findByPaymentId(payment.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("25.00").compareTo(ledger.getFeeAmount()));
+    }
+
+    @Test
+    @DisplayName("Ledger Idempotency: Duplicate recordAccruedFee creates exactly one ACCRUED row due to UNIQUE(payment_id)")
+    void testUniquePaymentId_createsExactlyOneAccruedRow() {
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(1)
+                .year(2026)
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .build());
+
+        Payment payment = paymentRepository.save(Payment.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .charge(charge)
+                .amount(new BigDecimal("1000.00"))
+                .platformFeeAmount(new BigDecimal("25.00"))
+                .grossAmount(new BigDecimal("1025.00"))
+                .feeModeSnapshot("ADDED_TO_PARENT")
+                .status("PAID")
+                .paymentMethod("TELEBIRR")
+                .month(1)
+                .year(2026)
+                .txRef("TX_DUPLICATE_WEBHOOK_001")
+                .build());
+
+        // First call
+        platformFeeLedgerService.recordAccruedFee(payment);
+        // Second call (simulating concurrent or duplicate webhook delivery)
+        platformFeeLedgerService.recordAccruedFee(payment);
+
+        long count = platformFeeLedgerRepository.findAll().stream()
+                .filter(l -> l.getPayment().getId().equals(payment.getId()))
+                .count();
+        assertEquals(1, count, "UNIQUE(payment_id) guarantees exactly one ACCRUED ledger entry");
     }
 }

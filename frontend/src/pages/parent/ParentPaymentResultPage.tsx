@@ -176,10 +176,35 @@ export const ParentPaymentResultPage: React.FC = () => {
               <PaymentStatusBadge status={payment?.status || (isSuccess ? 'PAID' : isFailed ? 'FAILED' : 'PENDING')} size="sm" />
             </div>
 
+            {/* Principal Amount */}
             <div className="flex justify-between items-center pt-2 border-t border-gray-200">
-              <span className="text-gray-700 font-bold">Amount:</span>
-              <span className="font-extrabold text-emerald-700 text-base">
+              <span className="text-gray-600 font-medium">Principal Amount:</span>
+              <span className="font-bold text-gray-900 text-xs">
                 ETB {formatCurrency(payment?.amount)}
+              </span>
+            </div>
+
+            {/* Early-Payment Discount */}
+            {payment?.earlyDiscountAmount != null && payment.earlyDiscountAmount > 0 && (
+              <div className="flex justify-between items-center text-emerald-700 font-medium">
+                <span>{t('earlyDiscount')}:</span>
+                <span>-ETB {formatCurrency(payment.earlyDiscountAmount)}</span>
+              </div>
+            )}
+
+            {/* Platform Processing Fee (Only when added to parent) */}
+            {payment?.platformFeeAmount != null && payment.platformFeeAmount > 0 && payment.feeModeSnapshot === 'ADDED_TO_PARENT' && (
+              <div className="flex justify-between items-center text-blue-700 font-medium">
+                <span>{t('platformFee')}:</span>
+                <span>+ETB {formatCurrency(payment.platformFeeAmount)}</span>
+              </div>
+            )}
+
+            {/* Total Charged (Gross) */}
+            <div className="flex justify-between items-center pt-1.5 border-t border-gray-200">
+              <span className="text-gray-800 font-bold">{t('grossAmount')}:</span>
+              <span className="font-extrabold text-emerald-700 text-base">
+                ETB {formatCurrency(payment?.grossAmount != null ? payment.grossAmount : payment?.amount)}
               </span>
             </div>
 

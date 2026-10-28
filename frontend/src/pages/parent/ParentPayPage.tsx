@@ -122,7 +122,7 @@ export const ParentPayPage: React.FC = () => {
       const data = resp.data;
       if (data.sandboxMode) {
         setActiveTxRef(data.txRef);
-        setActiveAmount(data.amount);
+        setActiveAmount(data.grossAmount != null ? data.grossAmount : data.amount);
         setSandboxModalOpen(true);
       } else {
         // Real payment redirection
@@ -467,6 +467,46 @@ export const ParentPayPage: React.FC = () => {
                 {feeStatus?.currentMonthName} {feeStatus?.currentYear}
               </span>
             </div>
+            {/* Base Fee */}
+            {selectedFee.baseAmount != null && selectedFee.baseAmount > 0 && (
+              <div className="flex justify-between text-gray-600">
+                <span>Fee (Base):</span>
+                <span className="font-semibold text-gray-900">
+                  ETB {formatCurrency(selectedFee.baseAmount)}
+                </span>
+              </div>
+            )}
+
+            {/* Sibling / Student Discount */}
+            {selectedFee.discountAmount != null && selectedFee.discountAmount > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <span>Discount:</span>
+                <span className="font-semibold">
+                  -ETB {formatCurrency(selectedFee.discountAmount)}
+                </span>
+              </div>
+            )}
+
+            {/* Late Fee */}
+            {selectedFee.lateFeeAmount != null && selectedFee.lateFeeAmount > 0 && (
+              <div className="flex justify-between text-red-600">
+                <span>{t('lateFee')}:</span>
+                <span className="font-semibold">
+                  +ETB {formatCurrency(selectedFee.lateFeeAmount)}
+                </span>
+              </div>
+            )}
+
+            {/* Early Payment Discount */}
+            {!payPartMode && selectedFee.earlyDiscountAmount != null && selectedFee.earlyDiscountAmount > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <span>{t('earlyDiscount')}:</span>
+                <span className="font-semibold">
+                  -ETB {formatCurrency(selectedFee.earlyDiscountAmount)}
+                </span>
+              </div>
+            )}
+
             <div className="flex justify-between text-gray-600">
               <span>{t('remainingBalance')}:</span>
               <span className="font-bold text-gray-900">

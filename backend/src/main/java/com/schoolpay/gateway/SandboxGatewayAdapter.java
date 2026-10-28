@@ -78,7 +78,7 @@ public class SandboxGatewayAdapter implements PaymentGatewayAdapter {
                 .map(p -> GatewayStatusResult.builder()
                         .txRef(txRef)
                         .status(p.getStatus())
-                        .amount(p.getAmount())
+                        .amount(p.getGrossAmount() != null ? p.getGrossAmount() : p.getAmount())
                         .paidAt(p.getPaidAt())
                         .gatewayReference("SANDBOX-REF-" + txRef)
                         .reachable(true)

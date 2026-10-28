@@ -215,3 +215,31 @@ The following technical specifications, credentials, and documentation items mus
 - [ ] **Settlement & Regulatory Compliance**:
   - Settlement schedule for direct-to-school merchant bank accounts versus third-party aggregation account.
   - CBE fee schedule per transaction and dispute resolution contact windows.
+
+---
+
+## 10. Platform Fee Accounting & Money Flows (Step 6C)
+
+### A. Core Invariants
+1. **Principal Preservation**:
+   - `payment.amount` is **ALWAYS** the pure school tuition/fee principal.
+   - `charge.amount_paid` is **ONLY** credited with the principal amount (`payment.amount`). The platform fee is never credited to the student charge.
+2. **Gross Amount to Gateway**:
+   - The total amount sent to the gateway (Telebirr, CBE) and reported by the gateway webhook is `payment.grossAmount`.
+   - In `ADDED_TO_PARENT` mode: `grossAmount = principal + platformFeeAmount`.
+   - In `DEDUCTED_FROM_SCHOOL` or `NONE` mode: `grossAmount = principal` (`platformFeeAmount = 0` added to parent).
+3. **Fee Snapshots at Initiation**:
+   - Every digital payment takes an immutable snapshot at initiation:
+     - `fee_mode_snapshot`: `NONE`, `ADDED_TO_PARENT`, `DEDUCTED_FROM_SCHOOL`
+     - `fee_percent_snapshot`: Configured percentage (0–10%)
+     - `fee_flat_snapshot`: Configured flat amount
+     - `platform_fee_amount`: Calculated fee
+     - `gross_amount`: Total gross charged to the payer
+   - Subsequent changes to school fee settings never retroactively alter existing payments or ledger records.
+4. **Platform Fee Ledger Design (Single Row per Payment)**:
+   - `platform_fee_ledger` has a `UNIQUE(payment_id)` constraint.
+   - When a digital payment transitions `PENDING -> PAID`, exactly one ledger row is created with `status = 'ACCRUED'`.
+   - If the payment is later refunded (`PAID -> REFUNDED`), the existing row is transitioned to `status = 'VOIDED'` and `voided_at = NOW()`.
+   - Rows are never physically deleted.
+   - Cash and subscription payments are completely excluded from the platform fee ledger (`fee = 0`).
+

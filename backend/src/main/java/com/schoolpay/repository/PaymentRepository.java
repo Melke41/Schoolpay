@@ -24,7 +24,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findBySchoolIdAndMonthAndYear(Long schoolId, Integer month, Integer year);
     Optional<Payment> findByTxRef(String txRef);
 
-    @Query("SELECT p FROM Payment p LEFT JOIN FETCH p.student s LEFT JOIN FETCH p.feeType ft LEFT JOIN FETCH p.school sc WHERE p.txRef = :txRef")
+    @Query("SELECT p FROM Payment p LEFT JOIN FETCH p.student s LEFT JOIN FETCH p.feeType ft LEFT JOIN FETCH p.school sc LEFT JOIN FETCH p.charge c WHERE p.txRef = :txRef")
     Optional<Payment> findByTxRefWithDetails(@Param("txRef") String txRef);
     boolean existsByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(Long studentId, Long feeTypeId, Integer month, Integer year, String status);
     List<Payment> findBySchoolIdAndYear(Long schoolId, Integer year);

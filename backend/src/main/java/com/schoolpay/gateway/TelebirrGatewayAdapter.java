@@ -113,11 +113,20 @@ public class TelebirrGatewayAdapter implements PaymentGatewayAdapter {
                 } else if ("FAILED".equalsIgnoreCase(rawStatus) || "FAILURE".equalsIgnoreCase(rawStatus)) {
                     status = "FAILED";
                 }
+            } else if (root.hasNonNull("tradeStatus")) {
+                String rawStatus = root.get("tradeStatus").asText();
+                if ("SUCCESS".equalsIgnoreCase(rawStatus) || "COMPLETED".equalsIgnoreCase(rawStatus) || "PAID".equalsIgnoreCase(rawStatus)) {
+                    status = "SUCCESS";
+                } else if ("FAILED".equalsIgnoreCase(rawStatus) || "FAILURE".equalsIgnoreCase(rawStatus)) {
+                    status = "FAILED";
+                }
             }
 
             BigDecimal amount = null;
             if (root.hasNonNull("amount")) {
                 amount = new BigDecimal(root.get("amount").asText());
+            } else if (root.hasNonNull("totalAmount")) {
+                amount = new BigDecimal(root.get("totalAmount").asText());
             }
 
             String eventId = root.hasNonNull("eventId") ? root.get("eventId").asText() : null;

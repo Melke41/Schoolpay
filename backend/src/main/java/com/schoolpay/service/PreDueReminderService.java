@@ -78,6 +78,7 @@ public class PreDueReminderService {
         }
     }
 
+    @Transactional
     public int processPreDueRemindersForSchool(Long schoolId, LocalDate today) {
         SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElse(null);
         if (settings == null
