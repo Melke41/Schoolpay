@@ -22,6 +22,8 @@ public class AdvisoryLockService {
     public static final long RECONCILIATION_LOCK_ID = 987654321L;
     public static final long EXPIRY_JOB_LOCK_ID = 987654322L;
     public static final long MONTHLY_CHARGE_JOB_LOCK_ID = 7429183742L;
+    public static final long LATE_FEE_JOB_LOCK_ID = 7429183743L;
+    public static final long PRE_DUE_REMINDER_LOCK_ID = 7429183744L;
 
     /**
      * Attempts to acquire a transaction-scoped PostgreSQL advisory lock.

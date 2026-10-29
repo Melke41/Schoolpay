@@ -38,20 +38,19 @@ public class LateFeeService {
     private final AdminRepository adminRepository;
     private final AuditLogService auditLogService;
     private final InputSanitizer inputSanitizer;
-    private final JdbcTemplate jdbcTemplate;
+    private final AdvisoryLockService advisoryLockService;
+    private final org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     /**
      * Daily scheduled job at 01:00 Africa/Addis_Ababa.
      * Evaluates active and trial schools with late fees enabled.
-     * Protected by transaction-level advisory lock.
+     * Protected by dedicated-connection advisory lock with per-school transactions.
      */
     @Scheduled(cron = "0 0 1 * * *", zone = "Africa/Addis_Ababa")
-    @Transactional
     public void runDailyLateFeeJob() {
-        Boolean lockAcquired = jdbcTemplate.queryForObject(
-                "SELECT pg_try_advisory_xact_lock(?)", Boolean.class, LATE_FEE_ADVISORY_LOCK_KEY);
+        boolean lockAcquired = advisoryLockService.tryLock(LATE_FEE_ADVISORY_LOCK_KEY);
 
-        if (!Boolean.TRUE.equals(lockAcquired)) {
+        if (!lockAcquired) {
             log.info("Another instance is running the daily late fee job. Skipping.");
             return;
         }
@@ -66,12 +65,17 @@ public class LateFeeService {
                     .filter(s -> "ACTIVE".equalsIgnoreCase(s.getSubscriptionStatus()) || "TRIAL".equalsIgnoreCase(s.getSubscriptionStatus()))
                     .collect(Collectors.toList());
 
+            org.springframework.transaction.support.TransactionTemplate txTemplate =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            txTemplate.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
             int totalApplied = 0;
             for (School school : schools) {
                 try {
                     TenantContext.setCurrentSchoolId(school.getId());
                     MDC.put("schoolId", String.valueOf(school.getId()));
-                    totalApplied += processLateFeesForSchool(school.getId(), today);
+                    Integer applied = txTemplate.execute(status -> processLateFeesForSchool(school.getId(), today));
+                    totalApplied += (applied != null ? applied : 0);
                 } catch (Exception e) {
                     log.error("Failed to process late fees for school {}: {}", school.getId(), e.getMessage(), e);
                 } finally {
@@ -83,6 +87,7 @@ public class LateFeeService {
             log.info("Completed daily late fee job {}: applied late fees to {} charges", jobRunId, totalApplied);
         } finally {
             MDC.remove("jobRunId");
+            advisoryLockService.unlock(LATE_FEE_ADVISORY_LOCK_KEY);
         }
     }
 

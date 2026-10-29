@@ -51,16 +51,28 @@ public class ReconciliationIT extends AbstractPostgresIT {
     @Autowired
     private com.schoolpay.repository.FeeTypeRepository feeTypeRepository;
 
+    @Autowired
+    private com.schoolpay.repository.PlatformFeeLedgerRepository platformFeeLedgerRepository;
+
+    @Autowired
+    private com.schoolpay.repository.ChargeAdjustmentRepository chargeAdjustmentRepository;
+
+    @Autowired
+    private com.schoolpay.repository.StudentChargeRepository studentChargeRepository;
+
     private School school;
     private Student student;
     private FeeType feeType;
 
     @BeforeEach
     void setUp() {
+        platformFeeLedgerRepository.deleteAll();
+        chargeAdjustmentRepository.deleteAll();
         historyRepository.deleteAll();
         reviewQueueRepository.deleteAll();
         runRepository.deleteAll();
         paymentRepository.deleteAll();
+        studentChargeRepository.deleteAll();
         feeTypeRepository.deleteAll();
 
         school = schoolRepository.save(School.builder()

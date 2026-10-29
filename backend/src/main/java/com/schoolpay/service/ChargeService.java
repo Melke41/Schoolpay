@@ -50,6 +50,7 @@ public class ChargeService {
     private final SchoolPaymentSettingsRepository schoolPaymentSettingsRepository;
     private final ChargeAdjustmentRepository chargeAdjustmentRepository;
     private final SiblingDiscountService siblingDiscountService;
+    private final org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     /**
      * Idempotently ensures a charge exists for student + feeType + month + year.
@@ -237,9 +238,8 @@ public class ChargeService {
      * Generates charges for all ACTIVE and TRIAL schools.
      */
     @Scheduled(cron = "0 0 3 1 * ?", zone = "Africa/Addis_Ababa")
-    @Transactional
     public void runMonthlyChargeGeneration() {
-        boolean lockAcquired = advisoryLockService.tryXactLock(ADVISORY_LOCK_KEY);
+        boolean lockAcquired = advisoryLockService.tryLock(ADVISORY_LOCK_KEY);
 
         if (!lockAcquired) {
             log.info("Advisory lock {} held by another instance. Skipping monthly charge generation.", ADVISORY_LOCK_KEY);
@@ -259,11 +259,18 @@ public class ChargeService {
                     .filter(s -> "ACTIVE".equalsIgnoreCase(s.getSubscriptionStatus()) || "TRIAL".equalsIgnoreCase(s.getSubscriptionStatus()))
                     .collect(Collectors.toList());
 
+            org.springframework.transaction.support.TransactionTemplate txTemplate =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            txTemplate.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
             for (School school : schools) {
                 try {
                     TenantContext.setCurrentSchoolId(school.getId());
                     MDC.put("schoolId", String.valueOf(school.getId()));
-                    generateChargesForMonth(school.getId(), month, year);
+                    txTemplate.execute(status -> {
+                        generateChargesForMonth(school.getId(), month, year);
+                        return null;
+                    });
                 } catch (Exception e) {
                     log.error("Failed to generate charges for school {}: {}", school.getId(), e.getMessage(), e);
                 } finally {
@@ -274,6 +281,7 @@ public class ChargeService {
             log.info("Completed monthly charge generation job {}", jobRunId);
         } finally {
             MDC.remove("jobRunId");
+            advisoryLockService.unlock(ADVISORY_LOCK_KEY);
         }
     }
 

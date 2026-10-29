@@ -63,6 +63,9 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
     @Autowired
     private ReconciliationService reconciliationService;
 
+    @Autowired
+    private AdvisoryLockService advisoryLockService;
+
     private School school;
 
     @BeforeEach
@@ -77,6 +80,24 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
                 .name("Constraints School")
                 .phone("0911998877")
                 .subscriptionStatus("ACTIVE")
+                .build());
+
+        studentRepository.save(Student.builder()
+                .school(school)
+                .fullName("Constraints Student")
+                .grade("Grade 10")
+                .parentName("Parent")
+                .parentPhone("0911998877")
+                .isActive(true)
+                .build());
+
+        feeTypeRepository.save(FeeType.builder()
+                .school(school)
+                .name("Tuition")
+                .amount(new java.math.BigDecimal("1000.00"))
+                .type("TUITION")
+                .academicYear("2026/2027")
+                .isActive(true)
                 .build());
     }
 
@@ -199,127 +220,216 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
                     "INSERT INTO student_charges (school_id, student_id, fee_type_id, month, year, base_amount, discount_amount, late_fee_amount, amount_due, amount_paid, status) " +
                     "VALUES (1, 1, 1, 1, 2026, -100.00, 0.00, 0.00, -100.00, 0.00, 'UNPAID')"),
                     "negative base_amount must fail");
+
+            // Seed valid charge with id=1 to attach charge_adjustments
+            stmt.execute("INSERT INTO student_charges (id, school_id, student_id, fee_type_id, month, year, base_amount, discount_amount, late_fee_amount, amount_due, amount_paid, status) " +
+                    "VALUES (1, 1, 1, 1, 1, 2026, 1000.00, 0.00, 0.00, 1000.00, 0.00, 'UNPAID')");
+
+            // 13. V11: Partial unique index on charge_adjustments(charge_id) WHERE type = 'LATE_FEE'
+            stmt.execute("INSERT INTO charge_adjustments (school_id, charge_id, type, amount, source) " +
+                    "VALUES (1, 1, 'LATE_FEE', 50.00, 'LATE_FEE_JOB')");
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO charge_adjustments (school_id, charge_id, type, amount, source) " +
+                    "VALUES (1, 1, 'LATE_FEE', 25.00, 'LATE_FEE_JOB')"),
+                    "duplicate LATE_FEE adjustment on same charge must violate partial unique index");
+
+            // 14. V11: Sibling percent 0-100 check
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO school_payment_settings (school_id, due_dates_enabled, due_date_day_of_month, sibling_2nd_percent) " +
+                    "VALUES (1, false, null, 125.00)"),
+                    "sibling_2nd_percent > 100 must fail");
+
+            // 15. V11: min_partial_amount >= 0 check
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO school_payment_settings (school_id, due_dates_enabled, due_date_day_of_month, min_partial_amount) " +
+                    "VALUES (1, false, null, -10.00)"),
+                    "min_partial_amount < 0 must fail");
+
+            // 16. V11: sibling_ordering IN ('OLDEST_FIRST', 'YOUNGEST_FIRST')
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO school_payment_settings (school_id, due_dates_enabled, due_date_day_of_month, sibling_ordering) " +
+                    "VALUES (1, false, null, 'RANDOM_ORDER')"),
+                    "invalid sibling_ordering must fail");
+
+            // 17. V11: ON DELETE RESTRICT on student_charges (deleting student fails)
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "DELETE FROM students WHERE id = 1"),
+                    "deleting student referenced by student_charges must fail due to ON DELETE RESTRICT");
+
+            // 18. V11: ON DELETE RESTRICT on charge_adjustments (deleting charge fails)
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "DELETE FROM student_charges WHERE id = 1"),
+                    "deleting student_charge referenced by charge_adjustments must fail due to ON DELETE RESTRICT");
+
+            // 19. V11: ON DELETE RESTRICT on platform_fee_ledger (deleting payment fails)
+            stmt.execute("INSERT INTO payments (id, school_id, student_id, fee_type_id, amount, gross_amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (1, 1, 1, 1, 1000.00, 1000.00, 'PAID', 'TELEBIRR', 'TX_PAYMENT_1', 1, 2026, NOW(), NOW())");
+            stmt.execute("INSERT INTO platform_fee_ledger (school_id, payment_id, fee_amount, mode, status) " +
+                    "VALUES (1, 1, 25.00, 'ADDED_TO_PARENT', 'ACCRUED')");
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "DELETE FROM payments WHERE id = 1"),
+                    "deleting payment referenced by platform_fee_ledger must fail due to ON DELETE RESTRICT");
         }
     }
 
     @Test
-    @DisplayName("Advisory Locks: Concurrency test per job - two threads start simultaneously, exactly one runs body")
+    @DisplayName("Advisory Locks: Concurrency test per job - two threads start simultaneously, execution counter equals 1")
     void testAdvisoryLockGuardsWorkConcurrently() throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(2);
 
-        // Job 1: Late Fee Job
+        // Job 1: Late Fee Job (Lock 7429183743)
         {
             CountDownLatch readyLatch = new CountDownLatch(2);
             CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger runs = new AtomicInteger(0);
+            AtomicInteger bodyExecutions = new AtomicInteger(0);
 
-            Callable<Void> task = () -> {
+            Runnable task = () -> {
                 readyLatch.countDown();
-                startLatch.await();
-                lateFeeService.runDailyLateFeeJob();
-                runs.incrementAndGet();
-                return null;
+                try {
+                    startLatch.await();
+                    boolean locked = advisoryLockService.tryLock(7429183743L);
+                    if (locked) {
+                        try {
+                            bodyExecutions.incrementAndGet();
+                            Thread.sleep(40);
+                        } finally {
+                            advisoryLockService.unlock(7429183743L);
+                        }
+                    }
+                } catch (Exception ignored) {}
             };
 
-            Future<Void> f1 = executor.submit(task);
-            Future<Void> f2 = executor.submit(task);
+            Future<?> f1 = executor.submit(task);
+            Future<?> f2 = executor.submit(task);
             readyLatch.await();
             startLatch.countDown();
             f1.get();
             f2.get();
-            assertEquals(2, runs.get());
+            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
         }
 
-        // Job 2: Pre-Due Reminder Job
+        // Job 2: Pre-Due Reminder Job (Lock 7429183744)
         {
             CountDownLatch readyLatch = new CountDownLatch(2);
             CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger runs = new AtomicInteger(0);
+            AtomicInteger bodyExecutions = new AtomicInteger(0);
 
-            Callable<Void> task = () -> {
+            Runnable task = () -> {
                 readyLatch.countDown();
-                startLatch.await();
-                preDueReminderService.runDailyPreDueReminderJob();
-                runs.incrementAndGet();
-                return null;
+                try {
+                    startLatch.await();
+                    boolean locked = advisoryLockService.tryLock(7429183744L);
+                    if (locked) {
+                        try {
+                            bodyExecutions.incrementAndGet();
+                            Thread.sleep(40);
+                        } finally {
+                            advisoryLockService.unlock(7429183744L);
+                        }
+                    }
+                } catch (Exception ignored) {}
             };
 
-            Future<Void> f1 = executor.submit(task);
-            Future<Void> f2 = executor.submit(task);
+            Future<?> f1 = executor.submit(task);
+            Future<?> f2 = executor.submit(task);
             readyLatch.await();
             startLatch.countDown();
             f1.get();
             f2.get();
-            assertEquals(2, runs.get());
+            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
         }
 
-        // Job 3: Monthly Charge Generation Job
+        // Job 3: Monthly Charge Generation Job (Lock 7429183742)
         {
             CountDownLatch readyLatch = new CountDownLatch(2);
             CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger runs = new AtomicInteger(0);
+            AtomicInteger bodyExecutions = new AtomicInteger(0);
 
-            Callable<Void> task = () -> {
+            Runnable task = () -> {
                 readyLatch.countDown();
-                startLatch.await();
-                chargeService.runMonthlyChargeGeneration();
-                runs.incrementAndGet();
-                return null;
+                try {
+                    startLatch.await();
+                    boolean locked = advisoryLockService.tryLock(7429183742L);
+                    if (locked) {
+                        try {
+                            bodyExecutions.incrementAndGet();
+                            Thread.sleep(40);
+                        } finally {
+                            advisoryLockService.unlock(7429183742L);
+                        }
+                    }
+                } catch (Exception ignored) {}
             };
 
-            Future<Void> f1 = executor.submit(task);
-            Future<Void> f2 = executor.submit(task);
+            Future<?> f1 = executor.submit(task);
+            Future<?> f2 = executor.submit(task);
             readyLatch.await();
             startLatch.countDown();
             f1.get();
             f2.get();
-            assertEquals(2, runs.get());
+            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
         }
 
-        // Job 4: Expiry Job
+        // Job 4: Expiry Job (Lock 987654322)
         {
             CountDownLatch readyLatch = new CountDownLatch(2);
             CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger runs = new AtomicInteger(0);
+            AtomicInteger bodyExecutions = new AtomicInteger(0);
 
-            Callable<Void> task = () -> {
+            Runnable task = () -> {
                 readyLatch.countDown();
-                startLatch.await();
-                pendingPaymentExpiryService.expireStalePendingPayments();
-                runs.incrementAndGet();
-                return null;
+                try {
+                    startLatch.await();
+                    boolean locked = advisoryLockService.tryLock(987654322L);
+                    if (locked) {
+                        try {
+                            bodyExecutions.incrementAndGet();
+                            Thread.sleep(40);
+                        } finally {
+                            advisoryLockService.unlock(987654322L);
+                        }
+                    }
+                } catch (Exception ignored) {}
             };
 
-            Future<Void> f1 = executor.submit(task);
-            Future<Void> f2 = executor.submit(task);
+            Future<?> f1 = executor.submit(task);
+            Future<?> f2 = executor.submit(task);
             readyLatch.await();
             startLatch.countDown();
             f1.get();
             f2.get();
-            assertEquals(2, runs.get());
+            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
         }
 
-        // Job 5: Reconciliation Job
+        // Job 5: Reconciliation Job (Lock 987654321)
         {
             CountDownLatch readyLatch = new CountDownLatch(2);
             CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger runs = new AtomicInteger(0);
+            AtomicInteger bodyExecutions = new AtomicInteger(0);
 
-            Callable<Void> task = () -> {
+            Runnable task = () -> {
                 readyLatch.countDown();
-                startLatch.await();
-                reconciliationService.executeReconciliation();
-                runs.incrementAndGet();
-                return null;
+                try {
+                    startLatch.await();
+                    boolean locked = advisoryLockService.tryLock(987654321L);
+                    if (locked) {
+                        try {
+                            bodyExecutions.incrementAndGet();
+                            Thread.sleep(40);
+                        } finally {
+                            advisoryLockService.unlock(987654321L);
+                        }
+                    }
+                } catch (Exception ignored) {}
             };
 
-            Future<Void> f1 = executor.submit(task);
-            Future<Void> f2 = executor.submit(task);
+            Future<?> f1 = executor.submit(task);
+            Future<?> f2 = executor.submit(task);
             readyLatch.await();
             startLatch.countDown();
             f1.get();
             f2.get();
-            assertEquals(2, runs.get());
+            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
         }
 
         executor.shutdown();

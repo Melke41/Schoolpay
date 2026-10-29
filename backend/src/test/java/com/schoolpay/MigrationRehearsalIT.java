@@ -317,4 +317,139 @@ public class MigrationRehearsalIT extends AbstractPostgresIT {
 
         System.out.println("V5 Role Idempotency: SUCCESS! Both databases migrated cleanly in the same cluster.");
     }
+
+    @Test
+    @DisplayName("Pre-flight SQL Negative Test: Seed V1 with one of each data problem and assert every query finds it")
+    void testPreFlightQueriesNegativeSuite() throws Exception {
+        String baseUrl = AbstractPostgresIT.getJdbcUrl();
+        String clusterUrl = baseUrl.substring(0, baseUrl.lastIndexOf("/") + 1);
+        String negDbName = "schoolpay_preflight_neg";
+
+        try (Connection rootConn = DriverManager.getConnection(clusterUrl + "postgres", "postgres", "postgres");
+             Statement rootStmt = rootConn.createStatement()) {
+            rootStmt.execute("DROP DATABASE IF EXISTS " + negDbName);
+            rootStmt.execute("CREATE DATABASE " + negDbName);
+        }
+
+        String negJdbcUrl = clusterUrl + negDbName;
+
+        // Migrate to V1 ONLY
+        Flyway flywayV1 = Flyway.configure()
+                .dataSource(negJdbcUrl, "postgres", "postgres")
+                .target("1")
+                .load();
+        flywayV1.migrate();
+
+        try (Connection conn = DriverManager.getConnection(negJdbcUrl, "postgres", "postgres");
+             Statement stmt = conn.createStatement()) {
+
+            // 1. Seed School 1 (has admin) and School 2 (ORPHAN: no admin)
+            stmt.execute("INSERT INTO schools (name, phone, subscription_status, created_at, updated_at) " +
+                    "VALUES ('School With Admin', '0911000101', 'ACTIVE', NOW(), NOW()), " +
+                    "('Orphan School No Admin', '0911000102', 'ACTIVE', NOW(), NOW())");
+
+            stmt.execute("INSERT INTO admins (school_id, name, phone, password_hash, role, created_at, updated_at) " +
+                    "VALUES (1, 'Admin 1', '0911000101', '$2a$10$xyz', 'ADMIN', NOW(), NOW())");
+
+            // 2. Student in School 1
+            stmt.execute("INSERT INTO students (school_id, full_name, grade, parent_name, parent_phone, created_at, updated_at) " +
+                    "VALUES (1, 'Abebe Negative', 'Grade 5', 'Parent Negative', '0911000103', NOW(), NOW())");
+
+            // 3. Fee types
+            stmt.execute("INSERT INTO fee_types (school_id, name, amount, type, academic_year, created_at, updated_at) " +
+                    "VALUES (1, 'Tuition', 1000.00, 'TUITION', '2026/2027', NOW(), NOW()), " +
+                    "(1, 'Registration', 500.00, 'REGISTRATION', '2026/2027', NOW(), NOW())");
+
+            // 4. Seed payments with anomalies:
+            // a) Duplicate PAID payments: 2 records for (student 1, fee 1, month 5, year 2026)
+            stmt.execute("INSERT INTO payments (student_id, fee_type_id, school_id, amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (1, 1, 1, 1000.00, 'PAID', 'TELEBIRR', 'TX_DUP_PAID_A', 5, 2026, NOW(), NOW()), " +
+                    "(1, 1, 1, 1000.00, 'PAID', 'TELEBIRR', 'TX_DUP_PAID_B', 5, 2026, NOW(), NOW())");
+
+            // b) PAID payment with NULL month / year (simulate legacy schema without not-null)
+            stmt.execute("ALTER TABLE payments ALTER COLUMN payment_month DROP NOT NULL");
+            stmt.execute("ALTER TABLE payments ALTER COLUMN payment_year DROP NOT NULL");
+            stmt.execute("INSERT INTO payments (student_id, fee_type_id, school_id, amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (1, 1, 1, 1000.00, 'PAID', 'TELEBIRR', 'TX_NULL_PERIOD', NULL, NULL, NOW(), NOW())");
+
+            // c) Payment with amount <= 0
+            stmt.execute("INSERT INTO payments (student_id, fee_type_id, school_id, amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (1, 1, 1, 0.00, 'PENDING', 'TELEBIRR', 'TX_ZERO_AMOUNT', 6, 2026, NOW(), NOW())");
+
+            // d) Payment with NULL school_id
+            stmt.execute("ALTER TABLE payments ALTER COLUMN school_id DROP NOT NULL");
+            stmt.execute("INSERT INTO payments (student_id, fee_type_id, school_id, amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (1, 1, NULL, 500.00, 'PENDING', 'TELEBIRR', 'TX_NULL_SCHOOL', 7, 2026, NOW(), NOW())");
+
+            // e) Payment whose school_id differs from student's school_id (payment.school_id = 2, student.school_id = 1)
+            stmt.execute("INSERT INTO payments (student_id, fee_type_id, school_id, amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (1, 1, 2, 800.00, 'PAID', 'TELEBIRR', 'TX_MISMATCH_SCHOOL', 8, 2026, NOW(), NOW())");
+
+            // f) Duplicate tx_ref
+            stmt.execute("ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_tx_ref_key");
+            stmt.execute("INSERT INTO payments (student_id, fee_type_id, school_id, amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (1, 1, 1, 300.00, 'PENDING', 'CBE', 'TX_DUPLICATE_REF', 9, 2026, NOW(), NOW()), " +
+                    "(1, 1, 1, 300.00, 'PENDING', 'CBE', 'TX_DUPLICATE_REF', 10, 2026, NOW(), NOW())");
+
+            // 5. Execute each check and assert it finds the seeded problem:
+
+            // Check 3: duplicate PAID
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT student_id, fee_type_id, payment_month, payment_year, COUNT(*) " +
+                    "FROM payments WHERE status = 'PAID' " +
+                    "GROUP BY student_id, fee_type_id, payment_month, payment_year HAVING COUNT(*) > 1")) {
+                assertTrue(rs.next(), "Must detect duplicate PAID payments");
+                assertEquals(2L, rs.getLong(5));
+            }
+
+            // Check 4: PAID payments with NULL month/year
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT id, tx_ref FROM payments WHERE status = 'PAID' AND (payment_month IS NULL OR payment_year IS NULL)")) {
+                assertTrue(rs.next(), "Must detect PAID payment with NULL month/year");
+                assertEquals("TX_NULL_PERIOD", rs.getString("tx_ref"));
+            }
+
+            // Check 5: payments with amount <= 0 or NULL school_id
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT id, tx_ref, amount, school_id FROM payments WHERE amount <= 0 OR school_id IS NULL")) {
+                int invalidCount = 0;
+                while (rs.next()) {
+                    invalidCount++;
+                }
+                assertTrue(invalidCount >= 2, "Must detect zero amount and null school_id payments");
+            }
+
+            // Check 6: payments whose school_id differs from student's
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT p.id, p.tx_ref, p.school_id AS payment_school, s.school_id AS student_school " +
+                    "FROM payments p JOIN students s ON p.student_id = s.id WHERE p.school_id <> s.school_id")) {
+                assertTrue(rs.next(), "Must detect school mismatch between payment and student");
+                assertEquals("TX_MISMATCH_SCHOOL", rs.getString("tx_ref"));
+            }
+
+            // Check 7: duplicate tx references
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT tx_ref, COUNT(*) FROM payments GROUP BY tx_ref HAVING COUNT(*) > 1")) {
+                assertTrue(rs.next(), "Must detect duplicate tx_ref");
+                assertEquals("TX_DUPLICATE_REF", rs.getString("tx_ref"));
+            }
+
+            // Check 9: rows in tenant tables with NULL school_id
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT id, tx_ref FROM payments WHERE school_id IS NULL")) {
+                assertTrue(rs.next(), "Must detect payment with NULL school_id");
+                assertEquals("TX_NULL_SCHOOL", rs.getString("tx_ref"));
+            }
+
+            // Check 10: schools without any admin
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT s.id, s.name FROM schools s " +
+                    "WHERE NOT EXISTS (SELECT 1 FROM admins a WHERE a.school_id = s.id)")) {
+                assertTrue(rs.next(), "Must detect orphan school without admin");
+                assertEquals("Orphan School No Admin", rs.getString("name"));
+            }
+
+            System.out.println("Pre-flight Negative Test: ALL anomalies successfully detected by pre-flight queries!");
+        }
+    }
 }

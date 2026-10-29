@@ -53,6 +53,15 @@ public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
     private com.schoolpay.repository.FeeTypeRepository feeTypeRepository;
 
     @Autowired
+    private com.schoolpay.repository.PlatformFeeLedgerRepository platformFeeLedgerRepository;
+
+    @Autowired
+    private com.schoolpay.repository.ChargeAdjustmentRepository chargeAdjustmentRepository;
+
+    @Autowired
+    private com.schoolpay.repository.StudentChargeRepository studentChargeRepository;
+
+    @Autowired
     private PaymentConfig paymentConfig;
 
     @Autowired
@@ -65,10 +74,13 @@ public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
 
     @BeforeEach
     void setUp() {
+        platformFeeLedgerRepository.deleteAll();
+        chargeAdjustmentRepository.deleteAll();
         historyRepository.deleteAll();
         reviewQueueRepository.deleteAll();
         webhookEventRepository.deleteAll();
         paymentRepository.deleteAll();
+        studentChargeRepository.deleteAll();
         feeTypeRepository.deleteAll();
 
         school = schoolRepository.save(School.builder()

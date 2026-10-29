@@ -39,12 +39,6 @@ public class PlatformFeeLedgerService {
             return;
         }
 
-        // Idempotent check: if a ledger row already exists for this payment_id, do nothing
-        if (platformFeeLedgerRepository.existsByPaymentId(payment.getId())) {
-            log.info("Platform fee ledger entry already exists for payment ID {}. Idempotent no-op.", payment.getId());
-            return;
-        }
-
         PlatformFeeMode mode = PlatformFeeMode.NONE;
         if (payment.getFeeModeSnapshot() != null) {
             try {
@@ -55,18 +49,21 @@ public class PlatformFeeLedgerService {
             }
         }
 
-        PlatformFeeLedger ledgerEntry = PlatformFeeLedger.builder()
-                .school(payment.getSchool())
-                .payment(payment)
-                .feeAmount(feeAmount)
-                .mode(mode)
-                .status(PlatformFeeStatus.ACCRUED)
-                .createdAt(LocalDateTime.now())
-                .build();
+        // Atomic write: INSERT ... ON CONFLICT (payment_id) DO NOTHING
+        Long schoolId = payment.getSchool() != null ? payment.getSchool().getId() : null;
+        if (schoolId == null) {
+            log.warn("Cannot record platform fee ledger: payment ID {} has no school", payment.getId());
+            return;
+        }
 
-        platformFeeLedgerRepository.save(ledgerEntry);
-        log.info("Accrued platform fee of ETB {} recorded for payment ID {} (mode: {})",
-                feeAmount, payment.getId(), mode);
+        int rows = platformFeeLedgerRepository.insertAccruedOnConflictDoNothing(
+                schoolId, payment.getId(), feeAmount, mode.name());
+        if (rows > 0) {
+            log.info("Accrued platform fee of ETB {} recorded for payment ID {} (mode: {})",
+                    feeAmount, payment.getId(), mode);
+        } else {
+            log.info("Platform fee ledger entry already exists for payment ID {}. Idempotent no-op via ON CONFLICT.", payment.getId());
+        }
     }
 
     @Transactional

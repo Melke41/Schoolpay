@@ -505,4 +505,113 @@ public class PlatformFeeIT extends AbstractPostgresIT {
                 .count();
         assertEquals(1, count, "UNIQUE(payment_id) guarantees exactly one ACCRUED ledger entry");
     }
+
+    @Test
+    @DisplayName("Concurrent Webhooks: Two concurrent duplicate webhooks create exactly one row, do not fail or roll back")
+    void testConcurrentDuplicateWebhooksCreateOneRowAndDoNotRollback() throws Exception {
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(2)
+                .year(2026)
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .build());
+
+        String txRef = "TX_CONCURRENT_HOOK_001";
+        Payment payment = paymentRepository.save(Payment.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .charge(charge)
+                .amount(new BigDecimal("1000.00"))
+                .platformFeeAmount(new BigDecimal("25.00"))
+                .grossAmount(new BigDecimal("1025.00"))
+                .feeModeSnapshot("ADDED_TO_PARENT")
+                .status("PENDING")
+                .paymentMethod("TELEBIRR")
+                .month(2)
+                .year(2026)
+                .txRef(txRef)
+                .build());
+
+        java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(2);
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+
+        String payload = String.format("{\"outTradeNo\":\"%s\",\"totalAmount\":\"1025.00\",\"tradeStatus\":\"Completed\"}", txRef);
+
+        java.util.concurrent.Callable<String> task = () -> {
+            ready.countDown();
+            start.await();
+            return paymentProcessingService.processWebhook("TELEBIRR", payload, java.util.Collections.emptyMap());
+        };
+
+        java.util.concurrent.Future<String> f1 = executor.submit(task);
+        java.util.concurrent.Future<String> f2 = executor.submit(task);
+        ready.await();
+        start.countDown();
+
+        String res1 = f1.get();
+        String res2 = f2.get();
+        assertNotNull(res1);
+        assertNotNull(res2);
+
+        // Payment status must be PAID
+        Payment reloaded = paymentRepository.findById(payment.getId()).orElseThrow();
+        assertEquals("PAID", reloaded.getStatus(), "Payment must be transitioned to PAID");
+
+        // Exactly one platform_fee_ledger entry created
+        long count = platformFeeLedgerRepository.findAll().stream()
+                .filter(l -> l.getPayment().getId().equals(payment.getId()))
+                .count();
+        assertEquals(1, count, "Two concurrent webhooks must create exactly one ACCRUED platform fee row");
+
+        executor.shutdown();
+    }
+
+    @Test
+    @DisplayName("Cash and Subscription Payments: Cash and subscription payments create NO platform_fee_ledger row")
+    void testCashAndSubscriptionPaymentsCreateNoLedgerRow() {
+        // 1. Digital payment with 0 platform fee (e.g. mode NONE)
+        StudentCharge charge = studentChargeRepository.save(StudentCharge.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .month(3)
+                .year(2026)
+                .baseAmount(new BigDecimal("1000.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("1000.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .build());
+
+        Payment cashPayment = paymentRepository.save(Payment.builder()
+                .school(school)
+                .student(student)
+                .feeType(ftTuition)
+                .charge(charge)
+                .amount(new BigDecimal("1000.00"))
+                .platformFeeAmount(BigDecimal.ZERO)
+                .grossAmount(new BigDecimal("1000.00"))
+                .feeModeSnapshot("NONE")
+                .status("PAID")
+                .paymentMethod("CASH")
+                .month(3)
+                .year(2026)
+                .txRef("TX_CASH_001")
+                .build());
+
+        platformFeeLedgerService.recordAccruedFee(cashPayment);
+
+        assertTrue(platformFeeLedgerRepository.findByPaymentId(cashPayment.getId()).isEmpty(),
+                "Cash payments or payments without platform fee must NOT create ledger rows");
+    }
 }

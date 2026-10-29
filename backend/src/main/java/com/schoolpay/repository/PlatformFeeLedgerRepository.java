@@ -20,6 +20,15 @@ public interface PlatformFeeLedgerRepository extends JpaRepository<PlatformFeeLe
 
     boolean existsByPaymentId(Long paymentId);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = "INSERT INTO platform_fee_ledger (school_id, payment_id, fee_amount, mode, status, created_at) " +
+                   "VALUES (:schoolId, :paymentId, :feeAmount, :mode, 'ACCRUED', CURRENT_TIMESTAMP) " +
+                   "ON CONFLICT (payment_id) DO NOTHING", nativeQuery = true)
+    int insertAccruedOnConflictDoNothing(@Param("schoolId") Long schoolId,
+                                         @Param("paymentId") Long paymentId,
+                                         @Param("feeAmount") BigDecimal feeAmount,
+                                         @Param("mode") String mode);
+
     List<PlatformFeeLedger> findBySchoolIdOrderByCreatedAtDesc(Long schoolId);
 
     List<PlatformFeeLedger> findBySchoolIdAndStatusOrderByCreatedAtDesc(Long schoolId, PlatformFeeStatus status);

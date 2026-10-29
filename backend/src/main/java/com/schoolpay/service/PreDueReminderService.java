@@ -35,15 +35,14 @@ public class PreDueReminderService {
     private final SchoolPaymentSettingsRepository schoolPaymentSettingsRepository;
     private final SchoolRepository schoolRepository;
     private final NotificationService notificationService;
-    private final JdbcTemplate jdbcTemplate;
+    private final AdvisoryLockService advisoryLockService;
+    private final org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     @Scheduled(cron = "0 30 7 * * *", zone = "Africa/Addis_Ababa")
-    @Transactional
     public void runDailyPreDueReminderJob() {
-        Boolean lockAcquired = jdbcTemplate.queryForObject(
-                "SELECT pg_try_advisory_xact_lock(?)", Boolean.class, PRE_DUE_REMINDER_LOCK_KEY);
+        boolean lockAcquired = advisoryLockService.tryLock(PRE_DUE_REMINDER_LOCK_KEY);
 
-        if (!Boolean.TRUE.equals(lockAcquired)) {
+        if (!lockAcquired) {
             log.info("Another instance is running the pre-due reminder job. Skipping.");
             return;
         }
@@ -58,12 +57,17 @@ public class PreDueReminderService {
                     .filter(s -> "ACTIVE".equalsIgnoreCase(s.getSubscriptionStatus()) || "TRIAL".equalsIgnoreCase(s.getSubscriptionStatus()))
                     .collect(Collectors.toList());
 
+            org.springframework.transaction.support.TransactionTemplate txTemplate =
+                    new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+            txTemplate.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
             int totalSent = 0;
             for (School school : schools) {
                 try {
                     TenantContext.setCurrentSchoolId(school.getId());
                     MDC.put("schoolId", String.valueOf(school.getId()));
-                    totalSent += processPreDueRemindersForSchool(school.getId(), today);
+                    Integer sent = txTemplate.execute(status -> processPreDueRemindersForSchool(school.getId(), today));
+                    totalSent += (sent != null ? sent : 0);
                 } catch (Exception e) {
                     log.error("Failed to process pre-due reminders for school {}: {}", school.getId(), e.getMessage(), e);
                 } finally {
@@ -75,6 +79,7 @@ public class PreDueReminderService {
             log.info("Completed daily pre-due reminder job {}: sent {} reminders", jobRunId, totalSent);
         } finally {
             MDC.remove("jobRunId");
+            advisoryLockService.unlock(PRE_DUE_REMINDER_LOCK_KEY);
         }
     }
 

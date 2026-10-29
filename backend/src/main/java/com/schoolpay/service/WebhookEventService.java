@@ -25,20 +25,8 @@ public class WebhookEventService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean recordEvent(String gateway, String eventId, String payloadHash, String outcome) {
         try {
-            WebhookEvent event = WebhookEvent.builder()
-                    .gateway(gateway)
-                    .eventId(eventId)
-                    .payloadHash(payloadHash)
-                    .receivedAt(LocalDateTime.now())
-                    .processedAt(LocalDateTime.now())
-                    .outcome(outcome)
-                    .build();
-            webhookEventRepository.saveAndFlush(event);
-            return true;
-        } catch (DataIntegrityViolationException e) {
-            log.info("Duplicate webhook event rejected by DB unique constraint for gateway {} and hash {}",
-                    gateway, payloadHash);
-            return false;
+            int rows = webhookEventRepository.insertOnConflictDoNothing(gateway, eventId, payloadHash, outcome);
+            return rows > 0;
         } catch (Exception e) {
             log.warn("Unexpected exception recording webhook event: {}", e.getMessage());
             return false;
