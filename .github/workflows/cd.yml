@@ -21,7 +21,7 @@ jobs:
   deploy:
     name: Deploy SchoolPay
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     environment: ${{ github.event.inputs.environment || 'production' }}
     env:
       TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -104,17 +104,17 @@ jobs:
               --env-file .env.production \
               up -d --no-deps backend
             
-            # Wait and verify backend container health before updating frontend/proxy
+            # Wait and verify backend container health before updating frontend/proxy (24 iterations x 5s = 120s)
             echo "Waiting for backend health probe..."
             HEALTHY=false
-            for i in $(seq 1 12); do
+            for i in $(seq 1 24); do
               sleep 5
               if docker inspect --format='{{json .State.Health.Status}}' schoolpay-backend 2>/dev/null | grep -q '"healthy"'; then
                 echo "Backend container is healthy!"
                 HEALTHY=true
                 break
               fi
-              echo "Health check attempt $i/12: waiting for container readiness..."
+              echo "Health check attempt $i/24: waiting for container readiness..."
             done
 
             if [ "$HEALTHY" != "true" ]; then
@@ -163,7 +163,7 @@ jobs:
     name: Deploy Frontend to Vercel
     runs-on: ubuntu-latest
     needs: [ deploy ]
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

@@ -378,6 +378,7 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                 "/api/admin/charges/{id}/late-fee/waive",
                 "/api/admin/fee-settings",
                 "/api/admin/reports/fee-statement",
+                "/api/admin/reports/fee-statement/export",
                 "/api/parent/dashboard",
                 "/api/parent/students/{studentId}/fee-status",
                 "/api/parent/students/{studentId}/payments",
@@ -650,5 +651,15 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").isArray());
+
+        // Admin A exporting fee statement for own school succeeds
+        mockMvc.perform(get("/api/admin/reports/fee-statement/export")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk());
+
+        // Admin A exporting fee statement specifying School B ID returns 404
+        mockMvc.perform(get("/api/admin/reports/fee-statement/export?schoolId=" + schoolB.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isNotFound());
     }
 }

@@ -391,6 +391,31 @@ public class MigrationRehearsalIT extends AbstractPostgresIT {
                     "VALUES (1, 1, 1, 300.00, 'PENDING', 'CBE', 'TX_DUPLICATE_REF', 9, 2026, NOW(), NOW()), " +
                     "(1, 1, 1, 300.00, 'PENDING', 'CBE', 'TX_DUPLICATE_REF', 10, 2026, NOW(), NOW())");
 
+            // g) V3: fee_type with amount <= 0
+            stmt.execute("ALTER TABLE fee_types DROP CONSTRAINT IF EXISTS chk_fee_types_amount_positive");
+            stmt.execute("INSERT INTO fee_types (school_id, name, amount, type, academic_year, created_at, updated_at) " +
+                    "VALUES (1, 'Bad Fee Zero', 0.00, 'OTHER', '2026/2027', NOW(), NOW())");
+
+            // h) V3: subscription with amount < 0
+            stmt.execute("ALTER TABLE subscriptions DROP CONSTRAINT IF EXISTS chk_subscriptions_amount_positive");
+            stmt.execute("INSERT INTO subscriptions (school_id, billing_month, billing_year, amount, status, subscription_tx_ref, created_at, updated_at) " +
+                    "VALUES (1, 5, 2026, -50.00, 'PENDING', 'SUB_NEGATIVE_AMT', NOW(), NOW())");
+
+            // i) V3: payment with month outside 1..12
+            stmt.execute("ALTER TABLE payments DROP CONSTRAINT IF EXISTS chk_payments_month_valid");
+            stmt.execute("INSERT INTO payments (student_id, fee_type_id, school_id, amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (1, 1, 1, 100.00, 'PAID', 'TELEBIRR', 'TX_MONTH_13', 13, 2026, NOW(), NOW())");
+
+            // j) V3: subscription with billing_month outside 1..12
+            stmt.execute("ALTER TABLE subscriptions DROP CONSTRAINT IF EXISTS chk_subscriptions_month_valid");
+            stmt.execute("INSERT INTO subscriptions (school_id, billing_month, billing_year, amount, status, subscription_tx_ref, created_at, updated_at) " +
+                    "VALUES (1, 15, 2026, 200.00, 'PENDING', 'SUB_MONTH_15', NOW(), NOW())");
+
+            // k) V6: PAID payment with orphan student/fee
+            stmt.execute("ALTER TABLE payments DROP CONSTRAINT IF EXISTS payments_student_id_fkey");
+            stmt.execute("INSERT INTO payments (student_id, fee_type_id, school_id, amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (9999, 1, 1, 100.00, 'PAID', 'TELEBIRR', 'TX_ORPHAN_STUDENT', 1, 2026, NOW(), NOW())");
+
             // 5. Execute each check and assert it finds the seeded problem:
 
             // Check 3: duplicate PAID
@@ -447,6 +472,44 @@ public class MigrationRehearsalIT extends AbstractPostgresIT {
                     "WHERE NOT EXISTS (SELECT 1 FROM admins a WHERE a.school_id = s.id)")) {
                 assertTrue(rs.next(), "Must detect orphan school without admin");
                 assertEquals("Orphan School No Admin", rs.getString("name"));
+            }
+
+            // Check 11: fee_types with amount <= 0
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT id, name FROM fee_types WHERE amount <= 0")) {
+                assertTrue(rs.next(), "Must detect fee type with zero/negative amount");
+                assertEquals("Bad Fee Zero", rs.getString("name"));
+            }
+
+            // Check 12: subscriptions with amount < 0
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT id, subscription_tx_ref FROM subscriptions WHERE amount < 0")) {
+                assertTrue(rs.next(), "Must detect subscription with negative amount");
+                assertEquals("SUB_NEGATIVE_AMT", rs.getString("subscription_tx_ref"));
+            }
+
+            // Check 13: payments with payment_month outside 1..12
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT id, tx_ref FROM payments WHERE payment_month IS NOT NULL AND (payment_month < 1 OR payment_month > 12)")) {
+                assertTrue(rs.next(), "Must detect payment month outside 1..12");
+                assertEquals("TX_MONTH_13", rs.getString("tx_ref"));
+            }
+
+            // Check 14: subscriptions with billing_month outside 1..12
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT id, subscription_tx_ref FROM subscriptions WHERE billing_month IS NOT NULL AND (billing_month < 1 OR billing_month > 12)")) {
+                assertTrue(rs.next(), "Must detect subscription month outside 1..12");
+                assertEquals("SUB_MONTH_15", rs.getString("subscription_tx_ref"));
+            }
+
+            // Check 15: PAID payments with orphan student_id or fee_type_id
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT p.id, p.tx_ref FROM payments p " +
+                    "LEFT JOIN students s ON p.student_id = s.id " +
+                    "LEFT JOIN fee_types f ON p.fee_type_id = f.id " +
+                    "WHERE p.status = 'PAID' AND (s.id IS NULL OR f.id IS NULL)")) {
+                assertTrue(rs.next(), "Must detect orphan student/fee on PAID payment");
+                assertEquals("TX_ORPHAN_STUDENT", rs.getString("tx_ref"));
             }
 
             System.out.println("Pre-flight Negative Test: ALL anomalies successfully detected by pre-flight queries!");

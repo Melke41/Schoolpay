@@ -78,35 +78,39 @@ public class PaymentProcessingService {
             throw new UnauthorizedException("Invalid webhook signature for gateway " + gatewayName);
         }
 
-        // 2. Fast Replay Protection Check
-        if (webhookEventRepository.existsByGatewayAndPayloadHash(adapter.getGatewayName(), payloadHash)) {
-            log.info("Duplicate webhook event detected for gateway {} and hash {}. Idempotent 200 OK.",
-                    adapter.getGatewayName(), payloadHash);
-            return "duplicate_ignored";
-        }
-
-        // 3. Parse Webhook Payload (in-memory parse before DB transaction)
+        // 2. Parse Webhook Payload (in-memory parse before DB transaction)
         GatewayWebhookResult result = adapter.parseWebhook(rawPayload, headers);
 
-        // Check if event ID was already processed
-        if (result.getEventId() != null && !result.getEventId().isBlank()
-                && webhookEventRepository.existsByGatewayAndEventId(adapter.getGatewayName(), result.getEventId())) {
-            log.info("Duplicate webhook eventId {} detected for gateway {}. Idempotent 200 OK.",
-                    result.getEventId(), adapter.getGatewayName());
-            return "duplicate_ignored";
-        }
-
-        // 4. Replay Protection: Atomically reserve webhook event record
-        boolean reserved = webhookEventService.recordEvent(
-                adapter.getGatewayName(),
-                result.getEventId(),
-                payloadHash,
-                "PROCESSING"
-        );
-        if (!reserved) {
-            log.info("Duplicate or concurrent webhook event detected for gateway {} and hash {}. Idempotent 200 OK.",
-                    adapter.getGatewayName(), payloadHash);
-            return "duplicate_ignored";
+        // 3. Replay Protection: Check if already successfully processed
+        Optional<WebhookEvent> existingEventOpt = webhookEventRepository.findByGatewayAndPayloadHash(adapter.getGatewayName(), payloadHash);
+        if (existingEventOpt.isPresent()) {
+            WebhookEvent existing = existingEventOpt.get();
+            if (existing.getProcessedAt() != null) {
+                log.info("Duplicate completed webhook event detected for gateway {} and hash {}. Idempotent 200 OK.",
+                        adapter.getGatewayName(), payloadHash);
+                return "duplicate_ignored";
+            }
+            if ("PROCESSING".equalsIgnoreCase(existing.getOutcome())
+                    && existing.getReceivedAt() != null
+                    && existing.getReceivedAt().isAfter(LocalDateTime.now().minusSeconds(5))) {
+                log.info("Concurrent in-flight webhook execution detected for gateway {} and hash {}. Idempotent 200 OK.",
+                        adapter.getGatewayName(), payloadHash);
+                return "duplicate_ignored";
+            }
+            log.info("Webhook event previously recorded but uncompleted/crashed (outcome={}). Reprocessing...", existing.getOutcome());
+        } else {
+            // Reserve webhook event record
+            boolean inserted = webhookEventService.recordEvent(
+                    adapter.getGatewayName(),
+                    result.getEventId(),
+                    payloadHash,
+                    "PROCESSING"
+            );
+            if (!inserted) {
+                log.info("Concurrent webhook reservation race detected for gateway {} and hash {}. Idempotent duplicate ignored.",
+                        adapter.getGatewayName(), payloadHash);
+                return "duplicate_ignored";
+            }
         }
 
         if (result.getTxRef() == null || result.getTxRef().isBlank()) {

@@ -86,4 +86,8 @@ public class AdvisoryLockService {
             }
         }
     }
+
+    public int getHeldLocksCount() {
+        return heldLocks.size();
+    }
 }

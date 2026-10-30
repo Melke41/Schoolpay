@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -66,8 +67,8 @@ public class PreDueReminderService {
                 try {
                     TenantContext.setCurrentSchoolId(school.getId());
                     MDC.put("schoolId", String.valueOf(school.getId()));
-                    Integer sent = txTemplate.execute(status -> processPreDueRemindersForSchool(school.getId(), today));
-                    totalSent += (sent != null ? sent : 0);
+                    int sent = processPreDueRemindersForSchool(school.getId(), today);
+                    totalSent += sent;
                 } catch (Exception e) {
                     log.error("Failed to process pre-due reminders for school {}: {}", school.getId(), e.getMessage(), e);
                 } finally {
@@ -83,7 +84,6 @@ public class PreDueReminderService {
         }
     }
 
-    @Transactional
     public int processPreDueRemindersForSchool(Long schoolId, LocalDate today) {
         SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(schoolId).orElse(null);
         if (settings == null
@@ -94,34 +94,63 @@ public class PreDueReminderService {
         }
 
         LocalDate targetDueDate = today.plusDays(settings.getReminderDaysBeforeDue());
-        List<StudentCharge> dueCharges = studentChargeRepository.findChargesDueForReminder(schoolId, targetDueDate);
+        
+        org.springframework.transaction.support.TransactionTemplate txTemplate =
+                new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+        txTemplate.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 
-        int sentCount = 0;
-        for (StudentCharge charge : dueCharges) {
-            if (charge.getStudent() == null || charge.getStudent().getParentPhone() == null) {
-                continue;
-            }
+        // Step 1: Collect eligible charges and mark reminderSentAt in DB transaction
+        List<ReminderNotice> notices = txTemplate.execute(status -> {
+            List<StudentCharge> dueCharges = studentChargeRepository.findChargesDueForReminder(schoolId, targetDueDate);
+            List<ReminderNotice> list = new ArrayList<>();
+            LocalDateTime now = LocalDateTime.now();
 
-            try {
-                String parentPhone = charge.getStudent().getParentPhone();
-                String studentName = charge.getStudent().getFullName();
-                String feeName = charge.getFeeType() != null ? charge.getFeeType().getName() : "School Fee";
-                java.math.BigDecimal balance = charge.getAmountDue().subtract(charge.getAmountPaid());
-
-                if (balance.compareTo(java.math.BigDecimal.ZERO) > 0) {
-                    if (notificationService != null) {
-                        String period = charge.getMonth() + "/" + charge.getYear();
-                        notificationService.sendPaymentReminder(parentPhone, studentName, feeName, balance, period);
-                    }
-                    charge.setReminderSentAt(LocalDateTime.now());
-                    studentChargeRepository.save(charge);
-                    sentCount++;
+            for (StudentCharge charge : dueCharges) {
+                if (charge.getStudent() == null || charge.getStudent().getParentPhone() == null) {
+                    continue;
                 }
+                java.math.BigDecimal balance = charge.getAmountDue().subtract(charge.getAmountPaid());
+                if (balance.compareTo(java.math.BigDecimal.ZERO) > 0) {
+                    String parentPhone = charge.getStudent().getParentPhone();
+                    String studentName = charge.getStudent().getFullName();
+                    String feeName = charge.getFeeType() != null ? charge.getFeeType().getName() : "School Fee";
+                    String period = charge.getMonth() + "/" + charge.getYear();
+
+                    charge.setReminderSentAt(now);
+                    studentChargeRepository.save(charge);
+
+                    list.add(new ReminderNotice(parentPhone, studentName, feeName, balance, period));
+                }
+            }
+            return list;
+        });
+
+        if (notices == null || notices.isEmpty()) {
+            return 0;
+        }
+
+        // Step 2: Send SMS AFTER transaction commit (zero network latency inside DB transaction)
+        int sentCount = 0;
+        for (ReminderNotice notice : notices) {
+            try {
+                if (notificationService != null) {
+                    notificationService.sendPaymentReminder(
+                            notice.parentPhone, notice.studentName, notice.feeName, notice.balance, notice.period);
+                }
+                sentCount++;
             } catch (Exception e) {
-                log.warn("Failed to send pre-due reminder for charge ID {}: {}", charge.getId(), e.getMessage());
+                log.warn("Failed to dispatch SMS pre-due reminder: {}", e.getMessage());
             }
         }
 
         return sentCount;
     }
+
+    private record ReminderNotice(
+            String parentPhone,
+            String studentName,
+            String feeName,
+            java.math.BigDecimal balance,
+            String period
+    ) {}
 }

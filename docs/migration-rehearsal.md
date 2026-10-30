@@ -106,6 +106,33 @@ FROM schools s
 LEFT JOIN admins a ON s.id = a.school_id
 GROUP BY s.id, s.name
 HAVING COUNT(a.id) = 0;
+
+-- 11. V3: fee_types with amount <= 0
+SELECT id, school_id, name, amount
+FROM fee_types
+WHERE amount <= 0;
+
+-- 12. V3: subscriptions with amount < 0
+SELECT id, school_id, billing_month, billing_year, amount
+FROM subscriptions
+WHERE amount < 0;
+
+-- 13. V3: payments with payment_month outside 1..12
+SELECT id, tx_ref, payment_month, payment_year
+FROM payments
+WHERE payment_month IS NOT NULL AND (payment_month < 1 OR payment_month > 12);
+
+-- 14. V3: subscriptions with billing_month outside 1..12
+SELECT id, school_id, billing_month, billing_year
+FROM subscriptions
+WHERE billing_month IS NOT NULL AND (billing_month < 1 OR billing_month > 12);
+
+-- 15. V6 Backfill: PAID payments with orphan student_id or fee_type_id (cannot be backfilled into student_charges)
+SELECT p.id, p.tx_ref, p.student_id, p.fee_type_id
+FROM payments p
+LEFT JOIN students s ON p.student_id = s.id
+LEFT JOIN fee_types f ON p.fee_type_id = f.id
+WHERE p.status = 'PAID' AND (s.id IS NULL OR f.id IS NULL);
 ```
 
 *Proof of execution*: Automated in test `testPreFlightQueriesOnV1Database` in `MigrationRehearsalIT`.

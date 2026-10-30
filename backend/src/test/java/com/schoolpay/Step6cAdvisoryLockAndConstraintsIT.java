@@ -154,6 +154,11 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
 
+            // 0. Clean insert of default settings with all features disabled
+            stmt.execute("INSERT INTO school_payment_settings (school_id, due_dates_enabled, late_fee_enabled, early_discount_enabled, sibling_discount_enabled, allow_partial_payments) " +
+                    "VALUES (1, false, false, false, false, false)");
+            stmt.execute("DELETE FROM school_payment_settings WHERE school_id = 1");
+
             // 1. late_fee_enabled requires due_dates_enabled
             assertThrows(Exception.class, () -> stmt.execute(
                     "INSERT INTO school_payment_settings (school_id, due_dates_enabled, late_fee_enabled) VALUES (1, false, true)"),
@@ -269,6 +274,45 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
             assertThrows(Exception.class, () -> stmt.execute(
                     "DELETE FROM payments WHERE id = 1"),
                     "deleting payment referenced by platform_fee_ledger must fail due to ON DELETE RESTRICT");
+
+            // 20. V12: late fee FLAT <= 0 fails (flat amount = 0.00)
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO school_payment_settings (school_id, due_dates_enabled, due_date_day_of_month, late_fee_enabled, late_fee_type, late_fee_flat_amount) " +
+                    "VALUES (1, true, 15, true, 'FLAT', 0.00)"),
+                    "late_fee_flat_amount = 0 must fail strict positive check");
+
+            // 21. V12: late fee FLAT negative fails (flat amount = -10.00)
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO school_payment_settings (school_id, due_dates_enabled, due_date_day_of_month, late_fee_enabled, late_fee_type, late_fee_flat_amount) " +
+                    "VALUES (1, true, 15, true, 'FLAT', -10.00)"),
+                    "late_fee_flat_amount < 0 must fail");
+
+            // 22. V12: late fee PERCENT <= 0 fails (percent = 0.00)
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO school_payment_settings (school_id, due_dates_enabled, due_date_day_of_month, late_fee_enabled, late_fee_type, late_fee_percent) " +
+                    "VALUES (1, true, 15, true, 'PERCENT', 0.00)"),
+                    "late_fee_percent = 0 must fail strict positive check");
+
+            // 23. V12: early discount percent <= 0 fails
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO school_payment_settings (school_id, due_dates_enabled, due_date_day_of_month, early_discount_enabled, early_discount_percent, early_discount_days_before_due) " +
+                    "VALUES (1, true, 15, true, 0.00, 5)"),
+                    "early_discount_percent = 0 must fail");
+
+            // 24. V12: early discount days < 1 fails (days = 0)
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "INSERT INTO school_payment_settings (school_id, due_dates_enabled, due_date_day_of_month, early_discount_enabled, early_discount_percent, early_discount_days_before_due) " +
+                    "VALUES (1, true, 15, true, 5.00, 0)"),
+                    "early_discount_days_before_due < 1 must fail");
+
+            // 25. V12: ON DELETE RESTRICT on payments(charge_id)
+            stmt.execute("INSERT INTO student_charges (id, school_id, student_id, fee_type_id, month, year, base_amount, discount_amount, late_fee_amount, amount_due, amount_paid, status) " +
+                    "VALUES (2, 1, 1, 1, 2, 2026, 500.00, 0.00, 0.00, 500.00, 500.00, 'PAID')");
+            stmt.execute("INSERT INTO payments (id, school_id, student_id, fee_type_id, charge_id, amount, gross_amount, status, payment_method, tx_ref, payment_month, payment_year, created_at, updated_at) " +
+                    "VALUES (2, 1, 1, 1, 2, 500.00, 500.00, 'PAID', 'TELEBIRR', 'TX_PAYMENT_2', 2, 2026, NOW(), NOW())");
+            assertThrows(Exception.class, () -> stmt.execute(
+                    "DELETE FROM student_charges WHERE id = 2"),
+                    "deleting student_charge referenced by payments(charge_id) must fail due to ON DELETE RESTRICT");
         }
     }
 
@@ -469,4 +513,74 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
             }
         }
     }
+
+    @Test
+    @DisplayName("RLS: Generic test verifying every public table with school_id has RLS enabled, policy, and grants")
+    void testEverySchoolIdTableHasRlsAndGrants() throws Exception {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(
+                     "SELECT c.relname, c.relrowsecurity, " +
+                     "  (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) AS policy_count, " +
+                     "  has_table_privilege('schoolpay_app', c.oid, 'SELECT') AS has_select, " +
+                     "  has_table_privilege('schoolpay_app', c.oid, 'INSERT') AS has_insert, " +
+                     "  has_table_privilege('schoolpay_app', c.oid, 'UPDATE') AS has_update, " +
+                     "  has_table_privilege('schoolpay_app', c.oid, 'DELETE') AS has_delete " +
+                     "FROM pg_class c " +
+                     "JOIN pg_namespace n ON c.relnamespace = n.oid " +
+                     "WHERE n.nspname = 'public' " +
+                     "  AND c.relkind = 'r' " +
+                     "  AND c.relname NOT IN ('admins', 'refresh_tokens') " +
+                     "  AND EXISTS (" +
+                     "    SELECT 1 FROM information_schema.columns col " +
+                     "    WHERE col.table_schema = 'public' AND col.table_name = c.relname AND col.column_name = 'school_id' " +
+                     "  ) " +
+                     "ORDER BY c.relname")) {
+
+            try (ResultSet rs = ps.executeQuery()) {
+                int tableCount = 0;
+                while (rs.next()) {
+                    tableCount++;
+                    String tableName = rs.getString("relname");
+                    boolean rls = rs.getBoolean("relrowsecurity");
+                    long polCount = rs.getLong("policy_count");
+                    boolean hasSel = rs.getBoolean("has_select");
+                    boolean hasIns = rs.getBoolean("has_insert");
+                    boolean hasUpd = rs.getBoolean("has_update");
+                    boolean hasDel = rs.getBoolean("has_delete");
+
+                    assertTrue(rls, "RLS must be enabled on table " + tableName);
+                    assertTrue(polCount > 0, "At least one RLS policy must exist on table " + tableName);
+                    assertTrue(hasSel, "schoolpay_app must have SELECT on " + tableName);
+                    assertTrue(hasIns, "schoolpay_app must have INSERT on " + tableName);
+                    assertTrue(hasUpd, "schoolpay_app must have UPDATE on " + tableName);
+                    assertTrue(hasDel, "schoolpay_app must have DELETE on " + tableName);
+                }
+                assertTrue(tableCount >= 10, "Should have verified all tenant-scoped tables with school_id (found " + tableCount + ")");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Advisory Locks: Verify no connection leak during lock/unlock lifecycle and job executions")
+    void testNoConnectionLeakInAdvisoryLocks() {
+        assertEquals(0, advisoryLockService.getHeldLocksCount(), "Initially held locks must be 0");
+
+        long testLock = 88888888L;
+        boolean acquired = advisoryLockService.tryLock(testLock);
+        assertTrue(acquired);
+        assertEquals(1, advisoryLockService.getHeldLocksCount(), "Held locks must be 1 after acquisition");
+
+        advisoryLockService.unlock(testLock);
+        assertEquals(0, advisoryLockService.getHeldLocksCount(), "Held locks must be 0 after unlock");
+
+        // Execute all 5 scheduled jobs
+        lateFeeService.runDailyLateFeeJob();
+        preDueReminderService.runDailyPreDueReminderJob();
+        chargeService.runMonthlyChargeGeneration();
+        pendingPaymentExpiryService.expireStalePendingPayments();
+        reconciliationService.executeReconciliation();
+
+        assertEquals(0, advisoryLockService.getHeldLocksCount(), "After running all scheduled jobs, no connections should leak in heldLocks");
+    }
 }
+

@@ -128,27 +128,32 @@ The log output will display the exact method, route template, duration ms, and a
 
 ## 4. Rollback Procedure for Bad Deployments
 
-If a newly deployed image introduces a critical bug:
+If a newly deployed image introduces a critical bug or fails health probes, perform an immediate manual rollback to the previous known good Git SHA:
 
 ```bash
 cd /opt/schoolpay
 
-# 1. Identify previous working git commit SHA or tag
-git log -n 5 --oneline
-
-# 2. Pull previous backend image (tagged by git commit SHA in Docker Hub)
+# 1. Identify previous working git commit SHA (from git log or Docker Hub tags)
 PREVIOUS_SHA="a504565"
+
+# 2. Pull previous backend & frontend images tagged with that SHA
 docker pull "${DOCKER_USERNAME}/schoolpay-backend:${PREVIOUS_SHA}"
+docker pull "${DOCKER_USERNAME}/schoolpay-frontend:${PREVIOUS_SHA}"
 
-# 3. Update docker-compose image reference or environment override
-docker-compose -f docker-compose.prod.yml run -d --name backend_rollback \
-  -e IMAGE="${DOCKER_USERNAME}/schoolpay-backend:${PREVIOUS_SHA}"
+# 3. Update environment overrides and recreate containers with zero-downtime rolling restart
+BACKEND_IMAGE="${DOCKER_USERNAME}/schoolpay-backend:${PREVIOUS_SHA}" \
+FRONTEND_IMAGE="${DOCKER_USERNAME}/schoolpay-frontend:${PREVIOUS_SHA}" \
+docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend frontend
 
-# Or update docker-compose.prod.yml image tag and recreate
-docker compose -f docker-compose.prod.yml up -d --no-deps backend
-
-# 4. Verify health
-curl -f http://localhost:8080/api/health
+# 4. Verify health probe
+for i in $(seq 1 12); do
+  sleep 5
+  if curl -sf http://localhost:8080/api/health > /dev/null; then
+    echo "Rollback verified healthy!"
+    break
+  fi
+  echo "Waiting for rollback health check... ($i/12)"
+done
 ```
 
 ---
@@ -199,23 +204,24 @@ docker compose -f docker-compose.prod.yml logs backend | grep "SLOW_REQUEST"
 
 ## 7. Scheduled Background Jobs Catalog (Single Source of Truth)
 
-The following table lists every `@Scheduled` background job in the SchoolPay codebase, their execution schedule, time zone, PostgreSQL advisory lock key, purpose, and default state:
+The following table lists every `@Scheduled` background job in the SchoolPay codebase, verified against literal source code declarations:
 
-| Job Name | Method / Service | Cron Expression | Execution Time & Zone | Advisory Lock Key | Description / Purpose | Default State |
+| Job Name | Class & Method | Cron Expression | Execution Time & Zone | Advisory Lock Key | Description / Purpose | Default State |
 |---|---|---|---|---|---|---|
-| **Late Fee Assessment Job** | `LateFeeService.runDailyLateFeeJob` | `0 0 1 * * *` | 01:00 AM `Africa/Addis_Ababa` | `7429183743L` (dedicated conn) | Evaluates past-due student charges and assesses a single late fee for schools with late fees enabled. | **OFF** (`late_fee_enabled = false`) |
-| **Pre-Due Reminder Job** | `PreDueReminderService.runDailyPreDueReminderJob` | `0 30 7 * * *` | 07:30 AM `Africa/Addis_Ababa` | `7429183744L` (dedicated conn) | Sends payment reminder SMS messages to parents for charges due in `reminder_days_before_due` days. | **OFF** (`reminder_days_before_due = 0`) |
-| **Monthly Charge Generation Job** | `ChargeService.runMonthlyChargeGeneration` | `0 0 3 1 * ?` | 03:00 AM on 1st of month `Africa/Addis_Ababa` | `7429183742L` (dedicated conn) | Generates and ensures monthly student charges across active and trial schools. | **ACTIVE** |
-| **Daily Payment Reconciliation Job** | `ScheduledTasks.runDailyPaymentReconciliation` -> `ReconciliationService.executeReconciliation` | `0 30 2 * * *` | 02:30 AM `Africa/Addis_Ababa` | `987654321L` (xact) | Reconciles recent digital payments with gateway transaction states. | **ACTIVE** |
-| **Pending Payment Expiry Job** | `ScheduledTasks.expireStalePendingPayments` -> `PendingPaymentExpiryService.expireStalePendingPayments` | `0 */5 * * * *` | Every 5 minutes (System time) | `987654322L` (xact) | Queries gateway status for stale PENDING payments (>30m) and marks uncompleted ones as EXPIRED. | **ACTIVE** |
-| **Cleanup Expired Refresh Tokens** | `ScheduledTasks.cleanupExpiredTokens` | `0 0 2 * * *` | 02:00 AM `UTC` (05:00 AM `EAT`) | None | Deletes expired JWT refresh tokens from database. | **ACTIVE** |
-| **Cleanup Login Attempts** | `ScheduledTasks.cleanupLoginAttempts` | `0 0 3 * * *` | 03:00 AM `UTC` (06:00 AM `EAT`) | None | Prunes stale rate limiting IP/login attempt records. | **ACTIVE** |
-| **Check Overdue Subscriptions** | `ScheduledTasks.checkOverdueSubscriptions` | `0 0 6 * * *` | 06:00 AM `UTC` (09:00 AM `EAT`) | None | Checks unpaid SaaS school subscriptions and flags them OVERDUE. | **ACTIVE** |
-| **Generate Monthly Subscriptions** | `ScheduledTasks.generateMonthlySubscriptions` | `0 0 5 1 * *` | 05:00 AM on 1st `UTC` (08:00 AM `EAT`) | None | Generates monthly school subscription billing records. | **ACTIVE** |
-| **Check Expiring Subscriptions** | `ScheduledTasks.checkExpiringSubscriptions` | `0 0 6 * * *` | 06:00 AM `UTC` (09:00 AM `EAT`) | None | Dispatches in-app notifications to schools with subscriptions expiring in 7 days. | **ACTIVE** |
-| **Generate Monthly Platform Invoices** | `ScheduledTasks.generateMonthlyPlatformInvoices` | `0 0 4 1 * *` | 04:00 AM on 1st `UTC` (07:00 AM `EAT`) | None | Generates monthly platform fee statement invoices. | **ACTIVE** |
+| **Late Fee Assessment Job** | `com.schoolpay.service.LateFeeService.runDailyLateFeeJob` | `0 0 1 * * *` | 01:00 AM `Africa/Addis_Ababa` | `7429183743L` (dedicated conn) | Evaluates past-due student charges and assesses a single late fee for schools with late fees enabled. | **OFF** (`late_fee_enabled = false`) |
+| **Pre-Due Reminder Job** | `com.schoolpay.service.PreDueReminderService.runDailyPreDueReminderJob` | `0 30 7 * * *` | 07:30 AM `Africa/Addis_Ababa` | `7429183744L` (dedicated conn) | Sends payment reminder SMS messages to parents for charges due in `reminder_days_before_due` days. | **OFF** (`reminder_days_before_due = 0`) |
+| **Monthly Charge Generation Job** | `com.schoolpay.service.ChargeService.runMonthlyChargeGeneration` | `0 0 3 1 * ?` | 03:00 AM on 1st of month `Africa/Addis_Ababa` | `7429183742L` (dedicated conn) | Generates and ensures monthly student charges across active and trial schools. | **ACTIVE** |
+| **Daily Payment Reconciliation Job** | `com.schoolpay.config.ScheduledTasks.runDailyPaymentReconciliation` | `0 30 2 * * *` | 02:30 AM `Africa/Addis_Ababa` | `987654321L` (xact) | Reconciles recent digital payments with gateway transaction states. | **ACTIVE** |
+| **Pending Payment Expiry Job** | `com.schoolpay.config.ScheduledTasks.expireStalePendingPayments` | `0 */5 * * * *` | Every 5 minutes (System time) | `987654322L` (xact) | Queries gateway status for stale PENDING payments (>30m) and marks uncompleted ones as EXPIRED. | **ACTIVE** |
+| **Cleanup Expired Refresh Tokens** | `com.schoolpay.config.ScheduledTasks.cleanupExpiredTokens` | `0 0 2 * * *` | 02:00 AM `UTC` (05:00 AM `EAT`) | None | Deletes expired JWT refresh tokens from database. | **ACTIVE** |
+| **Cleanup Login Attempts** | `com.schoolpay.config.ScheduledTasks.cleanupLoginAttempts` | `0 0 3 * * *` | 03:00 AM `UTC` (06:00 AM `EAT`) | None | Prunes stale rate limiting IP/login attempt records. | **ACTIVE** |
+| **Check Overdue Subscriptions** | `com.schoolpay.config.ScheduledTasks.checkOverdueSubscriptions` | `0 0 6 * * *` | 06:00 AM `UTC` (09:00 AM `EAT`) | None | Checks unpaid SaaS school subscriptions and flags them OVERDUE. | **ACTIVE** |
+| **Generate Monthly Subscriptions** | `com.schoolpay.config.ScheduledTasks.generateMonthlySubscriptions` | `0 0 5 1 * *` | 05:00 AM on 1st `UTC` (08:00 AM `EAT`) | None | Generates monthly school subscription billing records. | **ACTIVE** |
+| **Check Expiring Subscriptions** | `com.schoolpay.config.ScheduledTasks.checkExpiringSubscriptions` | `0 0 6 * * *` | 06:00 AM `UTC` (09:00 AM `EAT`) | None | Dispatches in-app notifications & SMS to schools expiring in 7 days. | **ACTIVE** |
+| **Generate Monthly Reports** | `com.schoolpay.config.ScheduledTasks.generateMonthlyReports` | `0 0 4 1 * *` | 04:00 AM on 1st `UTC` (07:00 AM `EAT`) | None | Generates previous month's summary notification for active and trial schools. | **ACTIVE** |
 
 ### Reconciliation of Job Timings
-- **Pre-Due Reminder Time**: Standardized to **07:30 AM EAT** (`0 30 7 * * *`, `Africa/Addis_Ababa`). This allows parent notification SMS messages to be queued and delivered at the start of normal business/banking hours in Ethiopia, rather than early morning.
+- **Pre-Due Reminder Time**: Standardized to **07:30 AM EAT** (`0 30 7 * * *`, `Africa/Addis_Ababa`). Parent notification SMS messages are queued and delivered at the start of business hours.
 - **Late-Fee Assessment Time**: Standardized to **01:00 AM EAT** (`0 0 1 * * *`, `Africa/Addis_Ababa`). Runs right after midnight to ensure all charges due yesterday are assessed before daily payment channels open, avoiding conflict with the 02:30 AM reconciliation job and 03:00 AM monthly charge generation.
+
 

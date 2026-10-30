@@ -15,7 +15,7 @@ public interface WebhookEventRepository extends JpaRepository<WebhookEvent, Long
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.data.jpa.repository.Query(
         value = "INSERT INTO webhook_events (gateway, event_id, payload_hash, outcome, received_at, processed_at) " +
-                "VALUES (:gateway, :eventId, :payloadHash, :outcome, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) " +
+                "VALUES (:gateway, :eventId, :payloadHash, :outcome, CURRENT_TIMESTAMP, NULL) " +
                 "ON CONFLICT (gateway, payload_hash) DO NOTHING",
         nativeQuery = true
     )

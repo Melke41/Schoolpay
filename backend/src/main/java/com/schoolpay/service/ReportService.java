@@ -66,6 +66,9 @@ public class ReportService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private FeeApplicabilityService feeApplicabilityService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.schoolpay.repository.PlatformFeeLedgerRepository platformFeeLedgerRepository;
+
     public MonthlyReportData buildReportData(Long schoolId, Integer month, Integer year, Long adminId) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
@@ -2968,4 +2971,203 @@ public class ReportService {
             throw new RuntimeException("Failed to generate platform fee Excel report: " + e.getMessage(), e);
         }
     }
+
+    public byte[] generateFeeStatementReport(Long schoolId, Integer month, Integer year, String format) {
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found: " + schoolId));
+        int targetMonth = month != null ? month : com.schoolpay.fee.DueDateCalculator.getTodayInAddis().getMonthValue();
+        int targetYear = year != null ? year : com.schoolpay.fee.DueDateCalculator.getTodayInAddis().getYear();
+
+        List<com.schoolpay.model.PlatformFeeLedger> ledger = platformFeeLedgerRepository != null
+                ? platformFeeLedgerRepository.findBySchoolIdAndMonthAndYear(schoolId, targetYear, targetMonth)
+                : Collections.emptyList();
+
+        if ("pdf".equalsIgnoreCase(format)) {
+            return buildFeeStatementPdf(school, targetMonth, targetYear, ledger);
+        } else {
+            return buildFeeStatementExcel(school, targetMonth, targetYear, ledger);
+        }
+    }
+
+    private byte[] buildFeeStatementPdf(School school, int month, int year, List<com.schoolpay.model.PlatformFeeLedger> ledger) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            Document document = new Document(PageSize.A4, 30, 30, 30, 30);
+            PdfWriter.getInstance(document, baos);
+            document.open();
+
+            float usableWidth = PageSize.A4.getWidth() - 60;
+            String monthName = Month.of(Math.max(1, Math.min(12, month))).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            document.add(pdfBuilder.createHeaderBand(
+                    school.getName(), "Platform Fee Statement", monthName + " " + year, usableWidth));
+            document.add(new Paragraph(" "));
+
+            String[] headers = {"Date", "Tx Ref", "Payment (ETB)", "Fee Mode", "Platform Fee (ETB)", "Status"};
+            float[] widths = {2.2f, 2.5f, 1.8f, 2f, 1.8f, 1.5f};
+            PdfPTable table = pdfBuilder.createDataTable(headers, widths);
+
+            DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            BigDecimal grandTotalFee = BigDecimal.ZERO;
+            int rowIdx = 0;
+
+            for (com.schoolpay.model.PlatformFeeLedger entry : ledger) {
+                String dateStr = entry.getCreatedAt() != null ? entry.getCreatedAt().format(dtf) : "-";
+                String txRef = (entry.getPayment() != null && entry.getPayment().getTxRef() != null)
+                        ? entry.getPayment().getTxRef() : "-";
+                String paymentAmt = (entry.getPayment() != null && entry.getPayment().getAmount() != null)
+                        ? String.format("%,.2f", entry.getPayment().getAmount()) : "0.00";
+                String modeStr = entry.getMode() != null ? entry.getMode().name() : "-";
+                BigDecimal fee = entry.getFeeAmount() != null ? entry.getFeeAmount() : BigDecimal.ZERO;
+                String feeStr = String.format("%,.2f", fee);
+                String statusStr = entry.getStatus() != null ? entry.getStatus().name() : "-";
+
+                pdfBuilder.addDataRow(table, new String[]{dateStr, txRef, paymentAmt, modeStr, feeStr, statusStr}, rowIdx++);
+                grandTotalFee = grandTotalFee.add(fee);
+            }
+
+            pdfBuilder.addTotalRow(table, "Total Platform Fees", String.format("%,.2f ETB", grandTotalFee), headers.length);
+            document.add(table);
+            document.close();
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate fee statement PDF: " + e.getMessage(), e);
+        }
+    }
+
+    private byte[] buildFeeStatementExcel(School school, int month, int year, List<com.schoolpay.model.PlatformFeeLedger> ledger) {
+        try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            XSSFSheet sheet = wb.createSheet("Fee Statement");
+            sheet.setDisplayGridlines(true);
+
+            IndexedColorMap colorMap = wb.getStylesSource().getIndexedColors();
+
+            // Title style
+            XSSFCellStyle titleStyle = wb.createCellStyle();
+            XSSFFont titleFont = wb.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 13);
+            titleFont.setColor(new XSSFColor(new byte[]{(byte) 0x1B, (byte) 0x2A, (byte) 0x4A}, colorMap));
+            titleStyle.setFont(titleFont);
+
+            // Subtitle style
+            XSSFCellStyle subStyle = wb.createCellStyle();
+            XSSFFont subFont = wb.createFont();
+            subFont.setFontHeightInPoints((short) 10);
+            subFont.setColor(new XSSFColor(new byte[]{(byte) 0x64, (byte) 0x74, (byte) 0x8B}, colorMap));
+            subStyle.setFont(subFont);
+
+            // Header style
+            XSSFCellStyle headerStyle = wb.createCellStyle();
+            XSSFFont headerFont = wb.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(new XSSFColor(new byte[]{(byte) 0xFF, (byte) 0xFF, (byte) 0xFF}, colorMap));
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(new XSSFColor(new byte[]{(byte) 0x1B, (byte) 0x2A, (byte) 0x4A}, colorMap));
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setAlignment(HorizontalAlignment.CENTER);
+
+            // Data style
+            XSSFCellStyle dataStyle = wb.createCellStyle();
+            XSSFFont dataFont = wb.createFont();
+            dataFont.setFontHeightInPoints((short) 10);
+            dataStyle.setFont(dataFont);
+
+            // Currency style
+            XSSFCellStyle currencyStyle = wb.createCellStyle();
+            currencyStyle.setFont(dataFont);
+            currencyStyle.setAlignment(HorizontalAlignment.RIGHT);
+            DataFormat df = wb.createDataFormat();
+            currencyStyle.setDataFormat(df.getFormat("#,##0.00"));
+
+            // Total style
+            XSSFCellStyle totalStyle = wb.createCellStyle();
+            XSSFFont totalFont = wb.createFont();
+            totalFont.setBold(true);
+            totalStyle.setFont(totalFont);
+            totalStyle.setAlignment(HorizontalAlignment.RIGHT);
+            totalStyle.setDataFormat(df.getFormat("#,##0.00"));
+            totalStyle.setBorderTop(BorderStyle.THIN);
+            totalStyle.setBorderBottom(BorderStyle.DOUBLE);
+
+            // Row 0: Title
+            Row titleRow = sheet.createRow(0);
+            Cell titleCell = titleRow.createCell(0);
+            String monthName = Month.of(Math.max(1, Math.min(12, month))).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            titleCell.setCellValue(String.format("SchoolPay — Platform Fee Statement (%s %d)", monthName, year));
+            titleCell.setCellStyle(titleStyle);
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 5));
+
+            // Row 1: School Name
+            Row subRow = sheet.createRow(1);
+            Cell subCell = subRow.createCell(0);
+            subCell.setCellValue("School: " + school.getName());
+            subCell.setCellStyle(subStyle);
+            sheet.addMergedRegion(new CellRangeAddress(1, 1, 0, 5));
+
+            // Row 3: Headers
+            String[] headers = {"Date", "Transaction Ref", "Payment Amount (ETB)", "Fee Mode", "Platform Fee (ETB)", "Status"};
+            Row headerRow = sheet.createRow(3);
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowIdx = 4;
+            BigDecimal grandTotalFee = BigDecimal.ZERO;
+            DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+            for (com.schoolpay.model.PlatformFeeLedger entry : ledger) {
+                Row row = sheet.createRow(rowIdx++);
+
+                Cell c0 = row.createCell(0);
+                c0.setCellValue(entry.getCreatedAt() != null ? entry.getCreatedAt().format(dtf) : "-");
+                c0.setCellStyle(dataStyle);
+
+                Cell c1 = row.createCell(1);
+                c1.setCellValue(entry.getPayment() != null && entry.getPayment().getTxRef() != null ? entry.getPayment().getTxRef() : "-");
+                c1.setCellStyle(dataStyle);
+
+                Cell c2 = row.createCell(2);
+                double pAmt = (entry.getPayment() != null && entry.getPayment().getAmount() != null)
+                        ? entry.getPayment().getAmount().doubleValue() : 0.0;
+                c2.setCellValue(pAmt);
+                c2.setCellStyle(currencyStyle);
+
+                Cell c3 = row.createCell(3);
+                c3.setCellValue(entry.getMode() != null ? entry.getMode().name() : "-");
+                c3.setCellStyle(dataStyle);
+
+                Cell c4 = row.createCell(4);
+                double feeVal = entry.getFeeAmount() != null ? entry.getFeeAmount().doubleValue() : 0.0;
+                c4.setCellValue(feeVal);
+                c4.setCellStyle(currencyStyle);
+                grandTotalFee = grandTotalFee.add(entry.getFeeAmount() != null ? entry.getFeeAmount() : BigDecimal.ZERO);
+
+                Cell c5 = row.createCell(5);
+                c5.setCellValue(entry.getStatus() != null ? entry.getStatus().name() : "-");
+                c5.setCellStyle(dataStyle);
+            }
+
+            // Total row
+            Row totalRow = sheet.createRow(rowIdx);
+            Cell tLabel = totalRow.createCell(3);
+            tLabel.setCellValue("Total");
+            tLabel.setCellStyle(totalStyle);
+
+            Cell tFee = totalRow.createCell(4);
+            tFee.setCellValue(grandTotalFee.doubleValue());
+            tFee.setCellStyle(totalStyle);
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            wb.write(baos);
+            return baos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to generate fee statement Excel: " + e.getMessage(), e);
+        }
+    }
 }
+

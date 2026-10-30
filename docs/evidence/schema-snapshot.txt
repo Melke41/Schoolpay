@@ -1,0 +1,589 @@
+================================================================================
+SCHOOLPAY DATABASE SCHEMA SNAPSHOT
+Generated from clean Flyway migration on embedded PostgreSQL
+================================================================================
+
+--------------------------------------------------------------------------------
+(A) COLUMNS (information_schema.columns)
+table_name | column_name | data_type | is_nullable | column_default
+--------------------------------------------------------------------------------
+admins | id | bigint | NO | null
+admins | school_id | bigint | YES | null
+admins | name | character varying | NO | null
+admins | phone | character varying | NO | null
+admins | password_hash | character varying | NO | null
+admins | role | character varying | NO | null
+admins | is_active | boolean | NO | true
+admins | created_at | timestamp without time zone | NO | null
+admins | updated_at | timestamp without time zone | NO | null
+audit_logs | id | bigint | NO | null
+audit_logs | actor_phone | character varying | YES | null
+audit_logs | actor_role | character varying | YES | null
+audit_logs | actor_id | bigint | YES | null
+audit_logs | school_id | bigint | YES | null
+audit_logs | action | character varying | NO | null
+audit_logs | resource_type | character varying | YES | null
+audit_logs | resource_id | bigint | YES | null
+audit_logs | before_state | text | YES | null
+audit_logs | after_state | text | YES | null
+audit_logs | ip_address | character varying | YES | null
+audit_logs | user_agent | character varying | YES | null
+audit_logs | description | character varying | YES | null
+audit_logs | success | boolean | YES | true
+audit_logs | error_message | character varying | YES | null
+audit_logs | logged_at | timestamp without time zone | NO | null
+charge_adjustments | id | bigint | NO | nextval('charge_adjustments_id_seq'::regclass)
+charge_adjustments | school_id | bigint | NO | null
+charge_adjustments | charge_id | bigint | NO | null
+charge_adjustments | type | character varying | NO | null
+charge_adjustments | amount | numeric | NO | null
+charge_adjustments | source | character varying | NO | null
+charge_adjustments | reason_code | character varying | YES | null
+charge_adjustments | note | character varying | YES | null
+charge_adjustments | actor_admin_id | bigint | YES | null
+charge_adjustments | created_at | timestamp without time zone | NO | now()
+fee_types | id | bigint | NO | null
+fee_types | school_id | bigint | NO | null
+fee_types | name | character varying | NO | null
+fee_types | amount | numeric | NO | null
+fee_types | type | character varying | NO | null
+fee_types | academic_year | character varying | NO | null
+fee_types | is_active | boolean | NO | true
+fee_types | created_at | timestamp without time zone | NO | null
+fee_types | updated_at | timestamp without time zone | NO | null
+import_jobs | id | bigint | NO | null
+import_jobs | school_id | bigint | NO | null
+import_jobs | status | character varying | NO | null
+import_jobs | total_rows | integer | YES | null
+import_jobs | processed_rows | integer | YES | 0
+import_jobs | success_count | integer | YES | 0
+import_jobs | error_count | integer | YES | 0
+import_jobs | skipped_count | integer | YES | 0
+import_jobs | errors_json | text | YES | null
+import_jobs | started_at | timestamp without time zone | YES | null
+import_jobs | completed_at | timestamp without time zone | YES | null
+import_jobs | initiated_by | character varying | YES | null
+import_jobs | created_at | timestamp without time zone | NO | null
+import_jobs | updated_at | timestamp without time zone | NO | null
+login_attempts | id | bigint | NO | null
+login_attempts | identifier | character varying | NO | null
+login_attempts | attempt_type | character varying | NO | null
+login_attempts | success | boolean | NO | null
+login_attempts | ip_address | character varying | YES | null
+login_attempts | attempted_at | timestamp without time zone | NO | null
+login_attempts | created_at | timestamp without time zone | NO | null
+login_attempts | updated_at | timestamp without time zone | NO | null
+notification_preferences | id | bigint | NO | null
+notification_preferences | admin_id | bigint | YES | null
+notification_preferences | parent_id | bigint | YES | null
+notification_preferences | notify_payment_received | boolean | YES | true
+notification_preferences | notify_student_added | boolean | YES | true
+notification_preferences | notify_reminder_sent | boolean | YES | true
+notification_preferences | notify_subscription_expiring | boolean | YES | true
+notification_preferences | sms_payment_confirmation | boolean | YES | true
+notification_preferences | sms_payment_reminder | boolean | YES | true
+notification_preferences | sms_general_updates | boolean | YES | true
+notification_preferences | created_at | timestamp without time zone | NO | null
+notification_preferences | updated_at | timestamp without time zone | NO | null
+notifications | id | bigint | NO | null
+notifications | school_id | bigint | NO | null
+notifications | type | character varying | NO | null
+notifications | title | character varying | NO | null
+notifications | message | character varying | NO | null
+notifications | is_read | boolean | YES | false
+notifications | reference_id | bigint | YES | null
+notifications | reference_type | character varying | YES | null
+notifications | created_at | timestamp without time zone | NO | null
+notifications | updated_at | timestamp without time zone | NO | null
+parents | id | bigint | NO | null
+parents | phone | character varying | NO | null
+parents | name | character varying | YES | null
+parents | pin_hash | character varying | NO | null
+parents | is_active | boolean | YES | true
+parents | preferred_language | character varying | YES | 'en'::character varying
+parents | created_at | timestamp without time zone | NO | null
+parents | updated_at | timestamp without time zone | NO | null
+payment_review_queue | id | bigint | NO | null
+payment_review_queue | payment_id | bigint | YES | null
+payment_review_queue | tx_ref | character varying | YES | null
+payment_review_queue | reason | character varying | NO | null
+payment_review_queue | details | character varying | YES | null
+payment_review_queue | status | character varying | NO | 'OPEN'::character varying
+payment_review_queue | resolved_by | character varying | YES | null
+payment_review_queue | resolved_at | timestamp without time zone | YES | null
+payment_review_queue | resolution_note | character varying | YES | null
+payment_review_queue | created_at | timestamp without time zone | NO | null
+payment_review_queue | updated_at | timestamp without time zone | NO | null
+payment_status_history | id | bigint | NO | null
+payment_status_history | payment_id | bigint | NO | null
+payment_status_history | from_status | character varying | NO | null
+payment_status_history | to_status | character varying | NO | null
+payment_status_history | reason | character varying | YES | null
+payment_status_history | source | character varying | NO | null
+payment_status_history | created_at | timestamp without time zone | NO | null
+payments | id | bigint | NO | null
+payments | student_id | bigint | NO | null
+payments | fee_type_id | bigint | NO | null
+payments | school_id | bigint | NO | null
+payments | amount | numeric | NO | null
+payments | status | character varying | NO | null
+payments | payment_method | character varying | NO | null
+payments | tx_ref | character varying | YES | null
+payments | paid_at | timestamp without time zone | YES | null
+payments | payment_month | integer | NO | null
+payments | payment_year | integer | NO | null
+payments | recorded_by | bigint | YES | null
+payments | created_at | timestamp without time zone | NO | null
+payments | updated_at | timestamp without time zone | NO | null
+payments | charge_id | bigint | YES | null
+payments | applied_to_charge | boolean | NO | false
+payments | early_discount_amount | numeric | NO | 0.00
+payments | platform_fee_amount | numeric | NO | 0.00
+payments | gross_amount | numeric | NO | null
+payments | fee_mode_snapshot | character varying | YES | null
+payments | fee_percent_snapshot | numeric | YES | null
+payments | fee_flat_snapshot | numeric | YES | null
+platform_fee_ledger | id | bigint | NO | nextval('platform_fee_ledger_id_seq'::regclass)
+platform_fee_ledger | school_id | bigint | NO | null
+platform_fee_ledger | payment_id | bigint | NO | null
+platform_fee_ledger | fee_amount | numeric | NO | null
+platform_fee_ledger | mode | character varying | NO | null
+platform_fee_ledger | status | character varying | NO | 'ACCRUED'::character varying
+platform_fee_ledger | created_at | timestamp without time zone | NO | now()
+platform_fee_ledger | voided_at | timestamp without time zone | YES | null
+reconciliation_runs | id | bigint | NO | null
+reconciliation_runs | started_at | timestamp without time zone | NO | null
+reconciliation_runs | finished_at | timestamp without time zone | YES | null
+reconciliation_runs | checked_count | integer | NO | 0
+reconciliation_runs | matched_count | integer | NO | 0
+reconciliation_runs | fixed_count | integer | NO | 0
+reconciliation_runs | flagged_count | integer | NO | 0
+reconciliation_runs | status | character varying | NO | 'RUNNING'::character varying
+reconciliation_runs | error_message | character varying | YES | null
+refresh_tokens | id | bigint | NO | null
+refresh_tokens | token | character varying | NO | null
+refresh_tokens | user_phone | character varying | NO | null
+refresh_tokens | user_role | character varying | NO | null
+refresh_tokens | school_id | bigint | YES | null
+refresh_tokens | user_id | bigint | YES | null
+refresh_tokens | expires_at | timestamp without time zone | NO | null
+refresh_tokens | is_revoked | boolean | YES | false
+refresh_tokens | replaced_by_token | character varying | YES | null
+refresh_tokens | created_at | timestamp without time zone | NO | null
+refresh_tokens | updated_at | timestamp without time zone | NO | null
+reminder_logs | id | bigint | NO | null
+reminder_logs | school_id | bigint | NO | null
+reminder_logs | reminder_month | integer | YES | null
+reminder_logs | reminder_year | integer | YES | null
+reminder_logs | total_reminded | integer | YES | null
+reminder_logs | total_skipped | integer | YES | null
+reminder_logs | sent_by_phone | character varying | YES | null
+reminder_logs | sent_at | timestamp without time zone | YES | null
+reminder_logs | created_at | timestamp without time zone | NO | null
+reminder_logs | updated_at | timestamp without time zone | NO | null
+school_fee_settings | id | bigint | NO | nextval('school_fee_settings_id_seq'::regclass)
+school_fee_settings | school_id | bigint | NO | null
+school_fee_settings | platform_fee_mode | character varying | NO | 'NONE'::character varying
+school_fee_settings | fee_percent | numeric | NO | 0.00
+school_fee_settings | fee_flat_amount | numeric | NO | 0.00
+school_fee_settings | fee_min_amount | numeric | YES | null
+school_fee_settings | fee_max_amount | numeric | YES | null
+school_fee_settings | updated_by_admin_id | bigint | YES | null
+school_fee_settings | updated_at | timestamp without time zone | NO | now()
+school_payment_settings | id | bigint | NO | nextval('school_payment_settings_id_seq'::regclass)
+school_payment_settings | school_id | bigint | NO | null
+school_payment_settings | allow_partial_payments | boolean | NO | false
+school_payment_settings | min_partial_amount | numeric | YES | null
+school_payment_settings | sibling_discount_enabled | boolean | NO | false
+school_payment_settings | sibling_2nd_percent | numeric | NO | 0.00
+school_payment_settings | sibling_3rd_plus_percent | numeric | NO | 0.00
+school_payment_settings | allow_discount_stacking | boolean | NO | false
+school_payment_settings | created_at | timestamp without time zone | NO | now()
+school_payment_settings | updated_at | timestamp without time zone | NO | now()
+school_payment_settings | sibling_fee_categories | character varying | NO | 'TUITION'::character varying
+school_payment_settings | sibling_ordering | character varying | NO | 'OLDEST_FIRST'::character varying
+school_payment_settings | sibling_4th_plus_percent | numeric | YES | null
+school_payment_settings | staff_child_default_percent | numeric | NO | 0.00
+school_payment_settings | due_dates_enabled | boolean | NO | false
+school_payment_settings | due_date_day_of_month | integer | YES | null
+school_payment_settings | grace_period_days | integer | NO | 0
+school_payment_settings | late_fee_enabled | boolean | NO | false
+school_payment_settings | late_fee_type | character varying | YES | null
+school_payment_settings | late_fee_flat_amount | numeric | YES | null
+school_payment_settings | late_fee_percent | numeric | YES | null
+school_payment_settings | late_fee_max_amount | numeric | YES | null
+school_payment_settings | late_fee_categories | character varying | NO | 'TUITION'::character varying
+school_payment_settings | early_discount_enabled | boolean | NO | false
+school_payment_settings | early_discount_percent | numeric | YES | null
+school_payment_settings | early_discount_days_before_due | integer | YES | null
+school_payment_settings | reminder_days_before_due | integer | NO | 0
+school_registrations | id | bigint | NO | null
+school_registrations | school_name | character varying | NO | null
+school_registrations | school_address | character varying | YES | null
+school_registrations | school_phone | character varying | NO | null
+school_registrations | school_type | character varying | YES | null
+school_registrations | student_count | integer | YES | null
+school_registrations | city | character varying | YES | null
+school_registrations | region | character varying | YES | null
+school_registrations | contact_name | character varying | NO | null
+school_registrations | contact_phone | character varying | NO | null
+school_registrations | contact_email | character varying | YES | null
+school_registrations | contact_role | character varying | YES | null
+school_registrations | status | character varying | NO | null
+school_registrations | rejection_reason | character varying | YES | null
+school_registrations | approved_at | timestamp without time zone | YES | null
+school_registrations | approved_by_phone | character varying | YES | null
+school_registrations | created_school_id | bigint | YES | null
+school_registrations | created_at | timestamp without time zone | NO | null
+school_registrations | updated_at | timestamp without time zone | NO | null
+schools | id | bigint | NO | null
+schools | name | character varying | NO | null
+schools | logo_url | character varying | YES | null
+schools | address | character varying | YES | null
+schools | phone | character varying | YES | null
+schools | city | character varying | YES | null
+schools | region | character varying | YES | null
+schools | subscription_status | character varying | YES | null
+schools | subscription_end_date | date | YES | null
+schools | tagline | character varying | YES | null
+schools | primary_color | character varying | YES | '#1A56DB'::character varying
+schools | created_at | timestamp without time zone | NO | null
+schools | updated_at | timestamp without time zone | NO | null
+schools | settlement_method | character varying | YES | 'VIA_SCHOOLPAY'::character varying
+schools | merchant_account_ref | character varying | YES | null
+student_charges | id | bigint | NO | nextval('student_charges_id_seq'::regclass)
+student_charges | school_id | bigint | NO | null
+student_charges | student_id | bigint | NO | null
+student_charges | fee_type_id | bigint | NO | null
+student_charges | month | integer | NO | null
+student_charges | year | integer | NO | null
+student_charges | base_amount | numeric | NO | null
+student_charges | discount_amount | numeric | NO | 0.00
+student_charges | late_fee_amount | numeric | NO | 0.00
+student_charges | amount_due | numeric | NO | null
+student_charges | amount_paid | numeric | NO | 0.00
+student_charges | status | character varying | NO | 'UNPAID'::character varying
+student_charges | due_date | date | YES | null
+student_charges | version | bigint | NO | 0
+student_charges | created_at | timestamp without time zone | NO | CURRENT_TIMESTAMP
+student_charges | updated_at | timestamp without time zone | NO | CURRENT_TIMESTAMP
+student_charges | reminder_sent_at | timestamp without time zone | YES | null
+student_discounts | id | bigint | NO | nextval('student_discounts_id_seq'::regclass)
+student_discounts | school_id | bigint | NO | null
+student_discounts | student_id | bigint | NO | null
+student_discounts | fee_type_id | bigint | YES | null
+student_discounts | discount_type | character varying | NO | null
+student_discounts | value | numeric | NO | null
+student_discounts | reason_code | character varying | NO | null
+student_discounts | note | character varying | YES | null
+student_discounts | start_month | integer | NO | null
+student_discounts | start_year | integer | NO | null
+student_discounts | end_month | integer | YES | null
+student_discounts | end_year | integer | YES | null
+student_discounts | active | boolean | NO | true
+student_discounts | created_by_admin_id | bigint | YES | null
+student_discounts | created_at | timestamp without time zone | NO | now()
+student_discounts | ended_at | timestamp without time zone | YES | null
+students | id | bigint | NO | null
+students | school_id | bigint | NO | null
+students | full_name | character varying | NO | null
+students | grade | character varying | NO | null
+students | parent_name | character varying | NO | null
+students | parent_phone | character varying | NO | null
+students | has_bus | boolean | NO | false
+students | is_active | boolean | NO | true
+students | parent_id | bigint | YES | null
+students | created_at | timestamp without time zone | NO | null
+students | updated_at | timestamp without time zone | NO | null
+students | exclude_from_sibling_discount | boolean | NO | false
+subscriptions | id | bigint | NO | null
+subscriptions | school_id | bigint | NO | null
+subscriptions | amount | numeric | NO | null
+subscriptions | status | character varying | NO | null
+subscriptions | billing_month | integer | NO | null
+subscriptions | billing_year | integer | NO | null
+subscriptions | paid_at | timestamp without time zone | YES | null
+subscriptions | due_date | date | YES | null
+subscriptions | notes | character varying | YES | null
+subscriptions | subscription_tx_ref | character varying | YES | null
+subscriptions | created_at | timestamp without time zone | NO | null
+subscriptions | updated_at | timestamp without time zone | NO | null
+webhook_events | id | bigint | NO | null
+webhook_events | gateway | character varying | NO | null
+webhook_events | event_id | character varying | YES | null
+webhook_events | payload_hash | character varying | NO | null
+webhook_events | received_at | timestamp without time zone | NO | null
+webhook_events | processed_at | timestamp without time zone | YES | null
+webhook_events | outcome | character varying | NO | null
+
+--------------------------------------------------------------------------------
+(B) CONSTRAINTS (pg_constraint + pg_get_constraintdef)
+table_name | constraint_name | constraint_type | definition
+--------------------------------------------------------------------------------
+admins | admins_phone_key | u | UNIQUE (phone)
+admins | admins_pkey | p | PRIMARY KEY (id)
+admins | admins_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+audit_logs | audit_logs_pkey | p | PRIMARY KEY (id)
+charge_adjustments | charge_adjustments_actor_admin_id_fkey | f | FOREIGN KEY (actor_admin_id) REFERENCES admins(id) ON DELETE SET NULL
+charge_adjustments | charge_adjustments_charge_id_fkey | f | FOREIGN KEY (charge_id) REFERENCES student_charges(id) ON DELETE RESTRICT
+charge_adjustments | charge_adjustments_pkey | p | PRIMARY KEY (id)
+charge_adjustments | charge_adjustments_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE RESTRICT
+charge_adjustments | chk_charge_adjustments_amount | c | CHECK ((amount >= (0)::numeric))
+charge_adjustments | chk_charge_adjustments_source | c | CHECK (((source)::text = ANY ((ARRAY['SIBLING_RULE'::character varying, 'STUDENT_DISCOUNT'::character varying, 'ADMIN_MANUAL'::character varying, 'SYSTEM'::character varying, 'LATE_FEE_JOB'::character varying, 'EARLY_PAYMENT'::character varying, 'ADMIN_WAIVE'::character varying])::text[])))
+charge_adjustments | chk_charge_adjustments_type | c | CHECK (((type)::text = ANY ((ARRAY['DISCOUNT'::character varying, 'LATE_FEE'::character varying, 'WAIVER'::character varying, 'LATE_FEE_WAIVER'::character varying])::text[])))
+fee_types | chk_fee_types_amount_positive | c | CHECK ((amount > (0)::numeric))
+fee_types | fee_types_pkey | p | PRIMARY KEY (id)
+fee_types | fee_types_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+flyway_schema_history | flyway_schema_history_pk | p | PRIMARY KEY (installed_rank)
+import_jobs | import_jobs_pkey | p | PRIMARY KEY (id)
+login_attempts | login_attempts_pkey | p | PRIMARY KEY (id)
+notification_preferences | notification_preferences_admin_id_fkey | f | FOREIGN KEY (admin_id) REFERENCES admins(id)
+notification_preferences | notification_preferences_parent_id_fkey | f | FOREIGN KEY (parent_id) REFERENCES parents(id)
+notification_preferences | notification_preferences_pkey | p | PRIMARY KEY (id)
+notifications | notifications_pkey | p | PRIMARY KEY (id)
+notifications | notifications_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+parents | parents_phone_key | u | UNIQUE (phone)
+parents | parents_pkey | p | PRIMARY KEY (id)
+payment_review_queue | payment_review_queue_payment_id_fkey | f | FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE SET NULL
+payment_review_queue | payment_review_queue_pkey | p | PRIMARY KEY (id)
+payment_status_history | payment_status_history_payment_id_fkey | f | FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE CASCADE
+payment_status_history | payment_status_history_pkey | p | PRIMARY KEY (id)
+payments | chk_payments_amount_positive | c | CHECK ((amount > (0)::numeric))
+payments | chk_payments_early_discount_amount | c | CHECK ((early_discount_amount >= (0)::numeric))
+payments | chk_payments_gross_amount | c | CHECK ((gross_amount >= (0)::numeric))
+payments | chk_payments_month_valid | c | CHECK (((payment_month >= 1) AND (payment_month <= 12)))
+payments | chk_payments_platform_fee_amount | c | CHECK ((platform_fee_amount >= (0)::numeric))
+payments | fk_payments_charge | f | FOREIGN KEY (charge_id) REFERENCES student_charges(id) ON DELETE RESTRICT
+payments | payments_fee_type_id_fkey | f | FOREIGN KEY (fee_type_id) REFERENCES fee_types(id)
+payments | payments_pkey | p | PRIMARY KEY (id)
+payments | payments_recorded_by_fkey | f | FOREIGN KEY (recorded_by) REFERENCES admins(id)
+payments | payments_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+payments | payments_student_id_fkey | f | FOREIGN KEY (student_id) REFERENCES students(id)
+payments | payments_tx_ref_key | u | UNIQUE (tx_ref)
+platform_fee_ledger | chk_platform_fee_ledger_amount | c | CHECK ((fee_amount >= (0)::numeric))
+platform_fee_ledger | chk_platform_fee_ledger_mode | c | CHECK (((mode)::text = ANY ((ARRAY['NONE'::character varying, 'ADDED_TO_PARENT'::character varying, 'DEDUCTED_FROM_SCHOOL'::character varying])::text[])))
+platform_fee_ledger | chk_platform_fee_ledger_status | c | CHECK (((status)::text = ANY ((ARRAY['ACCRUED'::character varying, 'VOIDED'::character varying])::text[])))
+platform_fee_ledger | platform_fee_ledger_payment_id_fkey | f | FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE RESTRICT
+platform_fee_ledger | platform_fee_ledger_payment_id_key | u | UNIQUE (payment_id)
+platform_fee_ledger | platform_fee_ledger_pkey | p | PRIMARY KEY (id)
+platform_fee_ledger | platform_fee_ledger_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE RESTRICT
+reconciliation_runs | reconciliation_runs_pkey | p | PRIMARY KEY (id)
+refresh_tokens | refresh_tokens_pkey | p | PRIMARY KEY (id)
+refresh_tokens | refresh_tokens_token_key | u | UNIQUE (token)
+reminder_logs | reminder_logs_pkey | p | PRIMARY KEY (id)
+reminder_logs | reminder_logs_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+school_fee_settings | chk_school_fee_settings_flat | c | CHECK ((fee_flat_amount >= (0)::numeric))
+school_fee_settings | chk_school_fee_settings_max | c | CHECK (((fee_max_amount IS NULL) OR (fee_max_amount >= (0)::numeric)))
+school_fee_settings | chk_school_fee_settings_min | c | CHECK (((fee_min_amount IS NULL) OR (fee_min_amount >= (0)::numeric)))
+school_fee_settings | chk_school_fee_settings_min_max | c | CHECK (((fee_min_amount IS NULL) OR (fee_max_amount IS NULL) OR (fee_min_amount <= fee_max_amount)))
+school_fee_settings | chk_school_fee_settings_mode | c | CHECK (((platform_fee_mode)::text = ANY ((ARRAY['NONE'::character varying, 'ADDED_TO_PARENT'::character varying, 'DEDUCTED_FROM_SCHOOL'::character varying])::text[])))
+school_fee_settings | chk_school_fee_settings_percent | c | CHECK (((fee_percent >= (0)::numeric) AND (fee_percent <= (10)::numeric)))
+school_fee_settings | school_fee_settings_pkey | p | PRIMARY KEY (id)
+school_fee_settings | school_fee_settings_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE CASCADE
+school_fee_settings | school_fee_settings_school_id_key | u | UNIQUE (school_id)
+school_fee_settings | school_fee_settings_updated_by_admin_id_fkey | f | FOREIGN KEY (updated_by_admin_id) REFERENCES admins(id) ON DELETE SET NULL
+school_payment_settings | chk_school_payment_settings_sibling_2nd | c | CHECK (((sibling_2nd_percent >= (0)::numeric) AND (sibling_2nd_percent <= (100)::numeric)))
+school_payment_settings | chk_school_payment_settings_sibling_3rd | c | CHECK (((sibling_3rd_plus_percent >= (0)::numeric) AND (sibling_3rd_plus_percent <= (100)::numeric)))
+school_payment_settings | chk_school_payment_settings_sibling_4th_plus | c | CHECK (((sibling_4th_plus_percent IS NULL) OR ((sibling_4th_plus_percent >= (0)::numeric) AND (sibling_4th_plus_percent <= (100)::numeric))))
+school_payment_settings | chk_school_payment_settings_sibling_ordering | c | CHECK (((sibling_ordering)::text = ANY ((ARRAY['OLDEST_FIRST'::character varying, 'YOUNGEST_FIRST'::character varying, 'HIGHEST_GRADE_FIRST'::character varying])::text[])))
+school_payment_settings | chk_school_payment_settings_staff_child_default | c | CHECK (((staff_child_default_percent >= (0)::numeric) AND (staff_child_default_percent <= (100)::numeric)))
+school_payment_settings | chk_sps_due_date_day_of_month | c | CHECK (((due_date_day_of_month IS NULL) OR ((due_date_day_of_month >= 1) AND (due_date_day_of_month <= 28))))
+school_payment_settings | chk_sps_due_dates_enabled_due_day | c | CHECK (((NOT due_dates_enabled) OR (due_date_day_of_month IS NOT NULL)))
+school_payment_settings | chk_sps_early_discount_config | c | CHECK (((NOT early_discount_enabled) OR ((early_discount_percent IS NOT NULL) AND (early_discount_percent > (0)::numeric) AND (early_discount_percent <= (100)::numeric) AND (early_discount_days_before_due IS NOT NULL) AND (early_discount_days_before_due >= 1))))
+school_payment_settings | chk_sps_early_discount_days_before_due | c | CHECK (((early_discount_days_before_due IS NULL) OR (early_discount_days_before_due >= 1)))
+school_payment_settings | chk_sps_early_discount_percent | c | CHECK (((early_discount_percent IS NULL) OR ((early_discount_percent > (0)::numeric) AND (early_discount_percent <= (100)::numeric))))
+school_payment_settings | chk_sps_early_discount_requires_due_dates | c | CHECK (((NOT early_discount_enabled) OR (due_dates_enabled = true)))
+school_payment_settings | chk_sps_grace_period_days | c | CHECK (((grace_period_days >= 0) AND (grace_period_days <= 60)))
+school_payment_settings | chk_sps_late_fee_config | c | CHECK (((NOT late_fee_enabled) OR ((((late_fee_type)::text = 'FLAT'::text) AND (late_fee_flat_amount IS NOT NULL) AND (late_fee_flat_amount > (0)::numeric)) OR (((late_fee_type)::text = 'PERCENT'::text) AND (late_fee_percent IS NOT NULL) AND (late_fee_percent > (0)::numeric) AND (late_fee_percent <= (100)::numeric)))))
+school_payment_settings | chk_sps_late_fee_flat_amount | c | CHECK (((late_fee_flat_amount IS NULL) OR (late_fee_flat_amount > (0)::numeric)))
+school_payment_settings | chk_sps_late_fee_max_amount | c | CHECK (((late_fee_max_amount IS NULL) OR (late_fee_max_amount >= (0)::numeric)))
+school_payment_settings | chk_sps_late_fee_percent | c | CHECK (((late_fee_percent IS NULL) OR ((late_fee_percent > (0)::numeric) AND (late_fee_percent <= (100)::numeric))))
+school_payment_settings | chk_sps_late_fee_requires_due_dates | c | CHECK (((NOT late_fee_enabled) OR (due_dates_enabled = true)))
+school_payment_settings | chk_sps_late_fee_type | c | CHECK (((late_fee_type IS NULL) OR ((late_fee_type)::text = ANY ((ARRAY['FLAT'::character varying, 'PERCENT'::character varying])::text[]))))
+school_payment_settings | chk_sps_min_partial_amount | c | CHECK (((min_partial_amount IS NULL) OR (min_partial_amount >= (0)::numeric)))
+school_payment_settings | chk_sps_reminder_days_before_due | c | CHECK ((reminder_days_before_due >= 0))
+school_payment_settings | chk_sps_sibling_2nd_percent | c | CHECK (((sibling_2nd_percent IS NULL) OR ((sibling_2nd_percent >= (0)::numeric) AND (sibling_2nd_percent <= (100)::numeric))))
+school_payment_settings | chk_sps_sibling_3rd_plus_percent | c | CHECK (((sibling_3rd_plus_percent IS NULL) OR ((sibling_3rd_plus_percent >= (0)::numeric) AND (sibling_3rd_plus_percent <= (100)::numeric))))
+school_payment_settings | chk_sps_sibling_4th_plus_percent | c | CHECK (((sibling_4th_plus_percent IS NULL) OR ((sibling_4th_plus_percent >= (0)::numeric) AND (sibling_4th_plus_percent <= (100)::numeric))))
+school_payment_settings | chk_sps_sibling_ordering | c | CHECK (((sibling_ordering IS NULL) OR ((sibling_ordering)::text = ANY ((ARRAY['OLDEST_FIRST'::character varying, 'YOUNGEST_FIRST'::character varying, 'HIGHEST_GRADE_FIRST'::character varying])::text[]))))
+school_payment_settings | chk_sps_staff_child_default_percent | c | CHECK (((staff_child_default_percent IS NULL) OR ((staff_child_default_percent >= (0)::numeric) AND (staff_child_default_percent <= (100)::numeric))))
+school_payment_settings | school_payment_settings_pkey | p | PRIMARY KEY (id)
+school_payment_settings | school_payment_settings_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE CASCADE
+school_payment_settings | school_payment_settings_school_id_key | u | UNIQUE (school_id)
+school_registrations | school_registrations_pkey | p | PRIMARY KEY (id)
+schools | schools_pkey | p | PRIMARY KEY (id)
+student_charges | chk_student_charges_amount_due_math | c | CHECK ((amount_due = ((base_amount - discount_amount) + late_fee_amount)))
+student_charges | chk_student_charges_amount_due_positive | c | CHECK ((amount_due >= (0)::numeric))
+student_charges | chk_student_charges_amount_paid | c | CHECK (((amount_paid >= (0)::numeric) AND (amount_paid <= amount_due)))
+student_charges | chk_student_charges_base_amount | c | CHECK ((base_amount >= (0)::numeric))
+student_charges | chk_student_charges_discount_amount | c | CHECK ((discount_amount >= (0)::numeric))
+student_charges | chk_student_charges_late_fee_amount | c | CHECK ((late_fee_amount >= (0)::numeric))
+student_charges | chk_student_charges_month | c | CHECK (((month >= 1) AND (month <= 12)))
+student_charges | chk_student_charges_status | c | CHECK (((status)::text = ANY ((ARRAY['UNPAID'::character varying, 'PARTIAL'::character varying, 'PAID'::character varying, 'WAIVED'::character varying, 'CANCELLED'::character varying])::text[])))
+student_charges | student_charges_fee_type_id_fkey | f | FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE RESTRICT
+student_charges | student_charges_pkey | p | PRIMARY KEY (id)
+student_charges | student_charges_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE RESTRICT
+student_charges | student_charges_student_id_fkey | f | FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE RESTRICT
+student_charges | uq_student_charges_student_fee_period | u | UNIQUE (student_id, fee_type_id, month, year)
+student_discounts | chk_student_discounts_end_month | c | CHECK (((end_month IS NULL) OR ((end_month >= 1) AND (end_month <= 12))))
+student_discounts | chk_student_discounts_end_year | c | CHECK (((end_year IS NULL) OR (end_year >= 2020)))
+student_discounts | chk_student_discounts_reason | c | CHECK (((reason_code)::text = ANY ((ARRAY['SCHOLARSHIP'::character varying, 'STAFF_CHILD'::character varying, 'HARDSHIP'::character varying, 'OTHER'::character varying])::text[])))
+student_discounts | chk_student_discounts_start_month | c | CHECK (((start_month >= 1) AND (start_month <= 12)))
+student_discounts | chk_student_discounts_start_year | c | CHECK ((start_year >= 2020))
+student_discounts | chk_student_discounts_type | c | CHECK (((discount_type)::text = ANY ((ARRAY['PERCENT'::character varying, 'FIXED'::character varying])::text[])))
+student_discounts | chk_student_discounts_value | c | CHECK ((value > (0)::numeric))
+student_discounts | student_discounts_created_by_admin_id_fkey | f | FOREIGN KEY (created_by_admin_id) REFERENCES admins(id) ON DELETE SET NULL
+student_discounts | student_discounts_fee_type_id_fkey | f | FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE SET NULL
+student_discounts | student_discounts_pkey | p | PRIMARY KEY (id)
+student_discounts | student_discounts_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE RESTRICT
+student_discounts | student_discounts_student_id_fkey | f | FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+students | students_parent_id_fkey | f | FOREIGN KEY (parent_id) REFERENCES parents(id)
+students | students_pkey | p | PRIMARY KEY (id)
+students | students_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+subscriptions | chk_subscriptions_amount_positive | c | CHECK ((amount >= (0)::numeric))
+subscriptions | chk_subscriptions_month_valid | c | CHECK (((billing_month >= 1) AND (billing_month <= 12)))
+subscriptions | subscriptions_pkey | p | PRIMARY KEY (id)
+subscriptions | subscriptions_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+subscriptions | subscriptions_subscription_tx_ref_key | u | UNIQUE (subscription_tx_ref)
+webhook_events | uq_webhook_events_gateway_hash | u | UNIQUE (gateway, payload_hash)
+webhook_events | webhook_events_pkey | p | PRIMARY KEY (id)
+
+--------------------------------------------------------------------------------
+(C) ROW LEVEL SECURITY & POLICIES (pg_class + pg_policy)
+relname | relrowsecurity | policy_name | cmd | qual
+--------------------------------------------------------------------------------
+admins | relrowsecurity=false | policy=null | cmd=null | qual=null
+audit_logs | relrowsecurity=true | policy=tenant_isolation_audit_logs | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+charge_adjustments | relrowsecurity=true | policy=tenant_isolation_charge_adjustments | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+fee_types | relrowsecurity=true | policy=tenant_isolation_fee_types | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+import_jobs | relrowsecurity=true | policy=tenant_isolation_import_jobs | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+login_attempts | relrowsecurity=false | policy=null | cmd=null | qual=null
+notification_preferences | relrowsecurity=false | policy=null | cmd=null | qual=null
+notifications | relrowsecurity=true | policy=tenant_isolation_notifications | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+parents | relrowsecurity=false | policy=null | cmd=null | qual=null
+payment_review_queue | relrowsecurity=false | policy=null | cmd=null | qual=null
+payment_status_history | relrowsecurity=false | policy=null | cmd=null | qual=null
+payments | relrowsecurity=true | policy=tenant_isolation_payments | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+platform_fee_ledger | relrowsecurity=true | policy=tenant_isolation_platform_fee_ledger | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+reconciliation_runs | relrowsecurity=false | policy=null | cmd=null | qual=null
+refresh_tokens | relrowsecurity=false | policy=null | cmd=null | qual=null
+reminder_logs | relrowsecurity=true | policy=tenant_isolation_reminder_logs | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+school_fee_settings | relrowsecurity=true | policy=tenant_isolation_school_fee_settings | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+school_payment_settings | relrowsecurity=true | policy=tenant_isolation_school_payment_settings | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+school_registrations | relrowsecurity=false | policy=null | cmd=null | qual=null
+schools | relrowsecurity=false | policy=null | cmd=null | qual=null
+student_charges | relrowsecurity=true | policy=tenant_isolation_student_charges | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+student_discounts | relrowsecurity=true | policy=tenant_isolation_student_discounts | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+students | relrowsecurity=true | policy=tenant_isolation_students | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+subscriptions | relrowsecurity=true | policy=tenant_isolation_subscriptions | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+webhook_events | relrowsecurity=false | policy=null | cmd=null | qual=null
+
+--------------------------------------------------------------------------------
+(D) GRANTS FOR schoolpay_app (table_privileges & sequence_privileges)
+table_name | privilege_type
+--------------------------------------------------------------------------------
+admins | DELETE
+admins | INSERT
+admins | SELECT
+admins | UPDATE
+audit_logs | DELETE
+audit_logs | INSERT
+audit_logs | SELECT
+audit_logs | UPDATE
+charge_adjustments | DELETE
+charge_adjustments | INSERT
+charge_adjustments | SELECT
+charge_adjustments | UPDATE
+fee_types | DELETE
+fee_types | INSERT
+fee_types | SELECT
+fee_types | UPDATE
+flyway_schema_history | DELETE
+flyway_schema_history | INSERT
+flyway_schema_history | SELECT
+flyway_schema_history | UPDATE
+import_jobs | DELETE
+import_jobs | INSERT
+import_jobs | SELECT
+import_jobs | UPDATE
+login_attempts | DELETE
+login_attempts | INSERT
+login_attempts | SELECT
+login_attempts | UPDATE
+notification_preferences | DELETE
+notification_preferences | INSERT
+notification_preferences | SELECT
+notification_preferences | UPDATE
+notifications | DELETE
+notifications | INSERT
+notifications | SELECT
+notifications | UPDATE
+parents | DELETE
+parents | INSERT
+parents | SELECT
+parents | UPDATE
+payment_review_queue | DELETE
+payment_review_queue | INSERT
+payment_review_queue | SELECT
+payment_review_queue | UPDATE
+payment_status_history | DELETE
+payment_status_history | INSERT
+payment_status_history | SELECT
+payment_status_history | UPDATE
+payments | DELETE
+payments | INSERT
+payments | SELECT
+payments | UPDATE
+platform_fee_ledger | DELETE
+platform_fee_ledger | INSERT
+platform_fee_ledger | SELECT
+platform_fee_ledger | UPDATE
+reconciliation_runs | DELETE
+reconciliation_runs | INSERT
+reconciliation_runs | SELECT
+reconciliation_runs | UPDATE
+refresh_tokens | DELETE
+refresh_tokens | INSERT
+refresh_tokens | SELECT
+refresh_tokens | UPDATE
+reminder_logs | DELETE
+reminder_logs | INSERT
+reminder_logs | SELECT
+reminder_logs | UPDATE
+school_fee_settings | DELETE
+school_fee_settings | INSERT
+school_fee_settings | SELECT
+school_fee_settings | UPDATE
+school_payment_settings | DELETE
+school_payment_settings | INSERT
+school_payment_settings | SELECT
+school_payment_settings | UPDATE
+school_registrations | DELETE
+school_registrations | INSERT
+school_registrations | SELECT
+school_registrations | UPDATE
+schools | DELETE
+schools | INSERT
+schools | SELECT
+schools | UPDATE
+student_charges | DELETE
+student_charges | INSERT
+student_charges | SELECT
+student_charges | UPDATE
+student_discounts | DELETE
+student_discounts | INSERT
+student_discounts | SELECT
+student_discounts | UPDATE
+students | DELETE
+students | INSERT
+students | SELECT
+students | UPDATE
+subscriptions | DELETE
+subscriptions | INSERT
+subscriptions | SELECT
+subscriptions | UPDATE
+webhook_events | DELETE
+webhook_events | INSERT
+webhook_events | SELECT
+webhook_events | UPDATE
+

@@ -38,6 +38,9 @@ public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
     private WebhookEventRepository webhookEventRepository;
 
     @Autowired
+    private com.schoolpay.service.WebhookEventService webhookEventService;
+
+    @Autowired
     private PaymentReviewQueueRepository reviewQueueRepository;
 
     @Autowired
@@ -301,5 +304,42 @@ public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
         } finally {
             paymentConfig.setSandboxMode(original);
         }
+    }
+
+    @Test
+    @DisplayName("Crash Reprocessing: Uncompleted webhook with outcome=PROCESSING and processed_at=null is reprocessed successfully")
+    void testCrashMidFlightWebhookReprocessesSuccessfully() {
+        String payload = String.format("{\"txRef\":\"%s\",\"status\":\"SUCCESS\",\"amount\":2500.00}", payment.getTxRef());
+        String payloadHash = paymentProcessingService.computeSha256(payload);
+
+        // Simulate crash mid-flight: record event with PROCESSING and NULL processed_at
+        webhookEventRepository.save(WebhookEvent.builder()
+                .gateway("TELEBIRR")
+                .eventId("CRASH-EVT-001")
+                .payloadHash(payloadHash)
+                .outcome("PROCESSING")
+                .receivedAt(java.time.LocalDateTime.now().minusMinutes(1))
+                .build());
+
+        WebhookEvent seeded = webhookEventRepository.findByGatewayAndPayloadHash("TELEBIRR", payloadHash).orElseThrow();
+        assertEquals("PROCESSING", seeded.getOutcome());
+        assertNull(seeded.getProcessedAt(), "Mid-flight crash leaves processed_at as NULL");
+
+        // Webhook arrives again (gateway retry)
+        String outcome = paymentProcessingService.processWebhook("TELEBIRR", payload, Collections.emptyMap());
+        assertEquals("success", outcome);
+
+        // Assert payment transitioned to PAID
+        Payment reloaded = paymentRepository.findById(payment.getId()).orElseThrow();
+        assertEquals("PAID", reloaded.getStatus());
+
+        // Assert webhook event is now updated with PROCESSED_PAID and non-null processed_at
+        WebhookEvent updated = webhookEventRepository.findByGatewayAndPayloadHash("TELEBIRR", payloadHash).orElseThrow();
+        assertEquals("PROCESSED_PAID", updated.getOutcome());
+        assertNotNull(updated.getProcessedAt());
+
+        // A third call now returns duplicate_ignored
+        String outcomeReplay = paymentProcessingService.processWebhook("TELEBIRR", payload, Collections.emptyMap());
+        assertEquals("duplicate_ignored", outcomeReplay);
     }
 }
