@@ -21,10 +21,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -134,11 +136,15 @@ public class FeeSettingsIT extends AbstractPostgresIT {
     }
 
     @Test
-    @DisplayName("Cross-Tenant: School Admin requesting other school fee statement export returns 404")
-    void testSchoolAdminCrossTenantFeeStatementReturns404() throws Exception {
-        mockMvc.perform(get("/api/admin/reports/fee-statement/export?schoolId=" + school2.getId())
+    @DisplayName("Tenant Isolation: Passing another school's id changes nothing; returns 200 with own school statement")
+    void testPassingAnotherSchoolIdChangesNothingAndExportsOwnStatement() throws Exception {
+        mockMvc.perform(get("/api/admin/reports/fee-statement/export?schoolId=" + school2.getId() + "&format=xlsx")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + schoolAdminToken))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(result -> {
+                    byte[] content = result.getResponse().getContentAsByteArray();
+                    assertTrue(content.length > 0, "Export file must not be empty");
+                });
     }
 
     @Test
@@ -152,8 +158,15 @@ public class FeeSettingsIT extends AbstractPostgresIT {
                 .andExpect(jsonPath("$.data.feeMode").value("DEDUCTED_FROM_SCHOOL"))
                 .andExpect(jsonPath("$.data.feePercent").value(4.00));
 
-        // Assert audit log record
-        List<AuditLog> auditLogs = auditLogRepository.findBySchoolIdOrderByLoggedAtDesc(school1.getId());
+        // Assert audit log record (allow brief window for @Async audit writer)
+        List<AuditLog> auditLogs = Collections.emptyList();
+        for (int i = 0; i < 20; i++) {
+            auditLogs = auditLogRepository.findBySchoolIdOrderByLoggedAtDesc(school1.getId());
+            if (!auditLogs.isEmpty()) {
+                break;
+            }
+            Thread.sleep(50);
+        }
         assertFalse(auditLogs.isEmpty(), "Audit log must be recorded for fee settings update");
         AuditLog latest = auditLogs.get(0);
         assertEquals("UPDATE_SCHOOL_FEE_SETTINGS", latest.getAction());

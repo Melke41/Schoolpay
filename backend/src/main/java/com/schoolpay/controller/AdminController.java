@@ -700,22 +700,11 @@ public class AdminController {
 
     @GetMapping("/reports/fee-statement/export")
     public ResponseEntity<byte[]> exportFeeStatement(
-            HttpServletRequest httpRequest,
             @RequestParam(value = "month", required = false) Integer month,
             @RequestParam(value = "year", required = false) Integer year,
             @RequestParam(defaultValue = "xlsx") String format) {
+        // Multi-tenant rule: schoolId query parameter is ignored entirely; always resolve from JWT
         Long currentSchoolId = securityUtil.getCurrentSchoolId();
-        String reqSchoolId = httpRequest != null ? httpRequest.getParameter("schoolId") : null;
-        if (reqSchoolId != null && !reqSchoolId.isBlank()) {
-            try {
-                Long requested = Long.parseLong(reqSchoolId);
-                if (!requested.equals(currentSchoolId)) {
-                    throw new com.schoolpay.exception.ResourceNotFoundException("School not found: " + requested);
-                }
-            } catch (NumberFormatException e) {
-                throw new com.schoolpay.exception.ResourceNotFoundException("School not found: " + reqSchoolId);
-            }
-        }
         int targetMonth = month != null ? month : com.schoolpay.fee.DueDateCalculator.getTodayInAddis().getMonthValue();
         int targetYear = year != null ? year : com.schoolpay.fee.DueDateCalculator.getTodayInAddis().getYear();
 

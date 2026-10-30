@@ -334,6 +334,7 @@ charge_adjustments | chk_charge_adjustments_type | c | CHECK (((type)::text = AN
 fee_types | chk_fee_types_amount_positive | c | CHECK ((amount > (0)::numeric))
 fee_types | fee_types_pkey | p | PRIMARY KEY (id)
 fee_types | fee_types_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+fee_types | uq_fee_types_school_id_id | u | UNIQUE (school_id, id)
 flyway_schema_history | flyway_schema_history_pk | p | PRIMARY KEY (installed_rank)
 import_jobs | import_jobs_pkey | p | PRIMARY KEY (id)
 login_attempts | login_attempts_pkey | p | PRIMARY KEY (id)
@@ -420,7 +421,7 @@ student_charges | chk_student_charges_discount_amount | c | CHECK ((discount_amo
 student_charges | chk_student_charges_late_fee_amount | c | CHECK ((late_fee_amount >= (0)::numeric))
 student_charges | chk_student_charges_month | c | CHECK (((month >= 1) AND (month <= 12)))
 student_charges | chk_student_charges_status | c | CHECK (((status)::text = ANY ((ARRAY['UNPAID'::character varying, 'PARTIAL'::character varying, 'PAID'::character varying, 'WAIVED'::character varying, 'CANCELLED'::character varying])::text[])))
-student_charges | student_charges_fee_type_id_fkey | f | FOREIGN KEY (fee_type_id) REFERENCES fee_types(id) ON DELETE RESTRICT
+student_charges | fk_student_charges_fee_type_school | f | FOREIGN KEY (school_id, fee_type_id) REFERENCES fee_types(school_id, id) ON DELETE RESTRICT
 student_charges | student_charges_pkey | p | PRIMARY KEY (id)
 student_charges | student_charges_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE RESTRICT
 student_charges | student_charges_student_id_fkey | f | FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE RESTRICT

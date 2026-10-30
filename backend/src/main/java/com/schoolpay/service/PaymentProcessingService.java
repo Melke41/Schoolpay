@@ -54,6 +54,8 @@ public class PaymentProcessingService {
     @Autowired(required = false)
     private DashboardService dashboardService;
 
+    public static final long WEBHOOK_LEASE_MINUTES = 5L;
+
     @com.schoolpay.annotation.CrossTenantAccess(reason = "Processes gateway webhooks by txRef without JWT")
     public String processWebhook(String gatewayName, String rawPayload, Map<String, String> headers) {
         PaymentGatewayAdapter adapter = gatewayRegistry.getAdapterByGatewayName(gatewayName);
@@ -92,12 +94,12 @@ public class PaymentProcessingService {
             }
             if ("PROCESSING".equalsIgnoreCase(existing.getOutcome())
                     && existing.getReceivedAt() != null
-                    && existing.getReceivedAt().isAfter(LocalDateTime.now().minusSeconds(5))) {
-                log.info("Concurrent in-flight webhook execution detected for gateway {} and hash {}. Idempotent 200 OK.",
+                    && existing.getReceivedAt().isAfter(LocalDateTime.now().minusMinutes(WEBHOOK_LEASE_MINUTES))) {
+                log.info("Concurrent in-flight webhook execution detected for gateway {} and hash {}. Idempotent duplicate ignored.",
                         adapter.getGatewayName(), payloadHash);
                 return "duplicate_ignored";
             }
-            log.info("Webhook event previously recorded but uncompleted/crashed (outcome={}). Reprocessing...", existing.getOutcome());
+            log.info("Webhook event previously recorded but uncompleted/crashed (outcome={}). Reprocessing lease expired...", existing.getOutcome());
         } else {
             // Reserve webhook event record
             boolean inserted = webhookEventService.recordEvent(
@@ -174,31 +176,32 @@ public class PaymentProcessingService {
             }
 
             // Status check
-            PaymentStatus currentStatus = paymentStateMachine.parseStatus(payment.getStatus());
+            Payment latestPayment = paymentRepository.findById(payment.getId()).orElse(payment);
+            PaymentStatus currentStatus = paymentStateMachine.parseStatus(latestPayment.getStatus());
             if (currentStatus == PaymentStatus.PAID) {
-                log.info("Payment {} is already PAID. Duplicate notification ignored.", payment.getTxRef());
+                log.info("Payment {} is already PAID. Duplicate notification ignored.", latestPayment.getTxRef());
                 webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "ALREADY_PAID");
                 return "already_paid";
             }
 
             if (currentStatus == PaymentStatus.EXPIRED) {
-                log.warn("Late payment received for expired transaction {}. Adding to review queue.", payment.getTxRef());
+                log.warn("Late payment received for expired transaction {}. Adding to review queue.", latestPayment.getTxRef());
                 paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
-                        .payment(payment)
-                        .txRef(payment.getTxRef())
+                        .payment(latestPayment)
+                        .txRef(latestPayment.getTxRef())
                         .reason("LATE_PAYMENT")
                         .details("PAID webhook received after payment had expired")
                         .status("OPEN")
                         .build());
 
-                if (notificationCenterService != null && payment.getSchool() != null) {
+                if (notificationCenterService != null && latestPayment.getSchool() != null) {
                     notificationCenterService.createNotification(
-                            payment.getSchool().getId(),
+                            latestPayment.getSchool().getId(),
                             "PAYMENT_REVIEW",
                             "Late Payment Received",
                             String.format("Late payment received for expired transaction %s. Please review in Payment Reviews.",
-                                    payment.getTxRef()),
-                            payment.getId(),
+                                    latestPayment.getTxRef()),
+                            latestPayment.getId(),
                             "PAYMENT"
                     );
                 }
@@ -208,10 +211,10 @@ public class PaymentProcessingService {
 
             if (currentStatus == PaymentStatus.FAILED || currentStatus == PaymentStatus.CANCELLED) {
                 log.warn("Paid webhook arrived for payment {} in state {}. Adding to review queue.",
-                        payment.getTxRef(), currentStatus);
+                        latestPayment.getTxRef(), currentStatus);
                 paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
-                        .payment(payment)
-                        .txRef(payment.getTxRef())
+                        .payment(latestPayment)
+                        .txRef(latestPayment.getTxRef())
                         .reason("STATUS_CONFLICT")
                         .details("PAID webhook received for payment in " + currentStatus + " status")
                         .status("OPEN")
@@ -220,8 +223,8 @@ public class PaymentProcessingService {
                 return "status_conflict_queued";
             }
 
-            // Normal transition: PENDING -> PAID
-            paymentStateMachine.transition(payment, PaymentStatus.PAID, PaymentTransitionSource.WEBHOOK,
+            // Normal transition: PENDING -> PAID (PaymentStateMachine re-reads under pessimistic row lock)
+            paymentStateMachine.transition(latestPayment, PaymentStatus.PAID, PaymentTransitionSource.WEBHOOK,
                     "Webhook payment confirmed by " + adapter.getGatewayName());
 
             if (schoolPayMetrics != null) {

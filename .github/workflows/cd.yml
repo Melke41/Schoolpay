@@ -118,8 +118,8 @@ jobs:
             done
 
             if [ "$HEALTHY" != "true" ]; then
-              echo "CRITICAL: Backend container failed health check! Container logs tail:"
-              docker logs schoolpay-backend --tail 100
+              echo "CRITICAL: Backend container failed health check! Service 'backend' (container: schoolpay-backend) logs tail:"
+              docker-compose -f docker-compose.prod.yml --env-file .env.production logs --tail 100 backend || docker logs schoolpay-backend --tail 100
               echo "Halting deployment before updating frontend or proxy."
               exit 1
             fi

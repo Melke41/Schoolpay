@@ -312,20 +312,20 @@ public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
         String payload = String.format("{\"txRef\":\"%s\",\"status\":\"SUCCESS\",\"amount\":2500.00}", payment.getTxRef());
         String payloadHash = paymentProcessingService.computeSha256(payload);
 
-        // Simulate crash mid-flight: record event with PROCESSING and NULL processed_at
+        // Simulate crash mid-flight: record event with PROCESSING and NULL processed_at older than 5-minute lease
         webhookEventRepository.save(WebhookEvent.builder()
                 .gateway("TELEBIRR")
                 .eventId("CRASH-EVT-001")
                 .payloadHash(payloadHash)
                 .outcome("PROCESSING")
-                .receivedAt(java.time.LocalDateTime.now().minusMinutes(1))
+                .receivedAt(java.time.LocalDateTime.now().minusMinutes(10))
                 .build());
 
         WebhookEvent seeded = webhookEventRepository.findByGatewayAndPayloadHash("TELEBIRR", payloadHash).orElseThrow();
         assertEquals("PROCESSING", seeded.getOutcome());
         assertNull(seeded.getProcessedAt(), "Mid-flight crash leaves processed_at as NULL");
 
-        // Webhook arrives again (gateway retry)
+        // Webhook arrives again (gateway retry after lease expiry)
         String outcome = paymentProcessingService.processWebhook("TELEBIRR", payload, Collections.emptyMap());
         assertEquals("success", outcome);
 
@@ -341,5 +341,39 @@ public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
         // A third call now returns duplicate_ignored
         String outcomeReplay = paymentProcessingService.processWebhook("TELEBIRR", payload, Collections.emptyMap());
         assertEquals("duplicate_ignored", outcomeReplay);
+    }
+
+    @Test
+    @DisplayName("Slow attempt and retry cannot both apply: second attempt re-reads under row lock and rejects second PAID transition")
+    void testSlowAttemptAndRetryCannotBothApply() {
+        String payload = String.format("{\"txRef\":\"%s\",\"status\":\"SUCCESS\",\"amount\":2500.00}", payment.getTxRef());
+        String payloadHash = paymentProcessingService.computeSha256(payload);
+
+        // Attempt 1 completes successfully and transitions payment to PAID
+        String outcome1 = paymentProcessingService.processWebhook("TELEBIRR", payload, Collections.emptyMap());
+        assertEquals("success", outcome1);
+
+        Payment p1 = paymentRepository.findById(payment.getId()).orElseThrow();
+        assertEquals("PAID", p1.getStatus());
+
+        List<PaymentStatusHistory> histories = historyRepository.findByPaymentIdOrderByCreatedAtDesc(payment.getId());
+        assertEquals(1, histories.size());
+        assertEquals("PAID", histories.get(0).getToStatus());
+
+        // Now simulate a retry where lease was assumed expired:
+        // Even if webhook event record had PROCESSING and null processed_at:
+        WebhookEvent event = webhookEventRepository.findByGatewayAndPayloadHash("TELEBIRR", payloadHash).orElseThrow();
+        event.setOutcome("PROCESSING");
+        event.setProcessedAt(null);
+        event.setReceivedAt(java.time.LocalDateTime.now().minusMinutes(10));
+        webhookEventRepository.save(event);
+
+        // Attempt 2 runs: it re-reads payment under pessimistic row lock and discovers it is already PAID
+        String outcome2 = paymentProcessingService.processWebhook("TELEBIRR", payload, Collections.emptyMap());
+        assertEquals("already_paid", outcome2);
+
+        // Assert state machine did NOT create a second status history
+        List<PaymentStatusHistory> historiesAfter = historyRepository.findByPaymentIdOrderByCreatedAtDesc(payment.getId());
+        assertEquals(1, historiesAfter.size(), "State machine must reject a second PAID transition; status history remains exactly 1");
     }
 }

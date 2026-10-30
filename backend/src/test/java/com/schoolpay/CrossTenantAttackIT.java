@@ -657,9 +657,9 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
                 .andExpect(status().isOk());
 
-        // Admin A exporting fee statement specifying School B ID returns 404
+        // Admin A exporting fee statement passing School B ID changes nothing: ignores parameter and returns School A's statement (200)
         mockMvc.perform(get("/api/admin/reports/fee-statement/export?schoolId=" + schoolB.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
     }
 }

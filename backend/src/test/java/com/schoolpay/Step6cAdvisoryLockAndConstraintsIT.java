@@ -17,6 +17,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -47,6 +48,9 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
 
     @Autowired
     private PaymentRepository paymentRepository;
+
+    @Autowired
+    private ChargeAdjustmentRepository chargeAdjustmentRepository;
 
     @Autowired
     private LateFeeService lateFeeService;
@@ -317,166 +321,232 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
     }
 
     @Test
-    @DisplayName("Advisory Locks: Concurrency test per job - two threads start simultaneously, execution counter equals 1")
-    void testAdvisoryLockGuardsWorkConcurrently() throws Exception {
+    @DisplayName("Advisory Locks: Concurrency test running REAL job methods from two threads - per-school work runs exactly once")
+    void testRealJobMethodsConcurrentlyRunPerSchoolWorkOnlyOnce() throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(2);
 
-        // Job 1: Late Fee Job (Lock 7429183743)
+        // 1. REAL LateFeeService Job Concurrency
         {
+            // Seed settings and overdue charge
+            schoolPaymentSettingsRepository.save(SchoolPaymentSettings.builder()
+                    .school(school)
+                    .dueDatesEnabled(true)
+                    .dueDateDayOfMonth(5)
+                    .gracePeriodDays(0)
+                    .lateFeeEnabled(true)
+                    .lateFeeType(LateFeeType.FLAT)
+                    .lateFeeFlatAmount(new BigDecimal("50.00"))
+                    .lateFeeCategories("TUITION")
+                    .build());
+
+            Student student = studentRepository.findBySchoolId(school.getId()).get(0);
+            FeeType feeType = feeTypeRepository.findBySchoolId(school.getId()).get(0);
+            studentChargeRepository.save(StudentCharge.builder()
+                    .school(school)
+                    .student(student)
+                    .feeType(feeType)
+                    .month(1)
+                    .year(2026)
+                    .baseAmount(new BigDecimal("1000.00"))
+                    .discountAmount(BigDecimal.ZERO)
+                    .lateFeeAmount(BigDecimal.ZERO)
+                    .amountDue(new BigDecimal("1000.00"))
+                    .amountPaid(BigDecimal.ZERO)
+                    .status(ChargeStatus.UNPAID)
+                    .dueDate(LocalDate.of(2026, 1, 5))
+                    .build());
+
             CountDownLatch readyLatch = new CountDownLatch(2);
             CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger bodyExecutions = new AtomicInteger(0);
 
-            Runnable task = () -> {
+            Callable<Void> task = () -> {
                 readyLatch.countDown();
-                try {
-                    startLatch.await();
-                    boolean locked = advisoryLockService.tryLock(7429183743L);
-                    if (locked) {
-                        try {
-                            bodyExecutions.incrementAndGet();
-                            Thread.sleep(40);
-                        } finally {
-                            advisoryLockService.unlock(7429183743L);
-                        }
-                    }
-                } catch (Exception ignored) {}
+                startLatch.await();
+                lateFeeService.runDailyLateFeeJob();
+                return null;
             };
 
-            Future<?> f1 = executor.submit(task);
-            Future<?> f2 = executor.submit(task);
+            Future<Void> f1 = executor.submit(task);
+            Future<Void> f2 = executor.submit(task);
             readyLatch.await();
             startLatch.countDown();
             f1.get();
             f2.get();
-            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
+
+            // Verify per-school work ran exactly once across both threads
+            List<ChargeAdjustment> adjustments = chargeAdjustmentRepository.findBySchoolId(school.getId());
+            assertEquals(1, adjustments.size(), "Real late fee job must apply exactly one adjustment across concurrent threads");
+            assertEquals(new BigDecimal("50.00"), adjustments.get(0).getAmount());
+            StudentCharge updatedCharge = studentChargeRepository.findBySchoolId(school.getId()).get(0);
+            assertEquals(new BigDecimal("1050.00"), updatedCharge.getAmountDue());
         }
 
-        // Job 2: Pre-Due Reminder Job (Lock 7429183744)
+        // 2. REAL Monthly Charge Generation Job Concurrency
         {
+            chargeAdjustmentRepository.deleteAll();
+            studentChargeRepository.deleteAll();
+
             CountDownLatch readyLatch = new CountDownLatch(2);
             CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger bodyExecutions = new AtomicInteger(0);
 
-            Runnable task = () -> {
+            Callable<Void> task = () -> {
                 readyLatch.countDown();
-                try {
-                    startLatch.await();
-                    boolean locked = advisoryLockService.tryLock(7429183744L);
-                    if (locked) {
-                        try {
-                            bodyExecutions.incrementAndGet();
-                            Thread.sleep(40);
-                        } finally {
-                            advisoryLockService.unlock(7429183744L);
-                        }
-                    }
-                } catch (Exception ignored) {}
+                startLatch.await();
+                chargeService.runMonthlyChargeGeneration();
+                return null;
             };
 
-            Future<?> f1 = executor.submit(task);
-            Future<?> f2 = executor.submit(task);
+            Future<Void> f1 = executor.submit(task);
+            Future<Void> f2 = executor.submit(task);
             readyLatch.await();
             startLatch.countDown();
             f1.get();
             f2.get();
-            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
+
+            // Verify charges generated exactly once for the applicable student
+            List<StudentCharge> charges = studentChargeRepository.findBySchoolId(school.getId());
+            assertEquals(1, charges.size(), "Real monthly charge generation job must generate charges exactly once across concurrent threads");
         }
 
-        // Job 3: Monthly Charge Generation Job (Lock 7429183742)
+        // 3. REAL Pre-Due Reminder Job Concurrency
         {
+            // Set charge due date matching reminder window (today + 3 days)
+            LocalDate today = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
+            SchoolPaymentSettings settings = schoolPaymentSettingsRepository.findBySchoolId(school.getId()).orElseThrow();
+            settings.setReminderDaysBeforeDue(3);
+            schoolPaymentSettingsRepository.save(settings);
+
+            StudentCharge charge = studentChargeRepository.findBySchoolId(school.getId()).get(0);
+            charge.setDueDate(today.plusDays(3));
+            charge.setReminderSentAt(null);
+            studentChargeRepository.save(charge);
+
             CountDownLatch readyLatch = new CountDownLatch(2);
             CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger bodyExecutions = new AtomicInteger(0);
 
-            Runnable task = () -> {
+            Callable<Void> task = () -> {
                 readyLatch.countDown();
-                try {
-                    startLatch.await();
-                    boolean locked = advisoryLockService.tryLock(7429183742L);
-                    if (locked) {
-                        try {
-                            bodyExecutions.incrementAndGet();
-                            Thread.sleep(40);
-                        } finally {
-                            advisoryLockService.unlock(7429183742L);
-                        }
-                    }
-                } catch (Exception ignored) {}
+                startLatch.await();
+                preDueReminderService.runDailyPreDueReminderJob();
+                return null;
             };
 
-            Future<?> f1 = executor.submit(task);
-            Future<?> f2 = executor.submit(task);
+            Future<Void> f1 = executor.submit(task);
+            Future<Void> f2 = executor.submit(task);
             readyLatch.await();
             startLatch.countDown();
             f1.get();
             f2.get();
-            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
-        }
 
-        // Job 4: Expiry Job (Lock 987654322)
-        {
-            CountDownLatch readyLatch = new CountDownLatch(2);
-            CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger bodyExecutions = new AtomicInteger(0);
-
-            Runnable task = () -> {
-                readyLatch.countDown();
-                try {
-                    startLatch.await();
-                    boolean locked = advisoryLockService.tryLock(987654322L);
-                    if (locked) {
-                        try {
-                            bodyExecutions.incrementAndGet();
-                            Thread.sleep(40);
-                        } finally {
-                            advisoryLockService.unlock(987654322L);
-                        }
-                    }
-                } catch (Exception ignored) {}
-            };
-
-            Future<?> f1 = executor.submit(task);
-            Future<?> f2 = executor.submit(task);
-            readyLatch.await();
-            startLatch.countDown();
-            f1.get();
-            f2.get();
-            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
-        }
-
-        // Job 5: Reconciliation Job (Lock 987654321)
-        {
-            CountDownLatch readyLatch = new CountDownLatch(2);
-            CountDownLatch startLatch = new CountDownLatch(1);
-            AtomicInteger bodyExecutions = new AtomicInteger(0);
-
-            Runnable task = () -> {
-                readyLatch.countDown();
-                try {
-                    startLatch.await();
-                    boolean locked = advisoryLockService.tryLock(987654321L);
-                    if (locked) {
-                        try {
-                            bodyExecutions.incrementAndGet();
-                            Thread.sleep(40);
-                        } finally {
-                            advisoryLockService.unlock(987654321L);
-                        }
-                    }
-                } catch (Exception ignored) {}
-            };
-
-            Future<?> f1 = executor.submit(task);
-            Future<?> f2 = executor.submit(task);
-            readyLatch.await();
-            startLatch.countDown();
-            f1.get();
-            f2.get();
-            assertEquals(1, bodyExecutions.get(), "Two threads started at the same time; exactly one executed the body");
+            StudentCharge remindedCharge = studentChargeRepository.findById(charge.getId()).orElseThrow();
+            assertNotNull(remindedCharge.getReminderSentAt(), "ReminderSentAt must be set by pre-due reminder job");
         }
 
         executor.shutdown();
+    }
+
+    @Test
+    @DisplayName("Subscription Filter: LateFeeService, ChargeService, and PreDueReminderService skip INACTIVE schools")
+    void testInactiveSchoolSkippedByJobs() {
+        School inactiveSchool = schoolRepository.save(School.builder()
+                .name("Inactive Subscription School")
+                .phone("0988001122")
+                .subscriptionStatus("INACTIVE")
+                .build());
+
+        Student inactiveStudent = studentRepository.save(Student.builder()
+                .school(inactiveSchool)
+                .fullName("Inactive Student")
+                .grade("Grade 7")
+                .parentName("Parent Inactive")
+                .parentPhone("0988001122")
+                .isActive(true)
+                .build());
+
+        FeeType inactiveFee = feeTypeRepository.save(FeeType.builder()
+                .school(inactiveSchool)
+                .name("Tuition")
+                .amount(new BigDecimal("800.00"))
+                .type("TUITION")
+                .academicYear("2026/2027")
+                .isActive(true)
+                .build());
+
+        schoolPaymentSettingsRepository.save(SchoolPaymentSettings.builder()
+                .school(inactiveSchool)
+                .dueDatesEnabled(true)
+                .dueDateDayOfMonth(5)
+                .gracePeriodDays(0)
+                .lateFeeEnabled(true)
+                .lateFeeType(LateFeeType.FLAT)
+                .lateFeeFlatAmount(new BigDecimal("30.00"))
+                .lateFeeCategories("TUITION")
+                .reminderDaysBeforeDue(3)
+                .build());
+
+        LocalDate today = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
+        StudentCharge inactiveCharge = studentChargeRepository.save(StudentCharge.builder()
+                .school(inactiveSchool)
+                .student(inactiveStudent)
+                .feeType(inactiveFee)
+                .month(1)
+                .year(2026)
+                .baseAmount(new BigDecimal("800.00"))
+                .discountAmount(BigDecimal.ZERO)
+                .lateFeeAmount(BigDecimal.ZERO)
+                .amountDue(new BigDecimal("800.00"))
+                .amountPaid(BigDecimal.ZERO)
+                .status(ChargeStatus.UNPAID)
+                .dueDate(today.minusDays(10)) // Overdue for late fee
+                .build());
+
+        // 1. Run Late Fee Job: INACTIVE school must be skipped
+        lateFeeService.runDailyLateFeeJob();
+        List<ChargeAdjustment> inactiveAdjustments = chargeAdjustmentRepository.findBySchoolId(inactiveSchool.getId());
+        assertEquals(0, inactiveAdjustments.size(), "Inactive school must be skipped by late fee job; 0 adjustments created");
+
+        // 2. Run Charge Generation Job: INACTIVE school must be skipped
+        chargeService.runMonthlyChargeGeneration();
+        List<StudentCharge> inactiveCharges = studentChargeRepository.findBySchoolId(inactiveSchool.getId());
+        assertEquals(1, inactiveCharges.size(), "Inactive school must be skipped by monthly charge generation; no new charges created");
+
+        // Set due date to today + 3 for reminder check
+        inactiveCharge.setDueDate(today.plusDays(3));
+        inactiveCharge.setReminderSentAt(null);
+        studentChargeRepository.save(inactiveCharge);
+
+        // 3. Run Pre-Due Reminder Job: INACTIVE school must be skipped
+        preDueReminderService.runDailyPreDueReminderJob();
+        StudentCharge postReminderCharge = studentChargeRepository.findById(inactiveCharge.getId()).orElseThrow();
+        assertNull(postReminderCharge.getReminderSentAt(), "Inactive school must be skipped by pre-due reminder job; reminderSentAt remains null");
+    }
+
+    @Test
+    @DisplayName("Advisory Locks: Thread dying before unlock keeps lock held until explicitly released")
+    void testThreadDyingBeforeUnlockHoldsLockUntilExplicitlyReleased() throws Exception {
+        long testLockKey = 9988776655L;
+
+        // Thread 1 acquires the dedicated connection lock and dies without unlocking
+        Thread t1 = new Thread(() -> {
+            boolean acquired = advisoryLockService.tryLock(testLockKey);
+            assertTrue(acquired, "Thread 1 must successfully acquire lock");
+            // Thread exits without calling unlock
+        });
+        t1.start();
+        t1.join();
+        assertFalse(t1.isAlive(), "Thread 1 has terminated/died");
+
+        // Thread 2 (or test thread) attempts acquisition: lock must still be held
+        boolean secondAttempt = advisoryLockService.tryLock(testLockKey);
+        assertFalse(secondAttempt, "Lock must still be held because dedicated connection in heldLocks remains open in PostgreSQL");
+
+        // Now unlock explicitly
+        advisoryLockService.unlock(testLockKey);
+
+        // Thread 3 can now acquire lock
+        boolean thirdAttempt = advisoryLockService.tryLock(testLockKey);
+        assertTrue(thirdAttempt, "Lock must be acquirable after explicit release");
+        advisoryLockService.unlock(testLockKey);
     }
 
     @Test

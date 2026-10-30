@@ -72,12 +72,18 @@ public class PaymentStateMachine {
             throw new IllegalArgumentException("Transition source cannot be null");
         }
 
-        PaymentStatus currentStatus = parseStatus(payment.getStatus());
+        // Re-read under lock to serialize concurrent attempts and retries
+        Payment activePayment = payment;
+        if (payment.getId() != null) {
+            activePayment = paymentRepository.findByIdWithLock(payment.getId()).orElse(payment);
+        }
+
+        PaymentStatus currentStatus = parseStatus(activePayment.getStatus());
 
         // Idempotent no-op if already in the target status
         if (currentStatus == targetStatus) {
-            log.info("Payment {} is already in status {}. Idempotent no-op.", payment.getId(), targetStatus);
-            return payment;
+            log.info("Payment {} is already in status {}. Idempotent no-op.", activePayment.getId(), targetStatus);
+            return activePayment;
         }
 
         boolean allowed = isValidTransition(currentStatus, targetStatus);
