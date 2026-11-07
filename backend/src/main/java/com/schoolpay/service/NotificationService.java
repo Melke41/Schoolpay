@@ -8,6 +8,7 @@ import com.schoolpay.dto.ReminderDetail;
 import com.schoolpay.dto.ReminderResult;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.model.CalendarType;
 import com.schoolpay.model.FeeType;
 import com.schoolpay.model.Payment;
 import com.schoolpay.model.ReminderLog;
@@ -448,11 +449,21 @@ public class NotificationService {
                     throw new ResourceNotFoundException("Student not found");
                 });
 
-        LocalDate now = LocalDate.now();
-        int month = now.getMonthValue();
-        int year = now.getYear();
-        String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
-        String period = monthName + " " + year;
+        School school = student.getSchool();
+        CalendarType calType = school != null && school.getCalendarType() != null
+                ? school.getCalendarType()
+                : CalendarType.ETHIOPIAN;
+        int month;
+        int year;
+        if (calType == CalendarType.ETHIOPIAN) {
+            month = com.schoolpay.util.EthiopianCalendarUtil.getCurrentEthiopianBillingMonth();
+            year = com.schoolpay.util.EthiopianCalendarUtil.getCurrentEthiopianYear();
+        } else {
+            LocalDate now = LocalDate.now();
+            month = now.getMonthValue();
+            year = now.getYear();
+        }
+        String period = com.schoolpay.util.EthiopianCalendarUtil.formatPeriod(month, year, calType, "en");
 
         List<FeeType> activeFeeTypes = feeTypeRepository.findBySchoolIdAndIsActiveTrue(schoolId);
         boolean hasBus = Boolean.TRUE.equals(student.getHasBus());

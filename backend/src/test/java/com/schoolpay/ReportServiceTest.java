@@ -59,6 +59,7 @@ class ReportServiceTest {
         school = new School();
         school.setId(1L);
         school.setName("Bole Community School");
+        school.setCalendarType(CalendarType.GREGORIAN);
 
         admin = new Admin();
         admin.setId(2L);
@@ -131,6 +132,21 @@ class ReportServiceTest {
         // Student 2 paid neither -> outstanding for tuition and bus
         assertEquals(2, data.getOutstandingStudents().size());
         assertEquals(2, data.getFeeTypeSummaries().size());
+    }
+
+    @Test
+    void buildReportData_ethiopianCalendar_returnsEthiopianMonthName() {
+        school.setCalendarType(CalendarType.ETHIOPIAN);
+        when(schoolRepository.findById(1L)).thenReturn(Optional.of(school));
+        when(adminRepository.findById(2L)).thenReturn(Optional.of(admin));
+        when(paymentRepository.findBySchoolIdAndMonthAndYear(1L, 1, 2017)).thenReturn(List.of(payment1));
+        when(feeTypeRepository.findBySchoolIdAndIsActiveTrue(1L)).thenReturn(List.of(tuitionFee, busFee));
+        when(studentRepository.findBySchoolIdAndIsActiveTrue(1L)).thenReturn(List.of(student1, student2));
+
+        MonthlyReportData data = reportService.buildReportData(1L, 1, 2017, 2L);
+
+        assertNotNull(data);
+        assertEquals("Meskerem", data.getMonthName());
     }
 
     @Test

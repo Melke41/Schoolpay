@@ -122,6 +122,25 @@ export const translations = {
     install: 'Install App',
     notNow: 'Not now',
 
+    // Calendar & Months
+    calendarType: 'Academic Calendar',
+    ethiopianCalendar: 'Ethiopian Calendar (መስከረም – ነሐሴ / ጳጉሜ)',
+    gregorianCalendar: 'Gregorian Calendar (January – December)',
+    calendarHelp: 'Controls billing periods, months, and academic year formatting across all dashboards and receipts.',
+    month1: 'Meskerem',
+    month2: 'Tikimt',
+    month3: 'Hidar',
+    month4: 'Tahsas',
+    month5: 'Tir',
+    month6: 'Yakatit',
+    month7: 'Megabit',
+    month8: 'Miazia',
+    month9: 'Ginbot',
+    month10: 'Sene',
+    month11: 'Hamle',
+    month12: 'Nehase',
+    month13: 'Pagume',
+
     // Misc
     loading: 'Loading...',
     retry: 'Retry',
@@ -251,6 +270,25 @@ export const translations = {
       'ወደ ዋና ማያ ገጽዎ ያክሉ ለፈጣን የትምህርት ቤት ክፍያ',
     install: 'አፕሊኬሽን ጫን',
     notNow: 'አሁን አይደለም',
+
+    // Calendar & Months
+    calendarType: 'የትምህርት ዘመን ካላንደር',
+    ethiopianCalendar: 'የኢትዮጵያ ካላንደር (መስከረም – ነሐሴ / ጳጉሜ)',
+    gregorianCalendar: 'የጎርጎሪዮስ ካላንደር (ጃንዩወሪ – ዲሴምበር)',
+    calendarHelp: 'የክፍያ ጊዜዎችን፣ ወራትን እና የትምህርት ዓመት አቀራረብን በሁሉም ዳሽቦርዶችና ደረሰኞች ላይ ይቆጣጠራል።',
+    month1: 'መስከረም',
+    month2: 'ጥቅምት',
+    month3: 'ኅዳር',
+    month4: 'ታኅሣሥ',
+    month5: 'ጥር',
+    month6: 'የካቲት',
+    month7: 'መጋቢት',
+    month8: 'ሚያዝያ',
+    month9: 'ግንቦት',
+    month10: 'ሰኔ',
+    month11: 'ሐምሌ',
+    month12: 'ነሐሴ',
+    month13: 'ጳጉሜ',
 
     // Misc
     loading: 'እየጫነ ነው...',

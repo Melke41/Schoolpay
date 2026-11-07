@@ -2,6 +2,7 @@ package com.schoolpay.controller;
 
 import com.schoolpay.dto.ApiResponse;
 import com.schoolpay.util.EthiopiaRegions;
+import com.schoolpay.util.EthiopianCalendarUtil;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,6 +13,17 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/reference")
 public class ReferenceController {
+
+    // GET /api/reference/calendar-info
+    // PUBLIC — no auth required
+    // Returns current Ethiopian & Gregorian calendar reference info
+    @GetMapping("/calendar-info")
+    public ResponseEntity<ApiResponse<EthiopianCalendarUtil.CalendarInfo>> getCalendarInfo() {
+        return ResponseEntity.ok(ApiResponse.success(
+            EthiopianCalendarUtil.getCalendarInfo(),
+            "Calendar reference retrieved successfully"
+        ));
+    }
 
     // GET /api/reference/regions
     // PUBLIC — no auth required

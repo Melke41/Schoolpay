@@ -11,9 +11,12 @@ import com.schoolpay.service.*;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,8 +110,21 @@ public class FeeModelGoldenRegressionTest extends AbstractPostgresIT {
     private int m2; // 1 month ago
     private int y2;
 
+    private MockedStatic<LocalDate> mockedLocalDate;
+
+    @AfterEach
+    void tearDown() {
+        if (mockedLocalDate != null) {
+            mockedLocalDate.close();
+        }
+    }
+
     @BeforeEach
     void setUpSeededData() throws Exception {
+        LocalDate fixedDate = LocalDate.of(2026, 10, 23);
+        mockedLocalDate = Mockito.mockStatic(LocalDate.class, Mockito.CALLS_REAL_METHODS);
+        mockedLocalDate.when(LocalDate::now).thenReturn(fixedDate);
+
         // Reset DB tables and sequences
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
@@ -133,6 +149,7 @@ public class FeeModelGoldenRegressionTest extends AbstractPostgresIT {
                 .name("Alpha Academy")
                 .phone("0911000001")
                 .subscriptionStatus("ACTIVE")
+                .calendarType(CalendarType.GREGORIAN)
                 .build());
         schoolAId = schoolA.getId();
 
@@ -140,6 +157,7 @@ public class FeeModelGoldenRegressionTest extends AbstractPostgresIT {
                 .name("Beta Academy")
                 .phone("0911000002")
                 .subscriptionStatus("ACTIVE")
+                .calendarType(CalendarType.GREGORIAN)
                 .build());
         schoolBId = schoolB.getId();
 

@@ -6,13 +6,14 @@ import { initiatePayment, sandboxConfirm, sandboxConfirmCbe, checkPaymentStatus 
 import type { FeeStatusItem } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton } from '../../components/common';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { formatBillingPeriod } from '../../utils/calendar';
 import { showError, getErrorMessage } from '../../utils/toast';
 
 export const ParentPayPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const paramStudentId = searchParams.get('studentId') ? Number(searchParams.get('studentId')) : null;
   const paramFeeTypeId = searchParams.get('feeTypeId') ? Number(searchParams.get('feeTypeId')) : null;
@@ -464,7 +465,7 @@ export const ParentPayPage: React.FC = () => {
             <div className="flex justify-between text-gray-600">
               <span>Period:</span>
               <span className="font-semibold text-gray-900">
-                {feeStatus?.currentMonthName} {feeStatus?.currentYear}
+                {formatBillingPeriod(feeStatus?.currentMonth, feeStatus?.currentYear, 'ETHIOPIAN', language)}
               </span>
             </div>
             {/* Base Fee */}

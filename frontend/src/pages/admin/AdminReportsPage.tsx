@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getActiveStudents } from '../../api/students';
+import { getSchoolBranding } from '../../api/branding';
+import { getAcademicMonthOptions, getAcademicYearOptions, getCurrentAcademicPeriod } from '../../utils/calendar';
 import {
   downloadAnnualReport,
   downloadStudentLedger,
@@ -12,13 +14,26 @@ import type { Student } from '../../types';
 import { showSuccess, showError, getErrorMessage } from '../../utils/toast';
 
 export const AdminReportsPage = () => {
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth() + 1;
+  const { data: brandingData } = useQuery({
+    queryKey: ['school-branding'],
+    queryFn: getSchoolBranding,
+  });
+  const calendarType = brandingData?.data?.data?.calendarType || 'ETHIOPIAN';
 
-  const [annualYear, setAnnualYear] = useState<number>(currentYear);
-  const [monthlyMonth, setMonthlyMonth] = useState<number>(currentMonth);
-  const [monthlyYear, setMonthlyYear] = useState<number>(currentYear);
+  const initialPeriod = getCurrentAcademicPeriod(calendarType);
+  const [annualYear, setAnnualYear] = useState<number>(initialPeriod.year);
+  const [monthlyMonth, setMonthlyMonth] = useState<number>(initialPeriod.billingMonth);
+  const [monthlyYear, setMonthlyYear] = useState<number>(initialPeriod.year);
   const [selectedStudentId, setSelectedStudentId] = useState<number | ''>('');
+
+  useEffect(() => {
+    if (brandingData?.data?.data?.calendarType) {
+      const p = getCurrentAcademicPeriod(brandingData.data.data.calendarType);
+      setAnnualYear(p.year);
+      setMonthlyMonth(p.billingMonth);
+      setMonthlyYear(p.year);
+    }
+  }, [brandingData?.data?.data?.calendarType]);
 
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
 
@@ -42,22 +57,8 @@ export const AdminReportsPage = () => {
     }
   };
 
-  const months = [
-    { value: 1, label: 'January' },
-    { value: 2, label: 'February' },
-    { value: 3, label: 'March' },
-    { value: 4, label: 'April' },
-    { value: 5, label: 'May' },
-    { value: 6, label: 'June' },
-    { value: 7, label: 'July' },
-    { value: 8, label: 'August' },
-    { value: 9, label: 'September' },
-    { value: 10, label: 'October' },
-    { value: 11, label: 'November' },
-    { value: 12, label: 'December' },
-  ];
-
-  const years = [currentYear - 2, currentYear - 1, currentYear, currentYear + 1];
+  const months = getAcademicMonthOptions(calendarType);
+  const years = getAcademicYearOptions(calendarType);
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">

@@ -8,11 +8,13 @@ import com.lowagie.text.pdf.draw.LineSeparator;
 import com.schoolpay.dto.ReceiptData;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.model.CalendarType;
 import com.schoolpay.model.Payment;
 import com.schoolpay.model.School;
 import com.schoolpay.model.Student;
 import com.schoolpay.model.FeeType;
 import com.schoolpay.repository.PaymentRepository;
+import com.schoolpay.util.EthiopianCalendarUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -83,7 +85,10 @@ public class ReceiptService {
         FeeType feeType = payment.getFeeType();
 
         int monthVal = payment.getMonth() != null ? payment.getMonth() : 1;
-        String monthName = Month.of(monthVal).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        CalendarType calType = school != null && school.getCalendarType() != null
+                ? school.getCalendarType()
+                : CalendarType.ETHIOPIAN;
+        String monthName = EthiopianCalendarUtil.getMonthName(monthVal, calType, "en");
         String receiptNumber = String.format("SP-%d-%06d", payment.getYear() != null ? payment.getYear() : 2025, payment.getId());
 
         String academicYear = (feeType != null && feeType.getAcademicYear() != null && !feeType.getAcademicYear().isEmpty())

@@ -7,6 +7,7 @@ import {
   deleteSchoolLogo,
 } from '../../api';
 import type { SchoolBrandingRequest } from '../../api';
+import type { CalendarType } from '../../utils/calendar';
 import { Button } from '../../components/common/Button';
 import {
   showSuccess,
@@ -33,6 +34,7 @@ export const SchoolBrandingPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [tagline, setTagline] = useState('');
   const [primaryColor, setPrimaryColor] = useState('#1A56DB');
+  const [calendarType, setCalendarType] = useState<CalendarType>('ETHIOPIAN');
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
@@ -45,6 +47,7 @@ export const SchoolBrandingPage: React.FC = () => {
       setPhone(branding.phone || '');
       setTagline(branding.tagline || '');
       setPrimaryColor(branding.primaryColor || '#1A56DB');
+      setCalendarType(branding.calendarType || 'ETHIOPIAN');
     }
   }, [branding]);
 
@@ -129,6 +132,7 @@ export const SchoolBrandingPage: React.FC = () => {
       phone,
       tagline,
       primaryColor,
+      calendarType,
     });
   };
 
@@ -302,6 +306,64 @@ export const SchoolBrandingPage: React.FC = () => {
             <p className="text-xs text-gray-500">
               This color appears in your receipts, badges, and PDF reports.
             </p>
+          </div>
+        </div>
+
+        {/* Card: Academic Calendar */}
+        <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 space-y-4">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-500 tracking-wider uppercase">Academic Calendar</h2>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Choose the calendar standard used for billing cycles, fee reminders, receipts, and payment schedules.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label
+              className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition ${
+                calendarType === 'ETHIOPIAN'
+                  ? 'border-blue-600 bg-blue-50/40 text-blue-900'
+                  : 'border-gray-200 hover:border-gray-300 bg-white text-gray-700'
+              }`}
+            >
+              <input
+                type="radio"
+                name="calendarType"
+                value="ETHIOPIAN"
+                checked={calendarType === 'ETHIOPIAN'}
+                onChange={() => setCalendarType('ETHIOPIAN')}
+                className="mt-1 text-blue-600 focus:ring-blue-500"
+              />
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">Ethiopian Calendar (መስከረም – ነሐሴ / ጳጉሜ)</p>
+                <p className="text-xs text-gray-500">
+                  Default in Ethiopia. Uses Ethiopian months (1 = Meskerem ... 13 = Pagume) and Ethiopian academic years (e.g. 2017 E.C.).
+                </p>
+              </div>
+            </label>
+
+            <label
+              className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition ${
+                calendarType === 'GREGORIAN'
+                  ? 'border-blue-600 bg-blue-50/40 text-blue-900'
+                  : 'border-gray-200 hover:border-gray-300 bg-white text-gray-700'
+              }`}
+            >
+              <input
+                type="radio"
+                name="calendarType"
+                value="GREGORIAN"
+                checked={calendarType === 'GREGORIAN'}
+                onChange={() => setCalendarType('GREGORIAN')}
+                className="mt-1 text-blue-600 focus:ring-blue-500"
+              />
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">Gregorian Calendar (January – December)</p>
+                <p className="text-xs text-gray-500">
+                  For international schools. Uses standard Western calendar months and years (e.g. 2024/2025).
+                </p>
+              </div>
+            </label>
           </div>
         </div>
 

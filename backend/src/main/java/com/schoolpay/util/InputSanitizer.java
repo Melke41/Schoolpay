@@ -98,15 +98,17 @@ public class InputSanitizer {
         return cleaned;
     }
 
-    // Validate year is reasonable
+    // Validate year is reasonable (supports both Ethiopian and Gregorian academic years)
     public void validateYear(Integer year) {
         if (year == null) {
             throw new IllegalArgumentException("Year cannot be null");
         }
-        int currentYear = LocalDate.now().getYear();
-        if (year < 2020 || year > currentYear + 1) {
-            throw new IllegalArgumentException(
-                "Invalid year: " + year);
+        int currentGregorianYear = LocalDate.now().getYear();
+        int currentEthiopianYear = EthiopianCalendarUtil.getCurrentEthiopianYear();
+        boolean validEthiopian = year >= 2015 && year <= currentEthiopianYear + 2;
+        boolean validGregorian = year >= 2020 && year <= currentGregorianYear + 1;
+        if (!validEthiopian && !validGregorian) {
+            throw new IllegalArgumentException("Invalid year: " + year);
         }
     }
 

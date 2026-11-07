@@ -7,16 +7,12 @@ import { Card, Button, PaymentMethodBadge, Skeleton } from '../../components/com
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
 import { useLanguage } from '../../i18n/LanguageContext';
-
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
+import { formatBillingPeriod } from '../../utils/calendar';
 
 export const ParentPaymentResultPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const urlStatus = searchParams.get('status');
   const txRef = searchParams.get('txRef') || '';
@@ -47,8 +43,8 @@ export const ParentPaymentResultPage: React.FC = () => {
     });
   };
 
-  const periodText = payment?.month
-    ? `${MONTH_NAMES[payment.month - 1]} ${payment.year}`
+  const periodText = payment?.month && payment?.year
+    ? formatBillingPeriod(payment.month, payment.year, 'ETHIOPIAN', language)
     : payment?.year ? `${payment.year}` : '';
 
   const formattedPaidAt = payment?.paidAt

@@ -46,6 +46,11 @@ public class School extends BaseEntity {
     @Builder.Default
     private String primaryColor = "#1A56DB";
 
+    @Column(name = "calendar_type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private CalendarType calendarType = CalendarType.ETHIOPIAN;
+
     @Column(name = "settlement_method")
     @Builder.Default
     private String settlementMethod = "VIA_SCHOOLPAY";

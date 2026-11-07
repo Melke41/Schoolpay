@@ -1,5 +1,6 @@
 package com.schoolpay.dto;
 
+import com.schoolpay.model.CalendarType;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -16,6 +17,7 @@ public class SchoolBrandingResponse {
     private String logoUrl;
     private String tagline;
     private String primaryColor;
+    private CalendarType calendarType;
     private String subscriptionStatus;
     private LocalDate subscriptionEndDate;
 }

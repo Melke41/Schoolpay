@@ -62,5 +62,7 @@ public class SqlInjectionAuditTest extends com.schoolpay.AbstractPostgresIT {
             inputSanitizer.validateYear(2099));
         assertDoesNotThrow(() -> 
             inputSanitizer.validateYear(2026));
+        assertDoesNotThrow(() -> 
+            inputSanitizer.validateYear(2017));
     }
 }

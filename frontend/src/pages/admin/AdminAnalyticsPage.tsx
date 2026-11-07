@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   AreaChart,
@@ -13,6 +13,8 @@ import {
 } from 'recharts';
 import { getSchoolAnalytics } from '../../api/analytics';
 import { sendStudentReminder } from '../../api/reminders';
+import { getSchoolBranding } from '../../api/branding';
+import { getCurrentAcademicPeriod } from '../../utils/calendar';
 import { Card, Button, Skeleton, QueryError, Badge } from '../../components/common';
 import { showSuccess, showError, getErrorMessage, toastMessages } from '../../utils/toast';
 
@@ -29,7 +31,20 @@ const methodLabels: Record<string, string> = {
 };
 
 export const AdminAnalyticsPage = () => {
-  const [year, setYear] = useState<number>(new Date().getFullYear());
+  const { data: brandingData } = useQuery({
+    queryKey: ['school-branding'],
+    queryFn: getSchoolBranding,
+  });
+  const calendarType = brandingData?.data?.data?.calendarType || 'ETHIOPIAN';
+
+  const [year, setYear] = useState<number>(getCurrentAcademicPeriod(calendarType).year);
+
+  useEffect(() => {
+    if (brandingData?.data?.data?.calendarType) {
+      setYear(getCurrentAcademicPeriod(brandingData.data.data.calendarType).year);
+    }
+  }, [brandingData?.data?.data?.calendarType]);
+
   const [remindingId, setRemindingId] = useState<number | null>(null);
   const [remindedIds, setRemindedIds] = useState<Set<number>>(new Set());
 

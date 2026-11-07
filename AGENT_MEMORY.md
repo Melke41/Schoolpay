@@ -1501,6 +1501,55 @@ performant, deployable multi-school SaaS platform.
   - All 5 advisory locks tested under concurrent execution and Hikari pool size 3 (`Step6cAdvisoryLockAndConstraintsIT`).
   - Frontend production build verified (`npm run build`).
 
+### Phase 12 Step 1 — Ethiopian Academic Calendar & Billing Periods (COMPLETED)
+- **Git Branch**: `phase12-step1` (branched from `origin/phase11-step6c` / `d818617`).
+- **Core Architecture & Calendar Engine**:
+  - `CalendarType` enum: `ETHIOPIAN`, `GREGORIAN`.
+  - `EthiopianCalendarUtil`:
+    - Julian Day Number (JDN) mathematical conversion algorithm (epoch offset `1723856L`).
+    - Bilingual month support (English & Amharic): Month 1 = Meskerem (መስከረም) through Month 12 = Nehase (ነሐሴ), Month 13 = Pagume (ጳጉሜ).
+    - `getCurrentEthiopianDate()`, `getCurrentEthiopianYear()`, `getCurrentEthiopianMonth()`.
+    - `getCurrentEthiopianBillingMonth()`: Month 13 (Pagume) capped at 12 to map into standard 1–12 monthly billing cycles.
+    - `formatPeriod(int month, int year, CalendarType type, String lang)`: Formats periods as `Month Year` (e.g. `Tikimt 2017` / `ጥቅምት 2017` or `October 2026`).
+    - `getCalendarInfo()`: Exposes current Ethiopian date, current academic billing month/year, and bilingual month names metadata.
+- **Database Migration**:
+  - `V14__add_calendar_type_to_schools.sql`:
+    - Adds `calendar_type VARCHAR(20) NOT NULL DEFAULT 'ETHIOPIAN'` to `schools`.
+    - Adds check constraint `chk_schools_calendar_type CHECK (calendar_type IN ('ETHIOPIAN', 'GREGORIAN'))`.
+- **Backend Service & API Updates**:
+  - `School.java`: Added `calendarType` column with `CalendarType` enum mapping.
+  - DTOs: `SchoolResponse`, `SchoolBrandingRequest`, `SchoolBrandingResponse`, `CreateSchoolRequest`, `UpdateSchoolRequest` updated with `calendarType`.
+  - `SchoolService`: Exposes and updates school calendar type.
+  - `InputSanitizer.validateYear(int year)`: Supports valid Ethiopian academic years (`2015 <= year <= currentEthiopianYear + 2`) as well as valid Gregorian years (`2020 <= year <= currentGregorianYear + 1`).
+  - Period formatting updated across:
+    - `ReceiptService`: Formats billing periods based on school's `calendarType`.
+    - `ReportService`: Resolves bilingual Ethiopian/Gregorian month names for reports.
+    - `NotificationService`: Period names formatted via `calendarType`.
+    - `PreDueReminderService`: Reminder messages format period using school's `calendarType`.
+    - `PaymentService` & `PaymentProcessingService`: Receipts and payment reference periods format using school's `calendarType`.
+  - `ReferenceController`: Public endpoint `GET /api/reference/calendar-info`.
+- **Frontend Utilities & UI Integration**:
+  - `frontend/src/utils/calendar.ts`: JDN mathematical conversion, bilingual month definitions (`ETHIOPIAN_MONTHS`, `GREGORIAN_MONTHS`), `getCurrentAcademicPeriod`, `getAcademicMonthOptions`, `getAcademicYearOptions`, `formatBillingPeriod`.
+  - `frontend/src/i18n/translations.ts`: Added English and Amharic translations for months 1–13, calendar types, and selector labels.
+  - `SchoolBrandingPage.tsx`: Added Ethiopian vs Gregorian calendar selection card with live descriptions.
+  - Updated pages to use school's calendar mode and period helpers:
+    - `AdminPaymentsPage.tsx`
+    - `AdminReportsPage.tsx`
+    - `AdminDashboardPage.tsx`
+    - `AdminAnalyticsPage.tsx`
+    - `ParentHomePage.tsx`
+    - `ParentPayPage.tsx`
+    - `ParentHistoryPage.tsx`
+    - `ParentPaymentResultPage.tsx`
+- **Testing & Verification**:
+  - `EthiopianCalendarUtilTest`: 5/5 unit tests passed.
+  - `SqlInjectionAuditTest`: 5/5 security audit tests passed.
+  - `SchoolBrandingTest`: 7/7 passed.
+  - `ReceiptServiceTest`: 3/3 passed.
+  - `ReportServiceTest`: 4/4 passed (covering both Gregorian and Ethiopian calendars).
+  - `FeeModelGoldenRegressionTest`: 7/7 golden snapshots passed.
+  - Frontend production build (`npm run build`): Vite production bundle generated with 0 TypeScript errors.
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"

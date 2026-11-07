@@ -1,5 +1,6 @@
 import apiClient from './client';
 import type { ApiResponse } from '../types';
+import type { CalendarType } from '../utils/calendar';
 
 export interface SchoolBrandingResponse {
   schoolId: number;
@@ -9,6 +10,7 @@ export interface SchoolBrandingResponse {
   logoUrl: string | null;
   tagline: string | null;
   primaryColor: string | null;
+  calendarType?: CalendarType;
   subscriptionStatus: string;
   subscriptionEndDate: string | null;
 }
@@ -19,6 +21,7 @@ export interface SchoolBrandingRequest {
   phone?: string;
   tagline?: string;
   primaryColor?: string;
+  calendarType?: CalendarType;
 }
 
 export const getSchoolBranding = () =>

@@ -1,5 +1,6 @@
 package com.schoolpay.dto;
 
+import com.schoolpay.model.CalendarType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,6 +22,7 @@ public class SchoolResponse {
     private String phone;
     private String city;
     private String region;
+    private CalendarType calendarType;
     private String subscriptionStatus;
     private LocalDate subscriptionEndDate;
     private String settlementMethod;

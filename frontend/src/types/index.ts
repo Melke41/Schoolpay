@@ -7,6 +7,8 @@ export interface User {
   parentId?: number;
 }
 
+export type CalendarType = 'ETHIOPIAN' | 'GREGORIAN';
+
 export interface School {
   id: number;
   name: string;
@@ -15,6 +17,7 @@ export interface School {
   phone: string | null;
   city?: string | null;
   region?: string | null;
+  calendarType?: CalendarType;
   subscriptionStatus: 'ACTIVE' | 'INACTIVE' | 'TRIAL';
   subscriptionEndDate: string | null;
   settlementMethod?: 'DIRECT_TO_SCHOOL' | 'VIA_SCHOOLPAY' | string;

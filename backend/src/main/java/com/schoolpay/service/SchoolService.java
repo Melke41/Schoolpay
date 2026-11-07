@@ -7,6 +7,7 @@ import com.schoolpay.dto.SchoolBrandingRequest;
 import com.schoolpay.dto.SchoolBrandingResponse;
 import com.schoolpay.dto.SchoolResponse;
 import com.schoolpay.exception.ResourceNotFoundException;
+import com.schoolpay.model.CalendarType;
 import com.schoolpay.model.School;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
@@ -86,6 +87,7 @@ public class SchoolService {
                 .city(city)
                 .region(region)
                 .logoUrl(request.getLogoUrl())
+                .calendarType(request.getCalendarType() != null ? request.getCalendarType() : CalendarType.ETHIOPIAN)
                 .subscriptionStatus("TRIAL")
                 .subscriptionEndDate(LocalDate.now().plusDays(30))
                 .settlementMethod(request.getSettlementMethod() != null ? request.getSettlementMethod() : "VIA_SCHOOLPAY")
@@ -193,6 +195,12 @@ public class SchoolService {
                 changes.put("tagline", tagline.trim());
             }
             school.setTagline(tagline.trim());
+        }
+        if (request.getCalendarType() != null) {
+            if (school.getCalendarType() != request.getCalendarType()) {
+                changes.put("calendarType", request.getCalendarType().name());
+            }
+            school.setCalendarType(request.getCalendarType());
         }
 
         School savedSchool = schoolRepository.save(school);
@@ -310,6 +318,7 @@ public class SchoolService {
                 .logoUrl(school.getLogoUrl())
                 .tagline(school.getTagline())
                 .primaryColor(school.getPrimaryColor() != null ? school.getPrimaryColor() : "#1A56DB")
+                .calendarType(school.getCalendarType() != null ? school.getCalendarType() : CalendarType.ETHIOPIAN)
                 .subscriptionStatus(school.getSubscriptionStatus())
                 .subscriptionEndDate(school.getSubscriptionEndDate())
                 .build();
@@ -435,6 +444,9 @@ public class SchoolService {
         if (request.getMerchantAccountRef() != null) {
             school.setMerchantAccountRef(request.getMerchantAccountRef().trim());
         }
+        if (request.getCalendarType() != null) {
+            school.setCalendarType(request.getCalendarType());
+        }
 
         School saved = schoolRepository.save(school);
         return mapToResponse(saved);
@@ -449,6 +461,7 @@ public class SchoolService {
                 .phone(school.getPhone())
                 .city(school.getCity())
                 .region(school.getRegion())
+                .calendarType(school.getCalendarType() != null ? school.getCalendarType() : CalendarType.ETHIOPIAN)
                 .subscriptionStatus(school.getSubscriptionStatus())
                 .subscriptionEndDate(school.getSubscriptionEndDate())
                 .settlementMethod(school.getSettlementMethod() != null ? school.getSettlementMethod() : "VIA_SCHOOLPAY")

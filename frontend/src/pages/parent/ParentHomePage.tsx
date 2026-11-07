@@ -12,16 +12,12 @@ import { Card, Button, Badge, Modal, Skeleton, EmptyState, PaymentMethodBadge } 
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
 import { useLanguage } from '../../i18n/LanguageContext';
-
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+import { formatBillingPeriod } from '../../utils/calendar';
 
 export const ParentHomePage = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [selectedPaymentForReceipt, setSelectedPaymentForReceipt] = useState<PaymentResponse | null>(null);
 
@@ -57,9 +53,7 @@ export const ParentHomePage = () => {
   };
 
   const formatHistoryMonth = (m: number | null, y: number | null) => {
-    if (!m) return '-';
-    const name = MONTH_NAMES[m - 1] || `Month ${m}`;
-    return `${name.slice(0, 3)} ${y || ''}`;
+    return formatBillingPeriod(m, y, 'ETHIOPIAN', language);
   };
 
   const getStatusBadgeVariant = (statusColor: 'green' | 'amber' | 'red') => {

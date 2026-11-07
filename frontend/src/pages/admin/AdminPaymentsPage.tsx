@@ -4,21 +4,32 @@ import { getPayments, getPaymentSummary, recordCashPayment, downloadReceipt, dow
 import { sendBulkReminders, type ReminderResult } from '../../api/reminders';
 import { getActiveStudents } from '../../api/students';
 import { getActiveFees } from '../../api/fees';
+import { getSchoolBranding } from '../../api/branding';
+import { getAcademicMonthOptions, formatBillingPeriod, getCurrentAcademicPeriod } from '../../utils/calendar';
 import type { RecordCashPaymentRequest } from '../../types';
 import { Button, Card, Input, Modal, Skeleton, EmptyState, QueryError, PaymentMethodBadge, Pagination } from '../../components/common';
 import { showSuccess, showError, toastMessages, getErrorMessage } from '../../utils/toast';
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
 export const AdminPaymentsPage = () => {
   const queryClient = useQueryClient();
 
-  const currentDate = new Date();
-  const [month, setMonth] = useState(currentDate.getMonth() + 1);
-  const [year, setYear] = useState(currentDate.getFullYear());
+  const { data: brandingData } = useQuery({
+    queryKey: ['school-branding'],
+    queryFn: getSchoolBranding,
+  });
+  const calendarType = brandingData?.data?.data?.calendarType || 'ETHIOPIAN';
+
+  const initialPeriod = getCurrentAcademicPeriod(calendarType);
+  const [month, setMonth] = useState(initialPeriod.billingMonth);
+  const [year, setYear] = useState(initialPeriod.year);
+
+  useEffect(() => {
+    if (brandingData?.data?.data?.calendarType) {
+      const p = getCurrentAcademicPeriod(brandingData.data.data.calendarType);
+      setMonth(p.billingMonth);
+      setYear(p.year);
+    }
+  }, [brandingData?.data?.data?.calendarType]);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
@@ -145,8 +156,7 @@ export const AdminPaymentsPage = () => {
   };
 
   const formatMonthYear = (m: number, y: number) => {
-    const monthName = MONTH_NAMES[m - 1] || `Month ${m}`;
-    return `${monthName} ${y}`;
+    return formatBillingPeriod(m, y, calendarType);
   };
 
   const getMethodBadge = (method: string) => {
@@ -202,9 +212,9 @@ export const AdminPaymentsPage = () => {
               }}
               className="text-sm font-medium text-gray-900 bg-transparent focus:outline-none cursor-pointer flex-1"
             >
-              {MONTH_NAMES.map((name, idx) => (
-                <option key={idx + 1} value={idx + 1}>
-                  {name}
+              {getAcademicMonthOptions(calendarType).map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
                 </option>
               ))}
             </select>
@@ -467,9 +477,9 @@ export const AdminPaymentsPage = () => {
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
                 required
               >
-                {MONTH_NAMES.map((name, idx) => (
-                  <option key={idx + 1} value={idx + 1}>
-                    {name}
+                {getAcademicMonthOptions(calendarType).map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
                   </option>
                 ))}
               </select>

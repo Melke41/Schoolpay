@@ -14,19 +14,20 @@ import { Button, EmptyState, PaymentMethodBadge, Pagination } from '../../compon
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
 import { useLanguage } from '../../i18n/LanguageContext';
-
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+import {
+  formatBillingPeriod,
+  getAcademicMonthOptions,
+  getAcademicYearOptions,
+  getCurrentAcademicPeriod,
+} from '../../utils/calendar';
 
 export const ParentHistoryPage = () => {
   const navigate = useNavigate();
   const { linkedStudents } = useAuthStore();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
-  const currentYear = new Date().getFullYear();
-  const [selectedYear, setSelectedYear] = useState<number>(currentYear);
+  const currentAcademic = getCurrentAcademicPeriod('ETHIOPIAN');
+  const [selectedYear, setSelectedYear] = useState<number>(currentAcademic.year);
 
   // Filters for normal history
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
@@ -122,8 +123,7 @@ export const ParentHistoryPage = () => {
       const year = p.year || new Date(p.createdAt).getFullYear();
       const month = p.month || new Date(p.createdAt).getMonth() + 1;
       const key = `${year}-${String(month).padStart(2, '0')}`;
-      const monthName = MONTH_NAMES[month - 1] || `Month ${month}`;
-      const label = `${monthName} ${year}`;
+      const label = formatBillingPeriod(month, year, 'ETHIOPIAN', language);
 
       if (!groups[key]) {
         groups[key] = { label, year, month, items: [] };
@@ -157,12 +157,8 @@ export const ParentHistoryPage = () => {
   };
 
   const yearOptions = useMemo(() => {
-    const years: number[] = [];
-    for (let y = currentYear; y >= currentYear - 3; y--) {
-      years.push(y);
-    }
-    return years;
-  }, [currentYear]);
+    return getAcademicYearOptions('ETHIOPIAN');
+  }, []);
 
   if (isLoading) {
     return (
@@ -221,7 +217,7 @@ export const ParentHistoryPage = () => {
               <button
                 type="button"
                 onClick={() => setSelectedYear((y) => y + 1)}
-                disabled={selectedYear >= currentYear}
+                disabled={selectedYear >= currentAcademic.year}
                 className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer text-sm font-semibold"
                 aria-label="Next year"
               >
@@ -316,9 +312,9 @@ export const ParentHistoryPage = () => {
               className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-gray-200 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
             >
               <option value="">All Months</option>
-              {MONTH_NAMES.map((name, idx) => (
-                <option key={name} value={idx + 1}>
-                  {name}
+              {getAcademicMonthOptions('ETHIOPIAN', language).map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
                 </option>
               ))}
             </select>

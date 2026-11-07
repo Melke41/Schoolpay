@@ -1,5 +1,6 @@
 package com.schoolpay.dto;
 
+import com.schoolpay.model.CalendarType;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,6 +21,7 @@ public class CreateSchoolRequest {
     private String city;
     private String region;
     private String logoUrl;
+    private CalendarType calendarType;
     private String settlementMethod;
     private String merchantAccountRef;
 }

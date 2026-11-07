@@ -2,12 +2,14 @@ package com.schoolpay.service;
 
 import com.schoolpay.annotation.CrossTenantAccess;
 import com.schoolpay.fee.DueDateCalculator;
+import com.schoolpay.model.CalendarType;
 import com.schoolpay.model.School;
 import com.schoolpay.model.SchoolPaymentSettings;
 import com.schoolpay.model.StudentCharge;
 import com.schoolpay.repository.SchoolPaymentSettingsRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentChargeRepository;
+import com.schoolpay.util.EthiopianCalendarUtil;
 import com.schoolpay.util.TenantContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -114,7 +116,10 @@ public class PreDueReminderService {
                     String parentPhone = charge.getStudent().getParentPhone();
                     String studentName = charge.getStudent().getFullName();
                     String feeName = charge.getFeeType() != null ? charge.getFeeType().getName() : "School Fee";
-                    String period = charge.getMonth() + "/" + charge.getYear();
+                    CalendarType calType = charge.getSchool() != null && charge.getSchool().getCalendarType() != null
+                            ? charge.getSchool().getCalendarType()
+                            : CalendarType.ETHIOPIAN;
+                    String period = EthiopianCalendarUtil.formatPeriod(charge.getMonth(), charge.getYear(), calType, "en");
 
                     charge.setReminderSentAt(now);
                     studentChargeRepository.save(charge);

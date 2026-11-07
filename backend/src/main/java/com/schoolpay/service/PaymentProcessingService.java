@@ -8,6 +8,7 @@ import com.schoolpay.model.*;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.PaymentReviewQueueRepository;
 import com.schoolpay.repository.WebhookEventRepository;
+import com.schoolpay.util.EthiopianCalendarUtil;
 import com.schoolpay.util.LogMasker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -238,12 +239,16 @@ public class PaymentProcessingService {
                     if (payment.getCharge() != null) {
                         remainingBalance = payment.getCharge().getAmountDue().subtract(payment.getCharge().getAmountPaid()).max(BigDecimal.ZERO);
                     }
+                    CalendarType calType = payment.getSchool() != null && payment.getSchool().getCalendarType() != null
+                            ? payment.getSchool().getCalendarType()
+                            : CalendarType.ETHIOPIAN;
+                    String period = EthiopianCalendarUtil.formatPeriod(payment.getMonth(), payment.getYear(), calType, "en");
                     notificationService.sendPaymentConfirmation(
                             parentPhone,
                             payment.getStudent().getFullName(),
                             payment.getAmount(),
                             payment.getFeeType() != null ? payment.getFeeType().getName() : "School Fee",
-                            getMonthName(payment.getMonth()) + " " + payment.getYear(),
+                            period,
                             payment.getTxRef(),
                             remainingBalance
                     );

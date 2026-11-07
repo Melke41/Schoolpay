@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getDashboardStats } from '../../api/dashboard';
 import { downloadReceipt } from '../../api/payments';
+import { getSchoolBranding } from '../../api/branding';
+import { getCurrentAcademicPeriod } from '../../utils/calendar';
 import { useAuthStore } from '../../store/authStore';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -56,9 +58,16 @@ export const AdminDashboardPage = () => {
     }
   };
 
+  const { data: brandingData } = useQuery({
+    queryKey: ['school-branding'],
+    queryFn: getSchoolBranding,
+  });
+  const calendarType = brandingData?.data?.data?.calendarType || 'ETHIOPIAN';
+  const currentPeriod = getCurrentAcademicPeriod(calendarType);
+
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const currentMonthName = new Date().toLocaleString('en-US', { month: 'long' });
+  const currentMonthName = currentPeriod.monthNameEn;
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['dashboard-stats'],

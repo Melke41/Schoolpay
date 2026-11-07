@@ -3,6 +3,7 @@ package com.schoolpay.service;
 import com.schoolpay.dto.*;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.model.Admin;
+import com.schoolpay.model.CalendarType;
 import com.schoolpay.model.FeeType;
 import com.schoolpay.model.Payment;
 import com.schoolpay.model.School;
@@ -13,6 +14,7 @@ import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
 import com.schoolpay.repository.StudentChargeRepository;
+import com.schoolpay.util.EthiopianCalendarUtil;
 import com.schoolpay.model.StudentCharge;
 import com.schoolpay.model.ChargeStatus;
 import lombok.RequiredArgsConstructor;
@@ -81,7 +83,8 @@ public class ReportService {
             }
         }
 
-        String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        CalendarType calType = school.getCalendarType() != null ? school.getCalendarType() : CalendarType.ETHIOPIAN;
+        String monthName = EthiopianCalendarUtil.getMonthName(month, calType, "en");
         String generatedAt = LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMMM d, yyyy 'at' h:mm a"));
 
         // 3. Get all PAID payments for school + month + year
@@ -1606,7 +1609,8 @@ public class ReportService {
             document.open();
 
             float usableWidth = PageSize.A4.getWidth() - 60;
-            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            CalendarType calType = CalendarType.ETHIOPIAN;
+            String monthName = EthiopianCalendarUtil.getMonthName(month, calType, "en");
 
             document.add(pdfBuilder.createHeaderBand(
                     school.getName(), "Outstanding Fees Report", monthName + " " + year, usableWidth));
@@ -1664,7 +1668,8 @@ public class ReportService {
 
             XSSFSheet sheet = wb.createSheet("Outstanding Fees");
             sheet.setDisplayGridlines(true);
-            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            CalendarType calType = CalendarType.ETHIOPIAN;
+            String monthName = EthiopianCalendarUtil.getMonthName(month, calType, "en");
 
             buildHeaderBlock(sheet, school.getName(), "Outstanding Fees Follow-up Report",
                     monthName + " " + year + " · " + list.size() + " Unpaid Fees (Parent Call List)", wb, colorMap, 10);
@@ -1816,7 +1821,8 @@ public class ReportService {
             document.open();
 
             float usableWidth = PageSize.A4.getWidth() - 50;
-            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            CalendarType calType = CalendarType.ETHIOPIAN;
+            String monthName = EthiopianCalendarUtil.getMonthName(month, calType, "en");
 
             document.add(pdfBuilder.createHeaderBand(
                     school.getName(), "Fee Collection Summary — Executive Report",
@@ -1957,7 +1963,8 @@ public class ReportService {
             CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
             CellStyle totalValue = createTotalValueStyle(wb, colorMap);
 
-            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            CalendarType calType = CalendarType.ETHIOPIAN;
+            String monthName = EthiopianCalendarUtil.getMonthName(month, calType, "en");
 
             // ── SHEET 1: Summary stats ──────────────────────────────────────────
             XSSFSheet sheet1 = wb.createSheet("Summary Stats");
@@ -2144,7 +2151,8 @@ public class ReportService {
             document.open();
 
             float usableWidth = PageSize.A4.getWidth() - 50;
-            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            CalendarType calType = CalendarType.ETHIOPIAN;
+            String monthName = EthiopianCalendarUtil.getMonthName(month, calType, "en");
 
             document.add(pdfBuilder.createHeaderBand(
                     "SchoolPay Platform Administration",
@@ -2265,7 +2273,8 @@ public class ReportService {
             CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
             CellStyle totalValue = createTotalValueStyle(wb, colorMap);
 
-            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            CalendarType calType = CalendarType.ETHIOPIAN;
+            String monthName = EthiopianCalendarUtil.getMonthName(month, calType, "en");
 
             // ── SHEET 1: All Payments ───────────────────────────────────────────
             XSSFSheet sheet1 = wb.createSheet("All Payments");
@@ -2678,7 +2687,8 @@ public class ReportService {
             CellStyle totalLabel = createTotalLabelStyle(wb, colorMap);
             CellStyle totalValue = createTotalValueStyle(wb, colorMap);
 
-            String monthName = Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+            CalendarType calType = CalendarType.ETHIOPIAN;
+            String monthName = EthiopianCalendarUtil.getMonthName(month, calType, "en");
 
             XSSFSheet sheet = wb.createSheet("Schools Performance");
             sheet.setDisplayGridlines(true);
