@@ -22,79 +22,14 @@ import {
   MessageSquareIcon,
   PaletteIcon,
   BanknotesIcon,
-  SchoolIcon,
-  BriefcaseIcon,
-  DownloadIcon,
-  CalendarIcon,
+  PayoneerHeroCarousel,
+  PayoneerFeatureCarousel,
 } from '../components/common';
 import { LanguageToggle } from '../components/parent/LanguageToggle';
 
 // ============================================================================
-// SIMULATED DATA FOR ENTERPRISE COMPONENTS
+// FAQS AND STATIC DATA
 // ============================================================================
-const HERO_TRANSACTIONS = [
-  {
-    student: 'Abebe Kebede',
-    grade: 'Grade 8 Tuition',
-    amount: 'ETB 1,200.00',
-    rail: 'Telebirr',
-    railColor: 'text-telebirr',
-    railBg: 'bg-telebirr-light text-telebirr',
-    receipt: 'SP-2017-004812',
-    status: 'VERIFIED & RECONCILED',
-    time: 'Just now',
-    icon: 'tb',
-  },
-  {
-    student: 'Sara Tadesse',
-    grade: 'School Bus (Zone A)',
-    amount: 'ETB 450.00',
-    rail: 'CBE Birr',
-    railColor: 'text-cbe',
-    railBg: 'bg-cbe-light text-cbe',
-    receipt: 'SP-2017-004813',
-    status: 'SMS DISPATCHED ✓',
-    time: '1m ago',
-    icon: 'CBE',
-  },
-  {
-    student: 'Dawit Haile',
-    grade: 'Grade 4 Tuition',
-    amount: 'ETB 950.00',
-    rail: 'Cash Desk',
-    railColor: 'text-emerald-600',
-    railBg: 'bg-emerald-50 text-emerald-700',
-    receipt: 'SP-2017-004814',
-    status: 'CASHIER SIGNED',
-    time: '2m ago',
-    icon: 'CASH',
-  },
-  {
-    student: 'Bethlehem Assefa',
-    grade: 'Annual Registration',
-    amount: 'ETB 1,500.00',
-    rail: 'Telebirr',
-    railColor: 'text-telebirr',
-    railBg: 'bg-telebirr-light text-telebirr',
-    receipt: 'SP-2017-004815',
-    status: 'VERIFIED & RECONCILED',
-    time: '3m ago',
-    icon: 'tb',
-  },
-  {
-    student: 'Yonas Bekele',
-    grade: 'Grade 2 Tuition',
-    amount: 'ETB 800.00',
-    rail: 'CBE Birr',
-    railColor: 'text-cbe',
-    railBg: 'bg-cbe-light text-cbe',
-    receipt: 'SP-2017-004816',
-    status: 'SMS DISPATCHED ✓',
-    time: '4m ago',
-    icon: 'CBE',
-  },
-];
-
 const FAQS = [
   {
     q_en: 'Does SchoolPay support the Ethiopian Academic Calendar (Meskerem to Sene)?',
@@ -142,19 +77,7 @@ export const LandingPage: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [heroInput, setHeroInput] = useState('');
 
-  // 1. Hero Live Ticking Stream
-  const [heroTxIndex, setHeroTxIndex] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setHeroTxIndex((prev) => (prev + 1) % HERO_TRANSACTIONS.length);
-    }, 3200);
-    return () => clearInterval(timer);
-  }, []);
-
-  // 2. Multi-Persona Sandbox
-  const [activePersona, setActivePersona] = useState<'director' | 'cashier' | 'parent'>('director');
-
-  // 3. Live Payment & Webhook Simulator
+  // 1. Live Payment & Webhook Simulator
   const [simRail, setSimRail] = useState<'telebirr' | 'cbe' | 'cash'>('telebirr');
   const [simStep, setSimStep] = useState<number>(0);
   const [isSimulating, setIsSimulating] = useState(false);
@@ -208,8 +131,6 @@ export const LandingPage: React.FC = () => {
     if (user.role === 'SCHOOL_ADMIN') return navigate('/admin/dashboard');
     return navigate('/parent/home');
   };
-
-  const currentHeroTx = HERO_TRANSACTIONS[heroTxIndex];
 
   return (
     <div className="min-h-screen bg-pearl flex flex-col selection:bg-electric-500 selection:text-white overflow-x-hidden">
@@ -462,490 +383,123 @@ export const LandingPage: React.FC = () => {
               </RevealOnScroll>
             </div>
 
-            {/* Right Column: Interactive 3D Tilt Card + Live Cycling Feed */}
+            {/* Right Column: 3D Circling Card Carousel (Exact Payoneer Hero Halo Track) */}
             <div className="lg:col-span-5 relative flex justify-center">
-              <RevealOnScroll direction="scale" delay={150} duration={800} className="w-full max-w-md">
-                <InteractiveTiltCard
-                  maxTilt={5}
-                  glowColor="rgba(70, 49, 155, 0.15)"
-                  className="w-full bg-white border border-[#E1E7EC] rounded-3xl p-6 shadow-[0_12px_40px_rgba(21,21,27,0.08)] relative z-10 space-y-5 text-[#15151B]"
-                >
-                  {/* Header */}
-                  <div className="flex items-center justify-between border-b border-[#E1E7EC] pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-[#F3F2F9] border border-[#CBBEFF] flex items-center justify-center text-[#46319B] font-extrabold text-sm shadow-xs">
-                        SP
-                      </div>
-                      <div>
-                        <p className="text-xs text-[#5C6F84] font-medium">Bole Community Academy</p>
-                        <h4 className="text-sm font-bold text-[#15151B]">Executive Collection Hub</h4>
-                      </div>
-                    </div>
-                    <Badge variant="success" size="sm" dot>
-                      2017 E.C. Active
-                    </Badge>
-                  </div>
-
-                  {/* KPI Metrics with Live Animated Counters */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-[#F3F2F9] rounded-2xl p-3.5 border border-[#E1E7EC]">
-                      <p className="text-[11px] text-[#5C6F84] uppercase font-semibold">Total Collected</p>
-                      <p className="text-xl font-bold text-[#15151B] fintech-num mt-1">
-                        <AnimatedCounter value={1482500} prefix="ETB " decimals={2} />
-                      </p>
-                      <p className="text-[10px] text-[#059669] mt-1 flex items-center gap-1 font-medium">
-                        <span>↑ 24.6%</span>
-                        <span className="text-[#5C6F84]">vs last term</span>
-                      </p>
-                    </div>
-                    <div className="bg-[#F3F2F9] rounded-2xl p-3.5 border border-[#E1E7EC]">
-                      <p className="text-[11px] text-[#5C6F84] uppercase font-semibold">On-Time Rate</p>
-                      <p className="text-xl font-bold text-[#059669] fintech-num mt-1">
-                        <AnimatedCounter value={94.2} suffix="%" decimals={1} />
-                      </p>
-                      <div className="w-full bg-[#E1E7EC] rounded-full h-1.5 mt-2.5 overflow-hidden">
-                        <div className="bg-[#20DC86] h-1.5 rounded-full w-[94.2%] transition-all duration-1000 ease-out"></div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* LIVE REAL-TIME SETTLEMENT STREAM */}
-                  <div className="bg-[#F3F2F9] rounded-2xl p-3.5 border border-[#E1E7EC] space-y-2">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-[#5C6F84] font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#20DC86] animate-ping"></span>
-                        Live Settlement Stream
-                      </span>
-                      <span className="text-[#46319B] font-mono text-[10px] font-bold">{currentHeroTx.receipt}</span>
-                    </div>
-
-                    <div
-                      key={heroTxIndex}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-[#E1E7EC] text-xs shadow-xs animate-in fade-in slide-in-from-right-4 duration-300"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${currentHeroTx.railBg}`}>
-                          {currentHeroTx.icon}
-                        </span>
-                        <div>
-                          <p className="font-bold text-[#15151B] text-xs leading-none">{currentHeroTx.student}</p>
-                          <p className="text-[10px] text-[#5C6F84] leading-none mt-1">{currentHeroTx.grade}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-bold text-[#059669] fintech-num">{currentHeroTx.amount}</p>
-                        <p className="text-[9px] text-[#878787]">{currentHeroTx.time}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Grade Collection Breakdown */}
-                  <div className="space-y-2 pt-1">
-                    <div className="flex justify-between text-xs font-semibold text-[#5C6F84]">
-                      <span>Grade 1 – 4 Tuition (Primary)</span>
-                      <span className="fintech-num text-[#15151B] font-bold">98% Paid</span>
-                    </div>
-                    <div className="w-full bg-[#E1E7EC] rounded-full h-2 overflow-hidden">
-                      <div className="bg-gradient-to-r from-[#46319B] to-[#20DC86] h-2 rounded-full w-[98%] transition-all duration-1000 ease-out"></div>
-                    </div>
-
-                    <div className="flex justify-between text-xs font-semibold text-[#5C6F84] pt-1">
-                      <span>Grade 5 – 8 Tuition (Middle)</span>
-                      <span className="fintech-num text-[#15151B] font-bold">92% Paid</span>
-                    </div>
-                    <div className="w-full bg-[#E1E7EC] rounded-full h-2 overflow-hidden">
-                      <div className="bg-gradient-to-r from-[#46319B] to-[#FF4800] h-2 rounded-full w-[92%] transition-all duration-1000 ease-out"></div>
-                    </div>
-                  </div>
-
-                  {/* Footer Status */}
-                  <div className="pt-2 border-t border-[#E1E7EC] flex items-center justify-between text-[11px] text-[#5C6F84]">
-                    <span className="flex items-center gap-1 font-medium">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#20DC86]"></span>
-                      Reconciliation: Auto-synced
-                    </span>
-                    <span className="text-[#46319B] font-bold">1,240 Students Linked</span>
-                  </div>
-                </InteractiveTiltCard>
-              </RevealOnScroll>
-
-              {/* Floating Card 1 (Top-Right): Telebirr Settlement */}
-              <div className="absolute -top-6 -right-4 sm:-right-8 bg-white text-[#15151B] rounded-2xl p-3.5 shadow-floating border border-slate-200 animate-float-slow z-20 w-56 hidden sm:block">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="w-6 h-6 rounded-lg bg-telebirr-light flex items-center justify-center text-telebirr text-xs font-bold">
-                    tb
-                  </span>
-                  <div>
-                    <p className="text-[11px] font-bold text-telebirr">Telebirr Instant Settlement</p>
-                    <p className="text-[9px] text-slate-500">TX: TB-88349210</p>
-                  </div>
-                </div>
-                <p className="text-xs font-semibold text-slate-800 truncate">Abebe Kebede • Grade 8</p>
-                <div className="flex items-center justify-between mt-1 text-xs">
-                  <span className="font-bold text-slate-900 fintech-num">ETB 1,200.00</span>
-                  <span className="text-emerald-600 font-bold text-[10px] bg-emerald-50 px-1.5 py-0.5 rounded">
-                    PAID ✓
-                  </span>
-                </div>
-              </div>
-
-              {/* Floating Card 2 (Bottom-Left): CBE Birr Webhook Verified */}
-              <div className="absolute -bottom-6 -left-4 sm:-left-8 bg-white text-[#15151B] rounded-2xl p-3.5 shadow-floating border border-slate-200 animate-float-delayed z-20 w-60 hidden sm:block">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="w-6 h-6 rounded-lg bg-cbe-light flex items-center justify-center text-cbe text-xs font-bold">
-                    CBE
-                  </span>
-                  <div>
-                    <p className="text-[11px] font-bold text-cbe">CBE Birr Webhook Verified</p>
-                    <p className="text-[9px] text-slate-500">Auto-Matched in 38ms</p>
-                  </div>
-                </div>
-                <p className="text-xs font-semibold text-slate-800 truncate">Sara Tadesse • Bus Fee</p>
-                <div className="flex items-center justify-between mt-1 text-[11px]">
-                  <span className="font-bold text-slate-900 fintech-num">ETB 450.00</span>
-                  <span className="text-slate-500 text-[10px]">SMS Dispatched ✓</span>
-                </div>
-              </div>
+              <PayoneerHeroCarousel
+                isAmharic={isAmharic}
+                onSimulateClick={() => {
+                  const el = document.getElementById('demo');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }}
+              />
             </div>
           </div>
         </div>
       </section>
 
       {/* ==================================================================== */}
-      {/* 4. DUAL INFINITE MARQUEE TICKER                                      */}
+      {/* 4. PAYONEER SINGLE-LINE BRAND LOGO GLIDER (bl-logo-ticker)          */}
       {/* ==================================================================== */}
-      <section className="bg-white border-y border-slate-200/80 py-8 space-y-3 overflow-hidden">
-        <p className="text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-          {isAmharic
-            ? 'የሚደገፉ የኢትዮጵያ ዲጂታል የክፍያ መንገዶች እና የደህንነት ደረጃዎች'
-            : 'SUPPORTED ETHIOPIAN PAYMENT RAILS & INSTITUTIONAL STANDARDS'}
-        </p>
-
-        {/* Row 1: Leftward Gliding Marquee */}
+      <section className="bg-white border-y border-[#E1E7EC] py-6 overflow-hidden">
         <InfiniteMarquee direction="left" speed={28}>
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-telebirr transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-telebirr text-white flex items-center justify-center text-xs font-bold">tb</span>
-            <span>Telebirr Instant Checkout API</span>
-          </div>
-
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-cbe transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-cbe text-white flex items-center justify-center text-xs font-bold">CBE</span>
-            <span>Commercial Bank of Ethiopia (CBE Birr)</span>
-          </div>
-
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-amber-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center text-xs">
-              <MessageSquareIcon className="w-3.5 h-3.5" />
+          {/* Telebirr / Ethio Telecom */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#0072BC] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              tb
             </span>
-            <span>Africa's Talking SMS Gateway</span>
-          </div>
-
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-electric-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-electric-500/10 text-electric-600 flex items-center justify-center text-xs">
-              <FileTextIcon className="w-3.5 h-3.5" />
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              telebirr
             </span>
-            <span>OpenPDF Official A4 & PWA Invoices</span>
           </div>
 
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-emerald-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-xs">
-              <ShieldIcon className="w-3.5 h-3.5" />
+          {/* Commercial Bank of Ethiopia */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#6C2D82] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              CBE
             </span>
-            <span>Supabase PostgreSQL Tenant RLS</span>
-          </div>
-
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-[#15151B] transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-[#15151B]/10 text-[#15151B] flex items-center justify-center text-xs">
-              <LockIcon className="w-3.5 h-3.5" />
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              Commercial Bank of Ethiopia
             </span>
-            <span>OWASP Top-10 Hardened Architecture</span>
           </div>
 
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-electric-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-electric-500/10 text-electric-600 flex items-center justify-center text-xs font-bold">አማ</span>
-            <span>Bilingual Amharic & English PWA</span>
-          </div>
-
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-emerald-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-xs font-bold">
-              <CalendarIcon className="w-3.5 h-3.5" />
+          {/* Bank of Abyssinia */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#F58220] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              BOA
             </span>
-            <span>Ethiopian Calendar (2017 E.C.) Native</span>
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              Bank of Abyssinia
+            </span>
           </div>
-        </InfiniteMarquee>
 
-        {/* Row 2: Rightward Gliding Marquee */}
-        <InfiniteMarquee direction="right" speed={34}>
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-100/80 text-slate-600 font-medium text-xs shrink-0">
-            <span className="text-emerald-500 font-bold">✓</span>
-            <span>Addis Ababa • Oromia • Amhara • Sidama • Tigray • Somali</span>
+          {/* Awash Bank */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#005A9C] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              AB
+            </span>
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              Awash Bank
+            </span>
           </div>
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-100/80 text-slate-600 font-medium text-xs shrink-0">
-            <span className="text-emerald-500 font-bold">✓</span>
-            <span>100% Tenant Isolation (school_id Foreign Keys)</span>
+
+          {/* Dashen Bank / Amole */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#1B365D] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              DB
+            </span>
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              Dashen Bank
+            </span>
           </div>
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-100/80 text-slate-600 font-medium text-xs shrink-0">
-            <span className="text-emerald-500 font-bold">✓</span>
-            <span>Julian Day Number (JDN) Leap Year Engine</span>
+
+          {/* Africa's Talking */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#F59E0B] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              AT
+            </span>
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              Africa's Talking SMS
+            </span>
           </div>
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-100/80 text-slate-600 font-medium text-xs shrink-0">
-            <span className="text-emerald-500 font-bold">✓</span>
-            <span>Automatic Sibling Discount Calculations (10% 2nd child)</span>
+
+          {/* National Bank of Ethiopia */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#059669] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              NBE
+            </span>
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              National Bank Compliant
+            </span>
           </div>
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-100/80 text-slate-600 font-medium text-xs shrink-0">
-            <span className="text-emerald-500 font-bold">✓</span>
-            <span>Bank Transfer Slip Review & Approval Queue</span>
+
+          {/* Supabase PostgreSQL RLS */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#3ECF8E] text-[#15151B] flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              ⚡
+            </span>
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              Supabase PostgreSQL RLS
+            </span>
           </div>
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-100/80 text-slate-600 font-medium text-xs shrink-0">
-            <span className="text-emerald-500 font-bold">✓</span>
-            <span>5% Configurable Monthly Late Fee Calculations</span>
+
+          {/* OpenPDF Invoices */}
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[#46319B] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
+              PDF
+            </span>
+            <span className="text-sm font-bold tracking-tight text-[#15151B]">
+              OpenPDF Official Receipts
+            </span>
           </div>
         </InfiniteMarquee>
       </section>
 
       {/* ==================================================================== */}
-      {/* 5. INTERACTIVE MULTI-PERSONA PRODUCT EXPLORER                       */}
+      {/* 5. PAYONEER ICP FEATURE SHOWCASE CAROUSEL (bl-scroll-icp)             */}
       {/* ==================================================================== */}
-      <section id="platform" className="py-20 lg:py-28 bg-[#F4F6F8] border-b border-[#E1E7EC]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
-            <RevealOnScroll direction="up" delay={50}>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
-                {isAmharic
-                  ? 'ለሁሉም የትምህርት ቤት ባለድርሻ አካላት የተዘጋጀ'
-                  : 'Tailored for Directors, Cashiers, and Parents.'}
-              </h2>
-            </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={150}>
-              <p className="text-base text-[#4B4B53] leading-relaxed">
-                {isAmharic
-                  ? 'ከታች ያሉትን ሚናዎች በመምረጥ ስርዓቱ ለእያንዳንዱ ተጠቃሚ እንዴት እንደሚሰራ በተግባር ይመልከቱ።'
-                  : 'Click between the three personas below to explore the custom workspace engineered for each role in the school financial lifecycle.'}
-              </p>
-            </RevealOnScroll>
-
-            {/* Persona Switcher Tabs */}
-            <div className="pt-4 flex justify-center">
-              <div className="inline-flex p-1.5 rounded-full bg-[#ECEBF3] border border-[#E1E7EC] max-w-xl w-full">
-                <button
-                  type="button"
-                  onClick={() => setActivePersona('director')}
-                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all ${
-                    activePersona === 'director'
-                      ? 'bg-[#46319B] text-white shadow-md'
-                      : 'text-[#4B4B53] hover:text-[#15151B]'
-                  }`}
-                >
-                  <SchoolIcon className="w-4 h-4 shrink-0" />
-                  <span>{isAmharic ? 'የትምህርት ቤት ዳይሬክተር' : 'Director & Owner'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActivePersona('cashier')}
-                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all ${
-                    activePersona === 'cashier'
-                      ? 'bg-[#46319B] text-white shadow-md'
-                      : 'text-[#4B4B53] hover:text-[#15151B]'
-                  }`}
-                >
-                  <BriefcaseIcon className="w-4 h-4 shrink-0" />
-                  <span>{isAmharic ? 'ሂሳብ ሹም / ካሸር' : 'Cashier & Accountant'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActivePersona('parent')}
-                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all ${
-                    activePersona === 'parent'
-                      ? 'bg-[#46319B] text-white shadow-md'
-                      : 'text-[#4B4B53] hover:text-[#15151B]'
-                  }`}
-                >
-                  <SmartphoneIcon className="w-4 h-4 shrink-0" />
-                  <span>{isAmharic ? 'የወላጅ ፖርታል (PWA)' : 'Parent Mobile Wallet'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Persona Interactive Mockup Card */}
-          <div className="max-w-5xl mx-auto">
-            <InteractiveTiltCard maxTilt={3}>
-              <div className="bg-white text-[#15151B] rounded-3xl p-6 sm:p-10 shadow-[0_12px_40px_rgba(21,21,27,0.06)] border border-[#E1E7EC]">
-                {activePersona === 'director' && (
-                  <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E1E7EC] pb-4">
-                      <div>
-                        <span className="text-xs font-bold text-[#46319B] uppercase tracking-wider">Executive Dashboard</span>
-                        <h3 className="text-xl font-bold text-[#15151B] mt-1">12-Month Ethiopian Collection Progression</h3>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button className="px-3 py-1.5 rounded-lg bg-[#F3F2F9] border border-[#E1E7EC] text-xs font-semibold text-[#15151B] hover:bg-[#E7E4F1] flex items-center gap-1.5">
-                          <DownloadIcon className="w-3.5 h-3.5" />
-                          <span>Export Excel</span>
-                        </button>
-                        <button className="px-3 py-1.5 rounded-lg bg-[#46319B] hover:bg-[#382580] text-white text-xs font-bold shadow-xs flex items-center gap-1.5">
-                          <FileTextIcon className="w-3.5 h-3.5" />
-                          <span>Download PDF</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      <div className="bg-[#F3F2F9] p-4 rounded-2xl border border-[#E1E7EC]">
-                        <p className="text-[11px] text-[#5C6F84] font-semibold uppercase">YTD Collection</p>
-                        <p className="text-xl font-extrabold text-[#15151B] fintech-num mt-1">ETB 3,840,000</p>
-                        <span className="text-[10px] text-[#059669] font-bold">↑ 22% vs 2016 E.C.</span>
-                      </div>
-                      <div className="bg-[#F3F2F9] p-4 rounded-2xl border border-[#E1E7EC]">
-                        <p className="text-[11px] text-[#5C6F84] font-semibold uppercase">Outstanding</p>
-                        <p className="text-xl font-extrabold text-[#FF4800] fintech-num mt-1">ETB 142,500</p>
-                        <span className="text-[10px] text-[#5C6F84]">18 Unpaid Students</span>
-                      </div>
-                      <div className="bg-[#F3F2F9] p-4 rounded-2xl border border-[#E1E7EC]">
-                        <p className="text-[11px] text-[#5C6F84] font-semibold uppercase">Enrolled Capacity</p>
-                        <p className="text-xl font-extrabold text-[#46319B] fintech-num mt-1">1,240</p>
-                        <span className="text-[10px] text-[#059669]">98% Active Roster</span>
-                      </div>
-                      <div className="bg-[#F3F2F9] p-4 rounded-2xl border border-[#E1E7EC]">
-                        <p className="text-[11px] text-[#5C6F84] font-semibold uppercase">SaaS License</p>
-                        <p className="text-xl font-extrabold text-[#059669] fintech-num mt-1">ACTIVE</p>
-                        <span className="text-[10px] text-[#5C6F84]">Flat ETB 1,500/mo</span>
-                      </div>
-                    </div>
-
-                    {/* Simulated 12-Month Bar Chart */}
-                    <div className="bg-[#F3F2F9] p-5 rounded-2xl border border-[#E1E7EC] space-y-3">
-                      <div className="flex justify-between items-center text-xs font-semibold text-[#15151B]">
-                        <span>Academic Year Collections (መስከረም – ጳጉሜን)</span>
-                        <span className="text-[#059669] font-mono font-bold">94.8% Average Efficiency</span>
-                      </div>
-                      <div className="h-28 flex items-end gap-2 sm:gap-3 pt-4">
-                        {[55, 68, 79, 82, 88, 92, 94, 95, 96, 98, 92, 85].map((val, idx) => (
-                          <div key={idx} className="flex-1 flex flex-col items-center gap-1 group/col">
-                            <div
-                              className="w-full bg-gradient-to-t from-[#46319B] to-[#20DC86] rounded-t-md transition-all duration-500 group-hover/col:from-[#382580] group-hover/col:to-[#FF4800]"
-                              style={{ height: `${val}%` }}
-                            />
-                            <span className="text-[9px] text-[#5C6F84] font-mono font-bold">M{idx + 1}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {activePersona === 'cashier' && (
-                  <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E1E7EC] pb-4">
-                      <div>
-                        <span className="text-xs font-bold text-[#059669] uppercase tracking-wider">Cashier & Teller Desk</span>
-                        <h3 className="text-xl font-bold text-[#15151B] mt-1">10-Second Cash Payment Recording & Slip Queue</h3>
-                      </div>
-                      <Badge variant="success" size="sm">Duplicate-Proof Active</Badge>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="md:col-span-2 bg-[#F3F2F9] p-5 rounded-2xl border border-[#E1E7EC] space-y-4">
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs font-bold text-[#15151B] uppercase">Quick Record Payment</span>
-                          <span className="text-xs text-[#46319B] font-mono font-bold">Search: 0911000003</span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-3 text-xs">
-                          <div className="bg-white p-3 rounded-xl border border-[#E1E7EC] shadow-xs">
-                            <p className="text-[#5C6F84] text-[10px]">Student Name</p>
-                            <p className="font-bold text-[#15151B] mt-0.5">Abebe Kebede (Grade 8)</p>
-                          </div>
-                          <div className="bg-white p-3 rounded-xl border border-[#E1E7EC] shadow-xs">
-                            <p className="text-[#5C6F84] text-[10px]">Sibling Discount</p>
-                            <p className="font-bold text-[#059669] mt-0.5">10% Applied (2nd Child)</p>
-                          </div>
-                          <div className="bg-white p-3 rounded-xl border border-[#E1E7EC] shadow-xs">
-                            <p className="text-[#5C6F84] text-[10px]">Base Tuition Due</p>
-                            <p className="font-bold text-[#15151B] fintech-num mt-0.5">ETB 1,200.00</p>
-                          </div>
-                          <div className="bg-white p-3 rounded-xl border border-[#E1E7EC] shadow-xs">
-                            <p className="text-[#5C6F84] text-[10px]">Late Fee Penalty</p>
-                            <p className="font-bold text-[#878787] fintech-num mt-0.5">ETB 0.00 (On-Time)</p>
-                          </div>
-                        </div>
-                        <button className="w-full py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs shadow-md transition-all">
-                          ✓ Issue Official SP- Receipt & Dispatch SMS
-                        </button>
-                      </div>
-
-                      <div className="bg-[#F3F2F9] p-5 rounded-2xl border border-[#E1E7EC] space-y-3">
-                        <span className="text-xs font-bold text-[#FF4800] uppercase flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-[#FF4800]"></span>
-                          Pending Slip Queue
-                        </span>
-                        <div className="space-y-2 text-xs">
-                          <div className="p-2.5 rounded-xl bg-white border border-[#E1E7EC] shadow-xs">
-                            <p className="font-bold text-[#15151B]">Bank Transfer #CBE-9842</p>
-                            <p className="text-[10px] text-[#5C6F84]">Parent: Kebede T. • ETB 1,200</p>
-                            <div className="flex gap-2 mt-2">
-                              <span className="px-2 py-0.5 rounded bg-emerald-100 text-[#059669] text-[10px] font-bold">Approve</span>
-                              <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">Reject</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {activePersona === 'parent' && (
-                  <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E1E7EC] pb-4">
-                      <div>
-                        <span className="text-xs font-bold text-[#46319B] uppercase tracking-wider">Parent Mobile Experience</span>
-                        <h3 className="text-xl font-bold text-[#15151B] mt-1">Bilingual Mobile-First Progressive Web App (PWA)</h3>
-                      </div>
-                      <span className="text-xs font-mono bg-[#F3F2F9] border border-[#CBBEFF] px-3 py-1 rounded-full text-[#46319B] font-bold">
-                        Language: አማርኛ (Amharic)
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
-                      <div className="space-y-4">
-                        <h4 className="text-lg font-bold text-[#15151B]">Zero App Downloads. 1-Tap Telebirr Payment.</h4>
-                        <p className="text-[#4B4B53] text-xs sm:text-sm leading-relaxed">
-                          Parents receive an automated SMS with a secure link. They log in with their phone number and 4-digit PIN, see their children's exact fee balance, and checkout via Telebirr SuperApp or USSD without ever stepping into a bank branch.
-                        </p>
-                        <div className="flex flex-wrap gap-2 text-xs">
-                          <span className="px-3 py-1 rounded-full bg-[#F3F2F9] text-[#15151B] border border-[#E1E7EC]">✓ 4-Digit Secure PIN</span>
-                          <span className="px-3 py-1 rounded-full bg-[#F3F2F9] text-[#15151B] border border-[#E1E7EC]">✓ Instant Official SP- PDF</span>
-                          <span className="px-3 py-1 rounded-full bg-[#F3F2F9] text-[#15151B] border border-[#E1E7EC]">✓ English & Amharic</span>
-                        </div>
-                      </div>
-
-                      {/* Mobile Wallet UI Container */}
-                      <div className="bg-white p-5 rounded-3xl border-4 border-[#15151B] max-w-xs mx-auto w-full space-y-3.5 shadow-xl">
-                        <div className="flex justify-between items-center text-xs border-b border-[#E1E7EC] pb-2">
-                          <span className="font-bold text-[#15151B]">ስኩልፔይ • ወላጅ</span>
-                          <span className="text-[10px] text-[#059669] font-mono font-bold">መስከረም 2017</span>
-                        </div>
-                        <div className="bg-[#F3F2F9] p-3 rounded-2xl border border-[#E1E7EC]">
-                          <p className="text-[10px] text-[#5C6F84] uppercase">የሚከፈል ቀሪ ሂሳብ (Total Due)</p>
-                          <p className="text-lg font-extrabold text-[#FF4800] fintech-num mt-0.5">ETB 1,200.00</p>
-                          <p className="text-[10px] text-[#5C6F84] mt-1">አበበ ከበደ • 8ኛ ክፍል</p>
-                        </div>
-                        <div className="space-y-2">
-                          <button className="w-full py-2.5 rounded-xl bg-telebirr text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs">
-                            <span className="font-mono">tb</span> በቴሌብር ይክፈሉ (Pay Telebirr)
-                          </button>
-                          <button className="w-full py-2.5 rounded-xl bg-cbe text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs">
-                            <span>CBE</span> በሲቢኢ ብር ይክፈሉ (Pay CBE)
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </InteractiveTiltCard>
-          </div>
-        </div>
-      </section>
+      <div id="platform">
+        <PayoneerFeatureCarousel isAmharic={isAmharic} />
+      </div>
 
       {/* ==================================================================== */}
       {/* 6. INTERACTIVE LIVE PAYMENT & WEBHOOK SIMULATOR                      */}

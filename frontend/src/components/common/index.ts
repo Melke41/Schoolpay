@@ -16,3 +16,5 @@ export * from './Pagination';
 export * from './SchoolPayLogo';
 export * from './Motion';
 export * from './Icons';
+export * from './PayoneerHeroCarousel';
+export * from './PayoneerFeatureCarousel';
