@@ -2,13 +2,82 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   EXACT PAYONEER AVENIR NEXT WORLD WEBFONTS (Extracted via REA MCP)
+   ========================================================================== */
+@font-face {
+  font-family: 'AvenirNextWorld-Regular';
+  src: url('/fonts/AvenirNextWorld-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AvenirNextWorld-Medium';
+  src: url('/fonts/AvenirNextWorld-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AvenirNextWorld-Demi';
+  src: url('/fonts/AvenirNextWorld-Demi.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AvenirNextWorld-Bold';
+  src: url('/fonts/AvenirNextWorld-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Unified Avenir Next World font family */
+@font-face {
+  font-family: 'Avenir Next World';
+  src: url('/fonts/AvenirNextWorld-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Avenir Next World';
+  src: url('/fonts/AvenirNextWorld-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Avenir Next World';
+  src: url('/fonts/AvenirNextWorld-Demi.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Avenir Next World';
+  src: url('/fonts/AvenirNextWorld-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-family: 'Avenir Next World', 'AvenirNextWorld-Regular', 'Plus Jakarta Sans', system-ui, sans-serif;
   }
 
   body {
-    font-family: 'Avenir Next World', 'Avenir Next', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Avenir Next World', 'AvenirNextWorld-Regular', 'Plus Jakarta Sans', system-ui, sans-serif;
     color: #15151B;
     background-color: #FFFFFF;
     -webkit-font-smoothing: antialiased;
@@ -18,18 +87,19 @@
 
   /* Amharic text direction and line height */
   :lang(am) {
-    font-family: 'Noto Sans Ethiopic', 'Avenir Next World', 'Avenir Next', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Noto Sans Ethiopic', 'Avenir Next World', system-ui, sans-serif;
     line-height: 1.8; /* Ethiopic needs more line height */
   }
 
   h1, h2, h3, h4, h5, h6 {
+    font-family: 'Avenir Next World', 'AvenirNextWorld-Demi', 'AvenirNextWorld-Regular', sans-serif;
     letter-spacing: -0.02em;
     font-weight: 600;
     color: #15151B;
   }
 
-  h1 { font-size: 2.75rem; font-weight: 600; color: #15151B; line-height: 1.15; }
-  h2 { font-size: 2.25rem; font-weight: 600; color: #15151B; line-height: 1.2; }
+  h1 { font-size: 2.75rem; font-weight: 500; color: #15151B; line-height: 1.15; }
+  h2 { font-size: 2.25rem; font-weight: 500; color: #15151B; line-height: 1.2; }
   h3 { font-size: 1.25rem; font-weight: 600; color: #15151B; }
 }
 

@@ -11,6 +11,21 @@ import {
   AnimatedCounter,
   InteractiveTiltCard,
   InfiniteMarquee,
+  ShieldIcon,
+  FileTextIcon,
+  LockIcon,
+  ScaleIcon,
+  ZapIcon,
+  CheckCircleIcon,
+  BarChartIcon,
+  SmartphoneIcon,
+  MessageSquareIcon,
+  PaletteIcon,
+  BanknotesIcon,
+  SchoolIcon,
+  BriefcaseIcon,
+  DownloadIcon,
+  CalendarIcon,
 } from '../components/common';
 import { LanguageToggle } from '../components/parent/LanguageToggle';
 
@@ -52,7 +67,7 @@ const HERO_TRANSACTIONS = [
     receipt: 'SP-2017-004814',
     status: 'CASHIER SIGNED',
     time: '2m ago',
-    icon: '💵',
+    icon: 'CASH',
   },
   {
     student: 'Bethlehem Assefa',
@@ -125,6 +140,7 @@ export const LandingPage: React.FC = () => {
   const { language } = useLanguage();
   const isAmharic = language === 'am';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [heroInput, setHeroInput] = useState('');
 
   // 1. Hero Live Ticking Stream
   const [heroTxIndex, setHeroTxIndex] = useState(0);
@@ -198,34 +214,7 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-pearl flex flex-col selection:bg-electric-500 selection:text-white overflow-x-hidden">
       {/* ==================================================================== */}
-      {/* 1. TOP INSTITUTIONAL STATUS BAR                                     */}
-      {/* ==================================================================== */}
-      <div className="bg-[#F3F2F9] text-[#15151B] py-2.5 px-4 text-xs font-medium border-b border-[#E1E7EC] relative z-30">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center gap-2 justify-center">
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#20DC86] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#15C474]"></span>
-            </span>
-            <span className="font-semibold text-[#15151B]">
-              {isAmharic
-                ? 'የክፍያ መስመሮች በሙሉ አገልግሎት ላይ ናቸው • የቴሌብር እና ሲቢኢ ብር ጌትዌይ ክፍት ነው'
-                : 'All Payment Systems Operational • Telebirr & CBE Gateways Online'}
-            </span>
-            <span className="hidden md:inline-block text-slate-300">•</span>
-            <span className="hidden md:inline-block text-[#059669] font-mono font-bold">2017/2018 E.C. Active</span>
-          </div>
-          <Link
-            to="/register"
-            className="text-[#FF4800] hover:text-[#E03F00] font-bold transition-colors flex items-center gap-1 shrink-0"
-          >
-            <span>{isAmharic ? 'የ30-ቀን ነጻ ሙከራ ጀምር →' : 'Start 30-Day Free Trial →'}</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* ==================================================================== */}
-      {/* 2. STICKY GLASS MEGA-HEADER                                         */}
+      {/* 1. STICKY GLASS MEGA-HEADER                                         */}
       {/* ==================================================================== */}
       <header className="sticky top-0 z-50 w-full glass-navbar border-b border-[#E1E7EC] transition-all duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
@@ -304,7 +293,7 @@ export const LandingPage: React.FC = () => {
                   {isAmharic ? 'ግባ' : 'Sign In'}
                 </Button>
                 <Button
-                  variant="orange"
+                  variant="payo"
                   size="md"
                   onClick={() => navigate('/register')}
                   iconArrow
@@ -365,7 +354,7 @@ export const LandingPage: React.FC = () => {
               <Button variant="secondary" size="lg" onClick={() => navigate('/login')} className="w-full justify-center rounded-full">
                 {isAmharic ? 'ግባ' : 'Sign In'}
               </Button>
-              <Button variant="orange" size="lg" onClick={() => navigate('/register')} className="w-full justify-center rounded-full">
+              <Button variant="payo" size="lg" onClick={() => navigate('/register')} className="w-full justify-center rounded-full">
                 {isAmharic ? 'ትምህርት ቤት መዝግብ →' : 'Register School →'}
               </Button>
             </div>
@@ -374,7 +363,7 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* ==================================================================== */}
-      {/* 3. KINETIC HERO SECTION WITH LIVE SETTLEMENT STREAM                 */}
+      {/* 2. KINETIC HERO SECTION WITH PAYONEER GEOMETRY                       */}
       {/* ==================================================================== */}
       <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#F8FAFC] to-[#F3F2F9] text-[#15151B] py-16 sm:py-24 lg:py-28 border-b border-[#E1E7EC]">
         {/* Soft Ambient Floating Glow Orbs in Payoneer Lavender & Peach */}
@@ -386,60 +375,70 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Column: Headlines & CTA */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <RevealOnScroll direction="down" duration={600}>
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F3F2F9] border border-[#CBBEFF] text-[#46319B] text-xs font-bold tracking-wide shadow-xs">
-                  <span className="w-2 h-2 rounded-full bg-[#20DC86] animate-pulse"></span>
-                  <span>{isAmharic ? 'የኢትዮጵያ #1 ዲጂታል የትምህርት ቤት ክፍያ መድረክ' : "ETHIOPIA'S #1 SCHOOL FINTECH PLATFORM"}</span>
-                </div>
-              </RevealOnScroll>
-
-              <RevealOnScroll direction="up" delay={100} duration={750}>
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] text-[#15151B]">
+              <RevealOnScroll direction="up" delay={50} duration={750}>
+                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.12] text-[#15151B]">
                   {isAmharic ? (
                     <>
                       የትምህርት ቤት ክፍያ አሰባሰብን <br className="hidden sm:block" />
-                      <span className="text-gradient-payo">በዘመናዊ መንገድ</span> ያከናውኑ።
+                      <span className="text-[#46319B]">በዘመናዊ መንገድ</span> ያከናውኑ
                     </>
                   ) : (
                     <>
-                      Modernize School Fee Collection <br className="hidden sm:block" />
-                      <span className="text-gradient-payo">Across Every Grade & Campus.</span>
+                      The financial platform <br className="hidden sm:block" />
+                      that powers school fee collection
                     </>
                   )}
                 </h1>
               </RevealOnScroll>
 
-              <RevealOnScroll direction="up" delay={200} duration={750}>
+              <RevealOnScroll direction="up" delay={150} duration={750}>
                 <p className="text-base sm:text-lg text-[#4B4B53] max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
                   {isAmharic
                     ? 'ወላጆች በቴሌብር እና በሲቢኢ ብር በቀጥታ ይከፍላሉ። አውቶማቲክ የአጭር የጽሑፍ መልእክት (SMS) ደረሰኞች ይላካሉ፣ አስተዳዳሪዎች ደግሞ የኢትዮጵያን የትምህርት ዘመን ካላንደር የጠበቀ የሂሳብ ሪፖርት በእውነተኛ ጊዜ ያገኛሉ።'
-                    : 'Automate tuition, transport, and registration collections with instant Telebirr & CBE Birr verification. Send instant SMS receipts via Africa’s Talking and track collections across the Ethiopian Academic Calendar in real time.'}
+                    : 'Manage tuition, transport, and student registration across Ethiopia with instant Telebirr & CBE Birr verification, automated SMS receipts, and immutable financial audit trails — all on one platform.'}
                 </p>
               </RevealOnScroll>
 
-              {/* Dual CTA Buttons */}
-              <RevealOnScroll direction="up" delay={300} duration={750}>
-                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
-                  <Button
-                    variant="orange"
-                    size="lg"
-                    onClick={() => navigate('/register')}
-                    iconArrow
-                    className="w-full sm:w-auto text-base font-bold shadow-lg rounded-full"
+              {/* Payoneer-Style Inline Form Container */}
+              <RevealOnScroll direction="up" delay={250} duration={750}>
+                <div className="max-w-xl mx-auto lg:mx-0 pt-2 space-y-3">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      navigate(heroInput ? `/register?contact=${encodeURIComponent(heroInput)}` : '/register');
+                    }}
+                    className="flex flex-col sm:flex-row items-stretch gap-2 p-1.5 rounded-2xl sm:rounded-full bg-white border border-[#CBBEFF]/80 shadow-[0_4px_24px_rgba(70,49,155,0.08)] focus-within:border-[#46319B] focus-within:ring-2 focus-within:ring-[#46319B]/20 transition-all"
                   >
-                    {isAmharic ? 'የ30-ቀን ነጻ ሙከራ ጀምር' : 'Start 30-Day Free Trial'}
-                  </Button>
-                  <a
-                    href="#demo"
-                    className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-full text-base font-semibold bg-white text-[#15151B] border border-[#E1E7EC] hover:bg-[#F3F2F9] shadow-xs transition-all duration-200"
-                  >
-                    {isAmharic ? 'የቀጥታ ክፍያ ሙከራ ይመልከቱ ↓' : '▶ Simulate Live Payment'}
-                  </a>
+                    <input
+                      type="text"
+                      value={heroInput}
+                      onChange={(e) => setHeroInput(e.target.value)}
+                      placeholder={isAmharic ? 'የትምህርት ቤት ስልክ ወይም ኢሜይል ያስገቡ...' : 'Enter your school phone or email'}
+                      className="flex-1 px-5 py-3.5 text-sm sm:text-base text-[#15151B] placeholder-[#878787] bg-transparent focus:outline-none rounded-full"
+                    />
+                    <Button
+                      type="submit"
+                      variant="payo"
+                      size="md"
+                      className="text-sm sm:text-base font-bold rounded-full px-6 py-3.5 shadow-md shrink-0"
+                    >
+                      {isAmharic ? 'በነጻ ጀምር' : 'Get started'}
+                    </Button>
+                  </form>
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#606067] px-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#15C474]"></span>
+                      <span>{isAmharic ? '30-ቀን ነጻ ሙከራ • ምንም ቅድመ ክፍያ አያስፈልግም' : '30-day free trial • No setup fee or card required'}</span>
+                    </div>
+                    <a href="#demo" className="text-[#46319B] hover:underline font-semibold">
+                      {isAmharic ? 'የቀጥታ ሙከራ ይመልከቱ ↓' : 'Simulate live payment ↓'}
+                    </a>
+                  </div>
                 </div>
               </RevealOnScroll>
 
               {/* Trust Micro-Metrics with Live Animated Counters */}
-              <RevealOnScroll direction="up" delay={400} duration={750}>
+              <RevealOnScroll direction="up" delay={350} duration={750}>
                 <div className="pt-6 border-t border-[#E1E7EC] flex flex-wrap items-center justify-center lg:justify-start gap-y-2 gap-x-6 text-xs text-[#5C6F84] font-medium">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[#059669] font-bold">✓</span>
@@ -635,22 +634,30 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-amber-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs">💬</span>
+            <span className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center text-xs">
+              <MessageSquareIcon className="w-3.5 h-3.5" />
+            </span>
             <span>Africa's Talking SMS Gateway</span>
           </div>
 
           <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-electric-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-electric-500 text-white flex items-center justify-center text-xs">📄</span>
+            <span className="w-6 h-6 rounded-lg bg-electric-500/10 text-electric-600 flex items-center justify-center text-xs">
+              <FileTextIcon className="w-3.5 h-3.5" />
+            </span>
             <span>OpenPDF Official A4 & PWA Invoices</span>
           </div>
 
           <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-emerald-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs">🛡️</span>
+            <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-xs">
+              <ShieldIcon className="w-3.5 h-3.5" />
+            </span>
             <span>Supabase PostgreSQL Tenant RLS</span>
           </div>
 
           <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-[#15151B] transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-[#15151B] text-white flex items-center justify-center text-xs">🔒</span>
+            <span className="w-6 h-6 rounded-lg bg-[#15151B]/10 text-[#15151B] flex items-center justify-center text-xs">
+              <LockIcon className="w-3.5 h-3.5" />
+            </span>
             <span>OWASP Top-10 Hardened Architecture</span>
           </div>
 
@@ -660,7 +667,9 @@ export const LandingPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-emerald-500 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs font-bold">📅</span>
+            <span className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-xs font-bold">
+              <CalendarIcon className="w-3.5 h-3.5" />
+            </span>
             <span>Ethiopian Calendar (2017 E.C.) Native</span>
           </div>
         </InfiniteMarquee>
@@ -700,19 +709,14 @@ export const LandingPage: React.FC = () => {
       <section id="platform" className="py-20 lg:py-28 bg-[#F4F6F8] border-b border-[#E1E7EC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
-            <RevealOnScroll direction="down">
-              <Badge variant="info" size="md">
-                {isAmharic ? 'የስርዓቱ በይነገጽ ዳሰሳ' : 'INTERACTIVE PRODUCT SANDBOX'}
-              </Badge>
-            </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={100}>
+            <RevealOnScroll direction="up" delay={50}>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'ለሁሉም የትምህርት ቤት ባለድርሻ አካላት የተዘጋጀ'
                   : 'Tailored for Directors, Cashiers, and Parents.'}
               </h2>
             </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={200}>
+            <RevealOnScroll direction="up" delay={150}>
               <p className="text-base text-[#4B4B53] leading-relaxed">
                 {isAmharic
                   ? 'ከታች ያሉትን ሚናዎች በመምረጥ ስርዓቱ ለእያንዳንዱ ተጠቃሚ እንዴት እንደሚሰራ በተግባር ይመልከቱ።'
@@ -726,35 +730,38 @@ export const LandingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActivePersona('director')}
-                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all ${
                     activePersona === 'director'
                       ? 'bg-[#46319B] text-white shadow-md'
                       : 'text-[#4B4B53] hover:text-[#15151B]'
                   }`}
                 >
-                  🏫 {isAmharic ? 'የትምህርት ቤት ዳይሬክተር' : 'Director & Owner'}
+                  <SchoolIcon className="w-4 h-4 shrink-0" />
+                  <span>{isAmharic ? 'የትምህርት ቤት ዳይሬክተር' : 'Director & Owner'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActivePersona('cashier')}
-                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all ${
                     activePersona === 'cashier'
                       ? 'bg-[#46319B] text-white shadow-md'
                       : 'text-[#4B4B53] hover:text-[#15151B]'
                   }`}
                 >
-                  💼 {isAmharic ? 'ሂሳብ ሹም / ካሸር' : 'Cashier & Accountant'}
+                  <BriefcaseIcon className="w-4 h-4 shrink-0" />
+                  <span>{isAmharic ? 'ሂሳብ ሹም / ካሸር' : 'Cashier & Accountant'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActivePersona('parent')}
-                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                  className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-all ${
                     activePersona === 'parent'
                       ? 'bg-[#46319B] text-white shadow-md'
                       : 'text-[#4B4B53] hover:text-[#15151B]'
                   }`}
                 >
-                  📱 {isAmharic ? 'የወላጅ ፖርታል (PWA)' : 'Parent Mobile Wallet'}
+                  <SmartphoneIcon className="w-4 h-4 shrink-0" />
+                  <span>{isAmharic ? 'የወላጅ ፖርታል (PWA)' : 'Parent Mobile Wallet'}</span>
                 </button>
               </div>
             </div>
@@ -772,11 +779,13 @@ export const LandingPage: React.FC = () => {
                         <h3 className="text-xl font-bold text-[#15151B] mt-1">12-Month Ethiopian Collection Progression</h3>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button className="px-3 py-1.5 rounded-lg bg-[#F3F2F9] border border-[#E1E7EC] text-xs font-semibold text-[#15151B] hover:bg-[#E7E4F1]">
-                          📊 Export Excel (POI)
+                        <button className="px-3 py-1.5 rounded-lg bg-[#F3F2F9] border border-[#E1E7EC] text-xs font-semibold text-[#15151B] hover:bg-[#E7E4F1] flex items-center gap-1.5">
+                          <DownloadIcon className="w-3.5 h-3.5" />
+                          <span>Export Excel</span>
                         </button>
-                        <button className="px-3 py-1.5 rounded-lg bg-[#46319B] hover:bg-[#382580] text-white text-xs font-bold shadow-xs">
-                          📄 Download PDF Report
+                        <button className="px-3 py-1.5 rounded-lg bg-[#46319B] hover:bg-[#382580] text-white text-xs font-bold shadow-xs flex items-center gap-1.5">
+                          <FileTextIcon className="w-3.5 h-3.5" />
+                          <span>Download PDF</span>
                         </button>
                       </div>
                     </div>
@@ -944,12 +953,7 @@ export const LandingPage: React.FC = () => {
       <section id="demo" className="py-20 lg:py-28 bg-pearl border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
-            <RevealOnScroll direction="down">
-              <Badge variant="warning" size="md">
-                {isAmharic ? 'የቀጥታ ክፍያ አስመሳይ' : 'LIVE SETTLEMENT SIMULATOR'}
-              </Badge>
-            </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={100}>
+            <RevealOnScroll direction="up" delay={50}>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'የክፍያ ሂደቱን በእውነተኛ ጊዜ ይሞክሩ'
@@ -1010,7 +1014,8 @@ export const LandingPage: React.FC = () => {
                     : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                 }`}
               >
-                <span>💵</span> Walk-In Cash Desk
+                <BanknotesIcon className="w-4 h-4" />
+                <span>Walk-In Cash Desk</span>
               </button>
             </div>
           </div>
@@ -1168,12 +1173,7 @@ export const LandingPage: React.FC = () => {
       <section id="roi-calculator" className="py-20 lg:py-28 bg-white border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
-            <RevealOnScroll direction="down">
-              <Badge variant="success" size="md">
-                {isAmharic ? 'የትምህርት ቤት የገንዘብ ቁጠባ ማስያ' : 'FINANCIAL ROI CALCULATOR'}
-              </Badge>
-            </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={100}>
+            <RevealOnScroll direction="up" delay={50}>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'ስኩልፔይን በመጠቀም ምን ያህል ጊዜ እና ገንዘብ እንደሚቆጥቡ ያሰሉ'
@@ -1280,19 +1280,14 @@ export const LandingPage: React.FC = () => {
       <section id="features" className="py-20 lg:py-28 bg-pearl border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <RevealOnScroll direction="down">
-              <Badge variant="info" size="md">
-                {isAmharic ? 'የተሟላ የክፍያ ስነ-ምህዳር' : 'COMPLETE FINTECH ECOSYSTEM'}
-              </Badge>
-            </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={100}>
+            <RevealOnScroll direction="up" delay={50}>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'ለትምህርት ቤቶች እና ለወላጆች የተነደፉ ኃያላን መሳሪያዎች'
                   : 'Engineered for School Directors, Treasurers, and Parents.'}
               </h2>
             </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={200}>
+            <RevealOnScroll direction="up" delay={150}>
               <p className="text-base text-slate-600 leading-relaxed">
                 {isAmharic
                   ? 'ከክፍያ መርሃ ግብር እስከ ደረሰኝ ማመንጨት፣ እያንዳንዱ ተግባር በዘመናዊ FinTech ቴክኖሎጂ የታገዘ ነው።'
@@ -1313,8 +1308,8 @@ export const LandingPage: React.FC = () => {
                     className="h-full flex flex-col justify-between border-slate-200/90 shadow-subtle hover:shadow-card-hover transition-all"
                   >
                     <div className="space-y-4">
-                      <div className="w-12 h-12 rounded-2xl bg-[#F3F2F9] border border-[#E1E7EC] flex items-center justify-center text-[#46319B] text-2xl">
-                        📊
+                      <div className="w-12 h-12 rounded-2xl bg-[#F3F2F9] border border-[#E1E7EC] flex items-center justify-center text-[#46319B]">
+                        <BarChartIcon className="w-6 h-6 text-[#46319B]" />
                       </div>
                       <h3 className="text-2xl font-bold text-[#15151B]">
                         {isAmharic ? 'የእውነተኛ ጊዜ የገንዘብ ሪፖርት እና ትንታኔ' : 'Real-Time Multi-Tenant Ledger & Analytics'}
@@ -1359,8 +1354,8 @@ export const LandingPage: React.FC = () => {
                     className="h-full flex flex-col justify-between border-slate-200/90 shadow-subtle hover:shadow-card-hover transition-all"
                   >
                     <div className="space-y-4">
-                      <div className="w-12 h-12 rounded-2xl bg-[#FFF0EB] border border-[#FFD5C5] flex items-center justify-center text-[#FF4800] text-2xl">
-                        📱
+                      <div className="w-12 h-12 rounded-2xl bg-[#FFF0EB] border border-[#FFD5C5] flex items-center justify-center text-[#FF4800]">
+                        <SmartphoneIcon className="w-6 h-6 text-[#FF4800]" />
                       </div>
                       <h3 className="text-2xl font-bold text-[#15151B]">
                         {isAmharic ? 'ለሁለት ቋንቋ ዝግጁ የሆነ የወላጅ መተግበሪያ' : 'Bilingual Mobile-First Parent PWA'}
@@ -1406,8 +1401,8 @@ export const LandingPage: React.FC = () => {
                     className="h-full flex flex-col justify-between border-slate-200/90 shadow-subtle hover:shadow-card-hover transition-all"
                   >
                     <div className="space-y-4">
-                      <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 text-2xl">
-                        💬
+                      <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600">
+                        <MessageSquareIcon className="w-6 h-6 text-amber-600" />
                       </div>
                       <h3 className="text-2xl font-bold text-[#15151B]">
                         {isAmharic ? 'አውቶማቲክ የአጭር የጽሑፍ ማሳሰቢያዎች' : 'Automated SMS Reminders & Alerts'}
@@ -1449,8 +1444,8 @@ export const LandingPage: React.FC = () => {
                     className="h-full flex flex-col justify-between border-slate-200/90 shadow-subtle hover:shadow-card-hover transition-all"
                   >
                     <div className="space-y-4">
-                      <div className="w-12 h-12 rounded-2xl bg-[#F3F2F9] border border-[#E1E7EC] flex items-center justify-center text-[#46319B] text-2xl">
-                        🎨
+                      <div className="w-12 h-12 rounded-2xl bg-[#F3F2F9] border border-[#E1E7EC] flex items-center justify-center text-[#46319B]">
+                        <PaletteIcon className="w-6 h-6 text-[#46319B]" />
                       </div>
                       <h3 className="text-2xl font-bold text-[#15151B]">
                         {isAmharic ? 'የትምህርት ቤት ብራንዲንግ እና የCSV ተማሪዎች ማስገቢያ' : 'Custom School Branding & Instant CSV Onboarding'}
@@ -1499,24 +1494,18 @@ export const LandingPage: React.FC = () => {
       {/* ==================================================================== */}
       {/* 9. ENTERPRISE SECURITY & MULTI-TENANT ARCHITECTURE VAULT            */}
       {/* ==================================================================== */}
-      <section id="security-vault" className="py-20 lg:py-28 bg-[#15151B] text-white border-b border-[#252526]">
+      <section id="security-vault" className="py-20 lg:py-28 bg-white text-[#15151B] border-b border-[#E1E7EC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
-            <RevealOnScroll direction="down">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#20DC86]/10 border border-[#20DC86]/30 text-[#20DC86] text-xs font-semibold uppercase tracking-wider">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#20DC86] animate-pulse"></span>
-                INSTITUTIONAL GRADE SECURITY
-              </span>
-            </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={100}>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            <RevealOnScroll direction="up" delay={50}>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'የኢትዮጵያ ባንኮችን ደረጃ የጠበቀ አስተማማኝ የደህንነት መዋቅር'
                   : 'Engineered with Bank-Grade Security & Strict Multi-Tenancy.'}
               </h2>
             </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={200}>
-              <p className="text-base text-slate-400 leading-relaxed">
+            <RevealOnScroll direction="up" delay={150}>
+              <p className="text-base text-[#4B4B53] leading-relaxed">
                 {isAmharic
                   ? 'እያንዳንዱ የትምህርት ቤት መረጃ በልዩ የደህንነት ኮድ (Tenant Boundary) ተለይቶ ይጠበቃል። ማንም ያልተፈቀደለት አካል ማየት አይችልም።'
                   : 'Zero cross-school data leakage guaranteed by automated architecture tests and PostgreSQL row-level boundaries.'}
@@ -1526,78 +1515,78 @@ export const LandingPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Sec 1 */}
-            <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center text-lg">
-                  🛡️
+            <InteractiveTiltCard maxTilt={3}>
+              <div className="p-6 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC] h-full space-y-3 hover:border-[#CBBEFF] hover:shadow-md transition-all">
+                <div className="w-10 h-10 rounded-full bg-[#F3F2F9] text-[#46319B] flex items-center justify-center">
+                  <ShieldIcon className="w-5 h-5 text-[#46319B]" />
                 </div>
-                <h3 className="text-lg font-bold text-white">Strict JWT Tenant Isolation</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <h3 className="text-lg font-bold text-[#15151B]">Strict JWT Tenant Isolation</h3>
+                <p className="text-xs text-[#4B4B53] leading-relaxed">
                   Every API request binds `school_id` from cryptographically signed JWT tokens into a request-scoped ThreadLocal. Verified by automated ArchUnit isolation tests.
                 </p>
               </div>
             </InteractiveTiltCard>
 
             {/* Sec 2 */}
-            <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-[#20DC86]/10 text-[#20DC86] flex items-center justify-center text-lg">
-                  📜
+            <InteractiveTiltCard maxTilt={3}>
+              <div className="p-6 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC] h-full space-y-3 hover:border-[#CBBEFF] hover:shadow-md transition-all">
+                <div className="w-10 h-10 rounded-full bg-[#F3F2F9] text-[#46319B] flex items-center justify-center">
+                  <FileTextIcon className="w-5 h-5 text-[#46319B]" />
                 </div>
-                <h3 className="text-lg font-bold text-white">Immutable Audit Logging</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <h3 className="text-lg font-bold text-[#15151B]">Immutable Audit Logging</h3>
+                <p className="text-xs text-[#4B4B53] leading-relaxed">
                   Every tuition waiver, cash adjustment, or student modification writes a cryptographic before/after JSON state diff recording IP, timestamp, and admin phone.
                 </p>
               </div>
             </InteractiveTiltCard>
 
             {/* Sec 3 */}
-            <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-[#FF4800]/10 text-[#FF4800] flex items-center justify-center text-lg">
-                  🔒
+            <InteractiveTiltCard maxTilt={3}>
+              <div className="p-6 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC] h-full space-y-3 hover:border-[#CBBEFF] hover:shadow-md transition-all">
+                <div className="w-10 h-10 rounded-full bg-[#FFF0EB] text-[#FF4800] flex items-center justify-center">
+                  <LockIcon className="w-5 h-5 text-[#FF4800]" />
                 </div>
-                <h3 className="text-lg font-bold text-white">OWASP Top-10 Hardened</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <h3 className="text-lg font-bold text-[#15151B]">OWASP Top-10 Hardened</h3>
+                <p className="text-xs text-[#4B4B53] leading-relaxed">
                   HttpOnly 7-day refresh token cookies, Bucket4j token bucket rate limiting on authentication routes, and HTML sanitization for student notes.
                 </p>
               </div>
             </InteractiveTiltCard>
 
             {/* Sec 4 */}
-            <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-[#0092F4]/10 text-[#0092F4] flex items-center justify-center text-lg">
-                  ⚖️
+            <InteractiveTiltCard maxTilt={3}>
+              <div className="p-6 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC] h-full space-y-3 hover:border-[#CBBEFF] hover:shadow-md transition-all">
+                <div className="w-10 h-10 rounded-full bg-[#EBF5FB] text-[#0072BC] flex items-center justify-center">
+                  <ScaleIcon className="w-5 h-5 text-[#0072BC]" />
                 </div>
-                <h3 className="text-lg font-bold text-white">BigDecimal Financial Precision</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <h3 className="text-lg font-bold text-[#15151B]">BigDecimal Financial Precision</h3>
+                <p className="text-xs text-[#4B4B53] leading-relaxed">
                   Zero floating-point rounding errors. Database-enforced check constraints guarantee `amount_due = (base - discount) + late_fee` down to the exact cent.
                 </p>
               </div>
             </InteractiveTiltCard>
 
             {/* Sec 5 */}
-            <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-[#46319B]/30 text-[#A896FF] flex items-center justify-center text-lg">
-                  ⚡
+            <InteractiveTiltCard maxTilt={3}>
+              <div className="p-6 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC] h-full space-y-3 hover:border-[#CBBEFF] hover:shadow-md transition-all">
+                <div className="w-10 h-10 rounded-full bg-[#F3F2F9] text-[#46319B] flex items-center justify-center">
+                  <ZapIcon className="w-5 h-5 text-[#46319B]" />
                 </div>
-                <h3 className="text-lg font-bold text-white">Idempotent Webhook Locks</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <h3 className="text-lg font-bold text-[#15151B]">Idempotent Webhook Locks</h3>
+                <p className="text-xs text-[#4B4B53] leading-relaxed">
                   SHA-256 payload fingerprinting and database unique constraints prevent double-crediting when telebirr or CBE Birr retries identical webhooks.
                 </p>
               </div>
             </InteractiveTiltCard>
 
             {/* Sec 6 */}
-            <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
-                <div className="w-10 h-10 rounded-xl bg-[#20DC86]/10 text-[#20DC86] flex items-center justify-center text-lg">
-                  🇪🇹
+            <InteractiveTiltCard maxTilt={3}>
+              <div className="p-6 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC] h-full space-y-3 hover:border-[#CBBEFF] hover:shadow-md transition-all">
+                <div className="w-10 h-10 rounded-full bg-[#E8FBF2] text-[#15C474] flex items-center justify-center">
+                  <CheckCircleIcon className="w-5 h-5 text-[#15C474]" />
                 </div>
-                <h3 className="text-lg font-bold text-white">National Bank Compliant</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <h3 className="text-lg font-bold text-[#15151B]">National Bank Compliant</h3>
+                <p className="text-xs text-[#4B4B53] leading-relaxed">
                   Designed specifically around National Bank of Ethiopia digital payment directives and Ethiopian Ministry of Education calendar structures.
                 </p>
               </div>
@@ -1609,20 +1598,15 @@ export const LandingPage: React.FC = () => {
       {/* ==================================================================== */}
       {/* 10. INTERACTIVE FAQ ACCORDION                                        */}
       {/* ==================================================================== */}
-      <section id="faq" className="py-20 lg:py-28 bg-white border-b border-slate-200/80">
+      <section id="faq" className="py-20 lg:py-28 bg-[#F4F6F8] border-b border-[#E1E7EC]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-14 space-y-4">
-            <RevealOnScroll direction="down">
-              <Badge variant="neutral" size="md">
-                {isAmharic ? 'ተደጋግመው የሚጠየቁ ጥያቄዎች' : 'FREQUENTLY ASKED QUESTIONS'}
-              </Badge>
-            </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={100}>
+            <RevealOnScroll direction="up" delay={50}>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic ? 'የዳይሬክተሮች እና የሂሳብ ሹሞች ጥያቄዎች' : 'Questions from School Leaders & Treasurers.'}
               </h2>
             </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={200}>
+            <RevealOnScroll direction="up" delay={150}>
               <p className="text-base text-slate-600">
                 {isAmharic
                   ? 'ስለ ስኩልፔይ አሰራር፣ ክፍያዎች እና ደህንነት ማወቅ የሚፈልጉትን እዚህ ያገኛሉ።'
@@ -1672,12 +1656,7 @@ export const LandingPage: React.FC = () => {
       <section id="pricing" className="py-20 lg:py-28 bg-pearl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-4">
-            <RevealOnScroll direction="down">
-              <Badge variant="success" size="md">
-                {isAmharic ? 'ግልጽ የዋጋ ተመን' : 'TRANSPARENT SAAS PRICING'}
-              </Badge>
-            </RevealOnScroll>
-            <RevealOnScroll direction="up" delay={100}>
+            <RevealOnScroll direction="up" delay={50}>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic ? 'ቀላል፣ የወር ተመን ለሙሉ ትምህርት ቤት' : 'One Flat Rate for Your Entire School.'}
               </h2>

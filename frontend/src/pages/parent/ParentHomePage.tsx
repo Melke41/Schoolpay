@@ -7,7 +7,7 @@ import {
   type StudentSummaryCard,
 } from '../../api/parent';
 import type { FeeStatusItem, PaymentResponse } from '../../types';
-import { Button, Badge, Modal, Skeleton, EmptyState, PaymentMethodBadge } from '../../components/common';
+import { Button, Badge, Modal, Skeleton, EmptyState, PaymentMethodBadge, SchoolIcon } from '../../components/common';
 import { ReceiptViewer } from '../../components/parent/ReceiptViewer';
 import { PaymentStatusBadge } from '../../components/parent/PaymentStatusBadge';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -170,7 +170,7 @@ export const ParentHomePage = () => {
 
         {students.length === 0 ? (
           <EmptyState
-            icon="🎒"
+            icon={<SchoolIcon className="w-8 h-8 text-[#46319B]" />}
             title="No children linked yet"
             description="No student accounts are currently linked to your phone number. Contact your school administrator to link your child."
           />

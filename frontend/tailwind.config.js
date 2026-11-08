@@ -152,8 +152,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Avenir Next World"', '"Avenir Next"', '"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
-        display: ['"Avenir Next World"', '"Avenir Next"', '"Plus Jakarta Sans"', 'sans-serif'],
+        sans: ['"Avenir Next World"', 'AvenirNextWorld-Regular', '"Avenir Next"', '"Plus Jakarta Sans"', 'sans-serif'],
+        display: ['"Avenir Next World"', 'AvenirNextWorld-Demi', 'AvenirNextWorld-Medium', '"Avenir Next"', 'sans-serif'],
         mono: ['"Barlow Semi Condensed"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
         'mono-num': ['"Barlow Semi Condensed"', '"DIN Alternate"', 'monospace'],
       },

@@ -5,7 +5,7 @@ import { getAppMetrics, getDetailedHealth } from '../../api/monitoring';
 import { useAuthStore } from '../../store/authStore';
 import { useNavigate } from 'react-router-dom';
 import type { School } from '../../types';
-import { Button, Badge, Card, Skeleton, EmptyState, QueryError } from '../../components/common';
+import { Button, Badge, Card, Skeleton, EmptyState, QueryError, ShieldIcon, MessageSquareIcon, SchoolIcon } from '../../components/common';
 
 export const SuperAdminDashboardPage = () => {
   const { user } = useAuthStore();
@@ -108,7 +108,7 @@ export const SuperAdminDashboardPage = () => {
       <Card variant="default" padding="md" className="border-[#E1E7EC] shadow-card">
         <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
           <h3 className="text-xs font-bold text-[#15151B] uppercase tracking-wider flex items-center gap-2">
-            <span>🛡️</span> System Telemetry & Gateways
+            <ShieldIcon className="w-4 h-4 text-[#46319B]" /> System Telemetry & Gateways
           </h3>
           <Badge variant="neutral" size="sm">
             Live Diagnostics
@@ -259,8 +259,8 @@ export const SuperAdminDashboardPage = () => {
       <Card variant="default" padding="md" className="border-[#E1E7EC] shadow-card">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-xl">
-              💬
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-center">
+              <MessageSquareIcon className="w-5 h-5 text-amber-600" />
             </div>
             <div>
               <h3 className="text-sm font-bold text-[#15151B]">
@@ -293,7 +293,7 @@ export const SuperAdminDashboardPage = () => {
           <Skeleton variant="table" rows={4} />
         ) : schools.length === 0 ? (
           <EmptyState
-            icon="🏫"
+            icon={<SchoolIcon className="w-8 h-8 text-[#46319B]" />}
             title="No schools registered yet"
             description="Add your first school institution to get started."
             action={{

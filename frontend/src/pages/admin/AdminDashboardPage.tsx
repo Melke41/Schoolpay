@@ -17,7 +17,7 @@ import {
 } from 'recharts';
 import { getCurrentSubscription } from '../../api/subscriptions';
 import type { MonthTrend, DashboardStatsResponse, RecentPayment } from '../../types';
-import { Button, Badge, Card, Skeleton, EmptyState, QueryError, PaymentMethodBadge } from '../../components/common';
+import { Button, Badge, Card, Skeleton, EmptyState, QueryError, PaymentMethodBadge, BarChartIcon, FileTextIcon, BriefcaseIcon, CheckCircleIcon } from '../../components/common';
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -181,8 +181,8 @@ export const AdminDashboardPage = () => {
                   {Number(stats?.totalStudents || 0).toLocaleString()}
                 </p>
               </div>
-              <span className="w-8 h-8 rounded-xl bg-[#F3F2F9] text-[#46319B] flex items-center justify-center text-base border border-[#E1E7EC]">
-                👥
+              <span className="w-8 h-8 rounded-xl bg-[#F3F2F9] text-[#46319B] flex items-center justify-center border border-[#E1E7EC]">
+                <BriefcaseIcon className="w-4 h-4 text-[#46319B]" />
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-3">Total registered enrollment</p>
@@ -199,8 +199,8 @@ export const AdminDashboardPage = () => {
                   {Number(stats?.activeStudents || 0).toLocaleString()}
                 </p>
               </div>
-              <span className="w-8 h-8 rounded-xl bg-[#E8FBF2] text-[#15C474] flex items-center justify-center text-base border border-[#B9F5D6]">
-                🎒
+              <span className="w-8 h-8 rounded-xl bg-[#E8FBF2] text-[#15C474] flex items-center justify-center border border-[#B9F5D6]">
+                <CheckCircleIcon className="w-4 h-4 text-[#15C474]" />
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-3">Currently attending campus</p>
@@ -315,7 +315,7 @@ export const AdminDashboardPage = () => {
               </div>
             ) : totalFeeCollected === 0 ? (
               <EmptyState
-                icon="📊"
+                icon={<BarChartIcon className="w-8 h-8 text-[#46319B]" />}
                 title="No collections this month"
                 description="No payments recorded yet for the current month."
               />
@@ -386,7 +386,7 @@ export const AdminDashboardPage = () => {
               </div>
             ) : (stats?.recentPayments || []).length === 0 ? (
               <EmptyState
-                icon="📋"
+                icon={<FileTextIcon className="w-8 h-8 text-[#46319B]" />}
                 title="No recent payments"
                 description="No payments have been recorded yet."
               />

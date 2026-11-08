@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { loginAdmin, loginParent, registerParent } from '../../api/auth';
-import { Button, Input, SchoolPayLogo, Badge, AnimatedCounter, InteractiveTiltCard } from '../../components/common';
+import { Button, Input, SchoolPayLogo, Badge, AnimatedCounter, InteractiveTiltCard, FileTextIcon } from '../../components/common';
 import { validateEthiopianPhone, validateName } from '../../components/common/Input';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LanguageToggle } from '../../components/parent/LanguageToggle';
@@ -677,8 +677,8 @@ export const LoginPage: React.FC = () => {
                 <InteractiveTiltCard maxTilt={4}>
                   <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-white/25 text-white flex items-center justify-center text-lg">
-                        📄
+                      <div className="w-10 h-10 rounded-xl bg-white/25 text-white flex items-center justify-center">
+                        <FileTextIcon className="w-5 h-5 text-white" />
                       </div>
                       <div>
                         <p className="text-xs font-bold text-white">Instant Official SP- Receipt</p>

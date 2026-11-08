@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { submitSchoolRegistration, getEthiopianRegions, getCitiesForRegion } from '../../api';
 import type { SchoolRegistrationRequest, SchoolRegistrationResponse } from '../../api';
-import { Button, Input, SchoolPayLogo, Card, Badge } from '../../components/common';
+import { Button, Input, SchoolPayLogo, Card, Badge, FileTextIcon, SchoolIcon, BriefcaseIcon } from '../../components/common';
 import { validateEthiopianPhone, validateName } from '../../components/common/Input';
 
 export const SchoolRegistrationPage: React.FC = () => {
@@ -160,8 +160,8 @@ export const SchoolRegistrationPage: React.FC = () => {
 
             {/* Next Steps */}
             <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 text-left mb-8 space-y-3.5">
-              <h3 className="text-sm font-bold text-navy-900 flex items-center gap-2">
-                <span>📋</span> What happens next:
+              <h3 className="text-sm font-bold text-[#15151B] flex items-center gap-2">
+                <FileTextIcon className="w-4 h-4 text-[#46319B]" /> What happens next:
               </h3>
               <ol className="text-sm text-slate-600 space-y-2.5 list-decimal list-inside pl-1">
                 <li>
@@ -288,8 +288,8 @@ export const SchoolRegistrationPage: React.FC = () => {
             {/* SECTION 1: SCHOOL INFORMATION */}
             <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-subtle space-y-5">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span className="text-lg">🏫</span>
-                <h3 className="text-sm font-bold text-navy-900 uppercase tracking-wider">
+                <SchoolIcon className="w-5 h-5 text-[#46319B]" />
+                <h3 className="text-sm font-bold text-[#15151B] uppercase tracking-wider">
                   School Information
                 </h3>
               </div>
@@ -463,9 +463,9 @@ export const SchoolRegistrationPage: React.FC = () => {
             {/* SECTION 2: ADMINISTRATOR CONTACT */}
             <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-subtle space-y-5">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span className="text-lg">👤</span>
+                <BriefcaseIcon className="w-5 h-5 text-[#46319B]" />
                 <div>
-                  <h3 className="text-sm font-bold text-navy-900 uppercase tracking-wider">
+                  <h3 className="text-sm font-bold text-[#15151B] uppercase tracking-wider">
                     School Administrator Contact
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
