@@ -581,7 +581,39 @@ module.exports = {
 
 ---
 
-## 7. Compliance & Implementation Boundaries
+## 7. Kinetic Choreography & Motion Architecture
+
+Payoneer's live interface derives its premier FinTech feel from subtle, continuous 60fps micro-animations, perspective transforms, and scroll-triggered physics:
+
+### 7.1 Keyframe Inventory (Audited from Payoneer Runtime)
+1. **Logo & Asset Marquee (`bl-logo-ticker-scroll`)**:
+   - `0% { transform: translate3d(0, 0, 0); }`
+   - `100% { transform: translate3d(calc(-1 * var(--marquee-width)), 0, 0); }`
+   - Smooth continuous linear translation (25s–40s duration), paused on hover (`:hover { animation-play-state: paused; }`).
+2. **Drifting Aurora Orbs (`ball_move` & `ball_move_reverse`)**:
+   - `0% { transform: translate(-15px, 0px) rotate(20deg) scale(1); }`
+   - `50% { transform: translate(25px, -30px) rotate(-40deg) scale(1.12); }`
+   - `100% { transform: translate(-15px, 0px) rotate(20deg) scale(1); }`
+   - Ambient, multi-layer drifting background gradients with staggered 10s–16s timing and `blur(60px)`.
+3. **Floating UI Cards & Settlement Badges (`bl-why-float-bob`)**:
+   - `0%, 100% { transform: translateY(0px) rotate(0deg); }`
+   - `50% { transform: translateY(-10px) rotate(1deg); }`
+   - Physics-inspired levitation separating foreground action cards from static containers.
+4. **Interactive 3D Perspective Hover Tilt**:
+   - Card tracking mouse cursor coordinates $(x, y)$ relative to card center:
+   - Rotation: $\text{rotateX} = -((y - \text{centerY}) / \text{height}) \times \text{maxTilt}^\circ$, $\text{rotateY} = ((x - \text{centerX}) / \text{width}) \times \text{maxTilt}^\circ$.
+   - Radial cursor spotlight: `background: radial-gradient(circle at ${mouseX}px ${mouseY}px, rgba(255,255,255,0.08), transparent 60%)`.
+5. **Scroll Reveal & Staggered Viewport Entrances**:
+   - `IntersectionObserver` threshold `0.15`.
+   - Initial state: `opacity: 0; transform: translateY(24px) scale(0.98); filter: blur(4px);`
+   - Entered state: `opacity: 1; transform: translateY(0) scale(1); filter: blur(0);`
+   - Timing: `cubic-bezier(0.16, 1, 0.3, 1)` (ease-out-expo) over `700ms` with staggered delay increments (`100ms`, `200ms`, `300ms`).
+6. **Animated Numerical Counters**:
+   - Eased count-up from `0` to target currency and metrics over `1600ms` triggered once in viewport.
+
+---
+
+## 8. Compliance & Implementation Boundaries
 
 1. **Brand Separation & Intellectual Property:**
    - Under no circumstances shall Payoneer trademarked wordmarks, proprietary SVG logos, or minified production asset bundles be copied into `frontend/src`.

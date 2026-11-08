@@ -200,9 +200,9 @@ export const SchoolRegistrationPage: React.FC = () => {
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-pearl">
       {/* LEFT / STICKY PANEL: VALUE PROPOSITION */}
       <div className="lg:col-span-5 bg-hero-aurora p-8 sm:p-12 lg:p-16 text-white flex flex-col justify-between relative overflow-hidden">
-        {/* Glow Ambient Orbs */}
-        <div className="absolute top-1/4 -left-12 w-80 h-80 bg-electric-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-1/4 right-0 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        {/* Living Drifting Aurora Orbs */}
+        <div className="absolute top-1/4 -left-12 w-96 h-96 bg-electric-500/25 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
+        <div className="absolute bottom-1/4 right-0 w-96 h-96 bg-emerald-500/20 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
 
         {/* Top Logo */}
         <div className="relative z-10">

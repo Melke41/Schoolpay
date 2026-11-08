@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { loginAdmin, loginParent, registerParent } from '../../api/auth';
-import { Button, Input, SchoolPayLogo, Badge } from '../../components/common';
+import { Button, Input, SchoolPayLogo, Badge, AnimatedCounter, InteractiveTiltCard } from '../../components/common';
 import { validateEthiopianPhone, validateName } from '../../components/common/Input';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LanguageToggle } from '../../components/parent/LanguageToggle';
@@ -569,20 +569,23 @@ export const LoginPage: React.FC = () => {
 
       {/* RIGHT PANEL: DYNAMIC FINTECH SHOWCASE (DESKTOP) */}
       <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 bg-hero-aurora p-12 lg:p-16 text-white flex-col justify-between relative overflow-hidden">
-        {/* Glow Effects */}
-        <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-electric-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-1/4 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        {/* Living Drifting Aurora Glow Orbs */}
+        <div className="absolute top-1/4 right-1/4 w-[420px] h-[420px] bg-electric-500/25 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
+        <div className="absolute bottom-1/4 left-1/4 w-[420px] h-[420px] bg-emerald-500/20 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
 
         {/* Top Header Badge */}
         <div className="flex justify-end relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-navy-800/80 border border-navy-700 text-xs font-semibold text-slate-300">
-            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-navy-800/80 border border-navy-700 text-xs font-semibold text-slate-300 backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>256-Bit JWT & HttpOnly Cookie Protection</span>
           </div>
         </div>
 
         {/* Dynamic Showcase Content */}
-        <div className="max-w-lg mx-auto relative z-10 my-auto space-y-8">
+        <div
+          key={loginType}
+          className="max-w-lg mx-auto relative z-10 my-auto space-y-8 animate-in fade-in slide-in-from-right-4 duration-300"
+        >
           {loginType === 'admin' ? (
             <>
               <div className="space-y-4">
@@ -597,34 +600,44 @@ export const LoginPage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Showcase Cards */}
+              {/* Showcase Cards with Interactive Tilt */}
               <div className="space-y-4">
-                <div className="glass-card bg-navy-900/80 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-300">Monthly Collection Hub</span>
-                    <span className="text-xs font-bold text-emerald-400">94.8% Collected</span>
+                <InteractiveTiltCard maxTilt={4}>
+                  <div className="glass-card bg-navy-900/85 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-slate-300">Monthly Collection Hub</span>
+                      <span className="text-xs font-bold text-emerald-400">
+                        <AnimatedCounter value={94.8} suffix="% Collected" decimals={1} />
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-2xl font-bold fintech-num text-white">
+                        <AnimatedCounter value={184200} prefix="ETB " decimals={2} />
+                      </span>
+                      <span className="text-xs text-slate-400">482 Active Students</span>
+                    </div>
+                    <div className="w-full bg-navy-950 rounded-full h-1.5 mt-3 overflow-hidden">
+                      <div className="bg-gradient-to-r from-electric-500 to-emerald-500 h-1.5 rounded-full w-[94.8%] transition-all duration-1000"></div>
+                    </div>
                   </div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-2xl font-bold fintech-num text-white">ETB 184,200.00</span>
-                    <span className="text-xs text-slate-400">482 Active Students</span>
-                  </div>
-                  <div className="w-full bg-navy-950 rounded-full h-1.5 mt-3 overflow-hidden">
-                    <div className="bg-gradient-to-r from-electric-500 to-emerald-500 h-1.5 rounded-full w-[94.8%]"></div>
-                  </div>
-                </div>
+                </InteractiveTiltCard>
 
-                <div className="glass-card bg-navy-900/80 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-cbe-light flex items-center justify-center text-cbe font-bold text-xs">
-                      CBE
+                <InteractiveTiltCard maxTilt={4}>
+                  <div className="glass-card bg-navy-900/85 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-cbe-light flex items-center justify-center text-cbe font-bold text-xs">
+                        CBE
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-white">CBE Birr Influx Reconciled</p>
+                        <p className="text-[11px] text-slate-400">Automated match via webhook</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-white">CBE Birr Influx Reconciled</p>
-                      <p className="text-[11px] text-slate-400">Automated match via webhook</p>
-                    </div>
+                    <span className="text-sm font-bold text-emerald-400 fintech-num">
+                      <AnimatedCounter value={142500} prefix="+ ETB " decimals={0} />
+                    </span>
                   </div>
-                  <span className="text-sm font-bold text-emerald-400 fintech-num">+ ETB 142,500</span>
-                </div>
+                </InteractiveTiltCard>
               </div>
             </>
           ) : (
@@ -641,38 +654,42 @@ export const LoginPage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Parent Showcase Cards */}
+              {/* Parent Showcase Cards with Interactive Tilt */}
               <div className="space-y-4">
-                <div className="glass-card bg-navy-900/80 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-telebirr-light flex items-center justify-center text-telebirr font-bold text-xs">
-                      tb
+                <InteractiveTiltCard maxTilt={4}>
+                  <div className="glass-card bg-navy-900/85 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 rounded-xl bg-telebirr-light flex items-center justify-center text-telebirr font-bold text-xs">
+                        tb
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-white">Telebirr 1-Tap Pay</p>
+                        <p className="text-[11px] text-slate-400">Zero standing in bank branch queues</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-white">Telebirr 1-Tap Pay</p>
-                      <p className="text-[11px] text-slate-400">Zero standing in bank branch queues</p>
+                    <div className="bg-navy-950/70 p-3 rounded-xl border border-navy-800 flex items-center justify-between text-xs">
+                      <span>Abebe Kebede • Grade 5</span>
+                      <span className="font-bold text-emerald-400 fintech-num">ETB 450.00 PAID ✓</span>
                     </div>
                   </div>
-                  <div className="bg-navy-950/70 p-3 rounded-xl border border-navy-800 flex items-center justify-between text-xs">
-                    <span>Abebe Kebede • Grade 5</span>
-                    <span className="font-bold text-emerald-400 fintech-num">ETB 450.00 PAID ✓</span>
-                  </div>
-                </div>
+                </InteractiveTiltCard>
 
-                <div className="glass-card bg-navy-900/80 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-electric-500/20 text-electric-400 flex items-center justify-center text-lg">
-                      📄
+                <InteractiveTiltCard maxTilt={4}>
+                  <div className="glass-card bg-navy-900/85 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-electric-500/20 text-electric-400 flex items-center justify-center text-lg">
+                        📄
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-white">Instant Official SP- Receipt</p>
+                        <p className="text-[11px] text-slate-400">Valid proof of school payment</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-white">Instant Official SP- Receipt</p>
-                      <p className="text-[11px] text-slate-400">Valid proof of school payment</p>
-                    </div>
+                    <span className="text-xs font-mono bg-navy-950 px-2.5 py-1 rounded-md text-electric-400 font-semibold">
+                      SP-2017-004291
+                    </span>
                   </div>
-                  <span className="text-xs font-mono bg-navy-950 px-2.5 py-1 rounded-md text-electric-400 font-semibold">
-                    SP-2017-004291
-                  </span>
-                </div>
+                </InteractiveTiltCard>
               </div>
             </>
           )}

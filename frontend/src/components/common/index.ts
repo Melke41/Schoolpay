@@ -14,3 +14,4 @@ export * from './OfflineBanner';
 export * from './Toggle';
 export * from './Pagination';
 export * from './SchoolPayLogo';
+export * from './Motion';

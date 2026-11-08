@@ -1596,6 +1596,28 @@ A comprehensive UI/UX overhaul modernizing SchoolPay into a high-trust, institut
   - TypeScript strict compile: 0 errors (`npx tsc -b && npm run build`).
   - Backend integration test suite: 31/31 passed (`./mvnw test -q`).
 
+### Kinetic Motion & Interactive Re-Engineering
+- **Audited Payoneer Keyframes (`docs/payoneer-design-spec.md` Section 7)**:
+  - Extracted Payoneer's keyframe choreography: `bl-logo-ticker-scroll`, `ball_move`, `ball_move_reverse`, `bl-why-float-bob`, `steps-highlights-scroll-cue`, `ripple-cta-wave`.
+- **Reusable Motion Library (`frontend/src/components/common/Motion.tsx`)**:
+  - `<RevealOnScroll>`: Zero-dependency `IntersectionObserver` viewport reveals with cubic-bezier(0.16, 1, 0.3, 1) easeOutExpo transforms.
+  - `<AnimatedCounter>`: `requestAnimationFrame` ease-out-expo numeric counters for financial metrics.
+  - `<InteractiveTiltCard>`: Real-time 3D mouse perspective tilt ($6^\circ$) + dynamic radial cursor spotlight glow.
+  - `<InfiniteMarquee>`: 60fps CSS linear tickers with pause-on-hover and gradient mask edges.
+- **Interactive Upgrades to `LandingPage.tsx`**:
+  - Living Hero Aurora: 3 drifting gradient mesh orbs (`animate-blob`, `animate-blob-delayed`, `animate-blob-slow`).
+  - Hero Mockup: 3D `<InteractiveTiltCard>` with live ticking numbers (`<AnimatedCounter>`), smooth fill progress bar, and real-time cycling simulated transaction stream (cycles every 3.5s with slide+fade).
+  - Floating settlement badges: `animate-float-slow` (Telebirr) & `animate-float-delayed` (CBE Birr).
+  - Dual-row `<InfiniteMarquee>` gliding payment rails and security badges.
+  - 12-Column Bento grid with `<InteractiveTiltCard>` and micro-animations (growing charts, auto-flipping bilingual `PAID ✓` / `ተከፍሏል ✓` badge, SMS dispatch indicator, and dynamic receipt color swatch picker).
+  - Interactive auto-advancing 3-step "How It Works" stepper with 5-second animated progress timer and morphing right-hand UI preview cards.
+  - Scroll-triggered metric counters and pricing reveal.
+- **Kinetic Polish to `LoginPage.tsx` & `SchoolRegistrationPage.tsx`**:
+  - Dynamic right-hand `.bg-hero-aurora` panel animations with `<InteractiveTiltCard>`, animated counters, and drifting mesh orbs.
+- **Verification**:
+  - Clean TypeScript strict build: `0 errors` (`npx tsc -b && npm run build`).
+  - Live 60fps browser verification passed for all streams, marquees, and steppers.
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
