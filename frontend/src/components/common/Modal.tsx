@@ -44,7 +44,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-md transition-opacity duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -52,15 +52,20 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`bg-white rounded-xl shadow-xl w-full max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150 ${sizeStyles[size]}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        className={`bg-white rounded-2xl shadow-floating border border-slate-200/80 w-full max-h-[90vh] flex flex-col transform transition-all duration-200 ${sizeStyles[size]}`}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
-          <h2 className="text-lg font-bold text-gray-900">{title}</h2>
+        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center shrink-0">
+          <h2 id="modal-title" className="text-lg font-bold text-slate-900 tracking-tight">
+            {title}
+          </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100 transition"
+            className="text-slate-400 hover:text-slate-700 p-1.5 rounded-full hover:bg-slate-100 transition-colors duration-150"
             aria-label="Close modal"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -70,7 +75,7 @@ export const Modal: React.FC<ModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="px-6 py-4 overflow-y-auto">
+        <div className="px-6 py-5 overflow-y-auto">
           {children}
         </div>
       </div>

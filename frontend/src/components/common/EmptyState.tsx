@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from './Button';
 
 export interface EmptyStateProps {
-  icon: string;
+  icon: string | React.ReactNode;
   title: string;
   description: string;
   action?: {
@@ -21,11 +21,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div className={`flex flex-col items-center justify-center text-center py-12 px-4 ${className}`}>
-      <div className="text-5xl mb-3 select-none" role="img" aria-label={title}>
-        {icon}
+      {/* FinTech Icon Framing */}
+      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-electric-50 via-blue-50 to-emerald-50 border border-electric-100/80 flex items-center justify-center shadow-subtle mb-4 text-3xl select-none">
+        {typeof icon === 'string' ? (
+          <span role="img" aria-label={title}>
+            {icon}
+          </span>
+        ) : (
+          icon
+        )}
       </div>
-      <h3 className="text-base font-semibold text-gray-900 mb-1">{title}</h3>
-      <p className="text-sm text-gray-500 max-w-sm mb-5">{description}</p>
+
+      <h3 className="text-base font-bold text-slate-900 tracking-tight mb-1.5">{title}</h3>
+      <p className="text-sm text-slate-500 max-w-sm mb-6 leading-relaxed">{description}</p>
+
       {action && (
         <Button variant="primary" size="md" onClick={action.onClick}>
           {action.label}

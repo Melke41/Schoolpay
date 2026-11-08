@@ -197,20 +197,20 @@ export const AdminPaymentsPage = () => {
       {/* Top Header & Filter Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Payments Log</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Manage and track student fee collections and receipts</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">Payments Log</h1>
+          <p className="text-sm text-slate-500 mt-1">Manage and track student fee collections and official digital receipts</p>
         </div>
 
-        {/* Filter & Action Controls (Stacked on mobile, row on desktop) */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
-          <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-gray-300 shadow-xs">
-            <label className="text-xs font-medium text-gray-600">Month:</label>
+        {/* Filter & Action Controls (Payoneer FinTech Surface Bar) */}
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <label className="text-xs font-semibold text-slate-600">Month:</label>
             <select
               value={month}
               onChange={(e) => {
                 setMonth(Number(e.target.value));
               }}
-              className="text-sm font-medium text-gray-900 bg-transparent focus:outline-none cursor-pointer flex-1"
+              className="text-xs font-bold text-navy-900 bg-transparent focus:outline-none cursor-pointer flex-1"
             >
               {getAcademicMonthOptions(calendarType).map((m) => (
                 <option key={m.value} value={m.value}>
@@ -220,15 +220,15 @@ export const AdminPaymentsPage = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-gray-300 shadow-xs">
-            <label className="text-xs font-medium text-gray-600">Year:</label>
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <label className="text-xs font-semibold text-slate-600">Year:</label>
             <input
               type="number"
               value={year}
               onChange={(e) => {
                 setYear(Number(e.target.value));
               }}
-              className="w-20 text-sm font-medium text-gray-900 bg-transparent focus:outline-none"
+              className="w-16 text-xs font-bold text-navy-900 bg-transparent focus:outline-none fintech-num"
             />
           </div>
 
@@ -236,19 +236,20 @@ export const AdminPaymentsPage = () => {
             <button
               type="button"
               onClick={() => setShowExportMenu(!showExportMenu)}
-              className="flex items-center justify-center gap-2 px-4 py-2 border border-blue-600 text-blue-600 bg-white hover:bg-blue-50 rounded-lg text-sm font-medium transition shadow-xs w-full sm:w-auto"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition shadow-xs w-full sm:w-auto"
             >
-              Export ▾
+              <span>Export</span>
+              <span className="text-[10px]">▾</span>
             </button>
             {showExportMenu && (
-              <div className="absolute right-0 top-11 bg-white rounded-lg shadow-lg border border-gray-100 z-20 min-w-[170px] py-1">
+              <div className="absolute right-0 top-11 bg-white rounded-2xl shadow-floating border border-slate-200 z-20 min-w-[180px] py-1.5 animate-in fade-in duration-150">
                 <button
                   type="button"
                   onClick={() => {
                     downloadMonthlyReport(month, year);
                     setShowExportMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-sm text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+                  className="w-full px-4 py-2 text-xs font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
                 >
                   <span>📊</span> Excel Report
                 </button>
@@ -258,7 +259,7 @@ export const AdminPaymentsPage = () => {
                     downloadOutstandingReport(month, year, 'pdf');
                     setShowExportMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-sm text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+                  className="w-full px-4 py-2 text-xs font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
                 >
                   <span>📋</span> Outstanding PDF
                 </button>
@@ -268,7 +269,7 @@ export const AdminPaymentsPage = () => {
                     downloadFeeSummary(month, year, 'pdf');
                     setShowExportMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-sm text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+                  className="w-full px-4 py-2 text-xs font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
                 >
                   <span>📈</span> Summary PDF
                 </button>
@@ -279,16 +280,16 @@ export const AdminPaymentsPage = () => {
           <button
             onClick={() => reminderMutation.mutate()}
             disabled={reminderMutation.isPending}
-            className="flex items-center justify-center gap-2 px-4 py-2 border border-amber-500 text-amber-600 rounded-lg hover:bg-amber-50 disabled:opacity-50 text-sm font-medium transition-colors w-full sm:w-auto"
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2 border border-amber-200 bg-amber-50 text-amber-800 rounded-xl hover:bg-amber-100 disabled:opacity-50 text-xs font-bold transition w-full sm:w-auto"
           >
             {reminderMutation.isPending ? 'Sending...' : '📢 Send Reminders'}
           </button>
 
           <Button
             variant="primary"
-            size="md"
+            size="sm"
             onClick={handleOpenModal}
-            className="w-full sm:w-auto"
+            className="w-full sm:w-auto font-bold shadow-btn-primary"
           >
             <span>+</span> Record Payment
           </Button>
@@ -304,28 +305,28 @@ export const AdminPaymentsPage = () => {
           </>
         ) : (
           <>
-            <Card className="border-gray-200 flex items-center justify-between" padding="md">
+            <Card className="border-slate-200/80 shadow-card flex items-center justify-between" padding="md">
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Collected</p>
-                <p className="text-2xl font-bold text-gray-900 mt-1">
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Collected</p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1 fintech-num">
                   ETB {Number(summary?.totalAmountCollected || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">{formatMonthYear(month, year)}</p>
+                <p className="text-xs text-slate-400 mt-1">{formatMonthYear(month, year)}</p>
               </div>
-              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center font-bold text-lg">
+              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center font-bold text-base border border-emerald-100">
                 ETB
               </div>
             </Card>
 
-            <Card className="border-gray-200 flex items-center justify-between" padding="md">
+            <Card className="border-slate-200/80 shadow-card flex items-center justify-between" padding="md">
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Payments Recorded</p>
-                <p className="text-2xl font-bold text-gray-900 mt-1">
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Payments Recorded</p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1 fintech-num">
                   {summary?.totalPaidCount ?? 0}
                 </p>
-                <p className="text-xs text-gray-400 mt-1">{formatMonthYear(month, year)}</p>
+                <p className="text-xs text-slate-400 mt-1">{formatMonthYear(month, year)}</p>
               </div>
-              <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center font-bold text-xl">
+              <div className="w-12 h-12 bg-electric-50 text-electric-600 rounded-2xl flex items-center justify-center font-bold text-xl border border-electric-100">
                 #
               </div>
             </Card>
@@ -355,7 +356,7 @@ export const AdminPaymentsPage = () => {
 
       {/* Payments Table / Empty State */}
       {!isLoading && !paymentsError && (
-        <Card padding="none" className="border-gray-200 overflow-hidden">
+        <Card padding="none" className="border-slate-200/80 shadow-card overflow-hidden rounded-3xl">
           {paymentsList.length === 0 ? (
             <EmptyState
               icon="📋"
@@ -368,41 +369,41 @@ export const AdminPaymentsPage = () => {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-gray-600 min-w-[780px]">
-                <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200">
+              <table className="w-full text-left text-sm text-slate-600 min-w-[780px]">
+                <thead className="bg-slate-50 text-slate-700 font-bold text-xs uppercase tracking-wider border-b border-slate-200/80">
                   <tr>
-                    <th className="py-3.5 px-4">Student Name</th>
-                    <th className="py-3.5 px-4">Grade</th>
-                    <th className="py-3.5 px-4">Fee Type</th>
-                    <th className="py-3.5 px-4">Amount</th>
-                    <th className="py-3.5 px-4">Method</th>
-                    <th className="py-3.5 px-4">Period</th>
-                    <th className="py-3.5 px-4">Paid At</th>
-                    <th className="py-3.5 px-4">Recorded By</th>
-                    <th className="py-3.5 px-4 text-right">Receipt</th>
+                    <th className="py-3 px-4">Student Name</th>
+                    <th className="py-3 px-4">Grade</th>
+                    <th className="py-3 px-4">Fee Type</th>
+                    <th className="py-3 px-4">Amount</th>
+                    <th className="py-3 px-4">Method</th>
+                    <th className="py-3 px-4">Period</th>
+                    <th className="py-3 px-4">Paid At</th>
+                    <th className="py-3 px-4">Recorded By</th>
+                    <th className="py-3 px-4 text-right">Receipt</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-slate-100">
                   {paymentsList.map((p) => (
-                    <tr key={p.id} className="hover:bg-gray-50/80 transition">
-                      <td className="py-3.5 px-4 font-medium text-gray-900">{p.studentName}</td>
-                      <td className="py-3.5 px-4">{p.studentGrade}</td>
-                      <td className="py-3.5 px-4 font-medium text-gray-800">{p.feeTypeName}</td>
-                      <td className="py-3.5 px-4 font-semibold text-gray-900">
+                    <tr key={p.id} className="h-14 hover:bg-slate-50/80 transition-colors duration-150">
+                      <td className="py-3 px-4 font-bold text-navy-900">{p.studentName}</td>
+                      <td className="py-3 px-4 text-slate-600">{p.studentGrade}</td>
+                      <td className="py-3 px-4 font-semibold text-slate-800">{p.feeTypeName}</td>
+                      <td className="py-3 px-4 font-bold text-navy-900 fintech-num">
                         ETB {Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
-                      <td className="py-3.5 px-4">{getMethodBadge(p.paymentMethod)}</td>
-                      <td className="py-3.5 px-4">{formatMonthYear(p.month, p.year)}</td>
-                      <td className="py-3.5 px-4 text-gray-500">{formatPaidAt(p.paidAt)}</td>
-                      <td className="py-3.5 px-4 text-gray-500">{p.recordedByName || '-'}</td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3 px-4">{getMethodBadge(p.paymentMethod)}</td>
+                      <td className="py-3 px-4 text-slate-600">{formatMonthYear(p.month, p.year)}</td>
+                      <td className="py-3 px-4 text-slate-500 text-xs">{formatPaidAt(p.paidAt)}</td>
+                      <td className="py-3 px-4 text-slate-500 text-xs">{p.recordedByName || '-'}</td>
+                      <td className="py-3 px-4 text-right">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDownloadReceipt(p.id)}
                           disabled={downloadingId === p.id}
                           loading={downloadingId === p.id}
-                          className="text-blue-600 hover:text-blue-800"
+                          className="text-electric-500 hover:text-electric-600 font-semibold"
                         >
                           Receipt
                         </Button>

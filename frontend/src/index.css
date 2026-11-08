@@ -2,19 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: 'Inter', 'Noto Sans Ethiopic', system-ui, sans-serif;
-  color: #1E293B;
-  background-color: #F8FAFC;
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
+    color: #0F172A;
+    background-color: #F8FAFC;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Amharic text direction and line height */
+  :lang(am) {
+    font-family: 'Noto Sans Ethiopic', 'Plus Jakarta Sans', system-ui, sans-serif;
+    line-height: 1.8; /* Ethiopic needs more line height */
+  }
+
+  h1 { font-size: 1.5rem; font-weight: 700; color: #0B132B; }
+  h2 { font-size: 1.25rem; font-weight: 600; color: #0B132B; }
+  h3 { font-size: 1rem; font-weight: 600; color: #0B132B; }
 }
 
-/* Amharic text direction and line height */
-:lang(am) {
-  font-family: 'Noto Sans Ethiopic', 'Inter', system-ui, sans-serif;
-  line-height: 1.8; /* Ethiopic needs more line height */
+@layer utilities {
+  .bg-hero-aurora {
+    background: linear-gradient(135deg, #0B132B 0%, #1C2541 45%, #064E3B 100%);
+  }
+
+  .bg-fintech-gradient {
+    background: linear-gradient(135deg, #0075E1 0%, #10B981 50%, #F59E0B 100%);
+  }
+
+  .text-gradient-fintech {
+    background: linear-gradient(135deg, #0075E1 0%, #10B981 50%, #F59E0B 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .glass-navbar {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .fintech-num {
+    font-variant-numeric: tabular-nums;
+    font-family: 'Barlow Semi Condensed', 'DIN Alternate', 'Roboto Condensed', monospace;
+  }
 }
-
-h1 { font-size: 1.5rem; font-weight: 700; color: #0A1628; }
-h2 { font-size: 1.25rem; font-weight: 600; color: #0A1628; }
-h3 { font-size: 1rem; font-weight: 600; color: #0A1628; }
-

@@ -29,6 +29,7 @@ import { SuperAdminAuditPage } from './pages/superadmin/SuperAdminAuditPage';
 import { SuperAdminRegistrationsPage } from './pages/superadmin/SuperAdminRegistrationsPage';
 import { SuperAdminPaymentReviewsPage } from './pages/superadmin/SuperAdminPaymentReviewsPage';
 import { SchoolRegistrationPage } from './pages/public/SchoolRegistrationPage';
+import { LandingPage } from './pages/LandingPage';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
@@ -67,7 +68,16 @@ function App() {
       <BrowserRouter>
       <Routes>
         {/* Public routes */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route
+          path="/"
+          element={
+            <LanguageProvider>
+              <ErrorBoundary>
+                <LandingPage />
+              </ErrorBoundary>
+            </LanguageProvider>
+          }
+        />
         <Route
           path="/login"
           element={

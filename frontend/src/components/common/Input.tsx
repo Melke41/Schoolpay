@@ -1,34 +1,117 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState } from 'react';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   hint?: string;
+  floatingLabel?: boolean;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, hint, className = '', id, ...props }, ref) => {
+  (
+    {
+      label,
+      error,
+      hint,
+      className = '',
+      id,
+      floatingLabel = false,
+      value,
+      defaultValue,
+      onChange,
+      onFocus,
+      onBlur,
+      placeholder,
+      ...props
+    },
+    ref
+  ) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+    const [isFocused, setIsFocused] = useState(false);
+    const [hasContent, setHasContent] = useState(
+      Boolean(value !== undefined ? value : defaultValue)
+    );
+
+    const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+      setIsFocused(true);
+      onFocus?.(e);
+    };
+
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+      setIsFocused(false);
+      setHasContent(Boolean(e.target.value));
+      onBlur?.(e);
+    };
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      setHasContent(Boolean(e.target.value));
+      onChange?.(e);
+    };
+
+    const baseInputStyles =
+      'w-full bg-white text-slate-900 text-sm outline-none transition-all duration-200 placeholder:text-slate-400';
+
+    const stateStyles = error
+      ? 'border-[1.5px] border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-500/15'
+      : 'border-[1.5px] border-slate-300 focus:border-[#0075E1] focus:ring-4 focus:ring-electric-500/15 hover:border-slate-400';
+
+    if (floatingLabel && label) {
+      const isFloating = isFocused || hasContent || Boolean(value);
+
+      return (
+        <div className="w-full">
+          <div className="relative">
+            <input
+              ref={ref}
+              id={inputId}
+              value={value}
+              defaultValue={defaultValue}
+              onChange={handleChange}
+              onFocus={handleFocus}
+              onBlur={handleBlur}
+              placeholder={isFloating ? placeholder : ' '}
+              className={`${baseInputStyles} h-[46px] rounded-[10px] px-3.5 pt-4 pb-1 text-sm ${stateStyles} ${className}`}
+              {...props}
+            />
+            <label
+              htmlFor={inputId}
+              className={`absolute left-3.5 transition-all duration-200 pointer-events-none ${
+                isFloating
+                  ? 'top-1.5 text-[10px] font-semibold ' +
+                    (error ? 'text-red-600' : isFocused ? 'text-[#0075E1]' : 'text-slate-500')
+                  : 'top-3 text-sm text-slate-400'
+              }`}
+            >
+              {label}
+            </label>
+          </div>
+          {error && <p className="text-red-600 text-xs mt-1.5 font-medium animate-in fade-in duration-150">{error}</p>}
+          {hint && !error && <p className="text-slate-500 text-xs mt-1.5">{hint}</p>}
+        </div>
+      );
+    }
 
     return (
       <div className="w-full">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor={inputId} className="block text-sm font-semibold text-slate-700 mb-1.5">
             {label}
           </label>
         )}
         <input
           ref={ref}
           id={inputId}
-          className={`w-full border rounded-lg px-3 py-2 text-sm outline-none transition-colors ${
-            error
-              ? 'border-red-500 focus:ring-2 focus:ring-red-500 focus:border-red-500'
-              : 'border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
-          } ${className}`}
+          value={value}
+          defaultValue={defaultValue}
+          onChange={handleChange}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          placeholder={placeholder}
+          className={`${baseInputStyles} h-[46px] rounded-[10px] px-3.5 py-2.5 ${stateStyles} ${className}`}
           {...props}
         />
-        {error && <p className="text-red-600 text-xs mt-1">{error}</p>}
-        {hint && !error && <p className="text-gray-500 text-xs mt-1">{hint}</p>}
+        {error && <p className="text-red-600 text-xs mt-1.5 font-medium animate-in fade-in duration-150">{error}</p>}
+        {hint && !error && <p className="text-slate-500 text-xs mt-1.5">{hint}</p>}
       </div>
     );
   }
@@ -76,4 +159,3 @@ export const validateName = (
 };
 
 export default Input;
-

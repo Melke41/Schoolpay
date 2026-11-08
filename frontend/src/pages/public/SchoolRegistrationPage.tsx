@@ -3,9 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { submitSchoolRegistration, getEthiopianRegions, getCitiesForRegion } from '../../api';
 import type { SchoolRegistrationRequest, SchoolRegistrationResponse } from '../../api';
-import { Button } from '../../components/common/Button';
-import { Input, validateEthiopianPhone, validateName } from '../../components/common/Input';
-import { Card } from '../../components/common/Card';
+import { Button, Input, SchoolPayLogo, Card, Badge } from '../../components/common';
+import { validateEthiopianPhone, validateName } from '../../components/common/Input';
 
 export const SchoolRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
@@ -57,7 +56,10 @@ export const SchoolRegistrationPage: React.FC = () => {
     },
     onError: (err: unknown) => {
       const errorObj = err as { response?: { data?: { message?: string } }; message?: string };
-      const msg = errorObj.response?.data?.message || errorObj.message || 'Registration failed. Please check your details and try again.';
+      const msg =
+        errorObj.response?.data?.message ||
+        errorObj.message ||
+        'Registration failed. Please check your details and try again.';
       setApiError(msg);
     },
   });
@@ -120,61 +122,71 @@ export const SchoolRegistrationPage: React.FC = () => {
     mutation.mutate(formData);
   };
 
-  // SUCCESS VIEW
+  // SUCCESS CONFIRMATION VIEW
   if (submittedRegistration) {
     return (
-      <div className="min-h-screen bg-linear-to-b from-blue-50 to-gray-100 py-12 px-4 flex flex-col justify-center items-center">
-        <div className="w-full max-w-lg">
-          <Card className="text-center p-8 bg-white shadow-xl rounded-2xl border border-gray-100">
+      <div className="min-h-screen bg-hero-aurora flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-xl">
+          <Card className="text-center p-8 sm:p-10 bg-white shadow-floating rounded-3xl border border-slate-200">
             {/* Success Icon */}
-            <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-emerald-200/80 shadow-subtle">
+              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
             </div>
 
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Registration Submitted!</h2>
-            <p className="text-gray-600 mb-6">
-              Thank you, <span className="font-semibold text-gray-800">{submittedRegistration.contactName}</span>!
-              Your registration for <span className="font-semibold text-gray-800">{submittedRegistration.schoolName}</span> has been received.
+            <Badge variant="success" size="md" dot className="mb-3">
+              Registration Received
+            </Badge>
+
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight mb-2">
+              Welcome to SchoolPay!
+            </h2>
+            <p className="text-slate-600 text-sm max-w-md mx-auto mb-6 leading-relaxed">
+              Thank you, <span className="font-semibold text-slate-800">{submittedRegistration.contactName}</span>! Your
+              institutional application for{' '}
+              <span className="font-semibold text-slate-800">{submittedRegistration.schoolName}</span> has been
+              submitted.
             </p>
 
-            {/* Reference Badge */}
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
-              <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider">Reference Code</p>
-              <p className="text-2xl font-mono font-bold text-blue-900 mt-0.5">REG-{submittedRegistration.id}</p>
-              <p className="text-xs text-blue-700 mt-1">Keep this reference for your records.</p>
+            {/* Reference Badge in .fintech-num */}
+            <div className="bg-electric-50/60 border border-electric-200/80 rounded-2xl p-5 mb-6 text-center">
+              <p className="text-xs font-bold text-electric-600 uppercase tracking-widest">Official Registration Code</p>
+              <p className="text-3xl font-bold text-navy-950 fintech-num tracking-wide mt-1">
+                REG-{submittedRegistration.id}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">Please quote this reference code for administrative inquiries.</p>
             </div>
 
             {/* Next Steps */}
-            <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 text-left mb-6 space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 text-left mb-8 space-y-3.5">
+              <h3 className="text-sm font-bold text-navy-900 flex items-center gap-2">
                 <span>📋</span> What happens next:
               </h3>
-              <ol className="text-sm text-gray-600 space-y-2 list-decimal list-inside pl-1">
-                <li><strong className="text-gray-700">Review:</strong> Our support team reviews your school application.</li>
-                <li><strong className="text-gray-700">SMS Credentials:</strong> You receive an SMS with temporary login details.</li>
-                <li><strong className="text-gray-700">30-Day Trial:</strong> Your 30-day free trial starts immediately upon approval.</li>
+              <ol className="text-sm text-slate-600 space-y-2.5 list-decimal list-inside pl-1">
+                <li>
+                  <strong className="text-slate-800">Application Verification:</strong> Our onboarding team reviews
+                  your school credentials within 24 hours.
+                </li>
+                <li>
+                  <strong className="text-slate-800">SMS Credentials Dispatched:</strong> You receive an official SMS
+                  with your administrator login and temporary password.
+                </li>
+                <li>
+                  <strong className="text-slate-800">30-Day Free Trial:</strong> Full access to Telebirr/CBE Birr
+                  collections and student CSV onboarding begins immediately.
+                </li>
               </ol>
-              <p className="text-xs text-gray-500 pt-1">
-                ⏱️ We will contact you via phone or SMS within 24 hours.
-              </p>
             </div>
-
-            <p className="text-xs text-gray-500 mb-6">
-              Questions? Reach us at{' '}
-              <a href="mailto:support@schoolpay.et" className="text-blue-600 underline font-medium">
-                support@schoolpay.et
-              </a>
-            </p>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button
                 variant="primary"
+                size="lg"
                 onClick={() => navigate('/login')}
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto font-bold px-8 shadow-btn-primary"
               >
-                Go to Login →
+                Go to Sign In →
               </Button>
             </div>
           </Card>
@@ -183,36 +195,103 @@ export const SchoolRegistrationPage: React.FC = () => {
     );
   }
 
-  // REGISTRATION FORM
+  // SPLIT-SCREEN ONBOARDING
   return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4 flex flex-col justify-center items-center">
-      <div className="w-full max-w-xl">
-        {/* Header Branding */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-600 text-white font-bold text-xl rounded-xl shadow-md mb-3">
-            SP
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-pearl">
+      {/* LEFT / STICKY PANEL: VALUE PROPOSITION */}
+      <div className="lg:col-span-5 bg-hero-aurora p-8 sm:p-12 lg:p-16 text-white flex flex-col justify-between relative overflow-hidden">
+        {/* Glow Ambient Orbs */}
+        <div className="absolute top-1/4 -left-12 w-80 h-80 bg-electric-500/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute bottom-1/4 right-0 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        {/* Top Logo */}
+        <div className="relative z-10">
+          <Link to="/" className="inline-block focus:outline-none mb-8">
+            <SchoolPayLogo variant="light" size="md" showBadge badgeText="ETHIOPIA" />
+          </Link>
+
+          <div className="space-y-4">
+            <Badge variant="info" size="md">
+              30-DAY FREE TRIAL
+            </Badge>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+              Launch Digital Fee Collection at Your School in Minutes.
+            </h1>
+            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+              Join leading private schools across Ethiopia eliminating physical bank lines, automated fee tracking, and instant SMS receipts for parents.
+            </p>
           </div>
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Register Your School</h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Join Ethiopia's school payment network — digital fee collections via Telebirr & CBE Birr
-          </p>
+
+          {/* 3-Point Checklist */}
+          <div className="mt-10 space-y-5 border-t border-navy-800/80 pt-8">
+            <div className="flex items-start gap-3.5">
+              <div className="w-8 h-8 rounded-xl bg-electric-500/20 text-electric-400 font-bold flex items-center justify-center shrink-0 text-sm border border-electric-500/40">
+                1
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white">Submit School Profile</h4>
+                <p className="text-xs text-slate-300 mt-0.5">Enter your school name, regional state, and administrator contact.</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center shrink-0 text-sm border border-emerald-500/40">
+                2
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white">Instant REG Tracking & Trial</h4>
+                <p className="text-xs text-slate-300 mt-0.5">Get your unique REG-ID and start your 30-day trial with all premium features enabled.</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3.5">
+              <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center shrink-0 text-sm border border-amber-500/40">
+                3
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white">Import Students & Collect</h4>
+                <p className="text-xs text-slate-300 mt-0.5">Upload students via CSV. Parents receive automated payment prompts via Telebirr & CBE.</p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <Card className="p-6 sm:p-8 bg-white shadow-lg rounded-2xl border border-gray-100">
+        {/* Bottom Trust Indicators */}
+        <div className="relative z-10 pt-10 border-t border-navy-800/80 flex items-center justify-between text-xs text-slate-400">
+          <span>Supported in all 13 Ethiopian regions</span>
+          <span>100% Tenant Isolation</span>
+        </div>
+      </div>
+
+      {/* RIGHT PANEL: SCROLLABLE ONBOARDING FORM */}
+      <div className="lg:col-span-7 p-6 sm:p-10 lg:p-14 overflow-y-auto max-h-screen">
+        <div className="max-w-2xl mx-auto">
+          {/* Header */}
+          <div className="mb-8">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">
+              School Registration Application
+            </h2>
+            <p className="text-sm text-slate-500 mt-1">
+              Complete your institutional profile to activate your digital payment gateway.
+            </p>
+          </div>
+
+          {/* API Error Alert */}
           {apiError && (
-            <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-2">
-              <span className="shrink-0">⚠️</span>
-              <span>{apiError}</span>
+            <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-2.5 animate-in fade-in duration-200">
+              <span className="text-lg shrink-0">⚠️</span>
+              <span className="font-medium">{apiError}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Section 1: School Information */}
-            <div>
-              <div className="border-b border-gray-200 pb-2 mb-4">
-                <h2 className="text-xs font-bold text-blue-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>🏫</span> School Information
-                </h2>
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {/* SECTION 1: SCHOOL INFORMATION */}
+            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-subtle space-y-5">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <span className="text-lg">🏫</span>
+                <h3 className="text-sm font-bold text-navy-900 uppercase tracking-wider">
+                  School Information
+                </h3>
               </div>
 
               <div className="space-y-4">
@@ -228,11 +307,11 @@ export const SchoolRegistrationPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                       School Type
                     </label>
                     <select
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                      className="w-full h-[46px] border-[1.5px] border-slate-300 rounded-[10px] px-3.5 py-2.5 text-sm outline-none focus:ring-4 focus:ring-electric-500/15 focus:border-[#0075E1] bg-white transition-all"
                       value={formData.schoolType}
                       onChange={(e) => handleChange('schoolType', e.target.value as 'PRIVATE' | 'NGO' | 'GOVERNMENT')}
                     >
@@ -242,12 +321,14 @@ export const SchoolRegistrationPage: React.FC = () => {
                     </select>
                   </div>
 
-                  {/* Region Dropdown */}
+                  {/* Region Select */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="school-region-select" className="block text-sm font-semibold text-slate-700 mb-1.5">
                       Region *
                     </label>
                     <select
+                      id="school-region-select"
+                      name="region"
                       value={formData.region}
                       onChange={(e) => {
                         const newRegion = e.target.value;
@@ -266,7 +347,7 @@ export const SchoolRegistrationPage: React.FC = () => {
                           });
                         }
                       }}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                      className="w-full h-[46px] border-[1.5px] border-slate-300 rounded-[10px] px-3.5 py-2.5 text-sm outline-none focus:ring-4 focus:ring-electric-500/15 focus:border-[#0075E1] bg-white transition-all"
                     >
                       <option value="">Select Region *</option>
                       {regions.map((r) => (
@@ -276,20 +357,22 @@ export const SchoolRegistrationPage: React.FC = () => {
                       ))}
                     </select>
                     {formErrors.region && (
-                      <p className="text-xs text-red-600 mt-1">{formErrors.region}</p>
+                      <p className="text-xs text-red-600 mt-1 font-medium">{formErrors.region}</p>
                     )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* City Dropdown (shown when region is selected) */}
+                  {/* City Select */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
                       City *
                     </label>
                     {formData.region ? (
                       <div className="space-y-2">
                         <select
+                          id="school-city-select"
+                          name="city"
                           value={isOtherCity ? 'Other' : formData.city}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -308,7 +391,7 @@ export const SchoolRegistrationPage: React.FC = () => {
                               });
                             }
                           }}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                          className="w-full h-[46px] border-[1.5px] border-slate-300 rounded-[10px] px-3.5 py-2.5 text-sm outline-none focus:ring-4 focus:ring-electric-500/15 focus:border-[#0075E1] bg-white transition-all"
                         >
                           <option value="">Select City in {formData.region} *</option>
                           {cities.map((c) => (
@@ -316,7 +399,7 @@ export const SchoolRegistrationPage: React.FC = () => {
                               {c}
                             </option>
                           ))}
-                          <option value="Other">Other (Type city name)</option>
+                          <option value="Other">Other (Type custom city)</option>
                         </select>
 
                         {isOtherCity && (
@@ -333,19 +416,19 @@ export const SchoolRegistrationPage: React.FC = () => {
                         )}
                       </div>
                     ) : (
-                      <div className="w-full border border-dashed border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-400 bg-gray-50">
+                      <div className="w-full h-[46px] border-[1.5px] border-dashed border-slate-300 rounded-[10px] px-3.5 py-3 text-sm text-slate-400 bg-slate-50 flex items-center">
                         Select region first to choose city
                       </div>
                     )}
                     {formErrors.city && !isOtherCity && (
-                      <p className="text-xs text-red-600 mt-1">{formErrors.city}</p>
+                      <p className="text-xs text-red-600 mt-1 font-medium">{formErrors.city}</p>
                     )}
                   </div>
 
                   <Input
                     label="School Phone Number *"
                     type="text"
-                    placeholder="09XXXXXXXX"
+                    placeholder="09XXXXXXXX or 07XXXXXXXX"
                     value={formData.schoolPhone}
                     onChange={(e) => handleChange('schoolPhone', e.target.value)}
                     error={formErrors.schoolPhone}
@@ -355,41 +438,40 @@ export const SchoolRegistrationPage: React.FC = () => {
                 </div>
 
                 <Input
-                  label="School Address"
+                  label="School Physical Address"
                   type="text"
-                  placeholder="e.g. Main Street, Near Commercial Bank"
+                  placeholder="e.g. Bole Subcity, Woreda 03, House 412"
                   value={formData.schoolAddress || ''}
                   onChange={(e) => handleChange('schoolAddress', e.target.value)}
                 />
 
-                <div>
-                  <Input
-                    label="Estimated Number of Students"
-                    type="number"
-                    min="1"
-                    placeholder="e.g. 500"
-                    value={formData.estimatedStudentCount ?? ''}
-                    onChange={(e) =>
-                      handleChange(
-                        'estimatedStudentCount',
-                        e.target.value ? parseInt(e.target.value, 10) : undefined
-                      )
-                    }
-                    error={formErrors.estimatedStudentCount}
-                  />
-                </div>
+                <Input
+                  label="Estimated Student Enrollment"
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 650"
+                  value={formData.estimatedStudentCount ?? ''}
+                  onChange={(e) =>
+                    handleChange('estimatedStudentCount', e.target.value ? parseInt(e.target.value, 10) : undefined)
+                  }
+                  error={formErrors.estimatedStudentCount}
+                  hint="Used to configure initial database capacity"
+                />
               </div>
             </div>
 
-            {/* Section 2: Contact Person */}
-            <div className="pt-2">
-              <div className="border-b border-gray-200 pb-2 mb-4">
-                <h2 className="text-xs font-bold text-blue-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>👤</span> Contact Person (School Administrator)
-                </h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  This person will be designated as the school administrator with login privileges.
-                </p>
+            {/* SECTION 2: ADMINISTRATOR CONTACT */}
+            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-subtle space-y-5">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <span className="text-lg">👤</span>
+                <div>
+                  <h3 className="text-sm font-bold text-navy-900 uppercase tracking-wider">
+                    School Administrator Contact
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    This user will receive login credentials with full administrative privileges.
+                  </p>
+                </div>
               </div>
 
               <div className="space-y-4">
@@ -407,20 +489,20 @@ export const SchoolRegistrationPage: React.FC = () => {
                   <Input
                     label="Contact Phone Number *"
                     type="text"
-                    placeholder="09XXXXXXXX"
+                    placeholder="09XXXXXXXX or 07XXXXXXXX"
                     value={formData.contactPhone}
                     onChange={(e) => handleChange('contactPhone', e.target.value)}
                     error={formErrors.contactPhone}
-                    hint="This will be your login phone number"
+                    hint="This will be your administrative login phone"
                     required
                   />
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Your Role at School
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                      Your Institutional Role
                     </label>
                     <select
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                      className="w-full h-[46px] border-[1.5px] border-slate-300 rounded-[10px] px-3.5 py-2.5 text-sm outline-none focus:ring-4 focus:ring-electric-500/15 focus:border-[#0075E1] bg-white transition-all"
                       value={formData.contactRole}
                       onChange={(e) => handleChange('contactRole', e.target.value)}
                     >
@@ -437,42 +519,41 @@ export const SchoolRegistrationPage: React.FC = () => {
                 </div>
 
                 <Input
-                  label="Email (optional)"
+                  label="Email Address (optional)"
                   type="email"
-                  placeholder="e.g. director@bluenile.et"
+                  placeholder="director@school.et"
                   value={formData.contactEmail || ''}
                   onChange={(e) => handleChange('contactEmail', e.target.value)}
+                  hint="Used for invoice and report copies"
                 />
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="pt-4 space-y-4">
+            {/* ACTION BUTTONS */}
+            <div className="space-y-4 pt-2">
               <Button
                 type="submit"
                 variant="primary"
                 size="lg"
                 loading={mutation.isPending}
                 disabled={mutation.isPending}
-                className="w-full justify-center text-base py-3"
+                iconArrow
+                className="w-full justify-center text-base font-bold shadow-btn-primary hover:shadow-btn-primary-hover"
               >
-                Submit Registration
+                Submit Application & Start Free Trial
               </Button>
 
-              <div className="text-center">
-                <p className="text-sm text-gray-600">
-                  Already have an account?{' '}
-                  <Link
-                    to="/login"
-                    className="font-medium text-blue-600 hover:text-blue-800 hover:underline"
-                  >
-                    Login here →
+              <div className="text-center pt-2">
+                <p className="text-sm text-slate-500">
+                  Already registered?{' '}
+                  <Link to="/login" className="font-bold text-electric-500 hover:text-electric-600 hover:underline">
+                    Sign in to Portal →
                   </Link>
                 </p>
               </div>
             </div>
           </form>
-        </Card>
+        </div>
       </div>
     </div>
   );

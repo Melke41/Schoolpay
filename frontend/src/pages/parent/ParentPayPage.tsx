@@ -397,10 +397,10 @@ export const ParentPayPage: React.FC = () => {
         )}
       </div>
 
-      {/* Payment Method Selector */}
+      {/* Payment Method Selector (Payoneer FinTech Wallet Rails) */}
       {unpaidFees.length > 0 && (
         <div>
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-2">
+          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
             {t('paymentMethod')}
           </label>
           <div className="grid grid-cols-2 gap-3">
@@ -408,18 +408,20 @@ export const ParentPayPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPaymentMethod('TELEBIRR')}
-              className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all cursor-pointer ${
+              className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all cursor-pointer ${
                 paymentMethod === 'TELEBIRR'
-                  ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-100 shadow-xs'
-                  : 'border-gray-200 bg-white hover:bg-gray-50'
+                  ? 'border-telebirr bg-telebirr-light/50 ring-4 ring-telebirr/15 shadow-card'
+                  : 'border-slate-200 bg-white hover:bg-slate-50'
               }`}
             >
-              <span className="text-2xl">📱</span>
-              <span className="font-semibold text-sm text-gray-900">Telebirr</span>
-              <span className="text-xs text-gray-500">Ethio Telecom</span>
+              <div className="w-10 h-10 rounded-xl bg-telebirr text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                tb
+              </div>
+              <span className="font-bold text-sm text-navy-900">Telebirr</span>
+              <span className="text-[11px] text-slate-500">Ethio Telecom</span>
               {paymentMethod === 'TELEBIRR' && (
-                <span className="mt-1 text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
-                  Selected
+                <span className="mt-1 text-[10px] font-bold text-white bg-telebirr px-2.5 py-0.5 rounded-full">
+                  Selected ✓
                 </span>
               )}
             </button>
@@ -428,18 +430,20 @@ export const ParentPayPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPaymentMethod('CBE')}
-              className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all cursor-pointer ${
+              className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all cursor-pointer ${
                 paymentMethod === 'CBE'
-                  ? 'border-green-600 bg-green-50 ring-2 ring-green-100 shadow-xs'
-                  : 'border-gray-200 bg-white hover:bg-gray-50'
+                  ? 'border-cbe bg-cbe-light/50 ring-4 ring-cbe/15 shadow-card'
+                  : 'border-slate-200 bg-white hover:bg-slate-50'
               }`}
             >
-              <span className="text-2xl">🏦</span>
-              <span className="font-semibold text-sm text-gray-900">CBE Birr</span>
-              <span className="text-xs text-gray-500">Commercial Bank</span>
+              <div className="w-10 h-10 rounded-xl bg-cbe text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                CBE
+              </div>
+              <span className="font-bold text-sm text-navy-900">CBE Birr</span>
+              <span className="text-[11px] text-slate-500">Commercial Bank</span>
               {paymentMethod === 'CBE' && (
-                <span className="mt-1 text-[10px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
-                  Selected
+                <span className="mt-1 text-[10px] font-bold text-white bg-cbe px-2.5 py-0.5 rounded-full">
+                  Selected ✓
                 </span>
               )}
             </button>
@@ -579,11 +583,12 @@ export const ParentPayPage: React.FC = () => {
               </div>
             )}
 
-            <div className="pt-2 border-t border-gray-200 flex justify-between items-center text-sm">
-              <span className="font-bold text-gray-900">Total to Pay:</span>
+            {/* Large FinTech Display Amount Due */}
+            <div className="pt-4 border-t border-slate-100 flex flex-col items-center justify-center text-center">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Amount to Pay</span>
               <span
-                className={`font-extrabold text-base ${
-                  paymentMethod === 'CBE' ? 'text-green-700' : 'text-blue-700'
+                className={`text-3xl sm:text-4xl font-extrabold mt-1 fintech-num tracking-tight ${
+                  paymentMethod === 'CBE' ? 'text-cbe' : 'text-telebirr'
                 }`}
               >
                 ETB {formatCurrency(effectiveAmountToPay)}
@@ -591,9 +596,9 @@ export const ParentPayPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-4">
+          <div className="mt-5">
             {!isOnline && (
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
                 <p className="text-amber-700 text-sm text-center font-medium">
                   📵 {t('paymentRequiresInternet')}
                 </p>
@@ -603,8 +608,8 @@ export const ParentPayPage: React.FC = () => {
             <Button
               variant="primary"
               size="lg"
-              className={`w-full justify-center ${
-                paymentMethod === 'CBE' ? 'bg-green-600 hover:bg-green-700' : ''
+              className={`w-full justify-center text-base font-bold shadow-btn-primary ${
+                paymentMethod === 'CBE' ? 'bg-cbe hover:bg-[#58246a]' : 'bg-telebirr hover:bg-[#005e9c]'
               }`}
               onClick={handlePay}
               loading={initiateMutation.isPending}

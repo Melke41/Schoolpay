@@ -32,10 +32,14 @@ const CustomChartTooltip = ({ active, payload, label }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     const item = payload[0].payload;
     const monthFull = item?.year ? `${item.monthName} ${item.year}` : label;
-    const val = Number(payload[0].value || 0).toLocaleString();
+    const val = Number(payload[0].value || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
     return (
-      <div className="bg-gray-900 text-white text-xs rounded-lg py-1.5 px-3 shadow-md border border-gray-800">
-        <p className="font-medium">{monthFull} — ETB {val}</p>
+      <div className="bg-navy-950 text-white text-xs rounded-xl py-2 px-3.5 shadow-floating border border-navy-800">
+        <p className="font-semibold text-slate-300">{monthFull}</p>
+        <p className="font-bold text-emerald-400 fintech-num mt-0.5">ETB {val}</p>
       </div>
     );
   }
@@ -82,7 +86,6 @@ export const AdminDashboardPage = () => {
   });
 
   const subscription = subData?.data?.data;
-
   const stats: DashboardStatsResponse | undefined = data?.data;
 
   const formatDate = (dateStr: string | null) => {
@@ -107,31 +110,6 @@ export const AdminDashboardPage = () => {
     );
   }
 
-  if (isLoading) {
-    return (
-      <div className="p-6 space-y-6">
-        {/* Stat cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map(i => (
-            <Skeleton key={i} variant="stat" />
-          ))}
-        </div>
-
-        {/* Chart area */}
-        <div className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse">
-          <div className="h-4 bg-gray-200 rounded w-40 mb-4" />
-          <div className="h-48 bg-gray-100 rounded-lg" />
-        </div>
-
-        {/* Recent payments */}
-        <div className="bg-white rounded-xl border border-gray-100 p-4">
-          <div className="h-4 bg-gray-200 rounded w-36 mb-4 animate-pulse" />
-          <Skeleton variant="table" rows={5} />
-        </div>
-      </div>
-    );
-  }
-
   const totalFeeCollected = Number(stats?.tuitionCollected || 0) + Number(stats?.busCollected || 0);
   const tuitionPercent = totalFeeCollected > 0 ? (Number(stats?.tuitionCollected || 0) / totalFeeCollected) * 100 : 0;
   const busPercent = totalFeeCollected > 0 ? (Number(stats?.busCollected || 0) / totalFeeCollected) * 100 : 0;
@@ -139,103 +117,152 @@ export const AdminDashboardPage = () => {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      {/* Top Greeting */}
+      {/* Top Greeting & Action Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">
             {greeting}, {user?.name || 'Administrator'}
           </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Here is an overview of your school&apos;s collections and student activities
+          <p className="text-sm text-slate-500 mt-1">
+            Real-time multi-tenant fee ledger & student collections overview ({calendarType === 'ETHIOPIAN' ? 'Ethiopian Academic Calendar' : 'Gregorian'})
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Button
             variant="primary"
             size="md"
+            iconArrow
             onClick={() => navigate('/admin/payments')}
+            className="shadow-btn-primary font-bold"
           >
-            <span>+</span> Record Payment
+            Record Payment
           </Button>
         </div>
       </div>
 
-      {/* 4 Stat Cards */}
+      {/* 4 Payoneer-Style KPI Balance Cards */}
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} variant="card" height="h-28" />
+            <Skeleton key={i} variant="stat" />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Total Students - Blue */}
-          <Card className="bg-blue-50/70 border-blue-100" padding="sm">
-            <p className="text-xs font-semibold text-blue-800 uppercase tracking-wider">Total Students</p>
-            <p className="text-2xl sm:text-3xl font-bold text-blue-950 mt-1">
-              {Number(stats?.totalStudents || 0).toLocaleString()}
+          {/* Card 1: Collected This Month (Imperial Navy Hero Accent) */}
+          <div className="bg-hero-aurora text-white rounded-2xl p-5 shadow-floating border border-navy-700/80 flex flex-col justify-between relative overflow-hidden">
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Collected This Month
+                </p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-white mt-1.5 fintech-num tracking-tight">
+                  ETB {Number(stats?.collectedThisMonth || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <span className="w-8 h-8 rounded-xl bg-electric-500/20 text-electric-400 flex items-center justify-center text-sm font-bold border border-electric-500/30">
+                ETB
+              </span>
+            </div>
+            <p className="text-xs text-emerald-400 font-medium mt-3 flex items-center gap-1">
+              <span>✓</span>
+              <span>{currentMonthName} Collection Hub</span>
             </p>
-            <p className="text-xs text-blue-600/90 mt-1">Total enrollment</p>
+          </div>
+
+          {/* Card 2: Total Enrollment */}
+          <Card padding="md" className="border-slate-200/80 shadow-card flex flex-col justify-between">
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Total Students
+                </p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1.5 fintech-num tracking-tight">
+                  {Number(stats?.totalStudents || 0).toLocaleString()}
+                </p>
+              </div>
+              <span className="w-8 h-8 rounded-xl bg-blue-50 text-electric-600 flex items-center justify-center text-base border border-blue-100">
+                👥
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-3">Total registered enrollment</p>
           </Card>
 
-          {/* Active Students - Green */}
-          <Card className="bg-emerald-50/70 border-emerald-100" padding="sm">
-            <p className="text-xs font-semibold text-emerald-800 uppercase tracking-wider">Active Students</p>
-            <p className="text-2xl sm:text-3xl font-bold text-emerald-950 mt-1">
-              {Number(stats?.activeStudents || 0).toLocaleString()}
-            </p>
-            <p className="text-xs text-emerald-600/90 mt-1">Currently attending</p>
+          {/* Card 3: Active Students */}
+          <Card padding="md" className="border-slate-200/80 shadow-card flex flex-col justify-between">
+            <div className="flex justify-between items-start">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Active Students
+                </p>
+                <p className="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1.5 fintech-num tracking-tight">
+                  {Number(stats?.activeStudents || 0).toLocaleString()}
+                </p>
+              </div>
+              <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base border border-emerald-100">
+                🎒
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-3">Currently attending campus</p>
           </Card>
 
-          {/* Collected This Month - Accent */}
-          <Card className="bg-indigo-50/70 border-indigo-100" padding="sm">
-            <p className="text-xs font-semibold text-indigo-800 uppercase tracking-wider">Collected This Month</p>
-            <p className="text-2xl sm:text-3xl font-bold text-indigo-950 mt-1">
-              ETB {Number(stats?.collectedThisMonth || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-            </p>
-            <p className="text-xs text-indigo-600/90 mt-1">{currentMonthName} collection</p>
-          </Card>
-
-          {/* Unpaid This Month - Amber if > 0, Green if 0 */}
+          {/* Card 4: Unpaid Status */}
           <Card
-            className={`${
+            padding="md"
+            className={`shadow-card flex flex-col justify-between ${
               unpaidCount > 0
-                ? 'bg-amber-50/80 border-amber-200'
-                : 'bg-emerald-50/70 border-emerald-100'
+                ? 'border-amber-200/90 bg-amber-50/40'
+                : 'border-emerald-200/90 bg-emerald-50/40'
             }`}
-            padding="sm"
           >
+            <div className="flex justify-between items-start">
+              <div>
+                <p
+                  className={`text-xs font-bold uppercase tracking-wider ${
+                    unpaidCount > 0 ? 'text-amber-800' : 'text-emerald-800'
+                  }`}
+                >
+                  Unpaid This Month
+                </p>
+                <p
+                  className={`text-2xl sm:text-3xl font-extrabold mt-1.5 fintech-num tracking-tight ${
+                    unpaidCount > 0 ? 'text-amber-950' : 'text-emerald-950'
+                  }`}
+                >
+                  {unpaidCount} <span className="text-sm font-semibold">{unpaidCount === 1 ? 'student' : 'students'}</span>
+                </p>
+              </div>
+              <span
+                className={`w-8 h-8 rounded-xl flex items-center justify-center text-base border ${
+                  unpaidCount > 0
+                    ? 'bg-amber-100/70 text-amber-700 border-amber-200'
+                    : 'bg-emerald-100/70 text-emerald-700 border-emerald-200'
+                }`}
+              >
+                {unpaidCount > 0 ? '⚠️' : '✓'}
+              </span>
+            </div>
             <p
-              className={`text-xs font-semibold uppercase tracking-wider ${
-                unpaidCount > 0 ? 'text-amber-800' : 'text-emerald-800'
+              className={`text-xs mt-3 font-medium ${
+                unpaidCount > 0 ? 'text-amber-700' : 'text-emerald-600'
               }`}
             >
-              Unpaid This Month
-            </p>
-            <p
-              className={`text-2xl sm:text-3xl font-bold mt-1 ${
-                unpaidCount > 0 ? 'text-amber-950' : 'text-emerald-950'
-              }`}
-            >
-              {unpaidCount} {unpaidCount === 1 ? 'student' : 'students'}
-            </p>
-            <p
-              className={`text-xs mt-1 ${
-                unpaidCount > 0 ? 'text-amber-700/90' : 'text-emerald-600/90'
-              }`}
-            >
-              {unpaidCount > 0 ? 'Pending monthly fees' : 'All fees settled'}
+              {unpaidCount > 0 ? 'Pending monthly fees' : 'All accounts settled'}
             </p>
           </Card>
         </div>
       )}
 
       {/* Bar Chart Section */}
-      <Card className="border-gray-200 space-y-4" padding="md">
+      <Card variant="bento" padding="lg" className="border-slate-200/80 shadow-card space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Collections Trend (Last 6 Months)</h2>
-            <p className="text-xs text-gray-500">Monthly revenue collection trajectory in ETB</p>
+            <h2 className="text-base font-bold text-navy-900 tracking-tight">
+              Collections Trend (Last 6 Months)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Monthly revenue collection progression in ETB
+            </p>
           </div>
         </div>
 
@@ -248,23 +275,23 @@ export const AdminDashboardPage = () => {
                 data={stats?.last6MonthsTrend || []}
                 margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                 <XAxis
                   dataKey="monthName"
                   tickLine={false}
-                  axisLine={{ stroke: '#e5e7eb' }}
+                  axisLine={{ stroke: '#CBD5E1' }}
                   fontSize={12}
-                  tick={{ fill: '#6b7280' }}
+                  tick={{ fill: '#64748B' }}
                 />
                 <YAxis
                   tickLine={false}
-                  axisLine={{ stroke: '#e5e7eb' }}
+                  axisLine={{ stroke: '#CBD5E1' }}
                   fontSize={12}
-                  tick={{ fill: '#6b7280' }}
+                  tick={{ fill: '#64748B' }}
                   tickFormatter={(val: number) => `ETB ${val.toLocaleString()}`}
                 />
                 <Tooltip content={<CustomChartTooltip />} />
-                <Bar dataKey="totalCollected" fill="#1A56DB" radius={[4, 4, 0, 0]} maxBarSize={48} />
+                <Bar dataKey="totalCollected" fill="#0075E1" radius={[6, 6, 0, 0]} maxBarSize={48} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -274,12 +301,12 @@ export const AdminDashboardPage = () => {
       {/* Fee Breakdown & Recent Payments (Split Grid) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Panel: Fee Collection Breakdown */}
-        <Card className="border-gray-200 flex flex-col justify-between" padding="md">
+        <Card variant="bento" padding="lg" className="border-slate-200/80 shadow-card flex flex-col justify-between">
           <div>
-            <h2 className="text-base font-semibold text-gray-900 mb-1">
+            <h2 className="text-base font-bold text-navy-900 mb-1 tracking-tight">
               Fee Collection Breakdown — {currentMonthName}
             </h2>
-            <p className="text-xs text-gray-500 mb-5">Proportion of tuition vs bus fees collected</p>
+            <p className="text-xs text-slate-500 mb-6">Proportion of tuition vs bus fees collected</p>
 
             {isLoading ? (
               <div className="space-y-4">
@@ -293,18 +320,18 @@ export const AdminDashboardPage = () => {
                 description="No payments recorded yet for the current month."
               />
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-6">
                 {/* Tuition Row */}
                 <div>
-                  <div className="flex items-center justify-between text-sm mb-1.5">
-                    <span className="font-medium text-gray-700">Tuition Fees</span>
-                    <span className="font-semibold text-gray-900">
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="font-semibold text-slate-700">Tuition Fees</span>
+                    <span className="font-bold text-navy-900 fintech-num">
                       ETB {Number(stats?.tuitionCollected || 0).toLocaleString()} ({tuitionPercent.toFixed(1)}%)
                     </span>
                   </div>
-                  <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-blue-600 rounded-full transition-all duration-500"
+                      className="h-full bg-gradient-to-r from-electric-500 to-electric-600 rounded-full transition-all duration-500"
                       style={{ width: `${tuitionPercent}%` }}
                     ></div>
                   </div>
@@ -312,15 +339,15 @@ export const AdminDashboardPage = () => {
 
                 {/* Bus Row */}
                 <div>
-                  <div className="flex items-center justify-between text-sm mb-1.5">
-                    <span className="font-medium text-gray-700">Bus Fees</span>
-                    <span className="font-semibold text-gray-900">
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="font-semibold text-slate-700">Bus Fees</span>
+                    <span className="font-bold text-navy-900 fintech-num">
                       ETB {Number(stats?.busCollected || 0).toLocaleString()} ({busPercent.toFixed(1)}%)
                     </span>
                   </div>
-                  <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-emerald-500 rounded-full transition-all duration-500"
+                      className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-500"
                       style={{ width: `${busPercent}%` }}
                     ></div>
                   </div>
@@ -329,32 +356,32 @@ export const AdminDashboardPage = () => {
             )}
           </div>
 
-          <div className="pt-4 border-t border-gray-100 mt-6 flex items-center justify-between text-xs text-gray-500">
+          <div className="pt-4 border-t border-slate-100 mt-6 flex items-center justify-between text-xs text-slate-500">
             <span>Total Collected This Month</span>
-            <span className="font-bold text-gray-900 text-sm">
-              ETB {Number(stats?.collectedThisMonth || 0).toLocaleString()}
+            <span className="font-bold text-navy-900 text-sm fintech-num">
+              ETB {Number(stats?.collectedThisMonth || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
         </Card>
 
-        {/* Right Panel: Recent Payments */}
-        <Card className="border-gray-200 flex flex-col justify-between" padding="md">
+        {/* Right Panel: Recent Payments (56px Rows) */}
+        <Card variant="bento" padding="lg" className="border-slate-200/80 shadow-card flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <h2 className="text-base font-semibold text-gray-900">Recent Payments</h2>
+              <h2 className="text-base font-bold text-navy-900 tracking-tight">Recent Payments</h2>
               <Link
                 to="/admin/payments"
-                className="text-xs font-semibold text-[#1A56DB] hover:text-blue-800 transition"
+                className="text-xs font-bold text-electric-500 hover:text-electric-600 transition"
               >
                 View all payments &rarr;
               </Link>
             </div>
-            <p className="text-xs text-gray-500 mb-4">Latest 5 payment transactions</p>
+            <p className="text-xs text-slate-500 mb-4">Latest 5 payment transactions</p>
 
             {isLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <Skeleton key={n} variant="line" height="h-10" />
+                  <Skeleton key={n} variant="line" height="h-12" />
                 ))}
               </div>
             ) : (stats?.recentPayments || []).length === 0 ? (
@@ -364,18 +391,21 @@ export const AdminDashboardPage = () => {
                 description="No payments have been recorded yet."
               />
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-slate-100">
                 {(stats?.recentPayments || []).map((p: RecentPayment) => (
-                  <div key={p.id} className="py-3 flex items-center justify-between hover:bg-gray-50/50 px-1 rounded-md transition">
+                  <div
+                    key={p.id}
+                    className="h-14 flex items-center justify-between hover:bg-slate-50/80 px-2 rounded-xl transition-colors duration-150"
+                  >
                     <div>
-                      <p className="text-sm font-semibold text-gray-900">{p.studentName}</p>
-                      <p className="text-xs text-gray-500">
-                        {p.feeTypeName} • <span className="text-gray-400">{formatDate(p.paidAt)}</span>
+                      <p className="text-xs font-bold text-navy-900">{p.studentName}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {p.feeTypeName} • <span className="text-slate-400">{formatDate(p.paidAt)}</span>
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="text-sm font-bold text-gray-900">
+                        <p className="text-xs font-bold text-navy-900 fintech-num">
                           ETB {Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </p>
                         <PaymentMethodBadge method={p.paymentMethod} />
@@ -386,7 +416,7 @@ export const AdminDashboardPage = () => {
                         onClick={() => handleDownloadReceipt(p.id)}
                         disabled={downloadingId === p.id}
                         loading={downloadingId === p.id}
-                        className="text-blue-600 hover:text-blue-800"
+                        className="text-electric-500 hover:text-electric-600 font-semibold"
                       >
                         Receipt
                       </Button>
@@ -402,24 +432,24 @@ export const AdminDashboardPage = () => {
       {/* Subscription Status Widget */}
       {subscription && (
         <div
-          className={`rounded-xl p-4 border ${
+          className={`rounded-2xl p-5 border shadow-card transition-all ${
             subscription.status === 'PAID'
-              ? 'bg-green-50 border-green-200'
+              ? 'bg-emerald-50/50 border-emerald-200/80'
               : subscription.status === 'OVERDUE'
-                ? 'bg-red-50 border-red-200'
-                : 'bg-amber-50 border-amber-200'
+                ? 'bg-rose-50/50 border-rose-200/80'
+                : 'bg-amber-50/50 border-amber-200/80'
           }`}
         >
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
             <div>
-              <p className="text-sm font-medium text-gray-800">
-                SchoolPay Subscription
+              <p className="text-sm font-bold text-navy-900">
+                SchoolPay Institutional License
               </p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {subscription.billingPeriod}
+              <p className="text-xs text-slate-500 mt-0.5">
+                Billing Cycle: {subscription.billingPeriod}
               </p>
             </div>
-            <div className="text-right">
+            <div className="flex items-center gap-3">
               <Badge
                 variant={
                   subscription.status === 'PAID'
@@ -428,21 +458,24 @@ export const AdminDashboardPage = () => {
                       ? 'error'
                       : 'warning'
                 }
+                size="md"
+                dot
               >
                 {subscription.status}
               </Badge>
               {subscription.status !== 'PAID' && (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
                   onClick={() =>
                     navigate(
                       `/admin/subscription/pay?subscriptionId=${subscription.id}`
                     )
                   }
-                  className="block mt-1 text-xs text-blue-600 hover:underline cursor-pointer"
+                  className="font-bold shadow-btn-primary"
                 >
                   Pay ETB {subscription.amount?.toLocaleString()} →
-                </button>
+                </Button>
               )}
             </div>
           </div>

@@ -88,6 +88,16 @@ public class DataSeeder implements CommandLineRunner {
                     .build();
             adminRepository.save(schoolAdmin);
 
+            Admin schoolAdmin3 = Admin.builder()
+                    .name("Bole Academy Admin")
+                    .phone("0911000003")
+                    .passwordHash(passwordEncoder.encode("Admin@123!"))
+                    .role("SCHOOL_ADMIN")
+                    .school(savedSchool)
+                    .isActive(true)
+                    .build();
+            adminRepository.save(schoolAdmin3);
+
             FeeType feeType = FeeType.builder()
                     .school(savedSchool)
                     .name("Grade 5 Tuition")

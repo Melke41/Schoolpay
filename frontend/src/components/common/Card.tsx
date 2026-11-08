@@ -4,6 +4,8 @@ export interface CardProps {
   children: React.ReactNode;
   className?: string;
   padding?: 'none' | 'sm' | 'md' | 'lg';
+  variant?: 'default' | 'glass' | 'dark' | 'bento';
+  hoverable?: boolean;
   onClick?: () => void;
 }
 
@@ -11,6 +13,8 @@ export const Card: React.FC<CardProps> = ({
   children,
   className = '',
   padding = 'md',
+  variant = 'default',
+  hoverable = false,
   onClick,
 }) => {
   const paddingStyles = {
@@ -20,10 +24,21 @@ export const Card: React.FC<CardProps> = ({
     lg: 'p-8',
   };
 
+  const variantStyles = {
+    default: 'bg-white border border-slate-200/80 shadow-card rounded-2xl',
+    glass: 'glass-card border border-white/60 shadow-floating rounded-2xl',
+    dark: 'bg-navy-900 border border-navy-800 text-white shadow-card rounded-2xl',
+    bento: 'bg-white border border-slate-200/90 shadow-card rounded-3xl',
+  };
+
+  const hoverStyles = hoverable
+    ? 'cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-card-hover hover:border-slate-300'
+    : 'transition-all duration-200';
+
   return (
     <div
       onClick={onClick}
-      className={`bg-white rounded-xl shadow-sm border border-gray-100 ${paddingStyles[padding]} ${className}`}
+      className={`${variantStyles[variant]} ${paddingStyles[padding]} ${hoverStyles} ${className}`}
     >
       {children}
     </div>

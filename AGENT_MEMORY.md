@@ -1550,6 +1550,52 @@ performant, deployable multi-school SaaS platform.
   - `FeeModelGoldenRegressionTest`: 7/7 golden snapshots passed.
   - Frontend production build (`npm run build`): Vite production bundle generated with 0 TypeScript errors.
 
+---
+
+## Payoneer-Inspired Frontend Upgrade (Agents 1–4)
+
+A comprehensive UI/UX overhaul modernizing SchoolPay into a high-trust, institutional-grade Ethiopian FinTech platform inspired by Payoneer's visual kinematics and layout architectures:
+
+### Agent 1 — REA Recon & Frontend Design Extraction
+- Deliverable: `docs/payoneer-design-spec.md`
+- Extracted complete design tokens, color hierarchy, typography standards, card geometry, Bento grids, and 56px transaction table kinematics.
+
+### Agent 2 — Brand & Design System Architecture
+- **Font Pairing (`index.html`)**: Plus Jakarta Sans (headings/branding), Inter (body/labels), Barlow Semi Condensed (high-contrast FinTech numerals via `.fintech-num`).
+- **Tailwind Tokens (`tailwind.config.js`)**:
+  - Imperial Navy core: `navy-900` (`#0B132B`), `navy-800` (`#1C2541`), `navy-700` (`#2E3856`).
+  - FinTech accents: Electric Royal (`#1E56A0`), Ethiopian Mint/Emerald (`#10B981`), Telebirr blue (`#0072BC`), CBE Birr purple (`#6C2D82`).
+  - Custom elevation: `shadow-floating`, `shadow-card-elevated`, `shadow-btn-primary`, `shadow-navy-glow`.
+- **Global CSS Utility Classes (`index.css`)**:
+  - `.fintech-num`: Monospace tabular figures with tracking and font-weight presets.
+  - `.bg-hero-aurora`: Imperial Navy mesh gradient with radial royal blue glow.
+  - `.glass-navbar` & `.glass-card`: Translucent surfaces with `backdrop-filter: blur(12px)`.
+  - `.payoneer-table-row`: 56px rows with hover state elevations.
+- **Brand Identity Component**: `frontend/src/components/common/SchoolPayLogo.tsx` featuring glowing multi-tier graduation cap + radiant Birr coin + bilingual Amharic micro-label `ስኩልፔይ`.
+- **Component Upgrades (`frontend/src/components/common/`)**: 100% backward prop-compatible enhancements to `Button`, `Card`, `Badge`, `Input`, `Modal`, `Skeleton`, `EmptyState`, and `PaymentMethodBadge`.
+
+### Agent 3 — Public Landing Page & Split-Screen Auth
+- **Public Landing Page (`frontend/src/pages/LandingPage.tsx`)**:
+  - Route: `/` with sticky `.glass-navbar`, hero with aurora mesh gradient, live interactive payment simulator with instant receipt preview, Ethiopian FinTech trust bar (Telebirr, CBE Birr, NBE compliance), Bento value pillars, FAQ accordion, and footer.
+- **Split-Screen Authentication & Onboarding**:
+  - `LoginPage.tsx` (`/login`): 50/50 split layout. Left panel features Imperial Navy brand story, trust badges, and parent testimonials. Right panel preserves Admin vs. Parent tabs, rate-limit (HTTP 429) banners, `LanguageToggle` (`EN` | `አማ`), phone validation, and Zustand auth flows.
+  - `SchoolRegistrationPage.tsx` (`/register`): 50/50 split layout with left perks banner and right registration wizard.
+- **Routing (`App.tsx`)**: Updated routes without breaking any protected route guards.
+
+### Agent 4 — Authenticated Portal Shells & Dashboard Refinements
+- **Portal Shell Layouts**:
+  - `AdminLayout.tsx`: 240px Imperial Navy sidebar (`bg-navy-900`), school custom branding card with `"Powered by SchoolPay"` micro-badge, rounded-xl active nav pills, user profile footer, and 64px sticky `.glass-navbar` with `NotificationBell`.
+  - `ParentLayout.tsx`: `.glass-navbar` header with `SchoolPayLogo`, student profile pill, `LanguageToggle`, and frosted mobile wallet bottom navigation bar.
+- **Dashboard & Payment Views**:
+  - `AdminDashboardPage.tsx`: 4 Payoneer-style KPI balance cards with `.fintech-num` numerals, `.bg-hero-aurora` revenue card, Bento Recharts card, and 56px `.payoneer-table-row` recent payments table.
+  - `SuperAdminDashboardPage.tsx`: `.fintech-num` system telemetry metrics, `.bg-hero-aurora` platform subscription banner, and 56px schools directory table.
+  - `AdminPaymentsPage.tsx`: Payoneer FinTech filter toolbar, `.fintech-num` totals, and 56px transaction rows with payment rail badges.
+  - `ParentHomePage.tsx`: Mobile wallet balance banner with `.bg-hero-aurora`, `.fintech-num` amounts, elevated student fee cards, and quick pay actions.
+  - `ParentPayPage.tsx`: Interactive Telebirr (`#0072BC`) & CBE Birr (`#6C2D82`) payment selector cards with authentic brand styling and `.fintech-num` payment summary.
+- **Verification**:
+  - TypeScript strict compile: 0 errors (`npx tsc -b && npm run build`).
+  - Backend integration test suite: 31/31 passed (`./mvnw test -q`).
+
 ## Known Issues & Fixes Applied
 - JAVA_HOME must be set manually in each PowerShell session:
   $env:JAVA_HOME = "C:\Program Files\Java\jdk-25.0.2"
