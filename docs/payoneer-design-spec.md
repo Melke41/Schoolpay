@@ -581,9 +581,9 @@ module.exports = {
 
 ---
 
-## 7. Kinetic Choreography & Motion Architecture
+## 7. Kinetic Choreography & Enterprise Conversion Modules
 
-Payoneer's live interface derives its premier FinTech feel from subtle, continuous 60fps micro-animations, perspective transforms, and scroll-triggered physics:
+Payoneer's live interface derives its premier FinTech feel from subtle, continuous 60fps micro-animations, perspective transforms, and scroll-triggered physics, combined with rich enterprise conversion modules:
 
 ### 7.1 Keyframe Inventory (Audited from Payoneer Runtime)
 1. **Logo & Asset Marquee (`bl-logo-ticker-scroll`)**:
@@ -610,6 +610,23 @@ Payoneer's live interface derives its premier FinTech feel from subtle, continuo
    - Timing: `cubic-bezier(0.16, 1, 0.3, 1)` (ease-out-expo) over `700ms` with staggered delay increments (`100ms`, `200ms`, `300ms`).
 6. **Animated Numerical Counters**:
    - Eased count-up from `0` to target currency and metrics over `1600ms` triggered once in viewport.
+
+### 7.2 Section Contrast & Background Rhythm
+The page flow follows Payoneer's deliberate tonal transitions:
+- **Hero Section:** `#0B132B` (Imperial Navy with Aurora mesh & drifting orbs)
+- **Trust Strip & Rails:** `#FFFFFF` (Crisp White surface with continuous Marquee ticker)
+- **Bento Feature Grid:** `#F8FAFC` (Pearl canvas with elevated 3D white cards)
+- **Interactive Product Sandbox & Live Simulator:** `#FFFFFF` (Pure White studio canvas)
+- **Enterprise Security Vault:** `#070C1B` (Obsidian deep dark vault with glowing emerald borders)
+- **Pricing & ROI Calculator:** `#F8FAFC` (Interactive financial studio)
+- **Enterprise Footer:** `#070C1B` (Institutional dark closing anchor)
+
+### 7.3 Enterprise Conversion Architecture
+1. **Interactive Multi-Persona Sandbox:** Tabs for Director/Owner, Accountant/Cashier, and Parent Mobile PWA.
+2. **Live Settlement Pipeline Simulator:** 4-stage sequential state machine demonstrating end-to-end payment, webhook matching, PDF invoice creation, and SMS alert.
+3. **Dual-Slider Financial ROI Calculator:** Real-time formula mapping student headcount and average tuition to monthly volume, cash collection boost, and admin hours saved against the flat ETB 1,500/month subscription.
+4. **Institutional Security Vault:** Highlighting JWT isolation, cryptographic audit logging, PostgreSQL row-level security, and OWASP defenses.
+5. **Buyer FAQ Accordion:** Addressing core Ethiopian private school operational questions in both English and Amharic.
 
 ---
 
