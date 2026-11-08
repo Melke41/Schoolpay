@@ -9,8 +9,8 @@
 
   body {
     font-family: 'Avenir Next World', 'Avenir Next', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: #1A2B3C;
-    background-color: #F8FAFC;
+    color: #15151B;
+    background-color: #FFFFFF;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -25,24 +25,73 @@
   h1, h2, h3, h4, h5, h6 {
     letter-spacing: -0.02em;
     font-weight: 600;
+    color: #15151B;
   }
 
-  h1 { font-size: 1.5rem; font-weight: 700; color: #0B132B; }
-  h2 { font-size: 1.25rem; font-weight: 600; color: #0B132B; }
-  h3 { font-size: 1rem; font-weight: 600; color: #0B132B; }
+  h1 { font-size: 2.75rem; font-weight: 600; color: #15151B; line-height: 1.15; }
+  h2 { font-size: 2.25rem; font-weight: 600; color: #15151B; line-height: 1.2; }
+  h3 { font-size: 1.25rem; font-weight: 600; color: #15151B; }
 }
 
 @layer utilities {
+  .bg-payo-purple {
+    background-color: #46319B;
+  }
+  .hover\:bg-payo-purple-dark:hover {
+    background-color: #382580;
+  }
+  .text-payo-purple {
+    color: #46319B;
+  }
+  .bg-payo-orange {
+    background-color: #FF4800;
+  }
+  .hover\:bg-payo-orange-dark:hover {
+    background-color: #E03F00;
+  }
+  .text-payo-orange {
+    color: #FF4800;
+  }
+  .border-payo {
+    border-color: #E1E7EC;
+  }
+  .bg-payo-surface {
+    background-color: #F4F6F8;
+  }
+  .bg-payo-lavender {
+    background-color: #F3F2F9;
+  }
+
+  .text-gradient-payo {
+    background: linear-gradient(90deg, #FF4800 0%, #DA54D8 45%, #0092F4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .text-gradient-payo-purple {
+    background: linear-gradient(135deg, #46319B 0%, #715CC6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
   .bg-hero-aurora {
-    background: linear-gradient(135deg, #0B132B 0%, #1C2541 45%, #064E3B 100%);
+    background: linear-gradient(135deg, #715CC6 0%, #5C42B3 50%, #46319B 100%);
+  }
+
+  .bg-payo-dark {
+    background-color: #15151B;
+  }
+
+  .bg-payo-canvas {
+    background-color: #F4F6F8;
   }
 
   .bg-fintech-gradient {
-    background: linear-gradient(135deg, #0075E1 0%, #10B981 50%, #F59E0B 100%);
+    background: linear-gradient(135deg, #46319B 0%, #715CC6 50%, #FF4800 100%);
   }
 
   .text-gradient-fintech {
-    background: linear-gradient(135deg, #0075E1 0%, #10B981 50%, #F59E0B 100%);
+    background: linear-gradient(90deg, #FF4800 0%, #DA54D8 45%, #0092F4 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }

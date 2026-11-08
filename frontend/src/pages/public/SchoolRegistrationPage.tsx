@@ -125,11 +125,11 @@ export const SchoolRegistrationPage: React.FC = () => {
   // SUCCESS CONFIRMATION VIEW
   if (submittedRegistration) {
     return (
-      <div className="min-h-screen bg-hero-aurora flex items-center justify-center p-4 sm:p-6">
+      <div className="min-h-screen bg-gradient-to-br from-[#715CC6] via-[#5C42B3] to-[#46319B] flex items-center justify-center p-4 sm:p-6">
         <div className="w-full max-w-xl">
-          <Card className="text-center p-8 sm:p-10 bg-white shadow-floating rounded-3xl border border-slate-200">
+          <Card className="text-center p-8 sm:p-10 bg-white shadow-floating rounded-3xl border border-[#E1E7EC]">
             {/* Success Icon */}
-            <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-emerald-200/80 shadow-subtle">
+            <div className="w-16 h-16 bg-[#E8FBF2] text-[#15C474] rounded-2xl flex items-center justify-center mx-auto mb-5 border border-[#B9F5D6] shadow-subtle">
               <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
@@ -139,7 +139,7 @@ export const SchoolRegistrationPage: React.FC = () => {
               Registration Received
             </Badge>
 
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight mb-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#15151B] tracking-tight mb-2">
               Welcome to SchoolPay!
             </h2>
             <p className="text-slate-600 text-sm max-w-md mx-auto mb-6 leading-relaxed">
@@ -199,10 +199,10 @@ export const SchoolRegistrationPage: React.FC = () => {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-pearl">
       {/* LEFT / STICKY PANEL: VALUE PROPOSITION */}
-      <div className="lg:col-span-5 bg-hero-aurora p-8 sm:p-12 lg:p-16 text-white flex flex-col justify-between relative overflow-hidden">
+      <div className="lg:col-span-5 bg-gradient-to-br from-[#715CC6] via-[#5C42B3] to-[#46319B] p-8 sm:p-12 lg:p-16 text-white flex flex-col justify-between relative overflow-hidden">
         {/* Living Drifting Aurora Orbs */}
-        <div className="absolute top-1/4 -left-12 w-96 h-96 bg-electric-500/25 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
-        <div className="absolute bottom-1/4 right-0 w-96 h-96 bg-emerald-500/20 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
+        <div className="absolute top-1/4 -left-12 w-96 h-96 bg-[#FF4800]/20 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
+        <div className="absolute bottom-1/4 right-0 w-96 h-96 bg-[#0092F4]/20 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
 
         {/* Top Logo */}
         <div className="relative z-10">
@@ -211,41 +211,41 @@ export const SchoolRegistrationPage: React.FC = () => {
           </Link>
 
           <div className="space-y-4">
-            <Badge variant="info" size="md">
+            <Badge variant="orange" size="md">
               30-DAY FREE TRIAL
             </Badge>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
               Launch Digital Fee Collection at Your School in Minutes.
             </h1>
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+            <p className="text-purple-100/90 text-sm sm:text-base leading-relaxed">
               Join leading private schools across Ethiopia eliminating physical bank lines, automated fee tracking, and instant SMS receipts for parents.
             </p>
           </div>
 
           {/* 3-Point Checklist */}
-          <div className="mt-10 space-y-5 border-t border-navy-800/80 pt-8">
+          <div className="mt-10 space-y-5 border-t border-white/20 pt-8">
             <div className="flex items-start gap-3.5">
-              <div className="w-8 h-8 rounded-xl bg-electric-500/20 text-electric-400 font-bold flex items-center justify-center shrink-0 text-sm border border-electric-500/40">
+              <div className="w-8 h-8 rounded-xl bg-white/20 text-white font-bold flex items-center justify-center shrink-0 text-sm border border-white/30 backdrop-blur-sm">
                 1
               </div>
               <div>
                 <h4 className="text-sm font-bold text-white">Submit School Profile</h4>
-                <p className="text-xs text-slate-300 mt-0.5">Enter your school name, regional state, and administrator contact.</p>
+                <p className="text-xs text-purple-200/80 mt-0.5">Enter your school name, regional state, and administrator contact.</p>
               </div>
             </div>
 
             <div className="flex items-start gap-3.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center shrink-0 text-sm border border-emerald-500/40">
+              <div className="w-8 h-8 rounded-xl bg-white/20 text-white font-bold flex items-center justify-center shrink-0 text-sm border border-white/30 backdrop-blur-sm">
                 2
               </div>
               <div>
                 <h4 className="text-sm font-bold text-white">Instant REG Tracking & Trial</h4>
-                <p className="text-xs text-slate-300 mt-0.5">Get your unique REG-ID and start your 30-day trial with all premium features enabled.</p>
+                <p className="text-xs text-purple-200/80 mt-0.5">Get your unique REG-ID and start your 30-day trial with all premium features enabled.</p>
               </div>
             </div>
 
             <div className="flex items-start gap-3.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center shrink-0 text-sm border border-amber-500/40">
+              <div className="w-8 h-8 rounded-xl bg-white/20 text-white font-bold flex items-center justify-center shrink-0 text-sm border border-white/30 backdrop-blur-sm">
                 3
               </div>
               <div>
@@ -533,12 +533,12 @@ export const SchoolRegistrationPage: React.FC = () => {
             <div className="space-y-4 pt-2">
               <Button
                 type="submit"
-                variant="primary"
+                variant="orange"
                 size="lg"
                 loading={mutation.isPending}
                 disabled={mutation.isPending}
                 iconArrow
-                className="w-full justify-center text-base font-bold shadow-btn-primary hover:shadow-btn-primary-hover"
+                className="w-full justify-center text-base font-bold shadow-btn-orange hover:shadow-btn-orange-hover rounded-full"
               >
                 Submit Application & Start Free Trial
               </Button>
@@ -546,7 +546,7 @@ export const SchoolRegistrationPage: React.FC = () => {
               <div className="text-center pt-2">
                 <p className="text-sm text-slate-500">
                   Already registered?{' '}
-                  <Link to="/login" className="font-bold text-electric-500 hover:text-electric-600 hover:underline">
+                  <Link to="/login" className="font-bold text-[#46319B] hover:text-[#382580] hover:underline">
                     Sign in to Portal →
                   </Link>
                 </p>

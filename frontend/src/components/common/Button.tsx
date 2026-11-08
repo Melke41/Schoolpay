@@ -2,7 +2,7 @@ import React from 'react';
 
 export interface ButtonProps {
   id?: string;
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'gradient';
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'gradient' | 'orange' | 'payo';
   size?: 'sm' | 'md' | 'lg';
   rounded?: 'full' | 'xl' | 'lg' | 'default';
   pill?: boolean;
@@ -55,15 +55,19 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantStyles = {
     primary:
-      'bg-[#0075E1] text-white hover:bg-[#0060BA] hover:-translate-y-0.5 active:translate-y-0 shadow-btn-primary hover:shadow-btn-primary-hover focus:ring-electric-500',
+      'bg-[#46319B] text-white hover:bg-[#382580] hover:-translate-y-0.5 active:translate-y-0 shadow-md focus:ring-[#46319B]',
     secondary:
-      'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-electric-500 hover:text-electric-600 hover:-translate-y-0.5 active:translate-y-0 shadow-xs focus:ring-electric-500',
+      'border border-[#E1E7EC] bg-white text-[#15151B] hover:bg-[#F3F2F9] hover:border-slate-400 hover:-translate-y-0.5 active:translate-y-0 shadow-xs focus:ring-[#46319B]',
     danger:
       'bg-red-600 text-white hover:bg-red-700 hover:-translate-y-0.5 active:translate-y-0 shadow-sm hover:shadow-md focus:ring-red-500',
     ghost:
-      'text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:translate-y-0 shadow-none focus:ring-slate-400',
+      'text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] active:translate-y-0 shadow-none focus:ring-slate-400',
     gradient:
-      'bg-fintech-gradient text-white hover:-translate-y-0.5 active:translate-y-0 shadow-btn-primary hover:shadow-glow-blue focus:ring-electric-500',
+      'bg-gradient-to-r from-[#FF4800] via-[#DA54D8] to-[#0092F4] text-white hover:-translate-y-0.5 active:translate-y-0 shadow-md focus:ring-[#46319B]',
+    orange:
+      'bg-[#FF4800] text-white hover:bg-[#E03F00] hover:-translate-y-0.5 active:translate-y-0 shadow-md focus:ring-[#FF4800]',
+    payo:
+      'bg-[#46319B] text-white hover:bg-[#382580] hover:-translate-y-0.5 active:translate-y-0 shadow-md focus:ring-[#46319B]',
   };
 
   const glowStyle = glow ? 'shadow-glow-blue' : '';

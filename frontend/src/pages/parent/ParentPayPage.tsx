@@ -307,8 +307,8 @@ export const ParentPayPage: React.FC = () => {
                 }}
                 className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer text-left border ${
                   selectedStudentId === student.studentId
-                    ? 'border-blue-600 bg-blue-50 text-blue-800 font-bold shadow-xs'
-                    : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                    ? 'border-[#46319B] bg-[#F3F2F9] text-[#46319B] font-bold shadow-xs'
+                    : 'border-[#E1E7EC] bg-white text-gray-700 hover:bg-[#F3F2F9]'
                 }`}
               >
                 <div>{student.studentName}</div>
@@ -362,8 +362,8 @@ export const ParentPayPage: React.FC = () => {
                 key={fee.feeTypeId}
                 className={`block p-3.5 bg-white rounded-xl border transition cursor-pointer ${
                   selectedFeeTypeId === fee.feeTypeId
-                    ? 'border-blue-600 ring-2 ring-blue-100 shadow-xs'
-                    : 'border-gray-200 hover:border-gray-300'
+                    ? 'border-[#46319B] ring-2 ring-[#46319B]/15 shadow-xs'
+                    : 'border-[#E1E7EC] hover:border-[#CBD5E1]'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -375,17 +375,17 @@ export const ParentPayPage: React.FC = () => {
                       onChange={() => {
                         setSelectedFeeTypeId(fee.feeTypeId);
                       }}
-                      className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                      className="w-4 h-4 text-[#46319B] focus:ring-[#46319B]"
                     />
                     <div>
-                      <p className="text-xs font-bold text-gray-900">{fee.feeTypeName}</p>
+                      <p className="text-xs font-bold text-[#15151B]">{fee.feeTypeName}</p>
                       <span className="text-[10px] uppercase font-semibold text-gray-400">
                         {fee.feeTypeCategory} · {fee.academicYear}
                       </span>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-extrabold text-gray-900">
+                    <p className="text-sm font-extrabold text-[#15151B]">
                       ETB {formatCurrency(fee.amount)}
                     </p>
                     <Badge variant="error">{t('unpaid')}</Badge>
@@ -539,8 +539,8 @@ export const ParentPayPage: React.FC = () => {
                       }}
                       className={`px-3 py-1 font-semibold transition ${
                         !payPartMode
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-white text-gray-700 hover:bg-gray-100'
+                          ? 'bg-[#46319B] text-white'
+                          : 'bg-white text-gray-700 hover:bg-[#F3F2F9]'
                       }`}
                     >
                       {t('payFull')}
@@ -550,8 +550,8 @@ export const ParentPayPage: React.FC = () => {
                       onClick={() => setPayPartMode(true)}
                       className={`px-3 py-1 font-semibold transition ${
                         payPartMode
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-white text-gray-700 hover:bg-gray-100'
+                          ? 'bg-[#46319B] text-white'
+                          : 'bg-white text-gray-700 hover:bg-[#F3F2F9]'
                       }`}
                     >
                       {t('payPart')}
@@ -560,8 +560,8 @@ export const ParentPayPage: React.FC = () => {
                 </div>
 
                 {payPartMode && (
-                  <div className="p-2.5 bg-blue-50/60 rounded-xl border border-blue-100 space-y-1">
-                    <label className="text-[11px] font-bold text-blue-900 block">
+                  <div className="p-2.5 bg-[#F3F2F9] rounded-xl border border-[#E1E7EC] space-y-1">
+                    <label className="text-[11px] font-bold text-[#46319B] block">
                       Custom Amount (ETB)
                     </label>
                     <input
@@ -572,9 +572,9 @@ export const ParentPayPage: React.FC = () => {
                       placeholder={`Min ETB ${formatCurrency(minPartial)}`}
                       value={customAmount}
                       onChange={(e) => setCustomAmount(e.target.value)}
-                      className="w-full px-3 py-1.5 text-sm bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold"
+                      className="w-full px-3 py-1.5 text-sm bg-white border border-[#E1E7EC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#46319B] font-bold"
                     />
-                    <div className="text-[10px] text-blue-700 flex justify-between font-medium">
+                    <div className="text-[10px] text-[#46319B] flex justify-between font-medium">
                       <span>Min: ETB {formatCurrency(minPartial)}</span>
                       <span>Max: ETB {formatCurrency(remainingBalance)}</span>
                     </div>
@@ -608,7 +608,7 @@ export const ParentPayPage: React.FC = () => {
             <Button
               variant="primary"
               size="lg"
-              className={`w-full justify-center text-base font-bold shadow-btn-primary ${
+              className={`w-full justify-center text-base font-bold shadow-btn-primary rounded-full ${
                 paymentMethod === 'CBE' ? 'bg-cbe hover:bg-[#58246a]' : 'bg-telebirr hover:bg-[#005e9c]'
               }`}
               onClick={handlePay}

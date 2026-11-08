@@ -106,53 +106,53 @@ export const ParentHomePage = () => {
 
   return (
     <div className="space-y-5 max-w-lg mx-auto pb-6">
-      {/* Payoneer Mobile Wallet Summary Banner (.bg-hero-aurora) */}
-      <div className="bg-hero-aurora text-white rounded-3xl p-5 shadow-floating border border-navy-700/80 relative overflow-hidden space-y-4">
+      {/* Payoneer Mobile Wallet Summary Banner (Royal Violet Gradient) */}
+      <div className="bg-gradient-to-br from-[#715CC6] via-[#5C42B3] to-[#46319B] text-white rounded-3xl p-5 shadow-floating border border-white/20 relative overflow-hidden space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="text-xs font-semibold text-slate-300">
+            <span className="w-2 h-2 rounded-full bg-[#20DC86] animate-pulse"></span>
+            <span className="text-xs font-semibold text-purple-100/90">
               {dashboard.currentMonthName} {dashboard.currentYear} Overview
             </span>
           </div>
-          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-navy-800 text-electric-200 border border-navy-700">
+          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 text-white border border-white/30 backdrop-blur-sm">
             {dashboard.currentMonthName.slice(0, 3)} {dashboard.currentYear}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 border-y border-navy-800/80 py-3.5">
+        <div className="grid grid-cols-2 gap-4 border-y border-white/20 py-3.5">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-purple-200/80">
               {t('totalDue')}
             </p>
             <p
               className={`text-xl font-extrabold mt-1 fintech-num tracking-tight ${
-                hasTotalOutstanding ? 'text-amber-400' : 'text-emerald-400'
+                hasTotalOutstanding ? 'text-[#FFD5C5]' : 'text-[#20DC86]'
               }`}
             >
               ETB {formatCurrency(dashboard.totalOutstandingAllStudents)}
             </p>
-            <p className="text-[10px] text-slate-400 mt-0.5">Across all children</p>
+            <p className="text-[10px] text-purple-200/70 mt-0.5">Across all children</p>
           </div>
 
-          <div className="pl-2 border-l border-navy-800">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="pl-2 border-l border-white/20">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-purple-200/80">
               {t('currentMonth')}
             </p>
             <p className="text-xl font-extrabold text-white mt-1 fintech-num tracking-tight">
               ETB {formatCurrency(dashboard.totalPaidThisMonthAllStudents)}
             </p>
-            <p className="text-[10px] text-emerald-400 mt-0.5">Paid this month</p>
+            <p className="text-[10px] text-[#20DC86] mt-0.5">Paid this month</p>
           </div>
         </div>
 
         {hasTotalOutstanding && (
           <Button
-            variant="gradient"
+            variant="orange"
             size="md"
             iconArrow
             onClick={() => navigate('/parent/pay')}
-            className="w-full justify-center font-bold shadow-btn-primary"
+            className="w-full justify-center font-bold shadow-btn-orange rounded-full"
           >
             {t('payNow')}
           </Button>
@@ -162,7 +162,7 @@ export const ParentHomePage = () => {
       {/* Linked Children Section */}
       <div className="space-y-3 pt-1">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold text-navy-900 uppercase tracking-wider">
+          <h2 className="text-xs font-bold text-[#15151B] uppercase tracking-wider">
             {t('myStudents')} ({students.length})
           </h2>
           <span className="text-[11px] text-slate-500 font-medium">Tap to view details</span>
@@ -181,12 +181,12 @@ export const ParentHomePage = () => {
               <div
                 key={student.studentId}
                 onClick={() => setSelectedStudentId(student.studentId)}
-                className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-card hover:shadow-card-hover hover:border-slate-300 transition-all duration-200 cursor-pointer active:scale-[0.99] space-y-3"
+                className="bg-white rounded-2xl border border-[#E1E7EC] p-4 shadow-card hover:shadow-card-hover hover:border-[#CBD5E1] transition-all duration-200 cursor-pointer active:scale-[0.99] space-y-3"
               >
                 {/* Child Name & Badges */}
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-bold text-navy-900 text-sm tracking-tight">
+                    <h3 className="font-bold text-[#15151B] text-sm tracking-tight">
                       {student.studentName}
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
@@ -203,30 +203,30 @@ export const ParentHomePage = () => {
 
                 {/* Monthly Fee Breakdown Summary */}
                 <div className="pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="p-1.5 rounded-xl bg-slate-50">
+                  <div className="p-1.5 rounded-xl bg-[#F4F6F8]">
                     <span className="text-[10px] text-slate-500 uppercase font-semibold">Owed</span>
-                    <p className="font-bold text-slate-800 mt-0.5 fintech-num">
+                    <p className="font-bold text-[#15151B] mt-0.5 fintech-num">
                       ETB {formatCurrency(student.totalOwed)}
                     </p>
                   </div>
-                  <div className="p-1.5 rounded-xl bg-emerald-50/60">
-                    <span className="text-[10px] text-emerald-700 uppercase font-semibold">Paid</span>
-                    <p className="font-bold text-emerald-700 mt-0.5 fintech-num">
+                  <div className="p-1.5 rounded-xl bg-[#E8FBF2]">
+                    <span className="text-[10px] text-[#15C474] uppercase font-semibold">Paid</span>
+                    <p className="font-bold text-[#15C474] mt-0.5 fintech-num">
                       ETB {formatCurrency(student.totalPaid)}
                     </p>
                   </div>
-                  <div className={`p-1.5 rounded-xl ${hasOutstanding ? 'bg-rose-50/60' : 'bg-slate-50'}`}>
-                    <span className={`text-[10px] uppercase font-semibold ${hasOutstanding ? 'text-rose-700' : 'text-slate-500'}`}>
+                  <div className={`p-1.5 rounded-xl ${hasOutstanding ? 'bg-[#FFF0EB]' : 'bg-[#F4F6F8]'}`}>
+                    <span className={`text-[10px] uppercase font-semibold ${hasOutstanding ? 'text-[#FF4800]' : 'text-slate-500'}`}>
                       Outstanding
                     </span>
-                    <p className={`font-bold mt-0.5 fintech-num ${hasOutstanding ? 'text-rose-600' : 'text-slate-600'}`}>
+                    <p className={`font-bold mt-0.5 fintech-num ${hasOutstanding ? 'text-[#FF4800]' : 'text-slate-600'}`}>
                       ETB {formatCurrency(student.totalOutstanding)}
                     </p>
                   </div>
                 </div>
 
                 {/* Action hint row */}
-                <div className="pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-electric-600 font-semibold">
+                <div className="pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-[#46319B] font-semibold">
                   <span>{t('viewDetails')}</span>
                   <span>→</span>
                 </div>
@@ -285,10 +285,10 @@ export const ParentHomePage = () => {
 
               {/* Current Month Fees List */}
               <div>
-                <h4 className="text-xs font-bold text-navy-900 uppercase tracking-wider mb-2">
+                <h4 className="text-xs font-bold text-[#15151B] uppercase tracking-wider mb-2">
                   {selectedFeeStatus.currentMonthName} {selectedFeeStatus.currentYear} Fees
                 </h4>
-                <div className="bg-slate-50 rounded-2xl border border-slate-200 divide-y divide-slate-200 overflow-hidden">
+                <div className="bg-[#F4F6F8] rounded-2xl border border-[#E1E7EC] divide-y divide-[#E1E7EC] overflow-hidden">
                   {selectedFeeStatus.currentMonthFees.length === 0 ? (
                     <div className="p-4 text-center text-xs text-slate-500">
                       No fees configured for this student.
@@ -297,16 +297,16 @@ export const ParentHomePage = () => {
                     selectedFeeStatus.currentMonthFees.map((fee: FeeStatusItem) => (
                       <div
                         key={fee.feeTypeId}
-                        className="p-3 flex items-center justify-between bg-white hover:bg-slate-50 transition"
+                        className="p-3 flex items-center justify-between bg-white hover:bg-[#F3F2F9] transition"
                       >
                         <div>
-                          <p className="text-xs font-bold text-navy-900">{fee.feeTypeName}</p>
+                          <p className="text-xs font-bold text-[#15151B]">{fee.feeTypeName}</p>
                           <span className="text-[10px] uppercase font-semibold text-slate-400">
                             {fee.feeTypeCategory}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-navy-900 fintech-num">
+                          <span className="text-xs font-bold text-[#15151B] fintech-num">
                             ETB {formatCurrency(fee.amount)}
                           </span>
                           {fee.status === 'PAID' ? (
@@ -321,10 +321,10 @@ export const ParentHomePage = () => {
                 </div>
 
                 {/* Summary Box */}
-                <div className="mt-2.5 p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between text-xs">
+                <div className="mt-2.5 p-3 bg-[#F4F6F8] rounded-2xl border border-[#E1E7EC] flex items-center justify-between text-xs">
                   <span className="text-slate-600">
-                    Owed: <strong className="fintech-num text-navy-900">ETB {formatCurrency(selectedFeeStatus.totalOwedThisMonth)}</strong> · Paid:{' '}
-                    <strong className="fintech-num text-emerald-700">ETB {formatCurrency(selectedFeeStatus.totalPaidThisMonth)}</strong>
+                    Owed: <strong className="fintech-num text-[#15151B]">ETB {formatCurrency(selectedFeeStatus.totalOwedThisMonth)}</strong> · Paid:{' '}
+                    <strong className="fintech-num text-[#15C474]">ETB {formatCurrency(selectedFeeStatus.totalPaidThisMonth)}</strong>
                   </span>
                   <Badge
                     variant={selectedFeeStatus.totalOwedThisMonth - selectedFeeStatus.totalPaidThisMonth > 0 ? 'error' : 'success'}
@@ -339,9 +339,9 @@ export const ParentHomePage = () => {
               {!selectedFeeStatus.fullyPaidThisMonth && selectedFeeStatus.totalOwedThisMonth > selectedFeeStatus.totalPaidThisMonth && (
                 <div className="pt-1">
                   <Button
-                    variant="primary"
+                    variant="orange"
                     size="md"
-                    className="w-full justify-center font-bold shadow-btn-primary"
+                    className="w-full justify-center font-bold shadow-btn-orange rounded-full"
                     onClick={() => {
                       setSelectedStudentId(null);
                       navigate(`/parent/pay?studentId=${selectedFeeStatus.studentId}`);
@@ -354,7 +354,7 @@ export const ParentHomePage = () => {
 
               {/* Payment History */}
               <div className="pt-2 border-t border-slate-100">
-                <h4 className="text-xs font-bold text-navy-900 uppercase tracking-wider mb-2">
+                <h4 className="text-xs font-bold text-[#15151B] uppercase tracking-wider mb-2">
                   Payment History ({selectedFeeStatus.paymentHistory?.length || 0})
                 </h4>
                 {selectedFeeStatus.paymentHistory && selectedFeeStatus.paymentHistory.length > 0 ? (
@@ -362,10 +362,10 @@ export const ParentHomePage = () => {
                     {selectedFeeStatus.paymentHistory.map((p: PaymentResponse) => (
                       <div
                         key={p.id}
-                        className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs flex items-center justify-between"
+                        className="p-3 bg-[#F4F6F8] rounded-xl border border-[#E1E7EC] text-xs flex items-center justify-between"
                       >
                         <div>
-                          <p className="font-bold text-navy-900">{p.feeTypeName}</p>
+                          <p className="font-bold text-[#15151B]">{p.feeTypeName}</p>
                           <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
                             <span>{formatHistoryMonth(p.month, p.year)}</span>
                             <span>·</span>
@@ -374,13 +374,13 @@ export const ParentHomePage = () => {
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="font-bold text-navy-900 fintech-num">ETB {formatCurrency(p.amount)}</p>
+                          <p className="font-bold text-[#15151B] fintech-num">ETB {formatCurrency(p.amount)}</p>
                           <div className="flex items-center justify-end gap-1.5 mt-0.5">
                             <PaymentStatusBadge status={p.status || 'PAID'} size="sm" />
                             <button
                               type="button"
                               onClick={() => setSelectedPaymentForReceipt(p)}
-                              className="text-[10px] text-electric-500 hover:text-electric-700 font-bold underline cursor-pointer"
+                              className="text-[10px] text-[#46319B] hover:text-[#382580] font-bold underline cursor-pointer"
                             >
                               {t('viewReceipt')}
                             </button>

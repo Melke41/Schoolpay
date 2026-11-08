@@ -71,16 +71,16 @@ export const AdminLayout = () => {
         />
       )}
 
-      {/* Sidebar: 240px Imperial Navy */}
+      {/* Sidebar: Payoneer Obsidian #15151B with #46319B Royal Violet active tabs */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-60 bg-navy-900 border-r border-white/10 text-white flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] md:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-60 bg-[#15151B] border-r border-[#252526] text-white flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand / Logo Section */}
-        <div className="p-4 border-b border-navy-800 flex items-center justify-between">
+        <div className="p-4 border-b border-[#252526] flex items-center justify-between">
           {!isSuperAdmin && branding ? (
-            <div className="w-full bg-navy-800/80 border border-navy-700/70 rounded-2xl p-2.5 flex items-center gap-2.5 overflow-hidden">
+            <div className="w-full bg-[#252526]/80 border border-[#38383F] rounded-2xl p-2.5 flex items-center gap-2.5 overflow-hidden">
               {branding.logoUrl ? (
                 <img
                   src={branding.logoUrl}
@@ -90,14 +90,14 @@ export const AdminLayout = () => {
               ) : (
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-xs"
-                  style={{ backgroundColor: branding.primaryColor || '#0075E1' }}
+                  style={{ backgroundColor: branding.primaryColor || '#46319B' }}
                 >
                   {branding.name?.substring(0, 2).toUpperCase() || 'SP'}
                 </div>
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold text-white truncate">{branding.name || 'SchoolPay'}</p>
-                <p className="text-[10px] text-electric-400 font-medium truncate">
+                <p className="text-[10px] text-[#A896FF] font-medium truncate">
                   {branding.tagline || 'Powered by SchoolPay'}
                 </p>
               </div>
@@ -110,7 +110,7 @@ export const AdminLayout = () => {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="md:hidden text-slate-400 hover:text-white p-1 rounded-lg hover:bg-navy-800 ml-1"
+            className="md:hidden text-slate-400 hover:text-white p-1 rounded-lg hover:bg-[#252526] ml-1"
             aria-label="Close menu"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -129,7 +129,7 @@ export const AdminLayout = () => {
                     to="/superadmin/dashboard"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/superadmin/dashboard')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -149,7 +149,7 @@ export const AdminLayout = () => {
                     to="/superadmin/registrations"
                     className={`flex items-center justify-between py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/superadmin/registrations')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -176,7 +176,7 @@ export const AdminLayout = () => {
                     to="/superadmin/payment-reviews"
                     className={`flex items-center justify-between py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/superadmin/payment-reviews')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -203,7 +203,7 @@ export const AdminLayout = () => {
                     to="/superadmin/schools"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/superadmin/schools')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -223,7 +223,7 @@ export const AdminLayout = () => {
                     to="/superadmin/subscriptions"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/superadmin/subscriptions')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -243,7 +243,7 @@ export const AdminLayout = () => {
                     to="/superadmin/analytics"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/superadmin/analytics')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -263,7 +263,7 @@ export const AdminLayout = () => {
                     to="/superadmin/reports"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/superadmin/reports')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -283,7 +283,7 @@ export const AdminLayout = () => {
                     to="/superadmin/audit-logs"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/superadmin/audit-logs')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -306,7 +306,7 @@ export const AdminLayout = () => {
                     to="/admin/dashboard"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/admin/dashboard')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -326,7 +326,7 @@ export const AdminLayout = () => {
                     to="/admin/students"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/admin/students')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -346,7 +346,7 @@ export const AdminLayout = () => {
                     to="/admin/fees"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/admin/fees')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -366,7 +366,7 @@ export const AdminLayout = () => {
                     to="/admin/payments"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/admin/payments')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -386,7 +386,7 @@ export const AdminLayout = () => {
                     to="/admin/analytics"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/admin/analytics')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -406,7 +406,7 @@ export const AdminLayout = () => {
                     to="/admin/reports"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/admin/reports')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -426,7 +426,7 @@ export const AdminLayout = () => {
                     to="/admin/subscription/history"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/admin/subscription/history')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -446,7 +446,7 @@ export const AdminLayout = () => {
                     to="/admin/audit-logs"
                     className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
                       isActive('/admin/audit-logs')
-                        ? 'bg-electric-500/20 text-white border border-electric-500/30 shadow-xs'
+                        ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -467,10 +467,10 @@ export const AdminLayout = () => {
         </nav>
 
         {/* Bottom Profile / Quick Actions */}
-        <div className="p-3 border-t border-navy-800 space-y-2 shrink-0 bg-navy-950/60">
+        <div className="p-3 border-t border-[#252526] space-y-2 shrink-0 bg-[#111116]">
           <div className="flex items-center justify-between px-2 py-1.5">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-electric-500 flex items-center justify-center text-white text-xs font-bold shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[#46319B] flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm shadow-[#46319B]/30">
                 {user?.name?.charAt(0) || 'A'}
               </div>
               <div className="min-w-0">
@@ -480,7 +480,7 @@ export const AdminLayout = () => {
             </div>
             <Link
               to="/admin/profile"
-              className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-navy-800 transition"
+              className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-[#252526] transition"
               title="Profile Settings"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -499,7 +499,7 @@ export const AdminLayout = () => {
             {!isSuperAdmin && (
               <Link
                 to="/admin/branding"
-                className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold text-center bg-navy-800 hover:bg-navy-700 text-slate-300 hover:text-white transition"
+                className="flex-1 py-1.5 rounded-lg text-[11px] font-semibold text-center bg-[#252526] hover:bg-[#333338] text-slate-200 hover:text-white transition"
               >
                 Branding
               </Link>
@@ -518,7 +518,7 @@ export const AdminLayout = () => {
       {/* Main Content Area */}
       <div className="flex-1 md:ml-60 flex flex-col min-h-screen">
         {/* Top Bar Header: 64px Sticky Glassmorphic Navbar */}
-        <header className="glass-navbar border-b border-slate-200/80 sticky top-0 z-30 px-4 sm:px-6 h-16 flex items-center justify-between">
+        <header className="glass-navbar border-b border-[#E1E7EC] sticky top-0 z-30 px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {/* Hamburger Button for Mobile */}
             <button
@@ -533,10 +533,10 @@ export const AdminLayout = () => {
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-navy-900 tracking-tight">
+              <span className="text-sm font-bold text-[#15151B] tracking-tight">
                 {isSuperAdmin ? 'Platform Management' : branding?.name || 'School Operations'}
               </span>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+              <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F3F2F9] text-[#46319B] border border-[#E1E7EC]">
                 {todayDateStr}
               </span>
             </div>
@@ -549,12 +549,12 @@ export const AdminLayout = () => {
             {/* Quick Profile Pill */}
             <Link
               to="/admin/profile"
-              className="flex items-center gap-2.5 p-1.5 pl-2.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition cursor-pointer"
+              className="flex items-center gap-2.5 p-1.5 pl-2.5 rounded-full bg-white hover:bg-[#F3F2F9] border border-[#E1E7EC] transition cursor-pointer shadow-2xs"
             >
-              <span className="text-xs font-semibold text-slate-800 hidden sm:inline-block">
+              <span className="text-xs font-semibold text-[#15151B] hidden sm:inline-block">
                 {user?.name}
               </span>
-              <div className="w-7 h-7 bg-electric-500 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-xs">
+              <div className="w-7 h-7 bg-[#46319B] rounded-full flex items-center justify-center text-white text-xs font-bold shadow-xs">
                 {user?.name?.charAt(0) || 'A'}
               </div>
             </Link>

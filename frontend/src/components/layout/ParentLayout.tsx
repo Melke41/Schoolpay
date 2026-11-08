@@ -20,12 +20,12 @@ export const ParentLayout = () => {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <div className="min-h-screen bg-pearl flex flex-col max-w-[430px] mx-auto border-x border-slate-200/80 relative shadow-subtle">
+    <div className="min-h-screen bg-pearl flex flex-col max-w-[430px] mx-auto border-x border-[#E1E7EC] relative shadow-subtle">
       {/* Offline Banner */}
       <OfflineBanner message={t('offlineBanner')} />
 
       {/* Top Bar: Glassmorphic FinTech Header */}
-      <header className="glass-navbar border-b border-slate-200/80 px-4 py-3 sticky top-0 z-30 transition-all">
+      <header className="glass-navbar border-b border-[#E1E7EC] px-4 py-3 sticky top-0 z-30 transition-all">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <SchoolPayLogo variant="dark" size="sm" />
@@ -36,7 +36,7 @@ export const ParentLayout = () => {
               variant="ghost"
               size="sm"
               onClick={handleLogout}
-              className="text-xs font-semibold text-slate-600 hover:text-navy-900 py-1 px-2.5 rounded-full"
+              className="text-xs font-semibold text-slate-600 hover:text-[#15151B] py-1 px-2.5 rounded-full"
             >
               {t('logout')}
             </Button>
@@ -45,7 +45,7 @@ export const ParentLayout = () => {
         {user?.name && (
           <div className="mt-1 pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
             <span>{t('welcomeBack')}, <strong className="text-slate-800">{user.name}</strong></span>
-            <span className="text-[10px] bg-electric-50 text-electric-600 px-2 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] bg-[#F3F2F9] text-[#46319B] border border-[#E1E7EC] px-2.5 py-0.5 rounded-full font-bold">
               Parent
             </span>
           </div>
@@ -60,15 +60,15 @@ export const ParentLayout = () => {
       {/* PWA Install Prompt for Parents */}
       <InstallPrompt />
 
-      {/* Bottom Navigation: Frosted Glass FinTech Wallet Shell */}
-      <nav className="bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-3 py-2 sticky bottom-0 z-30 shadow-floating">
+      {/* Bottom Navigation: Frosted Glass FinTech Wallet Shell with Payoneer Royal Violet active states */}
+      <nav className="bg-white/95 backdrop-blur-md border-t border-[#E1E7EC] px-3 py-2 sticky bottom-0 z-30 shadow-floating">
         <div className="flex justify-around items-center">
           {/* Home */}
           <Link
             to="/parent/home"
             className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-all ${
               isActive('/parent/home')
-                ? 'text-electric-500 font-bold bg-electric-50/70'
+                ? 'text-[#46319B] font-bold bg-[#F3F2F9]'
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >
@@ -83,7 +83,7 @@ export const ParentLayout = () => {
             to="/parent/pay"
             className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-all ${
               isActive('/parent/pay')
-                ? 'text-electric-500 font-bold bg-electric-50/70'
+                ? 'text-[#46319B] font-bold bg-[#F3F2F9]'
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >
@@ -98,7 +98,7 @@ export const ParentLayout = () => {
             to="/parent/history"
             className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-all ${
               isActive('/parent/history')
-                ? 'text-electric-500 font-bold bg-electric-50/70'
+                ? 'text-[#46319B] font-bold bg-[#F3F2F9]'
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >
@@ -113,7 +113,7 @@ export const ParentLayout = () => {
             to="/parent/profile"
             className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-all ${
               isActive('/parent/profile')
-                ? 'text-electric-500 font-bold bg-electric-50/70'
+                ? 'text-[#46319B] font-bold bg-[#F3F2F9]'
                 : 'text-slate-500 hover:text-slate-900'
             }`}
           >

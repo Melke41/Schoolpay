@@ -200,24 +200,24 @@ export const LandingPage: React.FC = () => {
       {/* ==================================================================== */}
       {/* 1. TOP INSTITUTIONAL STATUS BAR                                     */}
       {/* ==================================================================== */}
-      <div className="bg-navy-950 text-slate-300 py-2.5 px-4 text-xs font-medium border-b border-navy-800/80 relative z-30">
+      <div className="bg-[#F3F2F9] text-[#15151B] py-2.5 px-4 text-xs font-medium border-b border-[#E1E7EC] relative z-30">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <div className="flex items-center gap-2 justify-center">
             <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#20DC86] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#15C474]"></span>
             </span>
-            <span className="font-semibold text-slate-200">
+            <span className="font-semibold text-[#15151B]">
               {isAmharic
                 ? 'የክፍያ መስመሮች በሙሉ አገልግሎት ላይ ናቸው • የቴሌብር እና ሲቢኢ ብር ጌትዌይ ክፍት ነው'
                 : 'All Payment Systems Operational • Telebirr & CBE Gateways Online'}
             </span>
-            <span className="hidden md:inline-block text-navy-600">•</span>
-            <span className="hidden md:inline-block text-emerald-400 font-mono font-bold">2017/2018 E.C. Active</span>
+            <span className="hidden md:inline-block text-slate-300">•</span>
+            <span className="hidden md:inline-block text-[#059669] font-mono font-bold">2017/2018 E.C. Active</span>
           </div>
           <Link
             to="/register"
-            className="text-amber-400 hover:text-amber-300 font-semibold transition-colors flex items-center gap-1 shrink-0"
+            className="text-[#FF4800] hover:text-[#E03F00] font-bold transition-colors flex items-center gap-1 shrink-0"
           >
             <span>{isAmharic ? 'የ30-ቀን ነጻ ሙከራ ጀምር →' : 'Start 30-Day Free Trial →'}</span>
           </Link>
@@ -227,7 +227,7 @@ export const LandingPage: React.FC = () => {
       {/* ==================================================================== */}
       {/* 2. STICKY GLASS MEGA-HEADER                                         */}
       {/* ==================================================================== */}
-      <header className="sticky top-0 z-50 w-full glass-navbar border-b border-slate-200/80 transition-all duration-200">
+      <header className="sticky top-0 z-50 w-full glass-navbar border-b border-[#E1E7EC] transition-all duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
           <Link to="/" className="flex items-center focus:outline-none">
             <SchoolPayLogo variant="dark" size="md" showBadge badgeText="ETHIOPIA" />
@@ -237,43 +237,43 @@ export const LandingPage: React.FC = () => {
           <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
             <a
               href="#platform"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-slate-700 hover:text-electric-500 hover:bg-slate-100/70 transition-colors"
+              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
             >
               {isAmharic ? 'መድረክ' : 'Platform'}
             </a>
             <a
               href="#demo"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-slate-700 hover:text-electric-500 hover:bg-slate-100/70 transition-colors"
+              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
             >
               {isAmharic ? 'የቀጥታ ሙከራ' : 'Live Demo'}
             </a>
             <a
               href="#roi-calculator"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-slate-700 hover:text-electric-500 hover:bg-slate-100/70 transition-colors"
+              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
             >
               {isAmharic ? 'የገንዘብ ማስያ' : 'ROI Calculator'}
             </a>
             <a
               href="#features"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-slate-700 hover:text-electric-500 hover:bg-slate-100/70 transition-colors"
+              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
             >
               {isAmharic ? 'ባህሪያት' : 'Features'}
             </a>
             <a
               href="#security-vault"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-slate-700 hover:text-electric-500 hover:bg-slate-100/70 transition-colors"
+              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
             >
               {isAmharic ? 'ደህንነት' : 'Security'}
             </a>
             <a
               href="#pricing"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-slate-700 hover:text-electric-500 hover:bg-slate-100/70 transition-colors"
+              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
             >
               {isAmharic ? 'ዋጋ' : 'Pricing'}
             </a>
             <a
               href="#faq"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-slate-700 hover:text-electric-500 hover:bg-slate-100/70 transition-colors"
+              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
             >
               {isAmharic ? 'ጥያቄዎች' : 'FAQ'}
             </a>
@@ -285,11 +285,11 @@ export const LandingPage: React.FC = () => {
 
             {isAuthenticated ? (
               <Button
-                variant="primary"
+                variant="payo"
                 size="md"
                 onClick={handleDashboardRedirect}
                 iconArrow
-                className="font-semibold shadow-btn-primary"
+                className="font-semibold rounded-full shadow-md"
               >
                 {isAmharic ? 'ወደ ዳሽቦርድ ሂድ' : 'Go to Dashboard'}
               </Button>
@@ -299,16 +299,16 @@ export const LandingPage: React.FC = () => {
                   variant="ghost"
                   size="md"
                   onClick={() => navigate('/login')}
-                  className="font-semibold text-slate-700 hover:text-navy-900"
+                  className="font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] rounded-full"
                 >
                   {isAmharic ? 'ግባ' : 'Sign In'}
                 </Button>
                 <Button
-                  variant="primary"
+                  variant="orange"
                   size="md"
                   onClick={() => navigate('/register')}
                   iconArrow
-                  className="font-semibold shadow-btn-primary"
+                  className="font-bold rounded-full shadow-md"
                 >
                   {isAmharic ? 'ትምህርት ቤት መዝግብ' : 'Register School'}
                 </Button>
@@ -338,34 +338,34 @@ export const LandingPage: React.FC = () => {
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white/95 backdrop-blur-xl border-b border-slate-200 px-4 pt-3 pb-6 space-y-2 animate-in slide-in-from-top-2">
-            <a href="#platform" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-800">
+          <div className="md:hidden bg-white/95 backdrop-blur-xl border-b border-[#E1E7EC] px-4 pt-3 pb-6 space-y-2 animate-in slide-in-from-top-2">
+            <a href="#platform" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15151B]">
               {isAmharic ? 'መድረክ' : 'Platform'}
             </a>
-            <a href="#demo" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-800">
+            <a href="#demo" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15151B]">
               {isAmharic ? 'የቀጥታ ሙከራ' : 'Live Demo'}
             </a>
-            <a href="#roi-calculator" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-800">
+            <a href="#roi-calculator" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15151B]">
               {isAmharic ? 'የገንዘብ ማስያ' : 'ROI Calculator'}
             </a>
-            <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-800">
+            <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15151B]">
               {isAmharic ? 'ባህሪያት' : 'Features'}
             </a>
-            <a href="#security-vault" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-800">
+            <a href="#security-vault" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15151B]">
               {isAmharic ? 'ደህንነት' : 'Security'}
             </a>
-            <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-800">
+            <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15151B]">
               {isAmharic ? 'ዋጋ' : 'Pricing'}
             </a>
-            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-800">
+            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15151B]">
               {isAmharic ? 'ጥያቄዎች' : 'FAQ'}
             </a>
 
-            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
-              <Button variant="secondary" size="lg" onClick={() => navigate('/login')} className="w-full justify-center">
+            <div className="pt-3 border-t border-[#E1E7EC] flex flex-col gap-2">
+              <Button variant="secondary" size="lg" onClick={() => navigate('/login')} className="w-full justify-center rounded-full">
                 {isAmharic ? 'ግባ' : 'Sign In'}
               </Button>
-              <Button variant="primary" size="lg" onClick={() => navigate('/register')} className="w-full justify-center">
+              <Button variant="orange" size="lg" onClick={() => navigate('/register')} className="w-full justify-center rounded-full">
                 {isAmharic ? 'ትምህርት ቤት መዝግብ →' : 'Register School →'}
               </Button>
             </div>
@@ -376,41 +376,41 @@ export const LandingPage: React.FC = () => {
       {/* ==================================================================== */}
       {/* 3. KINETIC HERO SECTION WITH LIVE SETTLEMENT STREAM                 */}
       {/* ==================================================================== */}
-      <section className="relative overflow-hidden bg-hero-aurora text-white py-16 sm:py-24 lg:py-28">
-        {/* 3 Living Drifting Gradient Mesh Orbs */}
-        <div className="absolute top-10 left-1/4 w-[500px] h-[500px] bg-electric-500/20 rounded-full blur-[90px] pointer-events-none animate-blob" />
-        <div className="absolute top-1/3 right-10 w-[550px] h-[550px] bg-emerald-500/15 rounded-full blur-[100px] pointer-events-none animate-blob-delayed" />
-        <div className="absolute -bottom-20 left-1/3 w-[600px] h-[600px] bg-amber-500/10 rounded-full blur-[110px] pointer-events-none animate-blob-slow" />
+      <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#F8FAFC] to-[#F3F2F9] text-[#15151B] py-16 sm:py-24 lg:py-28 border-b border-[#E1E7EC]">
+        {/* Soft Ambient Floating Glow Orbs in Payoneer Lavender & Peach */}
+        <div className="absolute top-10 left-1/4 w-[500px] h-[500px] bg-[#CBBEFF]/20 rounded-full blur-[100px] pointer-events-none animate-blob" />
+        <div className="absolute top-1/3 right-10 w-[550px] h-[550px] bg-[#FFD0C0]/25 rounded-full blur-[110px] pointer-events-none animate-blob-delayed" />
+        <div className="absolute -bottom-20 left-1/3 w-[600px] h-[600px] bg-[#A7F3D0]/20 rounded-full blur-[120px] pointer-events-none animate-blob-slow" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Column: Headlines & CTA */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
               <RevealOnScroll direction="down" duration={600}>
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-navy-800/90 border border-electric-500/30 text-electric-100 text-xs font-semibold tracking-wide shadow-glow-blue backdrop-blur-md">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F3F2F9] border border-[#CBBEFF] text-[#46319B] text-xs font-bold tracking-wide shadow-xs">
+                  <span className="w-2 h-2 rounded-full bg-[#20DC86] animate-pulse"></span>
                   <span>{isAmharic ? 'የኢትዮጵያ #1 ዲጂታል የትምህርት ቤት ክፍያ መድረክ' : "ETHIOPIA'S #1 SCHOOL FINTECH PLATFORM"}</span>
                 </div>
               </RevealOnScroll>
 
               <RevealOnScroll direction="up" delay={100} duration={750}>
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] text-white">
+                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.12] text-[#15151B]">
                   {isAmharic ? (
                     <>
                       የትምህርት ቤት ክፍያ አሰባሰብን <br className="hidden sm:block" />
-                      <span className="text-gradient-fintech">በዘመናዊ መንገድ</span> ያከናውኑ።
+                      <span className="text-gradient-payo">በዘመናዊ መንገድ</span> ያከናውኑ።
                     </>
                   ) : (
                     <>
                       Modernize School Fee Collection <br className="hidden sm:block" />
-                      <span className="text-gradient-fintech">Across Every Grade & Campus.</span>
+                      <span className="text-gradient-payo">Across Every Grade & Campus.</span>
                     </>
                   )}
                 </h1>
               </RevealOnScroll>
 
               <RevealOnScroll direction="up" delay={200} duration={750}>
-                <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
+                <p className="text-base sm:text-lg text-[#4B4B53] max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
                   {isAmharic
                     ? 'ወላጆች በቴሌብር እና በሲቢኢ ብር በቀጥታ ይከፍላሉ። አውቶማቲክ የአጭር የጽሑፍ መልእክት (SMS) ደረሰኞች ይላካሉ፣ አስተዳዳሪዎች ደግሞ የኢትዮጵያን የትምህርት ዘመን ካላንደር የጠበቀ የሂሳብ ሪፖርት በእውነተኛ ጊዜ ያገኛሉ።'
                     : 'Automate tuition, transport, and registration collections with instant Telebirr & CBE Birr verification. Send instant SMS receipts via Africa’s Talking and track collections across the Ethiopian Academic Calendar in real time.'}
@@ -421,17 +421,17 @@ export const LandingPage: React.FC = () => {
               <RevealOnScroll direction="up" delay={300} duration={750}>
                 <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
                   <Button
-                    variant="gradient"
+                    variant="orange"
                     size="lg"
                     onClick={() => navigate('/register')}
                     iconArrow
-                    className="w-full sm:w-auto text-base font-bold shadow-btn-primary hover:shadow-glow-blue"
+                    className="w-full sm:w-auto text-base font-bold shadow-lg rounded-full"
                   >
                     {isAmharic ? 'የ30-ቀን ነጻ ሙከራ ጀምር' : 'Start 30-Day Free Trial'}
                   </Button>
                   <a
                     href="#demo"
-                    className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-full text-base font-semibold bg-white/10 text-white border border-white/20 hover:bg-white/20 hover:border-white/40 transition-all duration-200"
+                    className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-full text-base font-semibold bg-white text-[#15151B] border border-[#E1E7EC] hover:bg-[#F3F2F9] shadow-xs transition-all duration-200"
                   >
                     {isAmharic ? 'የቀጥታ ክፍያ ሙከራ ይመልከቱ ↓' : '▶ Simulate Live Payment'}
                   </a>
@@ -440,21 +440,21 @@ export const LandingPage: React.FC = () => {
 
               {/* Trust Micro-Metrics with Live Animated Counters */}
               <RevealOnScroll direction="up" delay={400} duration={750}>
-                <div className="pt-6 border-t border-navy-800/80 flex flex-wrap items-center justify-center lg:justify-start gap-y-2 gap-x-6 text-xs text-slate-400 font-medium">
+                <div className="pt-6 border-t border-[#E1E7EC] flex flex-wrap items-center justify-center lg:justify-start gap-y-2 gap-x-6 text-xs text-[#5C6F84] font-medium">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-emerald-400 font-bold">✓</span>
+                    <span className="text-[#059669] font-bold">✓</span>
                     <span>
                       <AnimatedCounter value={100} suffix="%" /> Tenant Isolated
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-emerald-400 font-bold">✓</span>
+                    <span className="text-[#059669] font-bold">✓</span>
                     <span>
                       <AnimatedCounter value={13} suffix=" Ethiopian Regions" />
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-emerald-400 font-bold">✓</span>
+                    <span className="text-[#059669] font-bold">✓</span>
                     <span>
                       <AnimatedCounter value={0.4} prefix="< " suffix="s" decimals={1} /> Webhook Verification
                     </span>
@@ -468,18 +468,18 @@ export const LandingPage: React.FC = () => {
               <RevealOnScroll direction="scale" delay={150} duration={800} className="w-full max-w-md">
                 <InteractiveTiltCard
                   maxTilt={5}
-                  glowColor="rgba(0, 117, 225, 0.25)"
-                  className="w-full bg-navy-900/95 backdrop-blur-2xl border border-navy-700/90 rounded-3xl p-6 shadow-2xl relative z-10 space-y-5"
+                  glowColor="rgba(70, 49, 155, 0.15)"
+                  className="w-full bg-white border border-[#E1E7EC] rounded-3xl p-6 shadow-[0_12px_40px_rgba(21,21,27,0.08)] relative z-10 space-y-5 text-[#15151B]"
                 >
                   {/* Header */}
-                  <div className="flex items-center justify-between border-b border-navy-800 pb-3">
+                  <div className="flex items-center justify-between border-b border-[#E1E7EC] pb-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-electric-500/20 border border-electric-500/40 flex items-center justify-center text-electric-400 font-bold text-sm">
+                      <div className="w-9 h-9 rounded-xl bg-[#F3F2F9] border border-[#CBBEFF] flex items-center justify-center text-[#46319B] font-extrabold text-sm shadow-xs">
                         SP
                       </div>
                       <div>
-                        <p className="text-xs text-slate-400 font-medium">Bole Community Academy</p>
-                        <h4 className="text-sm font-bold text-white">Executive Collection Hub</h4>
+                        <p className="text-xs text-[#5C6F84] font-medium">Bole Community Academy</p>
+                        <h4 className="text-sm font-bold text-[#15151B]">Executive Collection Hub</h4>
                       </div>
                     </div>
                     <Badge variant="success" size="sm" dot>
@@ -489,89 +489,89 @@ export const LandingPage: React.FC = () => {
 
                   {/* KPI Metrics with Live Animated Counters */}
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-navy-800/80 rounded-2xl p-3.5 border border-navy-700/60">
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">Total Collected</p>
-                      <p className="text-xl font-bold text-white fintech-num mt-1">
+                    <div className="bg-[#F3F2F9] rounded-2xl p-3.5 border border-[#E1E7EC]">
+                      <p className="text-[11px] text-[#5C6F84] uppercase font-semibold">Total Collected</p>
+                      <p className="text-xl font-bold text-[#15151B] fintech-num mt-1">
                         <AnimatedCounter value={1482500} prefix="ETB " decimals={2} />
                       </p>
-                      <p className="text-[10px] text-emerald-400 mt-1 flex items-center gap-1 font-medium">
+                      <p className="text-[10px] text-[#059669] mt-1 flex items-center gap-1 font-medium">
                         <span>↑ 24.6%</span>
-                        <span className="text-slate-400">vs last term</span>
+                        <span className="text-[#5C6F84]">vs last term</span>
                       </p>
                     </div>
-                    <div className="bg-navy-800/80 rounded-2xl p-3.5 border border-navy-700/60">
-                      <p className="text-[11px] text-slate-400 uppercase font-semibold">On-Time Rate</p>
-                      <p className="text-xl font-bold text-emerald-400 fintech-num mt-1">
+                    <div className="bg-[#F3F2F9] rounded-2xl p-3.5 border border-[#E1E7EC]">
+                      <p className="text-[11px] text-[#5C6F84] uppercase font-semibold">On-Time Rate</p>
+                      <p className="text-xl font-bold text-[#059669] fintech-num mt-1">
                         <AnimatedCounter value={94.2} suffix="%" decimals={1} />
                       </p>
-                      <div className="w-full bg-navy-950 rounded-full h-1.5 mt-2.5 overflow-hidden">
-                        <div className="bg-emerald-500 h-1.5 rounded-full w-[94.2%] transition-all duration-1000 ease-out"></div>
+                      <div className="w-full bg-[#E1E7EC] rounded-full h-1.5 mt-2.5 overflow-hidden">
+                        <div className="bg-[#20DC86] h-1.5 rounded-full w-[94.2%] transition-all duration-1000 ease-out"></div>
                       </div>
                     </div>
                   </div>
 
                   {/* LIVE REAL-TIME SETTLEMENT STREAM */}
-                  <div className="bg-navy-950/90 rounded-2xl p-3.5 border border-navy-800 space-y-2">
+                  <div className="bg-[#F3F2F9] rounded-2xl p-3.5 border border-[#E1E7EC] space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-slate-400 font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                      <span className="text-[#5C6F84] font-semibold uppercase tracking-wider flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#20DC86] animate-ping"></span>
                         Live Settlement Stream
                       </span>
-                      <span className="text-electric-400 font-mono text-[10px]">{currentHeroTx.receipt}</span>
+                      <span className="text-[#46319B] font-mono text-[10px] font-bold">{currentHeroTx.receipt}</span>
                     </div>
 
                     <div
                       key={heroTxIndex}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-navy-900/90 border border-navy-800 text-xs animate-in fade-in slide-in-from-right-4 duration-300"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-[#E1E7EC] text-xs shadow-xs animate-in fade-in slide-in-from-right-4 duration-300"
                     >
                       <div className="flex items-center gap-2.5">
                         <span className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${currentHeroTx.railBg}`}>
                           {currentHeroTx.icon}
                         </span>
                         <div>
-                          <p className="font-bold text-white text-xs leading-none">{currentHeroTx.student}</p>
-                          <p className="text-[10px] text-slate-400 leading-none mt-1">{currentHeroTx.grade}</p>
+                          <p className="font-bold text-[#15151B] text-xs leading-none">{currentHeroTx.student}</p>
+                          <p className="text-[10px] text-[#5C6F84] leading-none mt-1">{currentHeroTx.grade}</p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-bold text-emerald-400 fintech-num">{currentHeroTx.amount}</p>
-                        <p className="text-[9px] text-slate-500">{currentHeroTx.time}</p>
+                        <p className="font-bold text-[#059669] fintech-num">{currentHeroTx.amount}</p>
+                        <p className="text-[9px] text-[#878787]">{currentHeroTx.time}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Grade Collection Breakdown */}
                   <div className="space-y-2 pt-1">
-                    <div className="flex justify-between text-xs font-semibold text-slate-300">
+                    <div className="flex justify-between text-xs font-semibold text-[#5C6F84]">
                       <span>Grade 1 – 4 Tuition (Primary)</span>
-                      <span className="fintech-num text-white">98% Paid</span>
+                      <span className="fintech-num text-[#15151B] font-bold">98% Paid</span>
                     </div>
-                    <div className="w-full bg-navy-950 rounded-full h-2 overflow-hidden">
-                      <div className="bg-gradient-to-r from-electric-500 to-emerald-500 h-2 rounded-full w-[98%] transition-all duration-1000 ease-out"></div>
+                    <div className="w-full bg-[#E1E7EC] rounded-full h-2 overflow-hidden">
+                      <div className="bg-gradient-to-r from-[#46319B] to-[#20DC86] h-2 rounded-full w-[98%] transition-all duration-1000 ease-out"></div>
                     </div>
 
-                    <div className="flex justify-between text-xs font-semibold text-slate-300 pt-1">
+                    <div className="flex justify-between text-xs font-semibold text-[#5C6F84] pt-1">
                       <span>Grade 5 – 8 Tuition (Middle)</span>
-                      <span className="fintech-num text-white">92% Paid</span>
+                      <span className="fintech-num text-[#15151B] font-bold">92% Paid</span>
                     </div>
-                    <div className="w-full bg-navy-950 rounded-full h-2 overflow-hidden">
-                      <div className="bg-gradient-to-r from-electric-500 to-amber-500 h-2 rounded-full w-[92%] transition-all duration-1000 ease-out"></div>
+                    <div className="w-full bg-[#E1E7EC] rounded-full h-2 overflow-hidden">
+                      <div className="bg-gradient-to-r from-[#46319B] to-[#FF4800] h-2 rounded-full w-[92%] transition-all duration-1000 ease-out"></div>
                     </div>
                   </div>
 
                   {/* Footer Status */}
-                  <div className="pt-2 border-t border-navy-800 flex items-center justify-between text-[11px] text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <div className="pt-2 border-t border-[#E1E7EC] flex items-center justify-between text-[11px] text-[#5C6F84]">
+                    <span className="flex items-center gap-1 font-medium">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#20DC86]"></span>
                       Reconciliation: Auto-synced
                     </span>
-                    <span className="text-electric-400 font-semibold">1,240 Students Linked</span>
+                    <span className="text-[#46319B] font-bold">1,240 Students Linked</span>
                   </div>
                 </InteractiveTiltCard>
               </RevealOnScroll>
 
               {/* Floating Card 1 (Top-Right): Telebirr Settlement */}
-              <div className="absolute -top-6 -right-4 sm:-right-8 bg-white text-navy-900 rounded-2xl p-3.5 shadow-floating border border-slate-200 animate-float-slow z-20 w-56 hidden sm:block">
+              <div className="absolute -top-6 -right-4 sm:-right-8 bg-white text-[#15151B] rounded-2xl p-3.5 shadow-floating border border-slate-200 animate-float-slow z-20 w-56 hidden sm:block">
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="w-6 h-6 rounded-lg bg-telebirr-light flex items-center justify-center text-telebirr text-xs font-bold">
                     tb
@@ -591,7 +591,7 @@ export const LandingPage: React.FC = () => {
               </div>
 
               {/* Floating Card 2 (Bottom-Left): CBE Birr Webhook Verified */}
-              <div className="absolute -bottom-6 -left-4 sm:-left-8 bg-white text-navy-900 rounded-2xl p-3.5 shadow-floating border border-slate-200 animate-float-delayed z-20 w-60 hidden sm:block">
+              <div className="absolute -bottom-6 -left-4 sm:-left-8 bg-white text-[#15151B] rounded-2xl p-3.5 shadow-floating border border-slate-200 animate-float-delayed z-20 w-60 hidden sm:block">
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="w-6 h-6 rounded-lg bg-cbe-light flex items-center justify-center text-cbe text-xs font-bold">
                     CBE
@@ -649,8 +649,8 @@ export const LandingPage: React.FC = () => {
             <span>Supabase PostgreSQL Tenant RLS</span>
           </div>
 
-          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-navy-900 transition-colors">
-            <span className="w-6 h-6 rounded-lg bg-navy-900 text-white flex items-center justify-center text-xs">🔒</span>
+          <div className="flex items-center gap-3 px-5 py-2.5 rounded-full bg-slate-50 border border-slate-200 text-slate-800 font-semibold text-xs shrink-0 shadow-xs hover:border-[#15151B] transition-colors">
+            <span className="w-6 h-6 rounded-lg bg-[#15151B] text-white flex items-center justify-center text-xs">🔒</span>
             <span>OWASP Top-10 Hardened Architecture</span>
           </div>
 
@@ -697,7 +697,7 @@ export const LandingPage: React.FC = () => {
       {/* ==================================================================== */}
       {/* 5. INTERACTIVE MULTI-PERSONA PRODUCT EXPLORER                       */}
       {/* ==================================================================== */}
-      <section id="platform" className="py-20 lg:py-28 bg-white border-b border-slate-200/80">
+      <section id="platform" className="py-20 lg:py-28 bg-[#F4F6F8] border-b border-[#E1E7EC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
             <RevealOnScroll direction="down">
@@ -706,14 +706,14 @@ export const LandingPage: React.FC = () => {
               </Badge>
             </RevealOnScroll>
             <RevealOnScroll direction="up" delay={100}>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'ለሁሉም የትምህርት ቤት ባለድርሻ አካላት የተዘጋጀ'
                   : 'Tailored for Directors, Cashiers, and Parents.'}
               </h2>
             </RevealOnScroll>
             <RevealOnScroll direction="up" delay={200}>
-              <p className="text-base text-slate-600 leading-relaxed">
+              <p className="text-base text-[#4B4B53] leading-relaxed">
                 {isAmharic
                   ? 'ከታች ያሉትን ሚናዎች በመምረጥ ስርዓቱ ለእያንዳንዱ ተጠቃሚ እንዴት እንደሚሰራ በተግባር ይመልከቱ።'
                   : 'Click between the three personas below to explore the custom workspace engineered for each role in the school financial lifecycle.'}
@@ -722,14 +722,14 @@ export const LandingPage: React.FC = () => {
 
             {/* Persona Switcher Tabs */}
             <div className="pt-4 flex justify-center">
-              <div className="inline-flex p-1.5 rounded-full bg-slate-100 border border-slate-200 max-w-xl w-full">
+              <div className="inline-flex p-1.5 rounded-full bg-[#ECEBF3] border border-[#E1E7EC] max-w-xl w-full">
                 <button
                   type="button"
                   onClick={() => setActivePersona('director')}
                   className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-all ${
                     activePersona === 'director'
-                      ? 'bg-navy-900 text-white shadow-md'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#46319B] text-white shadow-md'
+                      : 'text-[#4B4B53] hover:text-[#15151B]'
                   }`}
                 >
                   🏫 {isAmharic ? 'የትምህርት ቤት ዳይሬክተር' : 'Director & Owner'}
@@ -739,8 +739,8 @@ export const LandingPage: React.FC = () => {
                   onClick={() => setActivePersona('cashier')}
                   className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-all ${
                     activePersona === 'cashier'
-                      ? 'bg-navy-900 text-white shadow-md'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#46319B] text-white shadow-md'
+                      : 'text-[#4B4B53] hover:text-[#15151B]'
                   }`}
                 >
                   💼 {isAmharic ? 'ሂሳብ ሹም / ካሸር' : 'Cashier & Accountant'}
@@ -750,8 +750,8 @@ export const LandingPage: React.FC = () => {
                   onClick={() => setActivePersona('parent')}
                   className={`flex-1 py-2.5 px-3 rounded-full text-xs sm:text-sm font-bold transition-all ${
                     activePersona === 'parent'
-                      ? 'bg-navy-900 text-white shadow-md'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#46319B] text-white shadow-md'
+                      : 'text-[#4B4B53] hover:text-[#15151B]'
                   }`}
                 >
                   📱 {isAmharic ? 'የወላጅ ፖርታል (PWA)' : 'Parent Mobile Wallet'}
@@ -763,61 +763,61 @@ export const LandingPage: React.FC = () => {
           {/* Persona Interactive Mockup Card */}
           <div className="max-w-5xl mx-auto">
             <InteractiveTiltCard maxTilt={3}>
-              <div className="bg-navy-900 text-white rounded-3xl p-6 sm:p-10 shadow-2xl border border-navy-700/80">
+              <div className="bg-white text-[#15151B] rounded-3xl p-6 sm:p-10 shadow-[0_12px_40px_rgba(21,21,27,0.06)] border border-[#E1E7EC]">
                 {activePersona === 'director' && (
                   <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-navy-800 pb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E1E7EC] pb-4">
                       <div>
-                        <span className="text-xs font-bold text-electric-400 uppercase tracking-wider">Executive Dashboard</span>
-                        <h3 className="text-xl font-bold text-white mt-1">12-Month Ethiopian Collection Progression</h3>
+                        <span className="text-xs font-bold text-[#46319B] uppercase tracking-wider">Executive Dashboard</span>
+                        <h3 className="text-xl font-bold text-[#15151B] mt-1">12-Month Ethiopian Collection Progression</h3>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button className="px-3 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-xs font-semibold text-slate-300 hover:text-white">
+                        <button className="px-3 py-1.5 rounded-lg bg-[#F3F2F9] border border-[#E1E7EC] text-xs font-semibold text-[#15151B] hover:bg-[#E7E4F1]">
                           📊 Export Excel (POI)
                         </button>
-                        <button className="px-3 py-1.5 rounded-lg bg-electric-500 text-white text-xs font-bold shadow-xs">
+                        <button className="px-3 py-1.5 rounded-lg bg-[#46319B] hover:bg-[#382580] text-white text-xs font-bold shadow-xs">
                           📄 Download PDF Report
                         </button>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      <div className="bg-navy-800/80 p-4 rounded-2xl border border-navy-700/60">
-                        <p className="text-[11px] text-slate-400 font-semibold uppercase">YTD Collection</p>
-                        <p className="text-xl font-extrabold text-white fintech-num mt-1">ETB 3,840,000</p>
-                        <span className="text-[10px] text-emerald-400 font-bold">↑ 22% vs 2016 E.C.</span>
+                      <div className="bg-[#F3F2F9] p-4 rounded-2xl border border-[#E1E7EC]">
+                        <p className="text-[11px] text-[#5C6F84] font-semibold uppercase">YTD Collection</p>
+                        <p className="text-xl font-extrabold text-[#15151B] fintech-num mt-1">ETB 3,840,000</p>
+                        <span className="text-[10px] text-[#059669] font-bold">↑ 22% vs 2016 E.C.</span>
                       </div>
-                      <div className="bg-navy-800/80 p-4 rounded-2xl border border-navy-700/60">
-                        <p className="text-[11px] text-slate-400 font-semibold uppercase">Outstanding</p>
-                        <p className="text-xl font-extrabold text-amber-400 fintech-num mt-1">ETB 142,500</p>
-                        <span className="text-[10px] text-slate-400">18 Unpaid Students</span>
+                      <div className="bg-[#F3F2F9] p-4 rounded-2xl border border-[#E1E7EC]">
+                        <p className="text-[11px] text-[#5C6F84] font-semibold uppercase">Outstanding</p>
+                        <p className="text-xl font-extrabold text-[#FF4800] fintech-num mt-1">ETB 142,500</p>
+                        <span className="text-[10px] text-[#5C6F84]">18 Unpaid Students</span>
                       </div>
-                      <div className="bg-navy-800/80 p-4 rounded-2xl border border-navy-700/60">
-                        <p className="text-[11px] text-slate-400 font-semibold uppercase">Enrolled Capacity</p>
-                        <p className="text-xl font-extrabold text-electric-400 fintech-num mt-1">1,240</p>
-                        <span className="text-[10px] text-emerald-400">98% Active Roster</span>
+                      <div className="bg-[#F3F2F9] p-4 rounded-2xl border border-[#E1E7EC]">
+                        <p className="text-[11px] text-[#5C6F84] font-semibold uppercase">Enrolled Capacity</p>
+                        <p className="text-xl font-extrabold text-[#46319B] fintech-num mt-1">1,240</p>
+                        <span className="text-[10px] text-[#059669]">98% Active Roster</span>
                       </div>
-                      <div className="bg-navy-800/80 p-4 rounded-2xl border border-navy-700/60">
-                        <p className="text-[11px] text-slate-400 font-semibold uppercase">SaaS License</p>
-                        <p className="text-xl font-extrabold text-emerald-400 fintech-num mt-1">ACTIVE</p>
-                        <span className="text-[10px] text-slate-400">Flat ETB 1,500/mo</span>
+                      <div className="bg-[#F3F2F9] p-4 rounded-2xl border border-[#E1E7EC]">
+                        <p className="text-[11px] text-[#5C6F84] font-semibold uppercase">SaaS License</p>
+                        <p className="text-xl font-extrabold text-[#059669] fintech-num mt-1">ACTIVE</p>
+                        <span className="text-[10px] text-[#5C6F84]">Flat ETB 1,500/mo</span>
                       </div>
                     </div>
 
                     {/* Simulated 12-Month Bar Chart */}
-                    <div className="bg-navy-950 p-5 rounded-2xl border border-navy-800 space-y-3">
-                      <div className="flex justify-between items-center text-xs font-semibold text-slate-300">
+                    <div className="bg-[#F3F2F9] p-5 rounded-2xl border border-[#E1E7EC] space-y-3">
+                      <div className="flex justify-between items-center text-xs font-semibold text-[#15151B]">
                         <span>Academic Year Collections (መስከረም – ጳጉሜን)</span>
-                        <span className="text-emerald-400 font-mono">94.8% Average Efficiency</span>
+                        <span className="text-[#059669] font-mono font-bold">94.8% Average Efficiency</span>
                       </div>
                       <div className="h-28 flex items-end gap-2 sm:gap-3 pt-4">
                         {[55, 68, 79, 82, 88, 92, 94, 95, 96, 98, 92, 85].map((val, idx) => (
                           <div key={idx} className="flex-1 flex flex-col items-center gap-1 group/col">
                             <div
-                              className="w-full bg-gradient-to-t from-electric-500 to-emerald-400 rounded-t-md transition-all duration-500 group-hover/col:from-electric-400 group-hover/col:to-emerald-300"
+                              className="w-full bg-gradient-to-t from-[#46319B] to-[#20DC86] rounded-t-md transition-all duration-500 group-hover/col:from-[#382580] group-hover/col:to-[#FF4800]"
                               style={{ height: `${val}%` }}
                             />
-                            <span className="text-[9px] text-slate-400 font-mono">M{idx + 1}</span>
+                            <span className="text-[9px] text-[#5C6F84] font-mono font-bold">M{idx + 1}</span>
                           </div>
                         ))}
                       </div>
@@ -827,55 +827,55 @@ export const LandingPage: React.FC = () => {
 
                 {activePersona === 'cashier' && (
                   <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-navy-800 pb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E1E7EC] pb-4">
                       <div>
-                        <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Cashier & Teller Desk</span>
-                        <h3 className="text-xl font-bold text-white mt-1">10-Second Cash Payment Recording & Slip Queue</h3>
+                        <span className="text-xs font-bold text-[#059669] uppercase tracking-wider">Cashier & Teller Desk</span>
+                        <h3 className="text-xl font-bold text-[#15151B] mt-1">10-Second Cash Payment Recording & Slip Queue</h3>
                       </div>
                       <Badge variant="success" size="sm">Duplicate-Proof Active</Badge>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="md:col-span-2 bg-navy-950 p-5 rounded-2xl border border-navy-800 space-y-4">
+                      <div className="md:col-span-2 bg-[#F3F2F9] p-5 rounded-2xl border border-[#E1E7EC] space-y-4">
                         <div className="flex justify-between items-center">
-                          <span className="text-xs font-bold text-slate-300 uppercase">Quick Record Payment</span>
-                          <span className="text-xs text-electric-400 font-mono">Search: 0911000003</span>
+                          <span className="text-xs font-bold text-[#15151B] uppercase">Quick Record Payment</span>
+                          <span className="text-xs text-[#46319B] font-mono font-bold">Search: 0911000003</span>
                         </div>
                         <div className="grid grid-cols-2 gap-3 text-xs">
-                          <div className="bg-navy-900 p-3 rounded-xl border border-navy-800">
-                            <p className="text-slate-400 text-[10px]">Student Name</p>
-                            <p className="font-bold text-white mt-0.5">Abebe Kebede (Grade 8)</p>
+                          <div className="bg-white p-3 rounded-xl border border-[#E1E7EC] shadow-xs">
+                            <p className="text-[#5C6F84] text-[10px]">Student Name</p>
+                            <p className="font-bold text-[#15151B] mt-0.5">Abebe Kebede (Grade 8)</p>
                           </div>
-                          <div className="bg-navy-900 p-3 rounded-xl border border-navy-800">
-                            <p className="text-slate-400 text-[10px]">Sibling Discount</p>
-                            <p className="font-bold text-emerald-400 mt-0.5">10% Applied (2nd Child)</p>
+                          <div className="bg-white p-3 rounded-xl border border-[#E1E7EC] shadow-xs">
+                            <p className="text-[#5C6F84] text-[10px]">Sibling Discount</p>
+                            <p className="font-bold text-[#059669] mt-0.5">10% Applied (2nd Child)</p>
                           </div>
-                          <div className="bg-navy-900 p-3 rounded-xl border border-navy-800">
-                            <p className="text-slate-400 text-[10px]">Base Tuition Due</p>
-                            <p className="font-bold text-white fintech-num mt-0.5">ETB 1,200.00</p>
+                          <div className="bg-white p-3 rounded-xl border border-[#E1E7EC] shadow-xs">
+                            <p className="text-[#5C6F84] text-[10px]">Base Tuition Due</p>
+                            <p className="font-bold text-[#15151B] fintech-num mt-0.5">ETB 1,200.00</p>
                           </div>
-                          <div className="bg-navy-900 p-3 rounded-xl border border-navy-800">
-                            <p className="text-slate-400 text-[10px]">Late Fee Penalty</p>
-                            <p className="font-bold text-slate-400 fintech-num mt-0.5">ETB 0.00 (On-Time)</p>
+                          <div className="bg-white p-3 rounded-xl border border-[#E1E7EC] shadow-xs">
+                            <p className="text-[#5C6F84] text-[10px]">Late Fee Penalty</p>
+                            <p className="font-bold text-[#878787] fintech-num mt-0.5">ETB 0.00 (On-Time)</p>
                           </div>
                         </div>
-                        <button className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-btn-primary transition-all">
+                        <button className="w-full py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold text-xs shadow-md transition-all">
                           ✓ Issue Official SP- Receipt & Dispatch SMS
                         </button>
                       </div>
 
-                      <div className="bg-navy-950 p-5 rounded-2xl border border-navy-800 space-y-3">
-                        <span className="text-xs font-bold text-amber-400 uppercase flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+                      <div className="bg-[#F3F2F9] p-5 rounded-2xl border border-[#E1E7EC] space-y-3">
+                        <span className="text-xs font-bold text-[#FF4800] uppercase flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-[#FF4800]"></span>
                           Pending Slip Queue
                         </span>
                         <div className="space-y-2 text-xs">
-                          <div className="p-2.5 rounded-xl bg-navy-900 border border-navy-800">
-                            <p className="font-bold text-white">Bank Transfer #CBE-9842</p>
-                            <p className="text-[10px] text-slate-400">Parent: Kebede T. • ETB 1,200</p>
+                          <div className="p-2.5 rounded-xl bg-white border border-[#E1E7EC] shadow-xs">
+                            <p className="font-bold text-[#15151B]">Bank Transfer #CBE-9842</p>
+                            <p className="text-[10px] text-[#5C6F84]">Parent: Kebede T. • ETB 1,200</p>
                             <div className="flex gap-2 mt-2">
-                              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">Approve</span>
-                              <span className="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-[10px] font-bold">Reject</span>
+                              <span className="px-2 py-0.5 rounded bg-emerald-100 text-[#059669] text-[10px] font-bold">Approve</span>
+                              <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">Reject</span>
                             </div>
                           </div>
                         </div>
@@ -886,39 +886,39 @@ export const LandingPage: React.FC = () => {
 
                 {activePersona === 'parent' && (
                   <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-navy-800 pb-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E1E7EC] pb-4">
                       <div>
-                        <span className="text-xs font-bold text-electric-400 uppercase tracking-wider">Parent Mobile Experience</span>
-                        <h3 className="text-xl font-bold text-white mt-1">Bilingual Mobile-First Progressive Web App (PWA)</h3>
+                        <span className="text-xs font-bold text-[#46319B] uppercase tracking-wider">Parent Mobile Experience</span>
+                        <h3 className="text-xl font-bold text-[#15151B] mt-1">Bilingual Mobile-First Progressive Web App (PWA)</h3>
                       </div>
-                      <span className="text-xs font-mono bg-navy-800 px-3 py-1 rounded-full text-emerald-400 font-bold">
+                      <span className="text-xs font-mono bg-[#F3F2F9] border border-[#CBBEFF] px-3 py-1 rounded-full text-[#46319B] font-bold">
                         Language: አማርኛ (Amharic)
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
                       <div className="space-y-4">
-                        <h4 className="text-lg font-bold text-white">Zero App Downloads. 1-Tap Telebirr Payment.</h4>
-                        <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                        <h4 className="text-lg font-bold text-[#15151B]">Zero App Downloads. 1-Tap Telebirr Payment.</h4>
+                        <p className="text-[#4B4B53] text-xs sm:text-sm leading-relaxed">
                           Parents receive an automated SMS with a secure link. They log in with their phone number and 4-digit PIN, see their children's exact fee balance, and checkout via Telebirr SuperApp or USSD without ever stepping into a bank branch.
                         </p>
                         <div className="flex flex-wrap gap-2 text-xs">
-                          <span className="px-3 py-1 rounded-full bg-navy-800 text-slate-300 border border-navy-700">✓ 4-Digit Secure PIN</span>
-                          <span className="px-3 py-1 rounded-full bg-navy-800 text-slate-300 border border-navy-700">✓ Instant Official SP- PDF</span>
-                          <span className="px-3 py-1 rounded-full bg-navy-800 text-slate-300 border border-navy-700">✓ English & Amharic</span>
+                          <span className="px-3 py-1 rounded-full bg-[#F3F2F9] text-[#15151B] border border-[#E1E7EC]">✓ 4-Digit Secure PIN</span>
+                          <span className="px-3 py-1 rounded-full bg-[#F3F2F9] text-[#15151B] border border-[#E1E7EC]">✓ Instant Official SP- PDF</span>
+                          <span className="px-3 py-1 rounded-full bg-[#F3F2F9] text-[#15151B] border border-[#E1E7EC]">✓ English & Amharic</span>
                         </div>
                       </div>
 
                       {/* Mobile Wallet UI Container */}
-                      <div className="bg-navy-950 p-5 rounded-3xl border border-navy-800 max-w-xs mx-auto w-full space-y-3.5 shadow-xl">
-                        <div className="flex justify-between items-center text-xs border-b border-navy-800 pb-2">
-                          <span className="font-bold text-white">ስኩልፔይ • ወላጅ</span>
-                          <span className="text-[10px] text-emerald-400 font-mono">መስከረም 2017</span>
+                      <div className="bg-white p-5 rounded-3xl border-4 border-[#15151B] max-w-xs mx-auto w-full space-y-3.5 shadow-xl">
+                        <div className="flex justify-between items-center text-xs border-b border-[#E1E7EC] pb-2">
+                          <span className="font-bold text-[#15151B]">ስኩልፔይ • ወላጅ</span>
+                          <span className="text-[10px] text-[#059669] font-mono font-bold">መስከረም 2017</span>
                         </div>
-                        <div className="bg-navy-900 p-3 rounded-2xl border border-navy-800">
-                          <p className="text-[10px] text-slate-400 uppercase">የሚከፈል ቀሪ ሂሳብ (Total Due)</p>
-                          <p className="text-lg font-extrabold text-amber-400 fintech-num mt-0.5">ETB 1,200.00</p>
-                          <p className="text-[10px] text-slate-400 mt-1">አበበ ከበደ • 8ኛ ክፍል</p>
+                        <div className="bg-[#F3F2F9] p-3 rounded-2xl border border-[#E1E7EC]">
+                          <p className="text-[10px] text-[#5C6F84] uppercase">የሚከፈል ቀሪ ሂሳብ (Total Due)</p>
+                          <p className="text-lg font-extrabold text-[#FF4800] fintech-num mt-0.5">ETB 1,200.00</p>
+                          <p className="text-[10px] text-[#5C6F84] mt-1">አበበ ከበደ • 8ኛ ክፍል</p>
                         </div>
                         <div className="space-y-2">
                           <button className="w-full py-2.5 rounded-xl bg-telebirr text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs">
@@ -950,7 +950,7 @@ export const LandingPage: React.FC = () => {
               </Badge>
             </RevealOnScroll>
             <RevealOnScroll direction="up" delay={100}>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'የክፍያ ሂደቱን በእውነተኛ ጊዜ ይሞክሩ'
                   : 'Simulate a Live Tuition Payment & Webhook in 1.2 Seconds.'}
@@ -1015,33 +1015,33 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Simulator Interactive Board */}
+          {/* Simulator Interactive Board (Daylight Payoneer FinTech Card) */}
           <div className="max-w-4xl mx-auto">
             <InteractiveTiltCard maxTilt={3}>
-              <div className="bg-navy-950 text-white rounded-3xl p-6 sm:p-10 shadow-2xl border border-navy-800 space-y-8">
+              <div className="bg-white text-[#15151B] rounded-3xl p-6 sm:p-10 shadow-[0_12px_40px_rgba(21,21,27,0.08)] border border-[#E1E7EC] space-y-8">
                 {/* Simulator Action Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-navy-800 pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E1E7EC] pb-4">
                   <div>
-                    <span className="text-xs font-bold text-electric-400 uppercase tracking-wider">Real-Time State Machine</span>
-                    <h3 className="text-lg font-bold text-white mt-0.5">
+                    <span className="text-xs font-bold text-[#46319B] uppercase tracking-wider">Real-Time State Machine</span>
+                    <h3 className="text-lg font-bold text-[#15151B] mt-0.5">
                       Target: Abebe Kebede • Grade 8 Tuition (ETB 1,200.00)
                     </h3>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <Button
-                      variant="primary"
+                      variant="orange"
                       size="md"
                       onClick={runSimulation}
                       loading={isSimulating}
-                      className="font-bold shadow-btn-primary"
+                      className="font-bold shadow-btn-orange rounded-full"
                     >
                       {simStep === 0 ? '▶ Run Live Simulation' : isSimulating ? 'Processing...' : '↻ Re-Run Simulation'}
                     </Button>
                     {simStep > 0 && (
                       <button
                         onClick={resetSimulation}
-                        className="px-3 py-2 rounded-xl bg-navy-800 text-slate-400 hover:text-white text-xs font-semibold"
+                        className="px-3 py-2 rounded-xl bg-[#F3F2F9] text-slate-700 hover:bg-[#E1E7EC] text-xs font-semibold"
                       >
                         Reset
                       </button>
@@ -1055,16 +1055,16 @@ export const LandingPage: React.FC = () => {
                   <div
                     className={`p-4 rounded-2xl border transition-all duration-300 ${
                       simStep >= 1
-                        ? 'bg-navy-900 border-electric-500 shadow-glow-blue'
-                        : 'bg-navy-900/40 border-navy-800 opacity-50'
+                        ? 'bg-[#F3F2F9] border-[#46319B] ring-2 ring-[#46319B]/20 shadow-md'
+                        : 'bg-[#F4F6F8] border-[#E1E7EC] opacity-60'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs mb-2">
                       <span className="font-mono text-slate-400">0.0s</span>
-                      {simStep >= 1 && <span className="text-emerald-400 font-bold">✓ Initiated</span>}
+                      {simStep >= 1 && <span className="text-[#15C474] font-bold">✓ Initiated</span>}
                     </div>
-                    <p className="font-bold text-white text-xs">Parent Checkout</p>
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="font-bold text-[#15151B] text-xs">Parent Checkout</p>
+                    <p className="text-[11px] text-slate-500 mt-1">
                       {simRail === 'telebirr' ? 'Telebirr H5 URL loaded' : simRail === 'cbe' ? 'CBE Birr API invoke' : 'Cashier enter phone'}
                     </p>
                   </div>
@@ -1073,55 +1073,55 @@ export const LandingPage: React.FC = () => {
                   <div
                     className={`p-4 rounded-2xl border transition-all duration-300 ${
                       simStep >= 2
-                        ? 'bg-navy-900 border-electric-500 shadow-glow-blue'
-                        : 'bg-navy-900/40 border-navy-800 opacity-50'
+                        ? 'bg-[#F3F2F9] border-[#46319B] ring-2 ring-[#46319B]/20 shadow-md'
+                        : 'bg-[#F4F6F8] border-[#E1E7EC] opacity-60'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs mb-2">
                       <span className="font-mono text-slate-400">0.4s</span>
-                      {simStep >= 2 && <span className="text-emerald-400 font-bold">✓ Verified</span>}
+                      {simStep >= 2 && <span className="text-[#15C474] font-bold">✓ Verified</span>}
                     </div>
-                    <p className="font-bold text-white text-xs">Webhook Signature</p>
-                    <p className="text-[11px] text-slate-400 mt-1">SHA-256 validated & lock acquired</p>
+                    <p className="font-bold text-[#15151B] text-xs">Webhook Signature</p>
+                    <p className="text-[11px] text-slate-500 mt-1">SHA-256 validated & lock acquired</p>
                   </div>
 
                   {/* Step 3 */}
                   <div
                     className={`p-4 rounded-2xl border transition-all duration-300 ${
                       simStep >= 3
-                        ? 'bg-navy-900 border-electric-500 shadow-glow-blue'
-                        : 'bg-navy-900/40 border-navy-800 opacity-50'
+                        ? 'bg-[#F3F2F9] border-[#46319B] ring-2 ring-[#46319B]/20 shadow-md'
+                        : 'bg-[#F4F6F8] border-[#E1E7EC] opacity-60'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs mb-2">
                       <span className="font-mono text-slate-400">0.7s</span>
-                      {simStep >= 3 && <span className="text-emerald-400 font-bold">✓ Generated</span>}
+                      {simStep >= 3 && <span className="text-[#15C474] font-bold">✓ Generated</span>}
                     </div>
-                    <p className="font-bold text-white text-xs">PDF Tax Receipt</p>
-                    <p className="text-[11px] text-slate-400 mt-1">SP-2017-004812 created & ledger applied</p>
+                    <p className="font-bold text-[#15151B] text-xs">PDF Tax Receipt</p>
+                    <p className="text-[11px] text-slate-500 mt-1">SP-2017-004812 created & ledger applied</p>
                   </div>
 
                   {/* Step 4 */}
                   <div
                     className={`p-4 rounded-2xl border transition-all duration-300 ${
                       simStep >= 4
-                        ? 'bg-navy-900 border-emerald-500 shadow-glow-emerald'
-                        : 'bg-navy-900/40 border-navy-800 opacity-50'
+                        ? 'bg-[#E8FBF2] border-[#20DC86] ring-2 ring-[#20DC86]/30 shadow-md'
+                        : 'bg-[#F4F6F8] border-[#E1E7EC] opacity-60'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs mb-2">
                       <span className="font-mono text-slate-400">1.1s</span>
-                      {simStep >= 4 && <span className="text-emerald-400 font-bold">✓ Delivered</span>}
+                      {simStep >= 4 && <span className="text-[#15C474] font-bold">✓ Delivered</span>}
                     </div>
-                    <p className="font-bold text-white text-xs">SMS Dispatch</p>
-                    <p className="text-[11px] text-slate-400 mt-1">Sent to parent phone +251 911 *** 003</p>
+                    <p className="font-bold text-[#15151B] text-xs">SMS Dispatch</p>
+                    <p className="text-[11px] text-slate-500 mt-1">Sent to parent phone +251 911 *** 003</p>
                   </div>
                 </div>
 
                 {/* Simulated Digital Receipt Output (Reveals on Step 4) */}
                 {simStep === 4 && (
-                  <div className="bg-white text-navy-900 rounded-2xl p-5 shadow-2xl border border-slate-200 animate-in fade-in slide-in-from-bottom-3 duration-400 space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                  <div className="bg-[#F8F7FC] text-[#15151B] rounded-2xl p-5 shadow-lg border border-[#E1E7EC] animate-in fade-in slide-in-from-bottom-3 duration-400 space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#E1E7EC] pb-3">
                       <div className="flex items-center gap-2">
                         <SchoolPayLogo variant="dark" size="sm" />
                         <span className="text-xs font-bold text-slate-500">Official Digital Tax Receipt</span>
@@ -1174,7 +1174,7 @@ export const LandingPage: React.FC = () => {
               </Badge>
             </RevealOnScroll>
             <RevealOnScroll direction="up" delay={100}>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'ስኩልፔይን በመጠቀም ምን ያህል ጊዜ እና ገንዘብ እንደሚቆጥቡ ያሰሉ'
                   : 'Calculate How Much Revenue & Time Your School Recovers.'}
@@ -1191,12 +1191,12 @@ export const LandingPage: React.FC = () => {
 
           <div className="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Sliders Column (Col Span 6) */}
-            <div className="lg:col-span-6 space-y-8 bg-pearl p-6 sm:p-8 rounded-3xl border border-slate-200">
+            <div className="lg:col-span-6 space-y-8 bg-[#F4F6F8] p-6 sm:p-8 rounded-3xl border border-[#E1E7EC]">
               {/* Slider 1: Enrolled Students */}
               <div className="space-y-3">
                 <div className="flex justify-between items-baseline">
-                  <label className="text-sm font-bold text-navy-900">Enrolled Students</label>
-                  <span className="text-lg font-bold text-electric-600 fintech-num">{calcStudents} Students</span>
+                  <label className="text-sm font-bold text-[#15151B]">Enrolled Students</label>
+                  <span className="text-lg font-bold text-[#46319B] fintech-num">{calcStudents} Students</span>
                 </div>
                 <input
                   type="range"
@@ -1205,7 +1205,7 @@ export const LandingPage: React.FC = () => {
                   step="25"
                   value={calcStudents}
                   onChange={(e) => setCalcStudents(Number(e.target.value))}
-                  className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-electric-500"
+                  className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#46319B]"
                 />
                 <div className="flex justify-between text-[11px] text-slate-400">
                   <span>100 Students</span>
@@ -1217,8 +1217,8 @@ export const LandingPage: React.FC = () => {
               {/* Slider 2: Average Monthly Tuition */}
               <div className="space-y-3">
                 <div className="flex justify-between items-baseline">
-                  <label className="text-sm font-bold text-navy-900">Average Monthly Tuition</label>
-                  <span className="text-lg font-bold text-emerald-600 fintech-num">ETB {calcTuition.toLocaleString()}</span>
+                  <label className="text-sm font-bold text-[#15151B]">Average Monthly Tuition</label>
+                  <span className="text-lg font-bold text-[#FF4800] fintech-num">ETB {calcTuition.toLocaleString()}</span>
                 </div>
                 <input
                   type="range"
@@ -1227,7 +1227,7 @@ export const LandingPage: React.FC = () => {
                   step="100"
                   value={calcTuition}
                   onChange={(e) => setCalcTuition(Number(e.target.value))}
-                  className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                  className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#FF4800]"
                 />
                 <div className="flex justify-between text-[11px] text-slate-400">
                   <span>ETB 500 / mo</span>
@@ -1239,32 +1239,32 @@ export const LandingPage: React.FC = () => {
 
             {/* Calculated Output Cards (Col Span 6) */}
             <div className="lg:col-span-6 space-y-4">
-              <div className="bg-navy-900 text-white p-6 rounded-3xl border border-navy-700/80 shadow-xl space-y-4">
-                <div className="flex justify-between items-center border-b border-navy-800 pb-3">
+              <div className="bg-[#15151B] text-white p-6 rounded-3xl border border-[#252526] shadow-xl space-y-4">
+                <div className="flex justify-between items-center border-b border-[#252526] pb-3">
                   <span className="text-xs text-slate-400 uppercase font-semibold">Monthly Managed Fee Volume</span>
-                  <span className="text-xs text-electric-400 font-bold">100% Retained</span>
+                  <span className="text-xs text-[#20DC86] font-bold">100% Retained</span>
                 </div>
                 <p className="text-3xl sm:text-4xl font-extrabold text-white fintech-num">
                   ETB {monthlyVolume.toLocaleString()}.00
                 </p>
 
                 <div className="grid grid-cols-2 gap-3 pt-2">
-                  <div className="bg-navy-800/80 p-3.5 rounded-2xl border border-navy-700/60">
+                  <div className="bg-[#252526] p-3.5 rounded-2xl border border-[#38383F]">
                     <p className="text-[10px] text-slate-400 uppercase font-semibold">+18% On-Time Cash Boost</p>
-                    <p className="text-lg font-bold text-emerald-400 fintech-num mt-1">+ ETB {cashBoost.toLocaleString()}</p>
+                    <p className="text-lg font-bold text-[#20DC86] fintech-num mt-1">+ ETB {cashBoost.toLocaleString()}</p>
                     <p className="text-[9px] text-slate-400 mt-0.5">Recovered from late defaults</p>
                   </div>
 
-                  <div className="bg-navy-800/80 p-3.5 rounded-2xl border border-navy-700/60">
+                  <div className="bg-[#252526] p-3.5 rounded-2xl border border-[#38383F]">
                     <p className="text-[10px] text-slate-400 uppercase font-semibold">Admin Hours Saved</p>
-                    <p className="text-lg font-bold text-amber-400 fintech-num mt-1">~{hoursSaved} hrs / mo</p>
+                    <p className="text-lg font-bold text-[#FF4800] fintech-num mt-1">~{hoursSaved} hrs / mo</p>
                     <p className="text-[9px] text-slate-400 mt-0.5">Eliminates manual paper receipts</p>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-navy-950 border border-navy-800 flex items-center justify-between text-xs">
+                <div className="p-3.5 rounded-2xl bg-[#111116] border border-[#252526] flex items-center justify-between text-xs">
                   <span>SchoolPay Flat License:</span>
-                  <span className="font-bold text-emerald-400 font-mono">
+                  <span className="font-bold text-[#20DC86] font-mono">
                     ETB 1,500/mo (Only {costRatio}% of monthly volume)
                   </span>
                 </div>
@@ -1286,7 +1286,7 @@ export const LandingPage: React.FC = () => {
               </Badge>
             </RevealOnScroll>
             <RevealOnScroll direction="up" delay={100}>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic
                   ? 'ለትምህርት ቤቶች እና ለወላጆች የተነደፉ ኃያላን መሳሪያዎች'
                   : 'Engineered for School Directors, Treasurers, and Parents.'}
@@ -1313,10 +1313,10 @@ export const LandingPage: React.FC = () => {
                     className="h-full flex flex-col justify-between border-slate-200/90 shadow-subtle hover:shadow-card-hover transition-all"
                   >
                     <div className="space-y-4">
-                      <div className="w-12 h-12 rounded-2xl bg-electric-50 border border-electric-100 flex items-center justify-center text-electric-600 text-2xl">
+                      <div className="w-12 h-12 rounded-2xl bg-[#F3F2F9] border border-[#E1E7EC] flex items-center justify-center text-[#46319B] text-2xl">
                         📊
                       </div>
-                      <h3 className="text-2xl font-bold text-navy-900">
+                      <h3 className="text-2xl font-bold text-[#15151B]">
                         {isAmharic ? 'የእውነተኛ ጊዜ የገንዘብ ሪፖርት እና ትንታኔ' : 'Real-Time Multi-Tenant Ledger & Analytics'}
                       </h3>
                       <p className="text-slate-600 text-sm leading-relaxed max-w-xl">
@@ -1327,16 +1327,16 @@ export const LandingPage: React.FC = () => {
                     </div>
 
                     {/* Animated Growing Bar Chart */}
-                    <div className="mt-8 bg-slate-50 border border-slate-200/70 rounded-2xl p-4 space-y-3">
+                    <div className="mt-8 bg-[#F4F6F8] border border-[#E1E7EC] rounded-2xl p-4 space-y-3">
                       <div className="flex justify-between items-center text-xs font-semibold text-slate-700">
                         <span>Monthly Collection Trend (Meskerem – Ginbot)</span>
-                        <span className="text-emerald-600 font-bold fintech-num">ETB 1,840,000 Total</span>
+                        <span className="text-[#15C474] font-bold fintech-num">ETB 1,840,000 Total</span>
                       </div>
                       <div className="h-20 flex items-end gap-2 pt-2">
                         {[45, 62, 78, 55, 89, 94, 98].map((val, idx) => (
                           <div key={idx} className="flex-1 flex flex-col items-center gap-1 group/bar">
                             <div
-                              className="w-full bg-gradient-to-t from-electric-500 to-emerald-400 rounded-t-md transition-all duration-700 group-hover/bar:from-electric-600 group-hover/bar:to-emerald-300"
+                              className="w-full bg-gradient-to-t from-[#46319B] to-[#715CC6] rounded-t-md transition-all duration-700 group-hover/bar:from-[#382580] group-hover/bar:to-[#5C42B3]"
                               style={{ height: `${val}%` }}
                             ></div>
                             <span className="text-[10px] text-slate-400 font-mono">M{idx + 1}</span>
@@ -1359,10 +1359,10 @@ export const LandingPage: React.FC = () => {
                     className="h-full flex flex-col justify-between border-slate-200/90 shadow-subtle hover:shadow-card-hover transition-all"
                   >
                     <div className="space-y-4">
-                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 text-2xl">
+                      <div className="w-12 h-12 rounded-2xl bg-[#FFF0EB] border border-[#FFD5C5] flex items-center justify-center text-[#FF4800] text-2xl">
                         📱
                       </div>
-                      <h3 className="text-2xl font-bold text-navy-900">
+                      <h3 className="text-2xl font-bold text-[#15151B]">
                         {isAmharic ? 'ለሁለት ቋንቋ ዝግጁ የሆነ የወላጅ መተግበሪያ' : 'Bilingual Mobile-First Parent PWA'}
                       </h3>
                       <p className="text-slate-600 text-sm leading-relaxed">
@@ -1373,9 +1373,9 @@ export const LandingPage: React.FC = () => {
                     </div>
 
                     {/* Live Flipping Bilingual Badge */}
-                    <div className="mt-8 bg-slate-50 border border-slate-200/70 rounded-2xl p-4 flex items-center justify-between">
+                    <div className="mt-8 bg-[#F4F6F8] border border-[#E1E7EC] rounded-2xl p-4 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-sm">
+                        <div className="w-10 h-10 rounded-full bg-[#FFF0EB] flex items-center justify-center text-[#FF4800] font-bold text-sm">
                           {bilingualFlip === 0 ? 'EN' : 'አማ'}
                         </div>
                         <div>
@@ -1387,7 +1387,7 @@ export const LandingPage: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#E8FBF2] text-[#15C474] border border-[#B9F5D6]">
                         {bilingualFlip === 0 ? 'PAID ✓' : 'ተከፍሏል ✓'}
                       </span>
                     </div>
@@ -1409,7 +1409,7 @@ export const LandingPage: React.FC = () => {
                       <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 text-2xl">
                         💬
                       </div>
-                      <h3 className="text-2xl font-bold text-navy-900">
+                      <h3 className="text-2xl font-bold text-[#15151B]">
                         {isAmharic ? 'አውቶማቲክ የአጭር የጽሑፍ ማሳሰቢያዎች' : 'Automated SMS Reminders & Alerts'}
                       </h3>
                       <p className="text-slate-600 text-sm leading-relaxed">
@@ -1420,17 +1420,17 @@ export const LandingPage: React.FC = () => {
                     </div>
 
                     {/* Animated SMS Bubble Dispatch */}
-                    <div className="mt-8 bg-slate-50 border border-slate-200/70 rounded-2xl p-4 space-y-2 relative overflow-hidden">
+                    <div className="mt-8 bg-[#F4F6F8] border border-[#E1E7EC] rounded-2xl p-4 space-y-2 relative overflow-hidden">
                       <div className="flex items-center justify-between">
                         <Badge variant="warning" size="sm">
                           SMS Dispatch Stream
                         </Badge>
-                        <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span className="text-[10px] text-[#15C474] font-bold flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#15C474] animate-ping"></span>
                           Delivered 99.8%
                         </span>
                       </div>
-                      <p className="text-xs text-slate-700 font-mono bg-white p-2.5 rounded-xl border border-slate-200/60 shadow-xs">
+                      <p className="text-xs text-slate-700 font-mono bg-white p-2.5 rounded-xl border border-[#E1E7EC] shadow-xs">
                         "SchoolPay: Abebe Kebede's Grade 8 fee of ETB 1,200.00 is due on 20/02/2017 E.C. Pay via Telebirr or CBE."
                       </p>
                     </div>
@@ -1449,10 +1449,10 @@ export const LandingPage: React.FC = () => {
                     className="h-full flex flex-col justify-between border-slate-200/90 shadow-subtle hover:shadow-card-hover transition-all"
                   >
                     <div className="space-y-4">
-                      <div className="w-12 h-12 rounded-2xl bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 text-2xl">
+                      <div className="w-12 h-12 rounded-2xl bg-[#F3F2F9] border border-[#E1E7EC] flex items-center justify-center text-[#46319B] text-2xl">
                         🎨
                       </div>
-                      <h3 className="text-2xl font-bold text-navy-900">
+                      <h3 className="text-2xl font-bold text-[#15151B]">
                         {isAmharic ? 'የትምህርት ቤት ብራንዲንግ እና የCSV ተማሪዎች ማስገቢያ' : 'Custom School Branding & Instant CSV Onboarding'}
                       </h3>
                       <p className="text-slate-600 text-sm leading-relaxed max-w-xl">
@@ -1463,13 +1463,13 @@ export const LandingPage: React.FC = () => {
                     </div>
 
                     {/* Interactive Brand Color Swatch Preview */}
-                    <div className="mt-8 bg-slate-50 border border-slate-200/70 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="mt-8 bg-[#F4F6F8] border border-[#E1E7EC] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <p className="text-xs font-bold text-slate-800">Dynamic PDF Receipt Accent</p>
                         <p className="text-[11px] text-slate-500">Pick brand color to preview:</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        {['#0075E1', '#10B981', '#6C2D82', '#0B132B'].map((color) => (
+                        {['#46319B', '#FF4800', '#0092F4', '#15C474', '#6C2D82'].map((color) => (
                           <button
                             key={color}
                             type="button"
@@ -1499,12 +1499,12 @@ export const LandingPage: React.FC = () => {
       {/* ==================================================================== */}
       {/* 9. ENTERPRISE SECURITY & MULTI-TENANT ARCHITECTURE VAULT            */}
       {/* ==================================================================== */}
-      <section id="security-vault" className="py-20 lg:py-28 bg-[#070C1B] text-white border-b border-navy-800">
+      <section id="security-vault" className="py-20 lg:py-28 bg-[#15151B] text-white border-b border-[#252526]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
             <RevealOnScroll direction="down">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold uppercase tracking-wider">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#20DC86]/10 border border-[#20DC86]/30 text-[#20DC86] text-xs font-semibold uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#20DC86] animate-pulse"></span>
                 INSTITUTIONAL GRADE SECURITY
               </span>
             </RevealOnScroll>
@@ -1527,8 +1527,8 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Sec 1 */}
             <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-navy-900/70 border border-navy-800 h-full space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-electric-500/20 text-electric-400 flex items-center justify-center text-lg">
+              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center text-lg">
                   🛡️
                 </div>
                 <h3 className="text-lg font-bold text-white">Strict JWT Tenant Isolation</h3>
@@ -1540,8 +1540,8 @@ export const LandingPage: React.FC = () => {
 
             {/* Sec 2 */}
             <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-navy-900/70 border border-navy-800 h-full space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg">
+              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-[#20DC86]/10 text-[#20DC86] flex items-center justify-center text-lg">
                   📜
                 </div>
                 <h3 className="text-lg font-bold text-white">Immutable Audit Logging</h3>
@@ -1553,8 +1553,8 @@ export const LandingPage: React.FC = () => {
 
             {/* Sec 3 */}
             <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-navy-900/70 border border-navy-800 h-full space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-[#FF4800]/10 text-[#FF4800] flex items-center justify-center text-lg">
                   🔒
                 </div>
                 <h3 className="text-lg font-bold text-white">OWASP Top-10 Hardened</h3>
@@ -1566,8 +1566,8 @@ export const LandingPage: React.FC = () => {
 
             {/* Sec 4 */}
             <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-navy-900/70 border border-navy-800 h-full space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-lg">
+              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-[#0092F4]/10 text-[#0092F4] flex items-center justify-center text-lg">
                   ⚖️
                 </div>
                 <h3 className="text-lg font-bold text-white">BigDecimal Financial Precision</h3>
@@ -1579,8 +1579,8 @@ export const LandingPage: React.FC = () => {
 
             {/* Sec 5 */}
             <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-navy-900/70 border border-navy-800 h-full space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-lg">
+              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-[#46319B]/30 text-[#A896FF] flex items-center justify-center text-lg">
                   ⚡
                 </div>
                 <h3 className="text-lg font-bold text-white">Idempotent Webhook Locks</h3>
@@ -1592,8 +1592,8 @@ export const LandingPage: React.FC = () => {
 
             {/* Sec 6 */}
             <InteractiveTiltCard maxTilt={4}>
-              <div className="p-6 rounded-3xl bg-navy-900/70 border border-navy-800 h-full space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg">
+              <div className="p-6 rounded-3xl bg-[#252526] border border-[#38383F] h-full space-y-3 hover:border-[#4B4B53] transition-colors">
+                <div className="w-10 h-10 rounded-xl bg-[#20DC86]/10 text-[#20DC86] flex items-center justify-center text-lg">
                   🇪🇹
                 </div>
                 <h3 className="text-lg font-bold text-white">National Bank Compliant</h3>
@@ -1618,7 +1618,7 @@ export const LandingPage: React.FC = () => {
               </Badge>
             </RevealOnScroll>
             <RevealOnScroll direction="up" delay={100}>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic ? 'የዳይሬክተሮች እና የሂሳብ ሹሞች ጥያቄዎች' : 'Questions from School Leaders & Treasurers.'}
               </h2>
             </RevealOnScroll>
@@ -1642,7 +1642,7 @@ export const LandingPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-navy-900 focus:outline-none"
+                    className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-[#15151B] focus:outline-none"
                   >
                     <span>{isAmharic ? faq.q_am : faq.q_en}</span>
                     <span
@@ -1678,7 +1678,7 @@ export const LandingPage: React.FC = () => {
               </Badge>
             </RevealOnScroll>
             <RevealOnScroll direction="up" delay={100}>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#15151B] tracking-tight">
                 {isAmharic ? 'ቀላል፣ የወር ተመን ለሙሉ ትምህርት ቤት' : 'One Flat Rate for Your Entire School.'}
               </h2>
             </RevealOnScroll>
@@ -1698,57 +1698,57 @@ export const LandingPage: React.FC = () => {
                 <Card
                   variant="bento"
                   padding="lg"
-                  className="border-2 border-electric-500 relative overflow-hidden shadow-floating"
+                  className="border-2 border-[#46319B] relative overflow-hidden shadow-floating"
                 >
-                  <div className="absolute top-0 right-0 bg-electric-500 text-white text-[11px] font-bold px-4 py-1 rounded-bl-xl tracking-wider uppercase">
+                  <div className="absolute top-0 right-0 bg-[#FF4800] text-white text-[11px] font-bold px-4 py-1 rounded-bl-xl tracking-wider uppercase">
                     30-Day Free Trial
                   </div>
 
                   <div className="space-y-6">
                     <div>
-                      <h3 className="text-xl font-bold text-navy-900">Enterprise School License</h3>
+                      <h3 className="text-xl font-bold text-[#15151B]">Enterprise School License</h3>
                       <p className="text-slate-500 text-xs mt-1">Everything included. No student caps.</p>
                     </div>
 
                     <div className="flex items-baseline gap-2">
-                      <span className="text-4xl sm:text-5xl font-extrabold text-navy-900 fintech-num">ETB 1,500</span>
+                      <span className="text-4xl sm:text-5xl font-extrabold text-[#15151B] fintech-num">ETB 1,500</span>
                       <span className="text-slate-500 text-sm font-semibold">/ month</span>
                     </div>
 
-                    <div className="space-y-3 pt-4 border-t border-slate-100 text-sm text-slate-700">
+                    <div className="space-y-3 pt-4 border-t border-[#E1E7EC] text-sm text-slate-700">
                       <div className="flex items-center gap-2.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span className="text-[#15C474] font-bold">✓</span>
                         <span>Direct Telebirr & CBE Birr Payment Rails</span>
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span className="text-[#15C474] font-bold">✓</span>
                         <span>Unlimited Student Accounts & Grade Structures</span>
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span className="text-[#15C474] font-bold">✓</span>
                         <span>Automated Africa's Talking SMS Reminders</span>
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span className="text-[#15C474] font-bold">✓</span>
                         <span>Custom School Logo & Crest on PDF Receipts</span>
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span className="text-[#15C474] font-bold">✓</span>
                         <span>Bilingual Amharic (አማ) and English PWA</span>
                       </div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-emerald-500 font-bold">✓</span>
+                        <span className="text-[#15C474] font-bold">✓</span>
                         <span>Bank Transfer Slip Review & Approval Queue</span>
                       </div>
                     </div>
 
                     <div className="pt-2">
                       <Button
-                        variant="gradient"
+                        variant="orange"
                         size="lg"
                         onClick={() => navigate('/register')}
                         iconArrow
-                        className="w-full justify-center text-base font-bold shadow-btn-primary"
+                        className="w-full justify-center text-base font-bold shadow-btn-orange rounded-full"
                       >
                         {isAmharic ? 'የ30-ቀን ነጻ ሙከራ ጀምር →' : 'Start 30-Day Free Trial →'}
                       </Button>
@@ -1765,9 +1765,9 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* ==================================================================== */}
-      {/* 12. ENTERPRISE FOOTER                                                */}
+      {/* 12. ENTERPRISE FOOTER (Payoneer Obsidian #15151B)                   */}
       {/* ==================================================================== */}
-      <footer className="bg-navy-950 text-slate-400 border-t border-navy-800/80 py-16">
+      <footer className="bg-[#15151B] text-slate-400 border-t border-[#252526] py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="space-y-4 md:col-span-2">
@@ -1800,7 +1800,7 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-8 border-t border-navy-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+          <div className="pt-8 border-t border-[#252526] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
             <p>© {new Date().getFullYear()} SchoolPay Ethiopia. All rights reserved.</p>
             <div className="flex items-center gap-4">
               <span>National Bank of Ethiopia Compliant</span>

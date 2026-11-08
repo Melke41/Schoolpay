@@ -414,10 +414,10 @@ export const LoginPage: React.FC = () => {
                 <Button
                   id="admin-submit-btn"
                   type="submit"
-                  variant="primary"
+                  variant="orange"
                   size="lg"
                   loading={isLoading}
-                  className="w-full justify-center text-base font-bold shadow-btn-primary"
+                  className="w-full justify-center text-base font-bold shadow-btn-orange rounded-full"
                 >
                   {isAmharic ? 'ግባ' : 'Sign In'}
                 </Button>
@@ -429,7 +429,7 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/register')}
-                    className="text-electric-500 hover:text-electric-600 font-bold hover:underline"
+                    className="text-[#46319B] hover:text-[#382580] font-bold hover:underline"
                   >
                     {isAmharic ? 'ትምህርት ቤትዎን ይመዝግቡ →' : 'Register your school →'}
                   </button>
@@ -461,10 +461,10 @@ export const LoginPage: React.FC = () => {
               <div className="pt-2">
                 <Button
                   type="submit"
-                  variant="primary"
+                  variant="orange"
                   size="lg"
                   loading={isLoading}
-                  className="w-full justify-center text-base font-bold shadow-btn-primary"
+                  className="w-full justify-center text-base font-bold shadow-btn-orange rounded-full"
                 >
                   {t('login')}
                 </Button>
@@ -479,7 +479,7 @@ export const LoginPage: React.FC = () => {
                       setParentMode('register');
                       setError('');
                     }}
-                    className="font-bold text-electric-500 hover:text-electric-600 hover:underline"
+                    className="font-bold text-[#46319B] hover:text-[#382580] hover:underline"
                     disabled={isLoading}
                   >
                     {t('createAccount')}
@@ -529,10 +529,10 @@ export const LoginPage: React.FC = () => {
               <div className="pt-2">
                 <Button
                   type="submit"
-                  variant="primary"
+                  variant="orange"
                   size="lg"
                   loading={isLoading}
-                  className="w-full justify-center text-base font-bold shadow-btn-primary"
+                  className="w-full justify-center text-base font-bold shadow-btn-orange rounded-full"
                 >
                   {t('createAccount')}
                 </Button>
@@ -547,7 +547,7 @@ export const LoginPage: React.FC = () => {
                       setParentMode('login');
                       setError('');
                     }}
-                    className="font-bold text-electric-500 hover:text-electric-600 hover:underline"
+                    className="font-bold text-[#46319B] hover:text-[#382580] hover:underline"
                     disabled={isLoading}
                   >
                     {t('loginHere')}
@@ -568,15 +568,15 @@ export const LoginPage: React.FC = () => {
       </div>
 
       {/* RIGHT PANEL: DYNAMIC FINTECH SHOWCASE (DESKTOP) */}
-      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 bg-hero-aurora p-12 lg:p-16 text-white flex-col justify-between relative overflow-hidden">
+      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 bg-gradient-to-br from-[#715CC6] via-[#5C42B3] to-[#46319B] p-12 lg:p-16 text-white flex-col justify-between relative overflow-hidden">
         {/* Living Drifting Aurora Glow Orbs */}
-        <div className="absolute top-1/4 right-1/4 w-[420px] h-[420px] bg-electric-500/25 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
-        <div className="absolute bottom-1/4 left-1/4 w-[420px] h-[420px] bg-emerald-500/20 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
+        <div className="absolute top-1/4 right-1/4 w-[420px] h-[420px] bg-[#FF4800]/20 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
+        <div className="absolute bottom-1/4 left-1/4 w-[420px] h-[420px] bg-[#0092F4]/20 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
 
         {/* Top Header Badge */}
         <div className="flex justify-end relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-navy-800/80 border border-navy-700 text-xs font-semibold text-slate-300 backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white backdrop-blur-md">
+            <span className="w-2 h-2 rounded-full bg-[#20DC86] animate-pulse"></span>
             <span>256-Bit JWT & HttpOnly Cookie Protection</span>
           </div>
         </div>
@@ -589,13 +589,13 @@ export const LoginPage: React.FC = () => {
           {loginType === 'admin' ? (
             <>
               <div className="space-y-4">
-                <Badge variant="info" size="md">
+                <Badge variant="orange" size="md">
                   ENTERPRISE SCHOOL LEDGER
                 </Badge>
                 <h2 className="text-3xl xl:text-4xl font-extrabold text-white tracking-tight leading-tight">
                   Real-Time School Collections & Automated Reconciliation.
                 </h2>
-                <p className="text-slate-300 text-base leading-relaxed">
+                <p className="text-purple-100/90 text-base leading-relaxed">
                   Track tuition and bus payments across every grade. Send instant SMS reminders via Africa's Talking, manage Ethiopian academic billing periods, and export official director reports.
                 </p>
               </div>
@@ -603,10 +603,10 @@ export const LoginPage: React.FC = () => {
               {/* Showcase Cards with Interactive Tilt */}
               <div className="space-y-4">
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="glass-card bg-navy-900/85 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white">
+                  <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white backdrop-blur-md">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold text-slate-300">Monthly Collection Hub</span>
-                      <span className="text-xs font-bold text-emerald-400">
+                      <span className="text-xs font-bold text-white">Monthly Collection Hub</span>
+                      <span className="text-xs font-bold text-[#20DC86]">
                         <AnimatedCounter value={94.8} suffix="% Collected" decimals={1} />
                       </span>
                     </div>
@@ -614,26 +614,26 @@ export const LoginPage: React.FC = () => {
                       <span className="text-2xl font-bold fintech-num text-white">
                         <AnimatedCounter value={184200} prefix="ETB " decimals={2} />
                       </span>
-                      <span className="text-xs text-slate-400">482 Active Students</span>
+                      <span className="text-xs text-white/80">482 Active Students</span>
                     </div>
-                    <div className="w-full bg-navy-950 rounded-full h-1.5 mt-3 overflow-hidden">
-                      <div className="bg-gradient-to-r from-electric-500 to-emerald-500 h-1.5 rounded-full w-[94.8%] transition-all duration-1000"></div>
+                    <div className="w-full bg-white/25 rounded-full h-1.5 mt-3 overflow-hidden">
+                      <div className="bg-gradient-to-r from-[#FF4800] via-[#DA54D8] to-[#0092F4] h-1.5 rounded-full w-[94.8%] transition-all duration-1000"></div>
                     </div>
                   </div>
                 </InteractiveTiltCard>
 
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="glass-card bg-navy-900/85 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between">
+                  <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-cbe-light flex items-center justify-center text-cbe font-bold text-xs">
+                      <div className="w-10 h-10 rounded-xl bg-cbe text-white flex items-center justify-center font-bold text-xs shadow-xs">
                         CBE
                       </div>
                       <div>
                         <p className="text-xs font-bold text-white">CBE Birr Influx Reconciled</p>
-                        <p className="text-[11px] text-slate-400">Automated match via webhook</p>
+                        <p className="text-[11px] text-white/80">Automated match via webhook</p>
                       </div>
                     </div>
-                    <span className="text-sm font-bold text-emerald-400 fintech-num">
+                    <span className="text-sm font-bold text-[#20DC86] fintech-num">
                       <AnimatedCounter value={142500} prefix="+ ETB " decimals={0} />
                     </span>
                   </div>
@@ -643,13 +643,13 @@ export const LoginPage: React.FC = () => {
           ) : (
             <>
               <div className="space-y-4">
-                <Badge variant="success" size="md">
+                <Badge variant="orange" size="md">
                   FRICTIONLESS PARENT EXPERIENCE
                 </Badge>
                 <h2 className="text-3xl xl:text-4xl font-extrabold text-white tracking-tight leading-tight">
                   Instant School Payments for Ethiopian Parents.
                 </h2>
-                <p className="text-slate-300 text-base leading-relaxed">
+                <p className="text-purple-100/90 text-base leading-relaxed">
                   Pay your children's tuition and transport fees directly from your phone using Telebirr or CBE Birr. Download official digital PDF receipts anytime, anywhere.
                 </p>
               </div>
@@ -657,35 +657,35 @@ export const LoginPage: React.FC = () => {
               {/* Parent Showcase Cards with Interactive Tilt */}
               <div className="space-y-4">
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="glass-card bg-navy-900/85 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white">
+                  <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white backdrop-blur-md">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-xl bg-telebirr-light flex items-center justify-center text-telebirr font-bold text-xs">
+                      <div className="w-10 h-10 rounded-xl bg-telebirr text-white flex items-center justify-center font-bold text-xs shadow-xs">
                         tb
                       </div>
                       <div>
                         <p className="text-xs font-bold text-white">Telebirr 1-Tap Pay</p>
-                        <p className="text-[11px] text-slate-400">Zero standing in bank branch queues</p>
+                        <p className="text-[11px] text-white/80">Zero standing in bank branch queues</p>
                       </div>
                     </div>
-                    <div className="bg-navy-950/70 p-3 rounded-xl border border-navy-800 flex items-center justify-between text-xs">
-                      <span>Abebe Kebede • Grade 5</span>
-                      <span className="font-bold text-emerald-400 fintech-num">ETB 450.00 PAID ✓</span>
+                    <div className="bg-black/25 p-3 rounded-xl border border-white/20 flex items-center justify-between text-xs">
+                      <span className="text-white font-medium">Abebe Kebede • Grade 5</span>
+                      <span className="font-bold text-[#20DC86] fintech-num">ETB 450.00 PAID ✓</span>
                     </div>
                   </div>
                 </InteractiveTiltCard>
 
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="glass-card bg-navy-900/85 border border-navy-700/80 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between">
+                  <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-electric-500/20 text-electric-400 flex items-center justify-center text-lg">
+                      <div className="w-10 h-10 rounded-xl bg-white/25 text-white flex items-center justify-center text-lg">
                         📄
                       </div>
                       <div>
                         <p className="text-xs font-bold text-white">Instant Official SP- Receipt</p>
-                        <p className="text-[11px] text-slate-400">Valid proof of school payment</p>
+                        <p className="text-[11px] text-white/80">Valid proof of school payment</p>
                       </div>
                     </div>
-                    <span className="text-xs font-mono bg-navy-950 px-2.5 py-1 rounded-md text-electric-400 font-semibold">
+                    <span className="text-xs font-mono bg-black/30 px-2.5 py-1 rounded-md text-white font-semibold">
                       SP-2017-004291
                     </span>
                   </div>
@@ -696,7 +696,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Bottom Micro Trust Indicators */}
-        <div className="relative z-10 pt-8 border-t border-navy-800/80 flex items-center justify-between text-xs text-slate-400">
+        <div className="relative z-10 pt-8 border-t border-white/20 flex items-center justify-between text-xs text-purple-200">
           <span>Supported across all 13 Ethiopian regions</span>
           <span>© {new Date().getFullYear()} SchoolPay</span>
         </div>
