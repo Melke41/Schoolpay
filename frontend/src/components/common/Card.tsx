@@ -25,14 +25,14 @@ export const Card: React.FC<CardProps> = ({
   };
 
   const variantStyles = {
-    default: 'bg-white border border-slate-200/80 shadow-card rounded-2xl',
-    glass: 'glass-card border border-white/60 shadow-floating rounded-2xl',
+    default: 'bg-white border border-[#E1E7EC] shadow-payoneer-card rounded-2xl',
+    glass: 'glass-card border border-[#E1E7EC]/80 shadow-floating rounded-2xl',
     dark: 'bg-navy-900 border border-navy-800 text-white shadow-card rounded-2xl',
-    bento: 'bg-white border border-slate-200/90 shadow-card rounded-3xl',
+    bento: 'bg-white border border-[#E1E7EC] shadow-payoneer-card rounded-3xl',
   };
 
   const hoverStyles = hoverable
-    ? 'cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-card-hover hover:border-slate-300'
+    ? 'cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-payoneer-hover hover:border-slate-300'
     : 'transition-all duration-200';
 
   return (

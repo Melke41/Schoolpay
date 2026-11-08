@@ -630,7 +630,39 @@ The page flow follows Payoneer's deliberate tonal transitions:
 
 ---
 
-## 8. Compliance & Implementation Boundaries
+## 8. Exact REA Color & Computed Palette Tokens (Audited from Live Payoneer Runtime)
+
+Direct inspection of `https://www.payoneer.com` CSS variable declarations and computed styles yielded the exact institutional palette:
+
+### 8.1 Core Brand & Canvas Tokens
+- **Payoneer Corporate Navy:** `#002244` (Deep authoritative navy header/nav accent)
+- **Deep Obsidian Canvas:** `#070D1B` / `#15151B` (Used for institutional security vault and footer)
+- **Primary Vibrant Blue:** `#0092F4` (`--wp--preset--color--payoneer-blue`)
+- **Primary Cobalt Accent:** `#0033FF` (`--wp--preset--color--primary-blue`)
+- **Vibrant Accent Cyan:** `#00B2E3` (High-contrast tech accent)
+- **Iconic Action Orange:** `#FF4800` (`--wp--preset--color--payoneer-orange` - Payoneer signature conversion color)
+- **Vivid Success Green:** `#20DC86` (`--wp--preset--color--payoneer-green` / `#15C474`)
+- **Secondary Gradient Purple:** `#DA54D8` (`--wp--preset--color--payoneer-purple`) & `#7762CB`
+- **Light Surface Background:** `#F4F6F8` / `#F8FAFC` (Clean, high-end daylight contrast canvas)
+- **Card Surface:** `#FFFFFF` (Pure white card face with 1px border)
+- **Divider & Card Border:** `#E1E7EC` (Crisp subtle separation)
+- **Main Body Text:** `#1A2B3C` / `#212529` (High legibility charcoal body text)
+- **Secondary Muted Text:** `#5C6F84` / `#606060` (Neutral subtitle & metadata label text)
+
+### 8.2 Audited CSS Drop Shadows & Elevation
+- **Card Base Elevation:** `0 1px 3px rgba(0, 34, 68, 0.05), 0 10px 24px -8px rgba(15, 23, 42, 0.04)`
+- **Card Hover Elevation:** `0 4px 12px rgba(0, 34, 68, 0.08), 0 20px 32px -8px rgba(15, 23, 42, 0.08)`
+- **Payoneer Multi-Layer Soft Drop:** `0 2px 8px rgba(0, 34, 68, 0.06)`
+- **Border Treatment:** `1px solid #E1E7EC` (Subtle, non-distracting containment)
+
+### 8.3 Exact Multi-Stop Gradients
+- **Payoneer Action Stream:** `linear-gradient(90deg, #0092F4 0%, #20DC86 50%, #DFD902 100%)`
+- **Payoneer Conversion Burst:** `linear-gradient(90deg, #FF4800 0%, #DA54D8 50%, #0092F4 100%)`
+- **Dark Vault Gradient:** `linear-gradient(135deg, #070D1B 0%, #0B132B 50%, #15151B 100%)`
+
+---
+
+## 9. Compliance & Implementation Boundaries
 
 1. **Brand Separation & Intellectual Property:**
    - Under no circumstances shall Payoneer trademarked wordmarks, proprietary SVG logos, or minified production asset bundles be copied into `frontend/src`.

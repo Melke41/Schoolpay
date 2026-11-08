@@ -8,17 +8,23 @@
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
-    color: #0F172A;
+    font-family: 'Avenir Next World', 'Avenir Next', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1A2B3C;
     background-color: #F8FAFC;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   /* Amharic text direction and line height */
   :lang(am) {
-    font-family: 'Noto Sans Ethiopic', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Noto Sans Ethiopic', 'Avenir Next World', 'Avenir Next', 'Plus Jakarta Sans', system-ui, sans-serif;
     line-height: 1.8; /* Ethiopic needs more line height */
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.02em;
+    font-weight: 600;
   }
 
   h1 { font-size: 1.5rem; font-weight: 700; color: #0B132B; }
@@ -45,12 +51,29 @@
     background: rgba(255, 255, 255, 0.88);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid #E1E7EC;
   }
 
   .glass-card {
-    background: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #E1E7EC;
+    box-shadow: 0 2px 8px rgba(0, 34, 68, 0.06);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
+  }
+
+  .payoneer-card {
+    background: #FFFFFF;
+    border: 1px solid #E1E7EC;
+    box-shadow: 0 1px 3px rgba(0, 34, 68, 0.05), 0 10px 24px -8px rgba(15, 23, 42, 0.04);
+  }
+
+  .payoneer-card-hover {
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .payoneer-card-hover:hover {
+    box-shadow: 0 4px 12px rgba(0, 34, 68, 0.08), 0 20px 32px -8px rgba(15, 23, 42, 0.08);
+    border-color: #CBD5E1;
   }
 
   .fintech-num {
