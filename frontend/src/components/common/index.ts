@@ -18,3 +18,4 @@ export * from './Motion';
 export * from './Icons';
 export * from './PayoneerHeroCarousel';
 export * from './PayoneerFeatureCarousel';
+export * from './PayoneerMegaMenu';

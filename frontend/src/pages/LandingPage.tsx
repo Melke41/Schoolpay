@@ -24,6 +24,7 @@ import {
   BanknotesIcon,
   PayoneerHeroCarousel,
   PayoneerFeatureCarousel,
+  PayoneerMegaMenu,
 } from '../components/common';
 import { LanguageToggle } from '../components/parent/LanguageToggle';
 
@@ -143,51 +144,14 @@ export const LandingPage: React.FC = () => {
             <SchoolPayLogo variant="dark" size="md" showBadge badgeText="ETHIOPIA" />
           </Link>
 
-          {/* Desktop Nav Anchor Links */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-            <a
-              href="#platform"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
-            >
-              {isAmharic ? 'መድረክ' : 'Platform'}
-            </a>
-            <a
-              href="#demo"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
-            >
-              {isAmharic ? 'የቀጥታ ሙከራ' : 'Live Demo'}
-            </a>
-            <a
-              href="#roi-calculator"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
-            >
-              {isAmharic ? 'የገንዘብ ማስያ' : 'ROI Calculator'}
-            </a>
-            <a
-              href="#features"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
-            >
-              {isAmharic ? 'ባህሪያት' : 'Features'}
-            </a>
-            <a
-              href="#security-vault"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
-            >
-              {isAmharic ? 'ደህንነት' : 'Security'}
-            </a>
-            <a
-              href="#pricing"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
-            >
-              {isAmharic ? 'ዋጋ' : 'Pricing'}
-            </a>
-            <a
-              href="#faq"
-              className="px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-colors"
-            >
-              {isAmharic ? 'ጥያቄዎች' : 'FAQ'}
-            </a>
-          </nav>
+          {/* Desktop Nav Mega-Menu (Payoneer Architecture) */}
+          <PayoneerMegaMenu
+            isAmharic={isAmharic}
+            onNavigate={(anchor) => {
+              const el = document.getElementById(anchor.replace('#', ''));
+              if (el) el.scrollIntoView({ behavior: 'smooth' });
+            }}
+          />
 
           {/* Right Action Cluster */}
           <div className="hidden md:flex items-center gap-3">
