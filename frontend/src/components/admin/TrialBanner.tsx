@@ -40,7 +40,7 @@ export const TrialBanner: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/admin/subscription/pay')}
-          className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs rounded-lg font-medium transition cursor-pointer"
+          className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs rounded-lg font-medium transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
         >
           Subscribe Now
         </button>
@@ -72,10 +72,10 @@ export const TrialBanner: React.FC = () => {
       <button
         type="button"
         onClick={() => navigate('/admin/subscription/history')}
-        className={`px-3 py-1 text-xs rounded-lg font-medium transition cursor-pointer ${
+        className={`px-3 py-1 text-xs rounded-lg font-medium transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
           isUrgent
             ? 'bg-amber-600 hover:bg-amber-700 text-white'
-            : 'bg-blue-600 hover:bg-blue-700 text-white'
+            : 'bg-[#46319B] hover:bg-[#382580] text-white'
         }`}
       >
         View Plans

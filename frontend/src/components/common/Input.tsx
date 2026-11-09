@@ -49,11 +49,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     };
 
     const baseInputStyles =
-      'w-full bg-white text-slate-900 text-sm outline-none transition-all duration-200 placeholder:text-slate-400';
+      'w-full bg-white text-slate-900 text-sm outline-none transition-[border-color,box-shadow,color,background-color] duration-150 ease-out placeholder:text-slate-400';
 
     const stateStyles = error
       ? 'border-[1.5px] border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-500/15'
-      : 'border-[1.5px] border-slate-300 focus:border-[#0075E1] focus:ring-4 focus:ring-electric-500/15 hover:border-slate-400';
+      : 'border-[1.5px] border-slate-300 focus:border-[#46319B] focus:ring-4 focus:ring-[#46319B]/15 hover:border-slate-400';
 
     if (floatingLabel && label) {
       const isFloating = isFocused || hasContent || Boolean(value);
@@ -75,17 +75,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             />
             <label
               htmlFor={inputId}
-              className={`absolute left-3.5 transition-all duration-200 pointer-events-none ${
+              className={`absolute left-3.5 transition-[top,font-size,color] duration-150 ease-out pointer-events-none ${
                 isFloating
                   ? 'top-1.5 text-[10px] font-semibold ' +
-                    (error ? 'text-red-600' : isFocused ? 'text-[#0075E1]' : 'text-slate-500')
+                    (error ? 'text-red-600' : isFocused ? 'text-[#46319B]' : 'text-slate-500')
                   : 'top-3 text-sm text-slate-400'
               }`}
             >
               {label}
             </label>
           </div>
-          {error && <p className="text-red-600 text-xs mt-1.5 font-medium animate-in fade-in duration-150">{error}</p>}
+          {error && <p className="text-red-600 text-xs mt-1.5 font-medium transition-opacity duration-150" style={{ animation: 'modal-backdrop-in 150ms ease-out' }}>{error}</p>}
           {hint && !error && <p className="text-slate-500 text-xs mt-1.5">{hint}</p>}
         </div>
       );
@@ -110,7 +110,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           className={`${baseInputStyles} h-[46px] rounded-[10px] px-3.5 py-2.5 ${stateStyles} ${className}`}
           {...props}
         />
-        {error && <p className="text-red-600 text-xs mt-1.5 font-medium animate-in fade-in duration-150">{error}</p>}
+        {error && <p className="text-red-600 text-xs mt-1.5 font-medium transition-opacity duration-150" style={{ animation: 'modal-backdrop-in 150ms ease-out' }}>{error}</p>}
         {hint && !error && <p className="text-slate-500 text-xs mt-1.5">{hint}</p>}
       </div>
     );

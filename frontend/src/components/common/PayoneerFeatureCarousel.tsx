@@ -183,7 +183,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
             <button
               type="button"
               onClick={handlePrev}
-              className="w-12 h-12 rounded-full border border-[#CBD5E1] hover:border-[#15151B] bg-white hover:bg-[#F3F2F9] text-[#15151B] flex items-center justify-center transition-all duration-200 focus:outline-none shadow-xs active:scale-95"
+              className="w-12 h-12 rounded-full border border-[#CBD5E1] [@media(hover:hover)]:hover:border-[#15151B] bg-white [@media(hover:hover)]:hover:bg-[#F3F2F9] text-[#15151B] flex items-center justify-center transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out focus:outline-none shadow-xs enabled:active:scale-[0.96] motion-reduce:transform-none"
               aria-label="Previous feature slide"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -194,7 +194,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
             <button
               type="button"
               onClick={handleNext}
-              className="w-12 h-12 rounded-full border border-[#CBD5E1] hover:border-[#15151B] bg-white hover:bg-[#F3F2F9] text-[#15151B] flex items-center justify-center transition-all duration-200 focus:outline-none shadow-xs active:scale-95"
+              className="w-12 h-12 rounded-full border border-[#CBD5E1] [@media(hover:hover)]:hover:border-[#15151B] bg-white [@media(hover:hover)]:hover:bg-[#F3F2F9] text-[#15151B] flex items-center justify-center transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out focus:outline-none shadow-xs enabled:active:scale-[0.96] motion-reduce:transform-none"
               aria-label="Next feature slide"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -210,14 +210,14 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
           {/* Left Flanking Card (Peek) */}
           <div
             onClick={handlePrev}
-            className="hidden md:block w-72 lg:w-80 shrink-0 opacity-40 hover:opacity-70 transition-all duration-500 cursor-pointer rounded-3xl overflow-hidden border border-[#E1E7EC] shadow-sm select-none"
+            className="hidden md:block w-72 lg:w-80 shrink-0 opacity-40 hover:opacity-70 transition-[opacity,transform] duration-300 ease-out cursor-pointer rounded-3xl overflow-hidden border border-[#E1E7EC] shadow-sm select-none motion-reduce:transform-none"
             style={{ transform: 'scale(0.92)' }}
           >
             <div className="relative h-64 bg-[#1E2538] overflow-hidden">
               <img
                 src={slides[prevSlideIdx].image}
                 alt=""
-                className="w-full h-full object-cover grayscale opacity-60"
+                className="w-full h-full object-cover grayscale opacity-60 outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#15151B] via-[#15151B]/40 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 flex items-center gap-3">
@@ -235,13 +235,13 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
           </div>
 
           {/* Active Center Card (Full Payoneer Visual Showcase + Violet Banner) */}
-          <div className="w-full max-w-3xl shrink-0 rounded-3xl border border-[#E1E7EC] overflow-hidden shadow-[0_24px_64px_rgba(21,21,27,0.14)] transition-all duration-500">
+          <div className="w-full max-w-3xl shrink-0 rounded-3xl border border-[#E1E7EC] overflow-hidden shadow-[0_24px_64px_rgba(21,21,27,0.14)] transition-[opacity,box-shadow] duration-300 ease-out">
             {/* Top Media Section with High-Resolution Photography & Floating Glass Badges */}
             <div className="relative h-80 sm:h-96 w-full overflow-hidden bg-[#1E2538]">
               <img
                 src={current.image}
                 alt={current.title}
-                className="w-full h-full object-cover object-center transition-all duration-700 ease-out"
+                className="w-full h-full object-cover object-center transition-opacity duration-300 ease-out outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
               />
               {/* Cinematic Vignette Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-[#15151B]/90 via-[#15151B]/25 to-transparent pointer-events-none" />

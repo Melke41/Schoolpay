@@ -64,7 +64,7 @@ export const NotificationBell = () => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+        className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
         aria-label="Notifications"
       >
         <span className="text-lg">🔔</span>
@@ -85,7 +85,10 @@ export const NotificationBell = () => {
           />
           
           {/* Panel */}
-          <div className="absolute right-0 top-11 w-80 sm:w-88 bg-white rounded-xl shadow-xl border border-gray-100 z-50 max-h-96 overflow-y-auto">
+          <div
+            className="absolute right-0 top-11 w-80 sm:w-88 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 max-h-96 overflow-y-auto overscroll-contain origin-top-right motion-reduce:transform-none"
+            style={{ animation: 'modal-scale-in 180ms cubic-bezier(0.23, 1, 0.32, 1)', transformOrigin: 'top right' }}
+          >
             {/* Header */}
             <div className="flex justify-between items-center px-4 py-3 border-b border-gray-100 sticky top-0 bg-white z-10">
               <h3 className="font-semibold text-gray-800 text-sm">

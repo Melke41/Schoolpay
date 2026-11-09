@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 // ============================================================================
 // 1. RevealOnScroll Component
@@ -17,19 +18,19 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
   children,
   direction = 'up',
   delay = 0,
-  duration = 700,
+  duration = 500,
   threshold = 0.12,
   className = '',
-  distance = 28,
+  distance = 20,
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const domRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const el = domRef.current;
     if (!el) return;
 
-    // If window doesn't support IntersectionObserver, reveal immediately
     if (!('IntersectionObserver' in window)) {
       setIsVisible(true);
       return;
@@ -50,7 +51,7 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
   }, [threshold]);
 
   const getInitialTransform = () => {
-    if (isVisible) return 'none';
+    if (isVisible || prefersReducedMotion) return 'none';
     switch (direction) {
       case 'up':
         return `translateY(${distance}px)`;
@@ -61,12 +62,17 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
       case 'right':
         return `translateX(-${distance}px)`;
       case 'scale':
-        return 'scale(0.92)';
+        return 'scale(0.96)';
       case 'none':
       default:
         return 'none';
     }
   };
+
+  // Emil Kowalski & better-ui philosophy: Under reduced motion, keep opacity fade, drop transform and filter blur
+  const transitionStyle = prefersReducedMotion
+    ? `opacity ${Math.min(duration, 300)}ms ease-out ${delay}ms`
+    : `opacity ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${delay}ms, transform ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${delay}ms, filter ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${delay}ms`;
 
   return (
     <div
@@ -75,9 +81,8 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
       style={{
         opacity: isVisible ? 1 : 0,
         transform: getInitialTransform(),
-        filter: isVisible ? 'blur(0px)' : 'blur(4px)',
-        transition: `opacity ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, filter ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`,
-        willChange: 'opacity, transform, filter',
+        filter: isVisible || prefersReducedMotion ? 'blur(0px)' : 'blur(4px)',
+        transition: transitionStyle,
       }}
     >
       {children}
@@ -102,14 +107,20 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   prefix = '',
   suffix = '',
   decimals = 0,
-  duration = 1600,
+  duration = 1200,
   className = '',
 }) => {
-  const [displayValue, setDisplayValue] = useState<number>(0);
+  const prefersReducedMotion = useReducedMotion();
+  const [displayValue, setDisplayValue] = useState<number>(() => prefersReducedMotion ? value : 0);
   const [hasStarted, setHasStarted] = useState(false);
   const elementRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      setDisplayValue(value);
+      return;
+    }
+
     const el = elementRef.current;
     if (!el) return;
 
@@ -130,9 +141,13 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [prefersReducedMotion, value]);
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      setDisplayValue(value);
+      return;
+    }
     if (!hasStarted) return;
 
     let startTimestamp: number | null = null;
@@ -160,7 +175,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 
     animationFrameId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(animationFrameId);
-  }, [hasStarted, value, duration]);
+  }, [hasStarted, value, duration, prefersReducedMotion]);
 
   const formattedNumber = displayValue.toLocaleString('en-US', {
     minimumFractionDigits: decimals,
@@ -192,8 +207,8 @@ export interface InteractiveTiltCardProps {
 export const InteractiveTiltCard: React.FC<InteractiveTiltCardProps> = ({
   children,
   className = '',
-  maxTilt = 6,
-  glowColor = 'rgba(0, 117, 225, 0.18)',
+  maxTilt = 4,
+  glowColor = 'rgba(70, 49, 155, 0.12)',
   glowSize = 340,
   style = {},
   onClick,
@@ -202,9 +217,12 @@ export const InteractiveTiltCard: React.FC<InteractiveTiltCardProps> = ({
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
   const [glowPos, setGlowPos] = useState({ x: -1000, y: -1000, opacity: 0 });
   const [isHovered, setIsHovered] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
+      // Gate motion: Never tilt if reduced motion is requested or coarse pointer
+      if (prefersReducedMotion) return;
       const card = cardRef.current;
       if (!card) return;
 
@@ -221,7 +239,7 @@ export const InteractiveTiltCard: React.FC<InteractiveTiltCardProps> = ({
       setTilt({ rotateX, rotateY });
       setGlowPos({ x, y, opacity: 1 });
     },
-    [maxTilt]
+    [maxTilt, prefersReducedMotion]
   );
 
   const handleMouseEnter = () => {
@@ -234,6 +252,10 @@ export const InteractiveTiltCard: React.FC<InteractiveTiltCardProps> = ({
     setGlowPos((prev) => ({ ...prev, opacity: 0 }));
   };
 
+  const transformStyle = prefersReducedMotion
+    ? 'none'
+    : `perspective(1000px) rotateX(${tilt.rotateX.toFixed(2)}deg) rotateY(${tilt.rotateY.toFixed(2)}deg)`;
+
   return (
     <div
       ref={cardRef}
@@ -241,25 +263,26 @@ export const InteractiveTiltCard: React.FC<InteractiveTiltCardProps> = ({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onClick={onClick}
-      className={`relative overflow-hidden transition-all duration-300 ${className}`}
+      className={`relative overflow-hidden ${className}`}
       style={{
-        transform: `perspective(1000px) rotateX(${tilt.rotateX.toFixed(2)}deg) rotateY(${tilt.rotateY.toFixed(2)}deg)`,
+        transform: transformStyle,
         transition: isHovered
-          ? 'transform 0.1s ease-out, box-shadow 0.2s ease-out'
-          : 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease-out',
-        willChange: 'transform',
+          ? 'transform 0.1s ease-out, box-shadow 0.15s ease-out'
+          : 'transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.2s ease-out',
         transformStyle: 'preserve-3d',
         ...style,
       }}
     >
       {/* Dynamic Cursor Spotlight Radial Glow */}
-      <div
-        className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
-        style={{
-          opacity: glowPos.opacity,
-          background: `radial-gradient(${glowSize}px circle at ${glowPos.x}px ${glowPos.y}px, ${glowColor}, transparent 70%)`,
-        }}
-      />
+      {!prefersReducedMotion && (
+        <div
+          className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-200"
+          style={{
+            opacity: glowPos.opacity,
+            background: `radial-gradient(${glowSize}px circle at ${glowPos.x}px ${glowPos.y}px, ${glowColor}, transparent 70%)`,
+          }}
+        />
+      )}
       {children}
     </div>
   );
@@ -283,7 +306,18 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
   pauseOnHover = true,
   className = '',
 }) => {
+  const prefersReducedMotion = useReducedMotion();
   const animationName = direction === 'left' ? 'marquee' : 'marquee-reverse';
+
+  if (prefersReducedMotion) {
+    return (
+      <div className={`relative flex w-full overflow-x-auto py-2 ${className}`}>
+        <div className="flex shrink-0 min-w-full items-center justify-around gap-6">
+          {children}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -302,7 +336,6 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
         }`}
         style={{
           animation: `${animationName} ${speed}s linear infinite`,
-          willChange: 'transform',
         }}
       >
         {children}
@@ -316,7 +349,6 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
         }`}
         style={{
           animation: `${animationName} ${speed}s linear infinite`,
-          willChange: 'transform',
         }}
       >
         {children}

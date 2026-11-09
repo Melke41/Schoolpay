@@ -32,8 +32,8 @@ export const Card: React.FC<CardProps> = ({
   };
 
   const hoverStyles = hoverable
-    ? 'cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-payoneer-hover hover:border-slate-300'
-    : 'transition-all duration-200';
+    ? 'cursor-pointer transition-[transform,box-shadow,border-color] duration-150 ease-out [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-payoneer-hover [@media(hover:hover)]:hover:border-slate-300 motion-reduce:transform-none'
+    : 'transition-[box-shadow,border-color] duration-150 ease-out';
 
   return (
     <div

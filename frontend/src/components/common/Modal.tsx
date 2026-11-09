@@ -45,6 +45,7 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/60 backdrop-blur-md transition-opacity duration-200"
+      style={{ animation: 'modal-backdrop-in 200ms ease-out' }}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -55,7 +56,8 @@ export const Modal: React.FC<ModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`bg-white rounded-2xl shadow-floating border border-slate-200/80 w-full max-h-[90vh] flex flex-col transform transition-all duration-200 ${sizeStyles[size]}`}
+        className={`bg-white rounded-2xl shadow-floating border border-slate-200/80 w-full max-h-[90vh] flex flex-col origin-center motion-reduce:transform-none ${sizeStyles[size]}`}
+        style={{ animation: 'modal-scale-in 200ms cubic-bezier(0.23, 1, 0.32, 1)' }}
       >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center shrink-0">
@@ -65,7 +67,7 @@ export const Modal: React.FC<ModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 p-1.5 rounded-full hover:bg-slate-100 transition-colors duration-150"
+            className="text-slate-400 hover:text-slate-700 p-1.5 rounded-full hover:bg-slate-100 transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none focus:outline-none focus:ring-2 focus:ring-[#46319B]/30"
             aria-label="Close modal"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -74,8 +76,8 @@ export const Modal: React.FC<ModalProps> = ({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="px-6 py-5 overflow-y-auto">
+        {/* Body with overscroll containment */}
+        <div className="px-6 py-5 overflow-y-auto overscroll-contain">
           {children}
         </div>
       </div>

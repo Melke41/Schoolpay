@@ -9,6 +9,7 @@ export interface ButtonProps {
   glow?: boolean;
   loading?: boolean;
   disabled?: boolean;
+  static?: boolean;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   type?: 'button' | 'submit' | 'reset';
   children: React.ReactNode;
@@ -26,6 +27,7 @@ export const Button: React.FC<ButtonProps> = ({
   glow = false,
   loading = false,
   disabled = false,
+  static: isStatic = false,
   onClick,
   type = 'button',
   children,
@@ -43,31 +45,34 @@ export const Button: React.FC<ButtonProps> = ({
     default: 'rounded-lg',
   };
 
-  const baseStyles =
-    'inline-flex items-center justify-center font-semibold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none select-none';
+  // Emil Kowalski & better-ui: 150ms ease-out, scale to 0.96 on press, explicit properties only
+  const tapScale = isStatic ? '' : 'enabled:active:scale-[0.96] motion-reduce:transform-none';
 
-  // Metrics: sm (36px), md (44px), lg (52px)
+  const baseStyles =
+    `inline-flex items-center justify-center font-semibold transition-[transform,background-color,border-color,color,box-shadow,opacity] duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none select-none ${tapScale}`;
+
+  // Optical alignment: 2px less padding on trailing side when icon is present
   const sizeStyles = {
-    sm: 'min-h-[36px] text-xs px-3.5 py-1.5 gap-1.5',
-    md: 'min-h-[44px] text-sm px-5 py-2.5 gap-2',
-    lg: 'min-h-[52px] text-base px-7 py-3 gap-2.5',
+    sm: iconArrow ? 'min-h-[36px] text-xs ps-3.5 pe-3 py-1.5 gap-1.5' : 'min-h-[36px] text-xs px-3.5 py-1.5 gap-1.5',
+    md: iconArrow ? 'min-h-[44px] text-sm ps-5 pe-4 py-2.5 gap-2' : 'min-h-[44px] text-sm px-5 py-2.5 gap-2',
+    lg: iconArrow ? 'min-h-[52px] text-base ps-7 pe-6 py-3 gap-2.5' : 'min-h-[52px] text-base px-7 py-3 gap-2.5',
   };
 
   const variantStyles = {
     primary:
-      'bg-[#46319B] text-white hover:bg-[#382580] hover:-translate-y-0.5 active:translate-y-0 shadow-md focus:ring-[#46319B]',
+      'bg-[#46319B] text-white [@media(hover:hover)]:hover:bg-[#382580] [@media(hover:hover)]:hover:shadow-md shadow-sm focus:ring-[#46319B]',
     secondary:
-      'border border-[#E1E7EC] bg-white text-[#15151B] hover:bg-[#F3F2F9] hover:border-slate-400 hover:-translate-y-0.5 active:translate-y-0 shadow-xs focus:ring-[#46319B]',
+      'border border-[#E1E7EC] bg-white text-[#15151B] [@media(hover:hover)]:hover:bg-[#F3F2F9] [@media(hover:hover)]:hover:border-slate-400 shadow-xs focus:ring-[#46319B]',
     danger:
-      'bg-red-600 text-white hover:bg-red-700 hover:-translate-y-0.5 active:translate-y-0 shadow-sm hover:shadow-md focus:ring-red-500',
+      'bg-red-600 text-white [@media(hover:hover)]:hover:bg-red-700 shadow-sm [@media(hover:hover)]:hover:shadow-md focus:ring-red-500',
     ghost:
-      'text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] active:translate-y-0 shadow-none focus:ring-slate-400',
+      'text-[#15151B] [@media(hover:hover)]:hover:text-[#46319B] [@media(hover:hover)]:hover:bg-[#F3F2F9] shadow-none focus:ring-slate-400',
     gradient:
-      'bg-gradient-to-r from-[#FF4800] via-[#DA54D8] to-[#0092F4] text-white hover:-translate-y-0.5 active:translate-y-0 shadow-md focus:ring-[#46319B]',
+      'bg-gradient-to-r from-[#FF4800] via-[#DA54D8] to-[#0092F4] text-white shadow-md focus:ring-[#46319B]',
     orange:
-      'bg-[#FF4800] text-white hover:bg-[#E03F00] hover:-translate-y-0.5 active:translate-y-0 shadow-md focus:ring-[#FF4800]',
+      'bg-[#FF4800] text-white [@media(hover:hover)]:hover:bg-[#E03F00] shadow-md focus:ring-[#FF4800]',
     payo:
-      'bg-[#46319B] text-white hover:bg-[#382580] hover:-translate-y-0.5 active:translate-y-0 shadow-md focus:ring-[#46319B]',
+      'bg-[#46319B] text-white [@media(hover:hover)]:hover:bg-[#382580] shadow-md focus:ring-[#46319B]',
   };
 
   const glowStyle = glow ? 'shadow-glow-blue' : '';
@@ -98,7 +103,7 @@ export const Button: React.FC<ButtonProps> = ({
           {children}
           {iconArrow && (
             <svg
-              className="w-4 h-4 ml-1 transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1"
+              className="w-4 h-4 ml-1 transition-transform duration-150 ease-out group-hover:translate-x-1 rtl:-scale-x-100 motion-reduce:transform-none"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"

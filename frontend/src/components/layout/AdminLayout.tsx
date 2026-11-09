@@ -85,7 +85,7 @@ export const AdminLayout = () => {
                 <img
                   src={branding.logoUrl}
                   alt="School logo"
-                  className="w-9 h-9 object-contain rounded-xl bg-white p-0.5 shrink-0 shadow-xs"
+                  className="w-9 h-9 object-contain rounded-xl bg-white p-0.5 shrink-0 shadow-xs outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                 />
               ) : (
                 <div
@@ -110,7 +110,7 @@ export const AdminLayout = () => {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="md:hidden text-slate-400 hover:text-white p-1 rounded-lg hover:bg-[#252526] ml-1"
+            className="md:hidden text-slate-400 hover:text-white p-1 rounded-lg hover:bg-[#252526] transition-colors ml-1 enabled:active:scale-[0.96] motion-reduce:transform-none"
             aria-label="Close menu"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -120,14 +120,14 @@ export const AdminLayout = () => {
         </div>
 
         {/* Navigation Links */}
-        <nav className="p-3 flex-1 overflow-y-auto">
+        <nav className="p-3 flex-1 overflow-y-auto overscroll-contain">
           <ul className="space-y-1">
             {isSuperAdmin ? (
               <>
                 <li>
                   <Link
                     to="/superadmin/dashboard"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/superadmin/dashboard')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -147,7 +147,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/superadmin/registrations"
-                    className={`flex items-center justify-between py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center justify-between py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/superadmin/registrations')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -174,7 +174,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/superadmin/payment-reviews"
-                    className={`flex items-center justify-between py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center justify-between py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/superadmin/payment-reviews')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -201,7 +201,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/superadmin/schools"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/superadmin/schools')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -221,7 +221,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/superadmin/subscriptions"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/superadmin/subscriptions')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -241,7 +241,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/superadmin/analytics"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/superadmin/analytics')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -261,7 +261,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/superadmin/reports"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/superadmin/reports')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -281,7 +281,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/superadmin/audit-logs"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/superadmin/audit-logs')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -304,7 +304,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/admin/dashboard"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/admin/dashboard')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -324,7 +324,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/admin/students"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/admin/students')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -344,7 +344,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/admin/fees"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/admin/fees')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -364,7 +364,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/admin/payments"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/admin/payments')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -384,7 +384,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/admin/analytics"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/admin/analytics')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -404,7 +404,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/admin/reports"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/admin/reports')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -424,7 +424,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/admin/subscription/history"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/admin/subscription/history')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'
@@ -444,7 +444,7 @@ export const AdminLayout = () => {
                 <li>
                   <Link
                     to="/admin/audit-logs"
-                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 py-2 px-3 rounded-xl text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
                       isActive('/admin/audit-logs')
                         ? 'bg-[#46319B] text-white font-bold shadow-sm shadow-[#46319B]/30'
                         : 'text-slate-300 hover:bg-white/5 hover:text-white'

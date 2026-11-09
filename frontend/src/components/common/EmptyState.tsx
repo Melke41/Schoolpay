@@ -20,9 +20,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex flex-col items-center justify-center text-center py-12 px-4 ${className}`}>
+    <div
+      className={`flex flex-col items-center justify-center text-center py-12 px-4 ${className}`}
+      style={{ animation: 'fade-in-up 300ms cubic-bezier(0.23, 1, 0.32, 1)' }}
+    >
       {/* FinTech Icon Framing */}
-      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-electric-50 via-blue-50 to-emerald-50 border border-electric-100/80 flex items-center justify-center shadow-subtle mb-4 text-3xl select-none">
+      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-electric-50 via-blue-50 to-emerald-50 border border-electric-100/80 flex items-center justify-center shadow-subtle mb-4 text-3xl select-none motion-reduce:transform-none">
         {typeof icon === 'string' ? (
           <span role="img" aria-label={title}>
             {icon}

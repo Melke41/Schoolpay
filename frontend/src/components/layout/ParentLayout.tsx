@@ -53,7 +53,7 @@ export const ParentLayout = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 overflow-y-auto pb-20">
+      <main className="flex-1 p-4 overflow-y-auto overscroll-contain pb-20">
         <Outlet />
       </main>
 
@@ -66,7 +66,7 @@ export const ParentLayout = () => {
           {/* Home */}
           <Link
             to="/parent/home"
-            className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-all ${
+            className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.96] motion-reduce:transform-none ${
               isActive('/parent/home')
                 ? 'text-[#46319B] font-bold bg-[#F3F2F9]'
                 : 'text-slate-500 hover:text-slate-900'
@@ -81,7 +81,7 @@ export const ParentLayout = () => {
           {/* Pay */}
           <Link
             to="/parent/pay"
-            className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-all ${
+            className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.96] motion-reduce:transform-none ${
               isActive('/parent/pay')
                 ? 'text-[#46319B] font-bold bg-[#F3F2F9]'
                 : 'text-slate-500 hover:text-slate-900'
@@ -96,7 +96,7 @@ export const ParentLayout = () => {
           {/* History */}
           <Link
             to="/parent/history"
-            className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-all ${
+            className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.96] motion-reduce:transform-none ${
               isActive('/parent/history')
                 ? 'text-[#46319B] font-bold bg-[#F3F2F9]'
                 : 'text-slate-500 hover:text-slate-900'
@@ -111,7 +111,7 @@ export const ParentLayout = () => {
           {/* Profile */}
           <Link
             to="/parent/profile"
-            className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-all ${
+            className={`flex flex-col items-center py-1.5 px-3.5 rounded-xl transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.96] motion-reduce:transform-none ${
               isActive('/parent/profile')
                 ? 'text-[#46319B] font-bold bg-[#F3F2F9]'
                 : 'text-slate-500 hover:text-slate-900'

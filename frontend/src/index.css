@@ -71,6 +71,27 @@
 }
 
 @layer base {
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --shadow-border:
+      0px 0px 0px 1px oklch(0 0 0 / 0.06),
+      0px 1px 2px -1px oklch(0 0 0 / 0.06),
+      0px 2px 4px 0px oklch(0 0 0 / 0.04);
+    --shadow-border-hover:
+      0px 0px 0px 1px oklch(0 0 0 / 0.08),
+      0px 1px 2px -1px oklch(0 0 0 / 0.08),
+      0px 2px 4px 0px oklch(0 0 0 / 0.06);
+    --image-outline: oklch(0 0 0 / 0.1);
+  }
+
+  .dark {
+    --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
+    --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+    --image-outline: oklch(1 0 0 / 0.1);
+  }
+
   html {
     scroll-behavior: smooth;
     font-family: 'Avenir Next World', 'AvenirNextWorld-Regular', 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -83,6 +104,10 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  button, a, [role="button"], [role="switch"] {
+    -webkit-tap-highlight-color: transparent;
   }
 
   /* Amharic text direction and line height */
@@ -188,11 +213,35 @@
   }
 
   .payoneer-card-hover {
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition-property: box-shadow, border-color, transform;
+    transition-duration: 200ms;
+    transition-timing-function: var(--ease-out);
   }
-  .payoneer-card-hover:hover {
-    box-shadow: 0 4px 12px rgba(0, 34, 68, 0.08), 0 20px 32px -8px rgba(15, 23, 42, 0.08);
-    border-color: #CBD5E1;
+  @media (hover: hover) and (pointer: fine) {
+    .payoneer-card-hover:hover {
+      box-shadow: 0 4px 12px rgba(0, 34, 68, 0.08), 0 20px 32px -8px rgba(15, 23, 42, 0.08);
+      border-color: #CBD5E1;
+    }
+  }
+
+  .content-image {
+    outline: 1px solid var(--image-outline);
+    outline-offset: -1px;
+  }
+
+  .card-surface {
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-border);
+    transition: box-shadow 150ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card-surface:hover {
+      box-shadow: var(--shadow-border-hover);
+    }
+  }
+
+  .overscroll-contain {
+    overscroll-behavior: contain;
   }
 
   .fintech-num {
@@ -225,4 +274,125 @@
 @keyframes marquee-reverse {
   0% { transform: translateX(-50%); }
   100% { transform: translateX(0%); }
+}
+
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0px);
+  }
+}
+
+/* ==========================================================================
+   PAYONEER MEGA-MENU ANIMATIONS & MOTION (better-ui & animate standards)
+   ========================================================================== */
+@keyframes megamenu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes megamenu-enter-reduced {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.megamenu-panel {
+  animation: megamenu-enter 190ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  will-change: transform, opacity;
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .megamenu-panel {
+    animation: megamenu-enter-reduced 190ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+    transform: none !important;
+  }
+}
+
+.megamenu-item {
+  transition-property: background-color, color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .megamenu-item:hover {
+    background-color: #F8FAFC;
+  }
+  .megamenu-item:hover .megamenu-title {
+    color: #46319B;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .megamenu-item:active {
+    transform: scale(0.96);
+  }
+  .megamenu-nav-btn:active {
+    transform: scale(0.96);
+  }
+}
+
+.megamenu-nav-btn {
+  transition-property: color, background-color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .megamenu-nav-btn:hover {
+    color: #46319B;
+    background-color: #F3F2F9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .animate-blob,
+  .animate-blob-delayed,
+  .animate-blob-slow,
+  .animate-float,
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-marquee,
+  .animate-marquee-reverse {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
 }

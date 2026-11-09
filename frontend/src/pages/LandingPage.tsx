@@ -212,7 +212,10 @@ export const LandingPage: React.FC = () => {
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white/95 backdrop-blur-xl border-b border-[#E1E7EC] px-4 pt-3 pb-6 space-y-2 animate-in slide-in-from-top-2">
+          <div
+            className="md:hidden bg-white/95 backdrop-blur-xl border-b border-[#E1E7EC] px-4 pt-3 pb-6 space-y-2 overscroll-contain origin-top motion-reduce:transform-none"
+            style={{ animation: 'modal-scale-in 200ms cubic-bezier(0.23, 1, 0.32, 1)', transformOrigin: 'top center' }}
+          >
             <a href="#platform" onClick={() => setMobileMenuOpen(false)} className="block px-3 py-2 rounded-lg text-sm font-semibold text-[#15151B]">
               {isAmharic ? 'መድረክ' : 'Platform'}
             </a>
@@ -367,7 +370,7 @@ export const LandingPage: React.FC = () => {
       <section className="bg-white border-y border-[#E1E7EC] py-6 overflow-hidden">
         <InfiniteMarquee direction="left" speed={28}>
           {/* Telebirr / Ethio Telecom */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#0072BC] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               tb
             </span>
@@ -377,7 +380,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Commercial Bank of Ethiopia */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#6C2D82] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               CBE
             </span>
@@ -387,7 +390,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Bank of Abyssinia */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#F58220] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               BOA
             </span>
@@ -397,7 +400,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Awash Bank */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#005A9C] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               AB
             </span>
@@ -407,7 +410,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Dashen Bank / Amole */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#1B365D] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               DB
             </span>
@@ -417,7 +420,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Africa's Talking */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#F59E0B] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               AT
             </span>
@@ -427,7 +430,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* National Bank of Ethiopia */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#059669] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               NBE
             </span>
@@ -437,7 +440,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Supabase PostgreSQL RLS */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#3ECF8E] text-[#15151B] flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               ⚡
             </span>
@@ -447,7 +450,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* OpenPDF Invoices */}
-          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-all duration-300 shrink-0">
+          <div className="flex items-center gap-2.5 px-8 grayscale hover:grayscale-0 opacity-70 hover:opacity-100 transition-[filter,opacity] duration-200 ease-out shrink-0">
             <span className="w-7 h-7 rounded-lg bg-[#46319B] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
               PDF
             </span>
@@ -494,9 +497,9 @@ export const LandingPage: React.FC = () => {
                   setSimRail('telebirr');
                   resetSimulation();
                 }}
-                className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 border transition-all ${
+                className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 border transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                   simRail === 'telebirr'
-                    ? 'bg-telebirr text-white border-telebirr shadow-md scale-105'
+                    ? 'bg-telebirr text-white border-telebirr shadow-md'
                     : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                 }`}
               >
@@ -510,9 +513,9 @@ export const LandingPage: React.FC = () => {
                   setSimRail('cbe');
                   resetSimulation();
                 }}
-                className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 border transition-all ${
+                className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 border transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                   simRail === 'cbe'
-                    ? 'bg-cbe text-white border-cbe shadow-md scale-105'
+                    ? 'bg-cbe text-white border-cbe shadow-md'
                     : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                 }`}
               >
@@ -526,9 +529,9 @@ export const LandingPage: React.FC = () => {
                   setSimRail('cash');
                   resetSimulation();
                 }}
-                className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 border transition-all ${
+                className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 border transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                   simRail === 'cash'
-                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-md scale-105'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
                     : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
                 }`}
               >
@@ -563,8 +566,9 @@ export const LandingPage: React.FC = () => {
                     </Button>
                     {simStep > 0 && (
                       <button
+                        type="button"
                         onClick={resetSimulation}
-                        className="px-3 py-2 rounded-xl bg-[#F3F2F9] text-slate-700 hover:bg-[#E1E7EC] text-xs font-semibold"
+                        className="px-3 py-2 rounded-xl bg-[#F3F2F9] text-slate-700 hover:bg-[#E1E7EC] text-xs font-semibold transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
                       >
                         Reset
                       </button>
@@ -643,7 +647,10 @@ export const LandingPage: React.FC = () => {
 
                 {/* Simulated Digital Receipt Output (Reveals on Step 4) */}
                 {simStep === 4 && (
-                  <div className="bg-[#F8F7FC] text-[#15151B] rounded-2xl p-5 shadow-lg border border-[#E1E7EC] animate-in fade-in slide-in-from-bottom-3 duration-400 space-y-4">
+                  <div
+                    className="bg-[#F8F7FC] text-[#15151B] rounded-2xl p-5 shadow-lg border border-[#E1E7EC] space-y-4"
+                    style={{ animation: 'fade-in-up 250ms cubic-bezier(0.23, 1, 0.32, 1)' }}
+                  >
                     <div className="flex items-center justify-between border-b border-[#E1E7EC] pb-3">
                       <div className="flex items-center gap-2">
                         <SchoolPayLogo variant="dark" size="sm" />
@@ -987,7 +994,7 @@ export const LandingPage: React.FC = () => {
                             key={color}
                             type="button"
                             onClick={() => setReceiptBrandColor(color)}
-                            className={`w-7 h-7 rounded-full transition-transform ${
+                            className={`w-7 h-7 rounded-full transition-transform duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                               receiptBrandColor === color ? 'scale-125 ring-2 ring-offset-2 ring-slate-400' : 'hover:scale-110'
                             }`}
                             style={{ backgroundColor: color }}
@@ -1148,8 +1155,8 @@ export const LandingPage: React.FC = () => {
                   >
                     <span>{isAmharic ? faq.q_am : faq.q_en}</span>
                     <span
-                      className={`w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 bg-electric-100 text-electric-600' : ''
+                      className={`w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center shrink-0 transition-transform duration-200 ease-out ${
+                        isOpen ? 'rotate-180 bg-[#F3F2F9] text-[#46319B]' : ''
                       }`}
                     >
                       ↓
@@ -1157,7 +1164,10 @@ export const LandingPage: React.FC = () => {
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-200/50 pt-3 animate-in fade-in duration-200">
+                    <div
+                      className="px-5 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-200/50 pt-3"
+                      style={{ animation: 'fade-in-up 200ms cubic-bezier(0.23, 1, 0.32, 1)' }}
+                    >
                       {isAmharic ? faq.a_am : faq.a_en}
                     </div>
                   )}

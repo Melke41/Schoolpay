@@ -76,9 +76,12 @@ export const InstallPrompt: React.FC = () => {
   if (!showBanner || dismissed) return null;
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 z-50 bg-white rounded-xl shadow-xl border border-blue-100 p-4 mx-auto max-w-[430px] animate-fade-in">
+    <div
+      className="fixed bottom-20 left-4 right-4 z-50 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-4 mx-auto max-w-[430px]"
+      style={{ animation: 'modal-scale-in 200ms cubic-bezier(0.23, 1, 0.32, 1)' }}
+    >
       <div className="flex items-start gap-3">
-        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shrink-0 shadow-xs">
+        <div className="w-12 h-12 bg-[#46319B] rounded-xl flex items-center justify-center shrink-0 shadow-xs">
           <span className="text-white text-xl">💳</span>
         </div>
         <div className="flex-1">
@@ -92,7 +95,7 @@ export const InstallPrompt: React.FC = () => {
         <button
           type="button"
           onClick={handleDismiss}
-          className="text-gray-400 hover:text-gray-600 text-lg leading-none cursor-pointer"
+          className="text-gray-400 hover:text-gray-600 text-lg leading-none cursor-pointer p-1 rounded-full enabled:active:scale-[0.96] transition-transform duration-150"
           aria-label="Close"
         >
           ✕
@@ -102,14 +105,14 @@ export const InstallPrompt: React.FC = () => {
         <button
           type="button"
           onClick={handleDismiss}
-          className="flex-1 py-2 text-sm text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer"
+          className="flex-1 py-2 text-sm text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 transition-[background-color,border-color] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer font-medium"
         >
           {t('notNow')}
         </button>
         <button
           type="button"
           onClick={handleInstall}
-          className="flex-1 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition cursor-pointer"
+          className="flex-1 py-2 text-sm text-white bg-[#46319B] hover:bg-[#382580] rounded-xl font-medium transition-[background-color] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer shadow-xs"
         >
           {t('install')}
         </button>

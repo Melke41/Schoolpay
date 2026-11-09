@@ -299,9 +299,9 @@ export const PayoneerHeroCarousel: React.FC<PayoneerHeroCarouselProps> = ({
                 transform: transformStyle,
                 opacity: opacityStyle,
                 zIndex: zIndexStyle,
-                transition: 'all 600ms cubic-bezier(0.16, 1, 0.3, 1)',
+                transition: 'opacity 300ms cubic-bezier(0.23, 1, 0.32, 1), transform 300ms cubic-bezier(0.23, 1, 0.32, 1)',
               }}
-              className={`absolute top-0 w-full max-w-[360px] sm:max-w-[384px] bg-white rounded-3xl p-6 border border-[#E1E7EC] shadow-[0_16px_48px_rgba(21,21,27,0.12)] space-y-4 ${
+              className={`absolute top-0 w-full max-w-[360px] sm:max-w-[384px] bg-white rounded-3xl p-6 border border-[#E1E7EC] shadow-[0_16px_48px_rgba(21,21,27,0.12)] space-y-4 motion-reduce:transform-none ${
                 !isActive ? 'cursor-pointer hover:opacity-60' : ''
               }`}
             >
@@ -321,7 +321,7 @@ export const PayoneerHeroCarousel: React.FC<PayoneerHeroCarouselProps> = ({
                     e.stopPropagation();
                     setActiveIndex((prev) => (prev + 1) % cards.length);
                   }}
-                  className="w-8 h-8 rounded-full border border-[#E1E7EC] hover:border-[#46319B] hover:bg-[#F3F2F9] text-[#15151B] hover:text-[#46319B] flex items-center justify-center shrink-0 transition-colors"
+                  className="w-8 h-8 rounded-full border border-[#E1E7EC] hover:border-[#46319B] hover:bg-[#F3F2F9] text-[#15151B] hover:text-[#46319B] flex items-center justify-center shrink-0 transition-[background-color,border-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none"
                   aria-label="Next use case"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -346,7 +346,7 @@ export const PayoneerHeroCarousel: React.FC<PayoneerHeroCarouselProps> = ({
             type="button"
             onClick={() => setActiveIndex(i)}
             aria-label={`Jump to card ${i + 1}`}
-            className={`transition-all duration-300 rounded-full ${
+            className={`transition-[width,background-color] duration-150 ease-out rounded-full ${
               activeIndex === i
                 ? 'w-6 h-2 bg-[#46319B]'
                 : 'w-2 h-2 bg-slate-300 hover:bg-slate-400'
