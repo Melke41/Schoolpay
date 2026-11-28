@@ -60,8 +60,9 @@ describe('LoginPage', () => {
   it('resolves ?tab=parent to the Parent login form', () => {
     renderLoginPage('/login?tab=parent');
 
-    expect(screen.getByText(/4-Digit PIN/i)).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText(/Enter your password/i)).not.toBeInTheDocument();
+    expect(screen.getByText('pin')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'login' })).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('••••••••')).not.toBeInTheDocument();
   });
 
   it('validates admin login required fields and Ethiopian phone format before calling API', async () => {
@@ -69,19 +70,21 @@ describe('LoginPage', () => {
     renderLoginPage('/login?tab=admin');
 
     const submitBtn = screen.getByRole('button', { name: /Sign In/i });
+    const form = submitBtn.closest('form')!;
+    form.noValidate = true;
     await user.click(submitBtn);
 
     expect(screen.getByText('Phone number and password are required')).toBeInTheDocument();
     expect(authApi.loginAdmin).not.toHaveBeenCalled();
 
-    const phoneInput = screen.getByPlaceholderText('0911 234 567');
+    const phoneInput = screen.getByPlaceholderText('09XXXXXXXX or 07XXXXXXXX');
     const passwordInput = screen.getByPlaceholderText('••••••••');
     await user.type(phoneInput, '12345');
     await user.type(passwordInput, 'secret123');
     await user.click(submitBtn);
 
     expect(authApi.loginAdmin).not.toHaveBeenCalled();
-    expect(screen.getByText(/Ethiopian phone/i)).toBeInTheDocument();
+    expect(screen.getByText(/Invalid phone\. Use format:/i)).toBeInTheDocument();
   });
 
   it('submits valid admin credentials and navigates to school admin dashboard', async () => {
@@ -100,7 +103,7 @@ describe('LoginPage', () => {
 
     renderLoginPage('/login?tab=admin');
 
-    await user.type(screen.getByPlaceholderText('0911 234 567'), '0911223344');
+    await user.type(screen.getByPlaceholderText('09XXXXXXXX or 07XXXXXXXX'), '0911223344');
     await user.type(screen.getByPlaceholderText('••••••••'), 'password123');
     await user.click(screen.getByRole('button', { name: /Sign In/i }));
 
@@ -115,13 +118,15 @@ describe('LoginPage', () => {
     const user = userEvent.setup();
     renderLoginPage('/login?tab=parent');
 
-    const submitBtn = screen.getByRole('button', { name: /Sign In/i });
+    const submitBtn = screen.getByRole('button', { name: 'login' });
+    const form = submitBtn.closest('form')!;
+    form.noValidate = true;
     await user.click(submitBtn);
 
     expect(screen.getByText('Phone number is required')).toBeInTheDocument();
     expect(authApi.loginParent).not.toHaveBeenCalled();
 
-    await user.type(screen.getByPlaceholderText('0911 234 567'), '0911223344');
+    await user.type(screen.getByPlaceholderText('09XXXXXXXX or 07XXXXXXXX'), '0911223344');
     await user.click(submitBtn);
 
     expect(screen.getByText('PIN must be exactly 4 digits')).toBeInTheDocument();

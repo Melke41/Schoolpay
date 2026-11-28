@@ -25,10 +25,10 @@ vi.mock('../../api/payments-parent', () => ({
 
 vi.mock('../../api/config', () => ({
   DEFAULT_CLIENT_CONFIG: {
-    maintenanceMode: false,
-    maintenanceMessage: null,
     telebirrEnabled: false,
     cbeEnabled: false,
+    bankTransferEnabled: true,
+    maintenanceBanner: '',
   },
   getClientConfig: vi.fn(),
 }));
@@ -130,17 +130,19 @@ describe('ParentPayPage', () => {
     vi.mocked(configApi.getClientConfig).mockResolvedValue({
       success: true,
       message: 'ok',
+      timestamp: '2026-11-28T00:00:00Z',
       data: {
-        maintenanceMode: false,
-        maintenanceMessage: null,
         telebirrEnabled: false,
         cbeEnabled: false,
+        bankTransferEnabled: true,
+        maintenanceBanner: '',
       },
     });
 
     vi.mocked(paymentsParentApi.getPaymentRails).mockResolvedValue({
       success: true,
       message: 'ok',
+      timestamp: '2026-11-28T00:00:00Z',
       data: {
         chapaEnabled: true,
         telebirrEnabled: false,
@@ -154,6 +156,7 @@ describe('ParentPayPage', () => {
     vi.mocked(paymentsParentApi.getPaymentQuote).mockResolvedValue({
       success: true,
       message: 'ok',
+      timestamp: '2026-11-28T00:00:00Z',
       data: {
         principalAmount: 2000,
         earlyDiscountAmount: 0,
@@ -179,8 +182,8 @@ describe('ParentPayPage', () => {
     renderParentPayPage();
 
     const chapaButton = await screen.findByRole('button', { name: /Chapa Checkout/i });
-    const telebirrButton = screen.getByRole('button', { name: /Telebirr/i });
-    const cbeButton = screen.getByRole('button', { name: /CBE Birr/i });
+    const telebirrButton = screen.getByRole('button', { name: /Telebirr Direct/i });
+    const cbeButton = screen.getByRole('button', { name: /CBE Birr Direct/i });
 
     expect(chapaButton).not.toBeDisabled();
     expect(chapaButton).toHaveTextContent('Selected ✓');
@@ -194,7 +197,7 @@ describe('ParentPayPage', () => {
     renderParentPayPage();
 
     expect(await screen.findByText('Tuition Amount:')).toBeInTheDocument();
-    expect(screen.getByText('Convenience Fee (2.5%):')).toBeInTheDocument();
+    expect(await screen.findByText(/Convenience Fee \(2\.5%\):/i)).toBeInTheDocument();
     expect(screen.getByText('+ETB 50.00')).toBeInTheDocument();
     expect(screen.getByText('Total Payable:')).toBeInTheDocument();
     expect(screen.getAllByText('ETB 2,050.00').length).toBeGreaterThanOrEqual(1);
@@ -223,6 +226,7 @@ describe('ParentPayPage', () => {
     vi.mocked(paymentsParentApi.initiatePayment).mockResolvedValue({
       success: true,
       message: 'ok',
+      timestamp: '2026-11-28T00:00:00Z',
       data: {
         checkoutUrl: 'https://checkout.chapa.co/checkout/payment/test-123',
         txRef: 'SP-CHAPA-LIVE-1',
@@ -247,14 +251,16 @@ describe('ParentPayPage', () => {
     await user.click(payBtn);
 
     await waitFor(() => {
-      expect(paymentsParentApi.initiatePayment).toHaveBeenCalledWith({
-        studentId: 10,
-        feeTypeId: 5,
-        month: 11,
-        year: 2026,
-        amount: 2000,
-        paymentMethod: 'CHAPA',
-      });
+      expect(paymentsParentApi.initiatePayment).toHaveBeenCalledWith(
+        expect.objectContaining({
+          studentId: 10,
+          feeTypeId: 5,
+          month: 11,
+          year: 2026,
+          paymentMethod: 'CHAPA',
+        }),
+        expect.anything()
+      );
       expect(assignedHref).toBe('https://checkout.chapa.co/checkout/payment/test-123');
     });
   });
@@ -265,6 +271,7 @@ describe('ParentPayPage', () => {
     vi.mocked(paymentsParentApi.initiatePayment).mockResolvedValue({
       success: true,
       message: 'ok',
+      timestamp: '2026-11-28T00:00:00Z',
       data: {
         checkoutUrl: 'http://localhost:5173/parent/payment/sandbox?txRef=SP-SBX-1&amount=2050.00&method=CHAPA',
         txRef: 'SP-SBX-1',

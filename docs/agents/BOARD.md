@@ -3,7 +3,7 @@
 **Last Updated:** 2026-11-28  
 **Lead Engineer Baseline Run (`phase12-step1`):**
 - Backend tests (`cd backend && ./mvnw test -q`): **333 tests run, 0 failures, 0 errors, 0 skipped** (across 69 `.java` test files / 328 `@Test` declarations).
-- Post-merge verification (`SEC-01`, `QA-01`, `OPS-01`, `REL-01`, `PAY-01` + Lead shared-file serialization): **350 tests run, 0 failures, 0 errors, 0 skipped**.
+- Post-merge verification (`SEC-01`, `QA-01`, `OPS-01`, `REL-01`, `PAY-01`, `QA-02` + Lead shared-file serialization): **359 backend tests run, 0 failures, 0 errors, 0 skipped** across **71** Surefire suites; **8/8 frontend Vitest tests passed** (`LoginPage.test.tsx`, `ParentPayPage.test.tsx`).
 - Frontend baseline (`cd frontend && npm ci --no-audit && npx tsc --noEmit && npm run build`): **0 TypeScript errors**, Vite entry bundle **156.68 kB** (`38.10 kB` gzip) after route splitting.
 - Frontend `npm audit --audit-level=high`: **0 high/critical advisories** (11 high advisories resolved via `npm audit fix`; 4 moderate dev-only advisories remain in `vite-plugin-pwa`/`workbox-build`).
 
@@ -27,7 +27,7 @@
 | **OPS-01** | DevOps | `agent/devops/pipeline-hardening` | `MERGED` | — | Removed `\|\| true` from OWASP CI check, added frontend audit job, gated CD on CI pass, immutable SHA tags, bounded health-check + rollback. |
 | **REL-01** | Reliability | `agent/reliability/perf-baseline` | `MERGED` | — | Created `perf/` suite, ran live smoke benchmarks (`1,614 req/s` on `/api/health`), hardened `SchedulerConfig`/`AsyncConfig`/`AdvisoryLockService`, queued HikariCP + `V15` indexes. |
 | **PAY-01** | Payments | `agent/payments/chapa-adapter` | `MERGED` | Step 1 answered | Implemented `ChapaGatewayAdapter` + `ChapaPaymentService`, `ADDED_TO_PARENT` commission pass-through, single-merchant model, disabled Telebirr/CBE active initiation, updated `ParentPayPage.tsx` & `ParentPaymentResultPage.tsx`. |
-| **QA-02** | QA | `agent/qa/chapa-tests` | `IN-PROGRESS` | `PAY-01` contract published | Unit & integration tests for Chapa initiation, convenience fee (`ADDED_TO_PARENT`), webhook signature verify, replay, amount mismatch, disabled Telebirr/CBE rails + frontend Vitest tests (`LoginPage`, `ParentPayPage`). |
+| **QA-02** | QA | `agent/qa/chapa-tests` | `MERGED` | `PAY-01` contract published | Added 9 backend Chapa unit/IT tests (`ChapaGatewayAdapterTest`, `ChapaPaymentFlowIT`) + `happy-dom` Vitest suite (8 tests in `LoginPage.test.tsx`, `ParentPayPage.test.tsx`). |
 
 ---
 
@@ -38,7 +38,7 @@
 | **REQ-REL-01** | Reliability (`REL-01`) | `application*.properties` | HikariCP `max-pool-size` (`3→10` default, `15` staging, `25` prod), `open-in-view=false`, Caffeine `maximumSize=2000`. | `MERGED` (`b7baa0a`) |
 | **REQ-REL-02** | Reliability (`REL-01`) | `V15__reliability_indexes.sql` | Add 9 composite indexes for `payments`, `students`, `student_charges`, `audit_logs`. | `MERGED` (`b7baa0a`) |
 | **REQ-QA-01** | QA (`QA-01`) | `frontend/package.json`, `backend/pom.xml` | Install `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`; add `jacoco-maven-plugin`. | `MERGED` (`b7baa0a`) |
-| **REQ-PAY-01** | Payments (`PAY-01`) | `SecurityConfig.java`, `application*.properties` | Permit `POST /api/payments/webhook/chapa` and `/api/payments/sandbox/confirm/chapa/**`; add `payment.telebirr.enabled`, `payment.cbe.enabled`, `payment.chapa.*`. | `APPLIED` (verifying) |
+| **REQ-PAY-01** | Payments (`PAY-01`) | `SecurityConfig.java`, `application*.properties` | Permit `POST /api/payments/webhook/chapa` and `/api/payments/sandbox/confirm/chapa/**`; add `payment.telebirr.enabled`, `payment.cbe.enabled`, `payment.chapa.*`. | `MERGED` (`37d7723`) |
 
 ---
 
