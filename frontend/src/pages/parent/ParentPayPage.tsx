@@ -326,7 +326,7 @@ export const ParentPayPage: React.FC = () => {
       </div>
 
       {/* Maintenance / Operations Banner */}
-      {clientConfig.maintenanceBanner.trim().length > 0 && (
+      {(clientConfig.maintenanceBanner ?? '').trim().length > 0 && (
         <div
           role="status"
           className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-900"
@@ -473,7 +473,7 @@ export const ParentPayPage: React.FC = () => {
                     ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
                     : paymentMethod === 'TELEBIRR'
                       ? 'border-telebirr bg-telebirr-light/50 ring-4 ring-telebirr/15 shadow-card cursor-pointer'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 cursor-pointer'
+                      : 'border-slate-200 bg-white [@media(hover:hover)]:hover:bg-slate-50 cursor-pointer'
                 }`}
               >
                 <div className="w-10 h-10 rounded-xl bg-telebirr text-white font-bold flex items-center justify-center text-xs shadow-xs">
@@ -509,7 +509,7 @@ export const ParentPayPage: React.FC = () => {
                     ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
                     : paymentMethod === 'CBE'
                       ? 'border-cbe bg-cbe-light/50 ring-4 ring-cbe/15 shadow-card cursor-pointer'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 cursor-pointer'
+                      : 'border-slate-200 bg-white [@media(hover:hover)]:hover:bg-slate-50 cursor-pointer'
                 }`}
               >
                 <div className="w-10 h-10 rounded-xl bg-cbe text-white font-bold flex items-center justify-center text-xs shadow-xs">
