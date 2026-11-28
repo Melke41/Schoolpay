@@ -47,9 +47,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                 // Webhooks verify gateway signatures; sandbox endpoints fail closed (404) when sandbox-mode=false in prod
                 .requestMatchers(HttpMethod.POST,
+                    "/api/payments/webhook/chapa",
                     "/api/payments/webhook/telebirr",
                     "/api/payments/webhook/cbe",
                     "/api/payments/sandbox/confirm/**",
+                    "/api/payments/sandbox/confirm/chapa/**",
                     "/api/payments/sandbox/confirm/cbe/**",
                     "/api/admin/subscription/payment/webhook",
                     "/api/admin/subscription/payment/sandbox/confirm/**").permitAll()
