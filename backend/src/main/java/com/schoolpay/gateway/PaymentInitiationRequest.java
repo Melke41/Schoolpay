@@ -24,4 +24,8 @@ public class PaymentInitiationRequest {
     private String returnUrl;
     private String notifyUrl;
     private String paymentMethod;
+    private String customerEmail;
+    private String customerFirstName;
+    private String customerLastName;
+    private String customerPhone;
 }

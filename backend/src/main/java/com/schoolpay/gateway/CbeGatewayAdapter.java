@@ -39,6 +39,9 @@ public class CbeGatewayAdapter implements PaymentGatewayAdapter {
 
     @Override
     public PaymentInitResult initiate(PaymentInitiationRequest request) {
+        if (!paymentConfig.isCbeEnabled()) {
+            throw new IllegalStateException("CBE Birr direct checkout is currently disabled. Please pay using Chapa.");
+        }
         boolean sandbox = paymentConfig.isCbeSandboxMode();
         String checkoutUrl;
 

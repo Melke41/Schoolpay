@@ -37,6 +37,9 @@ public class TelebirrGatewayAdapter implements PaymentGatewayAdapter {
 
     @Override
     public PaymentInitResult initiate(PaymentInitiationRequest request) {
+        if (!paymentConfig.isTelebirrEnabled()) {
+            throw new IllegalStateException("Telebirr direct checkout is currently disabled. Please pay using Chapa.");
+        }
         boolean sandbox = paymentConfig.isSandboxMode();
         String checkoutUrl;
 

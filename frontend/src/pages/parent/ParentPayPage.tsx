@@ -2,13 +2,32 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getParentDashboard, getParentStudentFeeStatus } from '../../api/parent';
-import { initiatePayment, sandboxConfirm, sandboxConfirmCbe, checkPaymentStatus } from '../../api/payments-parent';
+import {
+  initiatePayment,
+  sandboxConfirm,
+  sandboxConfirmCbe,
+  sandboxConfirmChapa,
+  checkPaymentStatus,
+  getPaymentRails,
+  getPaymentQuote,
+  type PaymentMethod,
+  type PaymentRailsResponse,
+} from '../../api/payments-parent';
 import { getClientConfig, DEFAULT_CLIENT_CONFIG, type ClientConfigResponse } from '../../api/config';
 import type { FeeStatusItem } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton } from '../../components/common';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { formatBillingPeriod } from '../../utils/calendar';
 import { showError, getErrorMessage } from '../../utils/toast';
+
+const DEFAULT_PAYMENT_RAILS: PaymentRailsResponse = {
+  chapaEnabled: true,
+  telebirrEnabled: false,
+  cbeEnabled: false,
+  chapaSandboxMode: true,
+  chapaDefaultFeePercent: 2.5,
+  chapaDefaultFeeFlat: 0,
+};
 
 export const ParentPayPage: React.FC = () => {
   const navigate = useNavigate();
@@ -62,13 +81,21 @@ export const ParentPayPage: React.FC = () => {
     }
   }, [unpaidFees, paramFeeTypeId, selectedFeeTypeId]);
 
-  // Payment method state
-  const [paymentMethod, setPaymentMethod] = useState<'TELEBIRR' | 'CBE'>('TELEBIRR');
+  // Payment method state (Chapa is primary active checkout rail)
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CHAPA');
 
-  // Query live client config (rail toggles & maintenance banner) with safe fallback defaults
+  // Query live client config (maintenance banner & global toggles) with safe fallback defaults
   const { data: clientConfigResponse } = useQuery({
     queryKey: ['client-config'],
     queryFn: getClientConfig,
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+  // Query active payment rails & Chapa convenience fee defaults
+  const { data: paymentRailsResponse } = useQuery({
+    queryKey: ['payment-rails'],
+    queryFn: getPaymentRails,
     staleTime: 60_000,
     retry: 1,
   });
@@ -78,16 +105,34 @@ export const ParentPayPage: React.FC = () => {
     ...(clientConfigResponse?.data ?? {}),
   };
 
+  const paymentRails: PaymentRailsResponse = {
+    ...DEFAULT_PAYMENT_RAILS,
+    ...(paymentRailsResponse?.data ?? {}),
+  };
+
+  const chapaEnabled = paymentRails.chapaEnabled;
+  const telebirrEnabled = paymentRails.telebirrEnabled && clientConfig.telebirrEnabled;
+  const cbeEnabled = paymentRails.cbeEnabled && clientConfig.cbeEnabled;
+
   const isSelectedRailEnabled =
-    paymentMethod === 'TELEBIRR' ? clientConfig.telebirrEnabled : clientConfig.cbeEnabled;
+    paymentMethod === 'CHAPA'
+      ? chapaEnabled
+      : paymentMethod === 'TELEBIRR'
+        ? telebirrEnabled
+        : cbeEnabled;
 
   useEffect(() => {
-    if (paymentMethod === 'TELEBIRR' && !clientConfig.telebirrEnabled && clientConfig.cbeEnabled) {
-      setPaymentMethod('CBE');
-    } else if (paymentMethod === 'CBE' && !clientConfig.cbeEnabled && clientConfig.telebirrEnabled) {
-      setPaymentMethod('TELEBIRR');
+    if (paymentMethod === 'TELEBIRR' && !telebirrEnabled) {
+      if (chapaEnabled) setPaymentMethod('CHAPA');
+      else if (cbeEnabled) setPaymentMethod('CBE');
+    } else if (paymentMethod === 'CBE' && !cbeEnabled) {
+      if (chapaEnabled) setPaymentMethod('CHAPA');
+      else if (telebirrEnabled) setPaymentMethod('TELEBIRR');
+    } else if (paymentMethod === 'CHAPA' && !chapaEnabled) {
+      if (telebirrEnabled) setPaymentMethod('TELEBIRR');
+      else if (cbeEnabled) setPaymentMethod('CBE');
     }
-  }, [paymentMethod, clientConfig.telebirrEnabled, clientConfig.cbeEnabled]);
+  }, [paymentMethod, chapaEnabled, telebirrEnabled, cbeEnabled]);
 
   // Network online/offline state
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -107,6 +152,8 @@ export const ParentPayPage: React.FC = () => {
   const [sandboxModalOpen, setSandboxModalOpen] = useState(false);
   const [activeTxRef, setActiveTxRef] = useState<string | null>(null);
   const [activeAmount, setActiveAmount] = useState<number>(0);
+  const [activePrincipalAmount, setActivePrincipalAmount] = useState<number>(0);
+  const [activePlatformFeeAmount, setActivePlatformFeeAmount] = useState<number>(0);
   const [isConfirmingSandbox, setIsConfirmingSandbox] = useState(false);
   const [pollingStatusText, setPollingStatusText] = useState('');
 
@@ -131,9 +178,62 @@ export const ParentPayPage: React.FC = () => {
   const allowPartial = Boolean(feeStatus?.allowPartialPayments);
   const minPartial = feeStatus?.minPartialAmount || 1;
 
-  const effectiveAmountToPay = payPartMode && customAmount
-    ? Number(customAmount) || 0
-    : remainingBalance;
+  const parsedCustomAmount = payPartMode && customAmount ? parseFloat(customAmount) : undefined;
+  const effectiveAmountToPay =
+    parsedCustomAmount !== undefined && !isNaN(parsedCustomAmount)
+      ? parsedCustomAmount
+      : remainingBalance;
+
+  const isQuoteAmountValid =
+    !payPartMode ||
+    (parsedCustomAmount !== undefined &&
+      !isNaN(parsedCustomAmount) &&
+      parsedCustomAmount >= minPartial &&
+      parsedCustomAmount <= remainingBalance);
+
+  // Authoritative backend fee quote (principal + Chapa convenience fee + total payable)
+  const { data: quoteResponse, isFetching: isQuoteFetching } = useQuery({
+    queryKey: [
+      'payment-quote',
+      selectedStudentId,
+      selectedFeeTypeId,
+      feeStatus?.currentMonth,
+      feeStatus?.currentYear,
+      payPartMode ? customAmount : 'FULL',
+      paymentMethod,
+    ],
+    queryFn: () =>
+      getPaymentQuote({
+        studentId: selectedStudentId!,
+        feeTypeId: selectedFeeTypeId!,
+        month: feeStatus!.currentMonth,
+        year: feeStatus!.currentYear,
+        amount: payPartMode && parsedCustomAmount ? parsedCustomAmount : undefined,
+        paymentMethod,
+      }),
+    enabled:
+      selectedStudentId !== null &&
+      selectedFeeTypeId !== null &&
+      !!feeStatus &&
+      !!selectedFee &&
+      isQuoteAmountValid &&
+      effectiveAmountToPay > 0,
+    staleTime: 15_000,
+    retry: 1,
+  });
+
+  const quote = quoteResponse?.data;
+  const fallbackConvenienceFee =
+    paymentMethod === 'CHAPA'
+      ? Math.round(
+          (paymentRails.chapaDefaultFeeFlat +
+            (effectiveAmountToPay * paymentRails.chapaDefaultFeePercent) / 100) *
+            100
+        ) / 100
+      : 0;
+  const tuitionPrincipalAmount = quote?.principalAmount ?? effectiveAmountToPay;
+  const convenienceFeeAmount = quote?.platformFeeAmount ?? fallbackConvenienceFee;
+  const totalPayableAmount = quote?.grossAmount ?? tuitionPrincipalAmount + convenienceFeeAmount;
 
   const formatCurrency = (val: number | undefined | null) => {
     return Number(val || 0).toLocaleString(undefined, {
@@ -142,16 +242,24 @@ export const ParentPayPage: React.FC = () => {
     });
   };
 
+  const getMethodDisplayName = (method: PaymentMethod) => {
+    if (method === 'CHAPA') return 'Chapa';
+    if (method === 'TELEBIRR') return 'Telebirr';
+    return 'CBE Birr';
+  };
+
   const initiateMutation = useMutation({
     mutationFn: initiatePayment,
     onSuccess: (resp) => {
       const data = resp.data;
       if (data.sandboxMode) {
         setActiveTxRef(data.txRef);
+        setActivePrincipalAmount(data.amount);
+        setActivePlatformFeeAmount(data.platformFeeAmount ?? 0);
         setActiveAmount(data.grossAmount != null ? data.grossAmount : data.amount);
         setSandboxModalOpen(true);
       } else {
-        // Real payment redirection
+        // Real Chapa / gateway hosted checkout redirection
         window.location.href = data.checkoutUrl;
       }
     },
@@ -217,11 +325,13 @@ export const ParentPayPage: React.FC = () => {
   const handleConfirmSandbox = async () => {
     if (!activeTxRef) return;
     setIsConfirmingSandbox(true);
-    const providerName = paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr';
+    const providerName = getMethodDisplayName(paymentMethod);
     setPollingStatusText(`Sending confirmation to ${providerName}...`);
 
     try {
-      if (paymentMethod === 'TELEBIRR') {
+      if (paymentMethod === 'CHAPA') {
+        await sandboxConfirmChapa(activeTxRef);
+      } else if (paymentMethod === 'TELEBIRR') {
         await sandboxConfirm(activeTxRef);
       } else {
         await sandboxConfirmCbe(activeTxRef);
@@ -444,12 +554,12 @@ export const ParentPayPage: React.FC = () => {
         )}
       </div>
 
-      {/* Payment Method Selector (Payoneer FinTech Wallet Rails) */}
+      {/* Payment Method Selector */}
       {unpaidFees.length > 0 && (() => {
         const disabledRails = [
-          !clientConfig.telebirrEnabled && (language === 'am' ? 'ቴሌብር (Telebirr)' : 'Telebirr'),
-          !clientConfig.cbeEnabled && (language === 'am' ? 'CBE ብር (CBE Birr)' : 'CBE Birr'),
-          !clientConfig.bankTransferEnabled && (language === 'am' ? 'የባንክ ዝውውር (Bank Transfer)' : 'Bank Transfer'),
+          !chapaEnabled && 'Chapa',
+          !telebirrEnabled && (language === 'am' ? 'ቴሌብር (Telebirr Direct)' : 'Telebirr Direct'),
+          !cbeEnabled && (language === 'am' ? 'CBE ብር (CBE Birr Direct)' : 'CBE Birr Direct'),
         ].filter(Boolean) as string[];
 
         return (
@@ -457,19 +567,72 @@ export const ParentPayPage: React.FC = () => {
             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
               {t('paymentMethod')}
             </label>
+
+            {/* Primary Active Rail: Chapa Hosted Checkout */}
+            <button
+              type="button"
+              disabled={!chapaEnabled}
+              aria-disabled={!chapaEnabled}
+              onClick={() => {
+                if (chapaEnabled) {
+                  setPaymentMethod('CHAPA');
+                }
+              }}
+              className={`w-full mb-3 p-4 rounded-2xl border-2 flex items-center justify-between gap-3 transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-out enabled:active:scale-[0.98] motion-reduce:transform-none ${
+                !chapaEnabled
+                  ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                  : paymentMethod === 'CHAPA'
+                    ? 'border-emerald-600 bg-emerald-50/70 ring-4 ring-emerald-500/15 shadow-card cursor-pointer'
+                    : 'border-slate-200 bg-white [@media(hover:hover)]:hover:bg-slate-50 cursor-pointer'
+              }`}
+            >
+              <div className="flex items-center gap-3 text-left">
+                <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-sm shadow-xs shrink-0">
+                  CH
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-sm text-navy-900">Chapa Checkout</span>
+                    {chapaEnabled && (
+                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        {language === 'am' ? 'የሚመከር' : 'Recommended'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {language === 'am'
+                      ? 'በቴሌብር፣ CBE ብር፣ አዋሽ፣ አቢሲኒያ እና ባንክ ካርዶች ይክፈሉ'
+                      : 'Pay via Telebirr, CBE Birr, M-Pesa, Bank or Card'}
+                  </p>
+                </div>
+              </div>
+              {!chapaEnabled ? (
+                <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full shrink-0">
+                  {language === 'am' ? 'ለጊዜው አይገኝም' : 'Unavailable'}
+                </span>
+              ) : (
+                paymentMethod === 'CHAPA' && (
+                  <span className="text-[10px] font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-full shrink-0">
+                    Selected ✓
+                  </span>
+                )
+              )}
+            </button>
+
+            {/* Legacy Direct Rails (kept visible as disabled when off) */}
             <div className="grid grid-cols-2 gap-3">
-              {/* Telebirr Button */}
+              {/* Telebirr Direct Button */}
               <button
                 type="button"
-                disabled={!clientConfig.telebirrEnabled}
-                aria-disabled={!clientConfig.telebirrEnabled}
+                disabled={!telebirrEnabled}
+                aria-disabled={!telebirrEnabled}
                 onClick={() => {
-                  if (clientConfig.telebirrEnabled) {
+                  if (telebirrEnabled) {
                     setPaymentMethod('TELEBIRR');
                   }
                 }}
                 className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none ${
-                  !clientConfig.telebirrEnabled
+                  !telebirrEnabled
                     ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
                     : paymentMethod === 'TELEBIRR'
                       ? 'border-telebirr bg-telebirr-light/50 ring-4 ring-telebirr/15 shadow-card cursor-pointer'
@@ -480,10 +643,10 @@ export const ParentPayPage: React.FC = () => {
                   tb
                 </div>
                 <span className="font-bold text-sm text-navy-900">Telebirr</span>
-                <span className="text-[11px] text-slate-500">Ethio Telecom</span>
-                {!clientConfig.telebirrEnabled ? (
+                <span className="text-[11px] text-slate-500">Direct Rail</span>
+                {!telebirrEnabled ? (
                   <span className="mt-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
-                    {language === 'am' ? 'ለጊዜው አይገኝም' : 'Unavailable'}
+                    {language === 'am' ? 'በቻፓ ይክፈሉ' : 'Use Chapa'}
                   </span>
                 ) : (
                   paymentMethod === 'TELEBIRR' && (
@@ -494,18 +657,18 @@ export const ParentPayPage: React.FC = () => {
                 )}
               </button>
 
-              {/* CBE Birr Button */}
+              {/* CBE Birr Direct Button */}
               <button
                 type="button"
-                disabled={!clientConfig.cbeEnabled}
-                aria-disabled={!clientConfig.cbeEnabled}
+                disabled={!cbeEnabled}
+                aria-disabled={!cbeEnabled}
                 onClick={() => {
-                  if (clientConfig.cbeEnabled) {
+                  if (cbeEnabled) {
                     setPaymentMethod('CBE');
                   }
                 }}
                 className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none ${
-                  !clientConfig.cbeEnabled
+                  !cbeEnabled
                     ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
                     : paymentMethod === 'CBE'
                       ? 'border-cbe bg-cbe-light/50 ring-4 ring-cbe/15 shadow-card cursor-pointer'
@@ -516,10 +679,10 @@ export const ParentPayPage: React.FC = () => {
                   CBE
                 </div>
                 <span className="font-bold text-sm text-navy-900">CBE Birr</span>
-                <span className="text-[11px] text-slate-500">Commercial Bank</span>
-                {!clientConfig.cbeEnabled ? (
+                <span className="text-[11px] text-slate-500">Direct Rail</span>
+                {!cbeEnabled ? (
                   <span className="mt-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
-                    {language === 'am' ? 'ለጊዜው አይገኝም' : 'Unavailable'}
+                    {language === 'am' ? 'በቻፓ ይክፈሉ' : 'Use Chapa'}
                   </span>
                 ) : (
                   paymentMethod === 'CBE' && (
@@ -531,14 +694,14 @@ export const ParentPayPage: React.FC = () => {
               </button>
             </div>
 
-            {disabledRails.length > 0 && (
+            {disabledRails.length > 0 && chapaEnabled && (
               <div
                 role="status"
-                className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-800"
+                className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600"
               >
                 {language === 'am'
-                  ? `በጥገና ምክንያት ለጊዜው የማይገኙ የክፍያ ዘዴዎች፦ ${disabledRails.join('፣ ')}`
-                  : `Temporarily unavailable for maintenance: ${disabledRails.join(', ')}`}
+                  ? 'ቀጥተኛ የቴሌብር እና CBE ብር መስመሮች ለጊዜው በቻፓ በኩል ይስተናገዳሉ። ከላይ Chapa Checkout ይምረጡ።'
+                  : 'Telebirr and CBE Birr payments are processed securely through Chapa Checkout above.'}
               </div>
             )}
           </div>
@@ -615,8 +778,34 @@ export const ParentPayPage: React.FC = () => {
             <div className="flex justify-between text-gray-600">
               <span>Method:</span>
               <span className="font-semibold text-gray-900">
-                {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'}
+                {getMethodDisplayName(paymentMethod)}
               </span>
+            </div>
+
+            {/* Transparent Checkout Breakdown: Tuition + Convenience Fee + Total Payable */}
+            <div className="pt-2.5 mt-2 border-t border-gray-200 space-y-1.5">
+              <div className="flex justify-between text-gray-700">
+                <span>{language === 'am' ? 'የትምህርት ክፍያ (Tuition Amount):' : 'Tuition Amount:'}</span>
+                <span className="font-semibold text-gray-900">
+                  ETB {formatCurrency(tuitionPrincipalAmount)}
+                </span>
+              </div>
+              {convenienceFeeAmount > 0 && (
+                <div className="flex justify-between text-blue-700">
+                  <span>
+                    {language === 'am'
+                      ? 'የአገልግሎት ክፍያ (Convenience Fee):'
+                      : `Convenience Fee${quote?.feePercent ? ` (${quote.feePercent}%)` : ''}:`}
+                  </span>
+                  <span className="font-semibold">
+                    +ETB {formatCurrency(convenienceFeeAmount)}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between text-gray-900 font-bold pt-1 border-t border-dashed border-gray-200">
+                <span>{language === 'am' ? 'ጠቅላላ የሚከፈል (Total Payable):' : 'Total Payable:'}</span>
+                <span>ETB {formatCurrency(totalPayableAmount)}</span>
+              </div>
             </div>
 
             {/* Partial Payment Options if enabled */}
@@ -679,14 +868,23 @@ export const ParentPayPage: React.FC = () => {
 
             {/* Large FinTech Display Amount Due */}
             <div className="pt-4 border-t border-slate-100 flex flex-col items-center justify-center text-center">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Amount to Pay</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                {language === 'am' ? 'ጠቅላላ የሚከፈል መጠን' : 'Total Payable (ETB)'}
+              </span>
               <span
                 className={`text-3xl sm:text-4xl font-extrabold mt-1 fintech-num tracking-tight ${
-                  paymentMethod === 'CBE' ? 'text-cbe' : 'text-telebirr'
+                  paymentMethod === 'CHAPA'
+                    ? 'text-emerald-700'
+                    : paymentMethod === 'CBE'
+                      ? 'text-cbe'
+                      : 'text-telebirr'
                 }`}
               >
-                ETB {formatCurrency(effectiveAmountToPay)}
+                ETB {formatCurrency(totalPayableAmount)}
               </span>
+              {isQuoteFetching && (
+                <span className="text-[10px] text-slate-400 mt-1">Updating fee breakdown...</span>
+              )}
             </div>
           </div>
 
@@ -703,8 +901,8 @@ export const ParentPayPage: React.FC = () => {
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
                 <p className="text-amber-800 text-xs text-center font-medium">
                   {language === 'am'
-                    ? 'የዲጂታል ክፍያ ዘዴዎች ለጊዜው በጥገና ላይ ናቸው። እባክዎ ቆይተው ይሞክሩ።'
-                    : 'Online payment rails are currently under maintenance. Please try again later.'}
+                    ? 'የተመረጠው የክፍያ ዘዴ ለጊዜው አይገኝም። እባክዎ ቻፓን ይምረጡ።'
+                    : 'Selected payment rail is currently unavailable. Please choose Chapa Checkout.'}
                 </p>
               </div>
             )}
@@ -713,7 +911,11 @@ export const ParentPayPage: React.FC = () => {
               variant="primary"
               size="lg"
               className={`w-full justify-center text-base font-bold shadow-btn-primary rounded-full ${
-                paymentMethod === 'CBE' ? 'bg-cbe hover:bg-[#58246a]' : 'bg-telebirr hover:bg-[#005e9c]'
+                paymentMethod === 'CHAPA'
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : paymentMethod === 'CBE'
+                    ? 'bg-cbe hover:bg-[#58246a]'
+                    : 'bg-telebirr hover:bg-[#005e9c]'
               }`}
               onClick={handlePay}
               loading={initiateMutation.isPending}
@@ -731,7 +933,7 @@ export const ParentPayPage: React.FC = () => {
                   ? (language === 'am' ? 'የክፍያ ዘዴው ለጊዜው አይገኝም' : 'Payment Rail Unavailable')
                   : initiateMutation.isPending
                     ? t('processingPayment')
-                    : `${t('payWith')} ${paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} (ETB ${formatCurrency(effectiveAmountToPay)})`}
+                    : `${t('payWith')} ${getMethodDisplayName(paymentMethod)} (ETB ${formatCurrency(totalPayableAmount)})`}
             </Button>
           </div>
         </Card>
@@ -752,14 +954,28 @@ export const ParentPayPage: React.FC = () => {
           <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs">
             <p className="font-bold mb-1">Test Simulation Mode Active</p>
             <p>
-              Simulating {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} payment. In production, you would be redirected to official checkout.
+              Simulating {getMethodDisplayName(paymentMethod)} payment. In production, you would be redirected to official checkout.
               Click below to simulate a successful payment callback.
             </p>
           </div>
 
           <div className="bg-gray-50 rounded-xl p-3 border border-gray-200 space-y-2 text-xs">
             <div className="flex justify-between">
-              <span className="text-gray-500">Amount:</span>
+              <span className="text-gray-500">Tuition Amount:</span>
+              <span className="font-semibold text-gray-800">
+                ETB {formatCurrency(activePrincipalAmount)}
+              </span>
+            </div>
+            {activePlatformFeeAmount > 0 && (
+              <div className="flex justify-between">
+                <span className="text-gray-500">Convenience Fee:</span>
+                <span className="font-semibold text-blue-700">
+                  +ETB {formatCurrency(activePlatformFeeAmount)}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-gray-500">Total Payable:</span>
               <span className="font-bold text-gray-900 text-sm">
                 ETB {formatCurrency(activeAmount)}
               </span>
@@ -767,7 +983,7 @@ export const ParentPayPage: React.FC = () => {
             <div className="flex justify-between">
               <span className="text-gray-500">Method:</span>
               <span className="font-semibold text-gray-800">
-                {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'}
+                {getMethodDisplayName(paymentMethod)}
               </span>
             </div>
             <div className="flex justify-between">

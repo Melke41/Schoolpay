@@ -15,7 +15,7 @@ public class GatewayRegistry {
 
     public PaymentGatewayAdapter getAdapter(String paymentMethod) {
         if (paymentMethod == null || paymentMethod.isBlank()) {
-            paymentMethod = "TELEBIRR"; // Default payment method
+            paymentMethod = "CHAPA"; // Default active payment method
         }
         final String method = paymentMethod.trim();
         return adapters.stream()
@@ -26,7 +26,7 @@ public class GatewayRegistry {
 
     public PaymentGatewayAdapter getAdapterByGatewayName(String gatewayName) {
         if (gatewayName == null || gatewayName.isBlank()) {
-            gatewayName = "TELEBIRR";
+            gatewayName = "CHAPA";
         }
         final String name = gatewayName.trim();
         return adapters.stream()
