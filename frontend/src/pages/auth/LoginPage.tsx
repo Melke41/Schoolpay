@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { loginAdmin, loginParent, registerParent } from '../../api/auth';
 import { Button, Input, SchoolPayLogo, Badge, AnimatedCounter, InteractiveTiltCard, FileTextIcon } from '../../components/common';
@@ -121,16 +121,36 @@ const PinInput = ({ label, value, onChange, disabled, error }: PinInputProps) =>
   );
 };
 
+const resolveLoginType = (tabParam: string | null): 'admin' | 'parent' => {
+  if (tabParam === 'parent') return 'parent';
+  if (tabParam === 'admin') return 'admin';
+  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    return 'parent';
+  }
+  return 'admin';
+};
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
   const login = useAuthStore((state) => state.login);
   const { t, language } = useLanguage();
   const isAmharic = language === 'am';
 
-  const [loginType, setLoginType] = useState<'admin' | 'parent'>('admin');
+  const [loginType, setLoginType] = useState<'admin' | 'parent'>(() =>
+    resolveLoginType(tabParam)
+  );
   const [parentMode, setParentMode] = useState<'login' | 'register'>('login');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setLoginType(resolveLoginType(tabParam));
+    if (tabParam === 'parent') {
+      setParentMode('login');
+    }
+  }, [tabParam]);
 
   // Admin form state
   const [adminPhone, setAdminPhone] = useState('');
@@ -338,10 +358,10 @@ export const LoginPage: React.FC = () => {
           <div className="bg-slate-100 p-1 rounded-full flex gap-1 mb-8">
             <button
               type="button"
-              className={`flex-1 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+              className={`flex-1 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                 loginType === 'admin'
                   ? 'bg-white text-navy-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 [@media(hover:hover)]:hover:text-slate-900'
               }`}
               onClick={() => {
                 setLoginType('admin');
@@ -353,10 +373,10 @@ export const LoginPage: React.FC = () => {
             </button>
             <button
               type="button"
-              className={`flex-1 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+              className={`flex-1 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                 loginType === 'parent'
                   ? 'bg-white text-navy-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 [@media(hover:hover)]:hover:text-slate-900'
               }`}
               onClick={() => {
                 setLoginType('parent');
