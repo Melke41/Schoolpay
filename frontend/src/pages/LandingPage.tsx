@@ -323,6 +323,31 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Brightwheel-Inspired Parent Fast-Link */}
+              <div className="max-w-xl mx-auto lg:mx-0 flex justify-center lg:justify-start">
+                <Link
+                  to="/login?tab=parent"
+                  className="group inline-flex items-center gap-2 rounded-full border border-[#E1E7EC] bg-white/90 px-4 py-2 text-xs sm:text-sm font-medium text-[#4B4B53] shadow-xs transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out [@media(hover:hover)]:hover:border-[#46319B]/35 [@media(hover:hover)]:hover:bg-[#F3F2F9]/70 [@media(hover:hover)]:hover:text-[#15151B] [&:not(:disabled)]:active:scale-[0.96] motion-reduce:transform-none focus:outline-none focus:ring-2 focus:ring-[#46319B]/30 focus:ring-offset-2"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#20DC86] shrink-0" aria-hidden="true" />
+                  {isAmharic ? (
+                    <span>
+                      ወላጅ ነዎት?{' '}
+                      <span className="font-bold text-[#46319B] [@media(hover:hover)]:group-hover:text-[#382580]">
+                        የትምህርት ቤት ክፍያ ለመክፈል ወደ ወላጅ መግቢያ ይሂዱ →
+                      </span>
+                    </span>
+                  ) : (
+                    <span>
+                      Parent paying school fees?{' '}
+                      <span className="font-bold text-[#46319B] [@media(hover:hover)]:group-hover:text-[#382580]">
+                        Go to Parent Portal →
+                      </span>
+                    </span>
+                  )}
+                </Link>
+              </div>
+
               {/* Trust Micro-Metrics with Live Animated Counters */}
               <div className="pt-6 border-t border-[#E1E7EC] flex flex-wrap items-center justify-center lg:justify-start gap-y-2 gap-x-6 text-xs text-[#5C6F84] font-medium">
                 <div className="flex items-center gap-1.5">

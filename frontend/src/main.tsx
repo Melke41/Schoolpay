@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Sentry from '@sentry/react';
 import './index.css';
 import App from './App.tsx';
+import { DevAgentationToolbar } from './components/common/DevAgentationToolbar';
 import { checkEnvironment } from './utils/envCheck';
 import { showError, getErrorMessage } from './utils/toast';
 
@@ -73,5 +74,6 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <App />
     </QueryClientProvider>
+    <DevAgentationToolbar />
   </StrictMode>,
 );
