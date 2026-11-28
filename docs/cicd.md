@@ -23,31 +23,47 @@ SchoolPay utilizes GitHub Actions for continuous integration (CI) and continuous
     - Uploads `frontend-build` artifact (`frontend/dist/`).
   - `docker-build`:
     - Runs after `backend-test` and `frontend-test` pass.
-    - Sets up Docker Buildx and builds backend and frontend images using GitHub Actions caching.
+    - Sets up Docker Buildx and builds backend and frontend images using GitHub Actions caching (`push: false`).
   - `security-scan`:
     - Runs after `backend-test`.
-    - Executes OWASP Dependency Check with CVSS score threshold of 9 and `suppression.xml`.
-    - Uploads vulnerability scan report.
+    - Verifies `backend/suppression.xml` is present and executes OWASP Dependency Check (`-DfailBuildOnCVSS=9`, `-DsuppressionFile=suppression.xml`).
+    - **Blocking gate**: Fails CI on any un-suppressed CVSS >= 9 vulnerability (no `|| true` or `continue-on-error` bypass).
+    - Uploads vulnerability scan report (`backend/target/dependency-check-report.html`) even on failure.
+  - `frontend-security-scan`:
+    - Runs `npm audit --audit-level=high` in `./frontend`.
+    - **Blocking gate**: Fails CI if high or critical npm advisories are present.
 
 #### 2. CD — Deploy to Production (`.github/workflows/cd.yml`)
-- **Triggers**:
-  - Pushes directly to `main` (via merged pull request).
-  - Manual triggers (`workflow_dispatch`) with environment selection (`production` or `staging`).
-- **Jobs**:
-  - Builds and tags Docker images with `:latest` and `:${{ github.sha }}`.
-  - Pushes images to Docker Hub registry.
-  - SSHs into DigitalOcean droplet via `appleboy/ssh-action`.
-  - Executes rolling update via `docker-compose.prod.yml` and `.env.production`.
-  - Performs automated health check on `${{ secrets.HEALTH_CHECK_URL }}`.
-  - Emits success/failure notifications.
+- **Triggers & Strict Gating**:
+  - `workflow_run` on completion of `CI — Test & Build` for `main`. The `deploy` and `deploy-frontend-vercel` jobs run **only** when `conclusion == 'success'`, `event == 'push'`, and `head_branch == 'main'`.
+  - Manual trigger (`workflow_dispatch`) with:
+    - `environment`: `production` (default) or `staging`.
+    - `image_tag`: optional immutable Git SHA tag to deploy or roll back directly (skips Docker image rebuild and Sentry source map upload when provided).
+- **Immutable SHA Deployment Flow**:
+  - Checks out exact `TARGET_SHA` (`inputs.image_tag` for manual rollback, `workflow_run.head_sha` for CI-gated deploys, or `github.sha`).
+  - Builds and pushes backend and frontend Docker images tagged strictly with `:${TARGET_SHA}` (no mutable `:latest` deploy tags).
+  - Optionally uploads frontend source maps to Sentry (`SENTRY_AUTH_TOKEN` mapped at job level) and deletes `.map` files from `./dist`.
+  - SSHs into the DigitalOcean droplet via `appleboy/ssh-action`:
+    - Records currently running `schoolpay-backend` / `schoolpay-frontend` images in `/opt/schoolpay/.previous_backend_image` and `.previous_frontend_image`.
+    - Pulls `...:${TARGET_SHA}` and exports `BACKEND_IMAGE`, `FRONTEND_IMAGE`, and `SENTRY_RELEASE=${TARGET_SHA}` for `docker-compose.prod.yml`.
+    - Recreates `backend` via `docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend` and polls container health (`24 x 5s = 120s`). On failure, prints tail logs and attempts automatic backend container rollback to the previous image.
+    - Recreates `frontend` (`up -d --no-deps frontend`; Nginx runs on the host OS, not in Compose) and prunes dangling `<none>` images only (`docker image prune -f`) so previous SHA tags remain available locally.
+  - Runs external HTTP verification (`12 x 5s = 60s`) against `${{ secrets.HEALTH_CHECK_URL }}`, requiring both HTTP `200` and JSON `"UP"`.
+  - If external verification fails after droplet container recreation, runs an automatic rollback SSH step restoring `.previous_backend_image` and `.previous_frontend_image`.
+  - Deploys frontend to Vercel (`deploy-frontend-vercel`) only for `production` when `deploy` succeeds.
+
+### Single-Droplet Operational Limits & Database Pooling
+- **Brief Startup Outage (`--no-deps`)**: Because production runs a single `schoolpay-backend` container on one DigitalOcean droplet, `up -d --no-deps backend` stops the running container and starts the new one in place. Expect a **30–90 second API outage** during JVM boot and Flyway startup rather than true zero-downtime.
+- **Database Connection Pooling (Port `5432` vs `6543`)**: Always configure Supabase **Session Pooler (port `5432`)** or direct PostgreSQL connectivity for `DB_URL` and `DB_BACKUP_URL`. Never use Transaction Pooler (port `6543`), which breaks Flyway migration locks, PostgreSQL advisory locks used by `@Scheduled` jobs, and `pg_dump`.
+- **Backup Verification**: Daily encrypted backups (`scripts/backup/backup-db.sh`) validate archives via `pg_restore --list` and ping Healthchecks.io; end-to-end restore drills must be verified periodically via `scripts/backup/restore-test.sh`.
 
 ### Git Branching Strategy
 - `feature/*`: Development of individual features/fixes. PRs submitted to `develop`.
 - `develop`: Integration branch where CI runs tests on every commit/PR.
-- `main`: Production release branch protected with required review and CI checks. Merging to `main` triggers automated deployment.
+- `main`: Production release branch protected with required review and CI checks. Merging to `main` triggers CI, and only a passing `CI — Test & Build` push run triggers CD.
 
 ### Spring Boot Profiles
 - `dev` (`application-dev.properties`): Verbose logging, relaxed rate limits, all payment gateways in sandbox mode.
 - `staging` (`application-staging.properties`): Info logging, production rate limits, sandbox payment providers, report notifications enabled.
-- `prod` (`application-prod.properties`): Minimal logging (WARN/ERROR), strict rate limits, production payment gateways, HikariCP connection pool tuning (pool-size: 10, min-idle: 2).
+- `prod` (`application-prod.properties`): Minimal logging (`WARN`/`ERROR` root, `INFO` for `com.schoolpay`), strict rate limits, HikariCP connection pool (`maximum-pool-size=10`, `minimum-idle=2`, `connection-timeout=30000`, `idle-timeout=600000`, `max-lifetime=1800000`), actuator restricted to `health,info` with `show-details=never`, and `app.seed-test-data=false`.
 - `test` (`application-test.properties`): Embedded PostgreSQL 16 database, zero external dependencies, isolated integration test suite.

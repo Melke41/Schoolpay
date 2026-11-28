@@ -20,8 +20,10 @@ df -h /
 # 4. Inspect latest backend error logs
 docker compose -f docker-compose.prod.yml logs --tail=100 backend
 
-# 5. Check database connectivity
-docker compose -f docker-compose.prod.yml exec backend curl -s http://localhost:8080/api/health
+# 5. Check backend health endpoint (from host or via wget inside Alpine JRE container)
+curl -sS http://localhost:8080/api/health
+# Or inside container:
+docker compose -f docker-compose.prod.yml exec backend wget -qO- http://localhost:8080/api/health
 ```
 
 ---
@@ -87,9 +89,11 @@ docker compose -f docker-compose.prod.yml exec backend curl -s http://localhost:
   # Check Docker disk usage
   docker system df
   
-  # Prune dangling Docker images and build caches
-  docker image prune -a -f
+  # Prune dangling Docker images (safe: preserves tagged rollback SHAs) and build caches
+  docker image prune -f
   docker builder prune -f
+  # Emergency only — removes unused tagged images too (rollback will re-pull from Docker Hub):
+  # docker image prune -a -f
   
   # Clear systemd journal logs older than 7 days
   journalctl --vacuum-time=7d
@@ -128,33 +132,44 @@ The log output will display the exact method, route template, duration ms, and a
 
 ## 4. Rollback Procedure for Bad Deployments
 
-If a newly deployed image introduces a critical bug or fails health probes, perform an immediate manual rollback to the previous known good Git SHA:
+CD deploys immutable Git SHA tags (`:${TARGET_SHA}`) and records the previous running images in `/opt/schoolpay/.previous_backend_image` and `/opt/schoolpay/.previous_frontend_image`.
+
+### Option A — GitHub Actions Manual Rollback
+Trigger **Actions → CD — Deploy to Production → Run workflow** with `environment: production` and `image_tag: <previous-full-sha>`.
+
+### Option B — Manual SSH Rollback on Droplet
+If a newly deployed image introduces a critical bug or fails health probes, perform an immediate manual rollback to the previous known-good Git SHA:
 
 ```bash
 cd /opt/schoolpay
 
-# 1. Identify previous working git commit SHA (from git log or Docker Hub tags)
-PREVIOUS_SHA="a504565"
+# 1. Identify previous working git commit SHA (from .previous_backend_image, git log, or Docker Hub)
+cat .previous_backend_image
+export TAG="<previous-sha>"
 
 # 2. Pull previous backend & frontend images tagged with that SHA
-docker pull "${DOCKER_USERNAME}/schoolpay-backend:${PREVIOUS_SHA}"
-docker pull "${DOCKER_USERNAME}/schoolpay-frontend:${PREVIOUS_SHA}"
+export BACKEND_IMAGE="${DOCKER_USERNAME:-melke41}/schoolpay-backend:${TAG}"
+export FRONTEND_IMAGE="${DOCKER_USERNAME:-melke41}/schoolpay-frontend:${TAG}"
+docker pull "${BACKEND_IMAGE}"
+docker pull "${FRONTEND_IMAGE}"
 
-# 3. Update environment overrides and recreate containers with zero-downtime rolling restart
-BACKEND_IMAGE="${DOCKER_USERNAME}/schoolpay-backend:${PREVIOUS_SHA}" \
-FRONTEND_IMAGE="${DOCKER_USERNAME}/schoolpay-frontend:${PREVIOUS_SHA}" \
+# 3. Recreate containers (single droplet: causes ~30-90s API outage during JVM boot)
 docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend frontend
 
-# 4. Verify health probe
+# 4. Verify bounded HTTP 200 + JSON "UP" health probe (12 x 5s)
 for i in $(seq 1 12); do
-  sleep 5
-  if curl -sf http://localhost:8080/api/health > /dev/null; then
-    echo "Rollback verified healthy!"
+  body=$(curl -sS --max-time 10 http://localhost:8080/api/health || true)
+  if echo "$body" | grep -q '"UP"'; then
+    echo "Rollback verified healthy ($i/12)!"
     break
   fi
   echo "Waiting for rollback health check... ($i/12)"
+  sleep 5
 done
 ```
+
+> [!WARNING]
+> **Flyway Migration Caveat:** Rolling back container images does **not** undo Flyway `V*` SQL migrations already committed to PostgreSQL. If the failed release included an incompatible schema change, restore from backup or apply a forward-fix migration.
 
 ---
 
@@ -180,13 +195,20 @@ If a payment gateway or banking API goes rogue and you must temporarily stop par
 
 SchoolPay's `docker-compose.prod.yml` enforces log rotation to prevent disk exhaustion:
 ```yaml
+# backend
 logging:
   driver: "json-file"
   options:
-    max-size: "50m"
+    max-size: "10m"
     max-file: "5"
 ```
-Maximum log footprint per container is capped at 250MB.
+Maximum log footprint is capped at **50MB** for `backend` (`10m` x `5`) and **15MB** for `frontend` (`5m` x `3`).
+
+## 6a. Single-Droplet Operational Limits & Backup Verification
+
+- **Single-Droplet Restart Outage (`--no-deps`)**: Production runs one `schoolpay-backend` container on a single droplet (`2GB RAM, 1 vCPU`). `docker-compose ... up -d --no-deps backend` stops and replaces the container in place, causing a **30–90 second outage** during JVM boot rather than true zero-downtime.
+- **Supabase Session Pooler (`5432`) vs Transaction Pooler (`6543`)**: Both `DB_URL` (HikariCP + Flyway) and `DB_BACKUP_URL` (`pg_dump`) must use **Session Pooler port `5432`** (or direct connection). Transaction Pooler port `6543` breaks Flyway locks, PostgreSQL advisory locks (`pg_try_advisory_lock` / `pg_advisory_xact_lock`), and `pg_dump`.
+- **Backup Verification**: `scripts/backup/backup-db.sh` validates dumps via `pg_restore --list` before `age` encryption and remote upload. Periodically run `scripts/backup/restore-test.sh` against a disposable database to prove end-to-end recovery with the offline `age` private key.
 
 ### Common Log Inspection Commands
 ```bash

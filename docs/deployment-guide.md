@@ -46,7 +46,7 @@ su - schoolpay
 cd /opt/schoolpay
 ```
 
-Copy production files:
+Copy production files (re-sync `docker-compose.prod.yml` whenever compose configuration changes in the repo):
 ```bash
 # Copy from your local machine:
 scp docker-compose.prod.yml schoolpay@[droplet-ip]:/opt/schoolpay/
@@ -57,12 +57,18 @@ Edit the environment file:
 ```bash
 nano .env.production
 # Fill in all values
+# IMPORTANT: Use Supabase Session Pooler port 5432 (NEVER transaction pooler 6543)
+# for both DB_URL and DB_BACKUP_URL.
 ```
 
-Pull and start services:
+Pull and start services using an immutable commit SHA tag:
 ```bash
-docker-compose -f docker-compose.prod.yml \
-    --env-file .env.production pull
+export TAG="<git-commit-sha>"
+export BACKEND_IMAGE="melke41/schoolpay-backend:${TAG}"
+export FRONTEND_IMAGE="melke41/schoolpay-frontend:${TAG}"
+
+docker pull "${BACKEND_IMAGE}"
+docker pull "${FRONTEND_IMAGE}"
 docker-compose -f docker-compose.prod.yml \
     --env-file .env.production up -d
 ```
@@ -115,15 +121,50 @@ Restart a service:
 docker-compose -f docker-compose.prod.yml restart backend
 ```
 
+## Single-Droplet Operational Limits & Safeguards
+
+1. **Zero-Downtime Caveat (`--no-deps` on 1 Droplet)**:
+   - Production runs a single `schoolpay-backend` container on one DigitalOcean droplet (2GB RAM, 1 vCPU).
+   - Running `docker-compose ... up -d --no-deps backend` stops the active container and starts the replacement in place. Expect a **30–90 second API outage** (Nginx 502/503) during JVM startup and Flyway migration checks. True zero-downtime requires blue-green containers behind Nginx upstream or multiple backend instances behind a load balancer.
+2. **Database Connection Pooling (`5432` vs `6543`)**:
+   - Both `DB_URL` (HikariCP + Flyway) and `DB_BACKUP_URL` (`pg_dump`) **must** use Supabase **Session Pooler (port `5432`)** or direct PostgreSQL connectivity.
+   - **Never** use Supabase Transaction Pooler (port `6543`), which breaks Flyway migration locks, PostgreSQL advisory locks (`pg_try_advisory_lock` / `pg_advisory_xact_lock`) used by scheduled jobs, and `pg_dump`.
+3. **Backup Verification**:
+   - `scripts/backup/backup-db.sh` validates each custom-format dump with `pg_restore --list` before `age` encryption and remote upload.
+   - Schedule and document regular end-to-end restore drills with `scripts/backup/restore-test.sh` against a non-production database to verify the offline `age` private key and recovery time.
+
 ## Rollback
 
-If deployment fails, rollback to previous image:
+CD uses immutable Git SHA image tags (`:${TARGET_SHA}`) and automatically attempts container rollback if the backend health probe or external `HEALTH_CHECK_URL` verification fails.
+
+### Option A — GitHub Actions Manual Rollback (Recommended)
+1. Go to **Actions → CD — Deploy to Production → Run workflow**.
+2. Select `environment: production` and enter the previous known-good full Git commit SHA in **`image_tag`**.
+3. The workflow skips building new images and deploys `schoolpay-backend:<image_tag>` and `schoolpay-frontend:<image_tag>` directly, followed by bounded HTTP verification.
+
+### Option B — Manual SSH Rollback on Droplet
 ```bash
-docker pull melke41/schoolpay-backend:[previous-sha]
-docker tag melke41/schoolpay-backend:[previous-sha] \
-    melke41/schoolpay-backend:latest
-docker-compose -f docker-compose.prod.yml up -d backend
+cd /opt/schoolpay
+export TAG="<previous-sha>"   # or check: cat .previous_backend_image
+export BACKEND_IMAGE="melke41/schoolpay-backend:${TAG}"
+export FRONTEND_IMAGE="melke41/schoolpay-frontend:${TAG}"
+
+docker pull "${BACKEND_IMAGE}"
+docker pull "${FRONTEND_IMAGE}"
+docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend frontend
+
+for i in $(seq 1 12); do
+  body=$(curl -sS --max-time 10 http://localhost:8080/api/health || true)
+  if echo "$body" | grep -q '"UP"'; then
+    echo "Rollback healthy!"
+    break
+  fi
+  sleep 5
+done
 ```
+
+> [!WARNING]
+> **Flyway Schema Migrations:** Rolling back container images does **not** revert already-applied Flyway `V*` SQL migrations. If a release included a breaking schema change, restore from backup or apply a forward-fix migration.
 
 ---
 

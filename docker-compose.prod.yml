@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   backend:
-    image: ${DOCKER_USERNAME:-melke41}/schoolpay-backend:latest
+    image: ${BACKEND_IMAGE:-melke41/schoolpay-backend:latest}
     container_name: schoolpay-backend
     restart: always
     environment:
@@ -56,7 +56,7 @@ services:
       - schoolpay-network
 
   frontend:
-    image: ${DOCKER_USERNAME:-melke41}/schoolpay-frontend:latest
+    image: ${FRONTEND_IMAGE:-melke41/schoolpay-frontend:latest}
     container_name: schoolpay-frontend
     restart: always
     ports:
