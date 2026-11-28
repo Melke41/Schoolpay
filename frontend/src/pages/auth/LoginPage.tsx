@@ -623,7 +623,7 @@ export const LoginPage: React.FC = () => {
               {/* Showcase Cards with Interactive Tilt */}
               <div className="space-y-4">
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white backdrop-blur-md">
+                  <div className="bg-white/15 border border-white/25 rounded-2xl p-4 shadow-floating text-white backdrop-blur-md">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-bold text-white">Monthly Collection Hub</span>
                       <span className="text-xs font-bold text-[#20DC86]">
@@ -643,7 +643,7 @@ export const LoginPage: React.FC = () => {
                 </InteractiveTiltCard>
 
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
+                  <div className="bg-white/15 border border-white/25 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-cbe text-white flex items-center justify-center font-bold text-xs shadow-xs">
                         CBE
@@ -677,7 +677,7 @@ export const LoginPage: React.FC = () => {
               {/* Parent Showcase Cards with Interactive Tilt */}
               <div className="space-y-4">
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white backdrop-blur-md">
+                  <div className="bg-white/15 border border-white/25 rounded-2xl p-4 shadow-floating text-white backdrop-blur-md">
                     <div className="flex items-center gap-3 mb-3">
                       <div className="w-10 h-10 rounded-xl bg-telebirr text-white flex items-center justify-center font-bold text-xs shadow-xs">
                         tb
@@ -695,7 +695,7 @@ export const LoginPage: React.FC = () => {
                 </InteractiveTiltCard>
 
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="glass-card bg-white/20 border border-white/30 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
+                  <div className="bg-white/15 border border-white/25 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-white/25 text-white flex items-center justify-center">
                         <FileTextIcon className="w-5 h-5 text-white" />
