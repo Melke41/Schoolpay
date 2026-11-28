@@ -263,7 +263,7 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Column: Headlines & CTA */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <RevealOnScroll direction="up" delay={50} duration={750}>
+              <div>
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.12] text-[#15151B]">
                   {isAmharic ? (
                     <>
@@ -277,77 +277,73 @@ export const LandingPage: React.FC = () => {
                     </>
                   )}
                 </h1>
-              </RevealOnScroll>
+              </div>
 
-              <RevealOnScroll direction="up" delay={150} duration={750}>
+              <div>
                 <p className="text-base sm:text-lg text-[#4B4B53] max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
                   {isAmharic
                     ? 'ወላጆች በቴሌብር እና በሲቢኢ ብር በቀጥታ ይከፍላሉ። አውቶማቲክ የአጭር የጽሑፍ መልእክት (SMS) ደረሰኞች ይላካሉ፣ አስተዳዳሪዎች ደግሞ የኢትዮጵያን የትምህርት ዘመን ካላንደር የጠበቀ የሂሳብ ሪፖርት በእውነተኛ ጊዜ ያገኛሉ።'
                     : 'Manage tuition, transport, and student registration across Ethiopia with instant Telebirr & CBE Birr verification, automated SMS receipts, and immutable financial audit trails — all on one platform.'}
                 </p>
-              </RevealOnScroll>
+              </div>
 
               {/* Payoneer-Style Inline Form Container */}
-              <RevealOnScroll direction="up" delay={250} duration={750}>
-                <div className="max-w-xl mx-auto lg:mx-0 pt-2 space-y-3">
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      navigate(heroInput ? `/register?contact=${encodeURIComponent(heroInput)}` : '/register');
-                    }}
-                    className="flex flex-col sm:flex-row items-stretch gap-2 p-1.5 rounded-2xl sm:rounded-full bg-white border border-[#CBBEFF]/80 shadow-[0_4px_24px_rgba(70,49,155,0.08)] focus-within:border-[#46319B] focus-within:ring-2 focus-within:ring-[#46319B]/20 transition-all"
+              <div className="max-w-xl mx-auto lg:mx-0 pt-2 space-y-3">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    navigate(heroInput ? `/register?contact=${encodeURIComponent(heroInput)}` : '/register');
+                  }}
+                  className="flex flex-col sm:flex-row items-stretch gap-2 p-1.5 rounded-2xl sm:rounded-full bg-white border border-[#CBBEFF]/80 shadow-[0_4px_24px_rgba(70,49,155,0.08)] focus-within:border-[#46319B] focus-within:ring-2 focus-within:ring-[#46319B]/20 transition-all"
+                >
+                  <input
+                    type="text"
+                    value={heroInput}
+                    onChange={(e) => setHeroInput(e.target.value)}
+                    placeholder={isAmharic ? 'የትምህርት ቤት ስልክ ወይም ኢሜይል ያስገቡ...' : 'Enter your school phone or email'}
+                    className="flex-1 px-5 py-3.5 text-sm sm:text-base text-[#15151B] placeholder-[#878787] bg-transparent focus:outline-none rounded-full"
+                  />
+                  <Button
+                    type="submit"
+                    variant="payo"
+                    size="md"
+                    className="text-sm sm:text-base font-bold rounded-full px-6 py-3.5 shadow-md shrink-0"
                   >
-                    <input
-                      type="text"
-                      value={heroInput}
-                      onChange={(e) => setHeroInput(e.target.value)}
-                      placeholder={isAmharic ? 'የትምህርት ቤት ስልክ ወይም ኢሜይል ያስገቡ...' : 'Enter your school phone or email'}
-                      className="flex-1 px-5 py-3.5 text-sm sm:text-base text-[#15151B] placeholder-[#878787] bg-transparent focus:outline-none rounded-full"
-                    />
-                    <Button
-                      type="submit"
-                      variant="payo"
-                      size="md"
-                      className="text-sm sm:text-base font-bold rounded-full px-6 py-3.5 shadow-md shrink-0"
-                    >
-                      {isAmharic ? 'በነጻ ጀምር' : 'Get started'}
-                    </Button>
-                  </form>
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#606067] px-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#15C474]"></span>
-                      <span>{isAmharic ? '30-ቀን ነጻ ሙከራ • ምንም ቅድመ ክፍያ አያስፈልግም' : '30-day free trial • No setup fee or card required'}</span>
-                    </div>
-                    <a href="#demo" className="text-[#46319B] hover:underline font-semibold">
-                      {isAmharic ? 'የቀጥታ ሙከራ ይመልከቱ ↓' : 'Simulate live payment ↓'}
-                    </a>
+                    {isAmharic ? 'በነጻ ጀምር' : 'Get started'}
+                  </Button>
+                </form>
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#606067] px-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#15C474]"></span>
+                    <span>{isAmharic ? '30-ቀን ነጻ ሙከራ • ምንም ቅድመ ክፍያ አያስፈልግም' : '30-day free trial • No setup fee or card required'}</span>
                   </div>
+                  <a href="#demo" className="text-[#46319B] hover:underline font-semibold">
+                    {isAmharic ? 'የቀጥታ ሙከራ ይመልከቱ ↓' : 'Simulate live payment ↓'}
+                  </a>
                 </div>
-              </RevealOnScroll>
+              </div>
 
               {/* Trust Micro-Metrics with Live Animated Counters */}
-              <RevealOnScroll direction="up" delay={350} duration={750}>
-                <div className="pt-6 border-t border-[#E1E7EC] flex flex-wrap items-center justify-center lg:justify-start gap-y-2 gap-x-6 text-xs text-[#5C6F84] font-medium">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[#059669] font-bold">✓</span>
-                    <span>
-                      <AnimatedCounter value={100} suffix="%" /> Tenant Isolated
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[#059669] font-bold">✓</span>
-                    <span>
-                      <AnimatedCounter value={13} suffix=" Ethiopian Regions" />
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[#059669] font-bold">✓</span>
-                    <span>
-                      <AnimatedCounter value={0.4} prefix="< " suffix="s" decimals={1} /> Webhook Verification
-                    </span>
-                  </div>
+              <div className="pt-6 border-t border-[#E1E7EC] flex flex-wrap items-center justify-center lg:justify-start gap-y-2 gap-x-6 text-xs text-[#5C6F84] font-medium">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[#059669] font-bold">✓</span>
+                  <span>
+                    <AnimatedCounter value={100} suffix="%" /> Tenant Isolated
+                  </span>
                 </div>
-              </RevealOnScroll>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[#059669] font-bold">✓</span>
+                  <span>
+                    <AnimatedCounter value={13} suffix=" Ethiopian Regions" />
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[#059669] font-bold">✓</span>
+                  <span>
+                    <AnimatedCounter value={0.4} prefix="< " suffix="s" decimals={1} /> Webhook Verification
+                  </span>
+                </div>
+              </div>
             </div>
 
             {/* Right Column: 3D Circling Card Carousel (Exact Payoneer Hero Halo Track) */}

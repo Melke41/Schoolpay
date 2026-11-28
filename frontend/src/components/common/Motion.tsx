@@ -36,6 +36,13 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
       return;
     }
 
+    // Check if element is already in initial viewport on mount
+    const rect = el.getBoundingClientRect();
+    if (rect.top < (window.innerHeight || document.documentElement.clientHeight) && rect.bottom > 0) {
+      setIsVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -43,7 +50,7 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
           observer.unobserve(el);
         }
       },
-      { threshold, rootMargin: '0px 0px -40px 0px' }
+      { threshold, rootMargin: '0px 0px -10px 0px' }
     );
 
     observer.observe(el);
