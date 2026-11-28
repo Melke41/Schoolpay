@@ -16,50 +16,57 @@ on:
         options:
           - production
           - staging
+      image_tag:
+        description: 'Optional immutable Git SHA tag to deploy/rollback (skips image build when set)'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   deploy:
     name: Deploy SchoolPay
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main') }}
     environment: ${{ github.event.inputs.environment || 'production' }}
     env:
-      TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      TARGET_SHA: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.image_tag) || github.event.workflow_run.head_sha || github.sha }}
+      IS_ROLLBACK: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.image_tag != '' }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ env.TARGET_SHA }}
 
       - name: Set up Docker Buildx
+        if: ${{ env.IS_ROLLBACK != 'true' }}
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
+        if: ${{ env.IS_ROLLBACK != 'true' }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and push backend image
+        if: ${{ env.IS_ROLLBACK != 'true' }}
         uses: docker/build-push-action@v5
         with:
           context: ./backend
           push: true
-          tags: |
-            ${{ secrets.DOCKER_USERNAME }}/schoolpay-backend:latest
-            ${{ secrets.DOCKER_USERNAME }}/schoolpay-backend:${{ env.TARGET_SHA }}
+          tags: ${{ secrets.DOCKER_USERNAME }}/schoolpay-backend:${{ env.TARGET_SHA }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Build and push frontend image
+        if: ${{ env.IS_ROLLBACK != 'true' }}
         uses: docker/build-push-action@v5
         with:
           context: ./frontend
           push: true
-          tags: |
-            ${{ secrets.DOCKER_USERNAME }}/schoolpay-frontend:latest
-            ${{ secrets.DOCKER_USERNAME }}/schoolpay-frontend:${{ env.TARGET_SHA }}
+          tags: ${{ secrets.DOCKER_USERNAME }}/schoolpay-frontend:${{ env.TARGET_SHA }}
           build-args: |
             VITE_API_BASE_URL=${{ secrets.API_URL }}
             VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
@@ -67,9 +74,8 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Upload frontend source maps to Sentry (Optional)
-        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        if: ${{ env.IS_ROLLBACK != 'true' && env.SENTRY_AUTH_TOKEN != '' }}
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
@@ -83,28 +89,47 @@ jobs:
           echo "Source maps uploaded and stripped from public assets."
 
       - name: Deploy to DigitalOcean Droplet
+        id: deploy_droplet
         uses: appleboy/ssh-action@v1.0.0
         with:
           host: ${{ secrets.DO_HOST }}
           username: ${{ secrets.DO_USERNAME }}
           key: ${{ secrets.DO_SSH_KEY }}
           script: |
+            set -euo pipefail
             cd /opt/schoolpay
-            
-            # Pull latest images
-            docker pull ${{ secrets.DOCKER_USERNAME }}/schoolpay-backend:latest
-            docker pull ${{ secrets.DOCKER_USERNAME }}/schoolpay-frontend:latest
-            
-            # Update image tags in prod compose
-            export BACKEND_IMAGE=${{ secrets.DOCKER_USERNAME }}/schoolpay-backend:latest
-            export FRONTEND_IMAGE=${{ secrets.DOCKER_USERNAME }}/schoolpay-frontend:latest
-            
-            # Deploy backend with zero-downtime restart
+
+            TARGET_SHA="${{ env.TARGET_SHA }}"
+            DOCKER_USER="${{ secrets.DOCKER_USERNAME }}"
+
+            if [ -z "$TARGET_SHA" ] || [ -z "$DOCKER_USER" ]; then
+              echo "ERROR: TARGET_SHA or DOCKER_USERNAME is empty"
+              exit 1
+            fi
+
+            # Record currently running images before mutating containers for rollback
+            PREV_BACKEND_IMAGE=$(docker inspect --format='{{.Config.Image}}' schoolpay-backend 2>/dev/null || true)
+            PREV_FRONTEND_IMAGE=$(docker inspect --format='{{.Config.Image}}' schoolpay-frontend 2>/dev/null || true)
+            if [ -n "$PREV_BACKEND_IMAGE" ] && [ "$PREV_BACKEND_IMAGE" != "${DOCKER_USER}/schoolpay-backend:${TARGET_SHA}" ]; then
+              echo "$PREV_BACKEND_IMAGE" > .previous_backend_image
+              echo "${PREV_FRONTEND_IMAGE:-}" > .previous_frontend_image
+            fi
+
+            # Pull immutable SHA-tagged images
+            docker pull "${DOCKER_USER}/schoolpay-backend:${TARGET_SHA}"
+            docker pull "${DOCKER_USER}/schoolpay-frontend:${TARGET_SHA}"
+
+            # Pin image tags in prod compose
+            export BACKEND_IMAGE="${DOCKER_USER}/schoolpay-backend:${TARGET_SHA}"
+            export FRONTEND_IMAGE="${DOCKER_USER}/schoolpay-frontend:${TARGET_SHA}"
+            export SENTRY_RELEASE="${TARGET_SHA}"
+
+            # Recreate backend container (note: brief startup downtime on single droplet)
             docker-compose -f docker-compose.prod.yml \
               --env-file .env.production \
               up -d --no-deps backend
-            
-            # Wait and verify backend container health before updating frontend/proxy (24 iterations x 5s = 120s)
+
+            # Wait and verify backend container health before updating frontend (24 iterations x 5s = 120s)
             echo "Waiting for backend health probe..."
             HEALTHY=false
             for i in $(seq 1 24); do
@@ -119,32 +144,83 @@ jobs:
 
             if [ "$HEALTHY" != "true" ]; then
               echo "CRITICAL: Backend container failed health check! Service 'backend' (container: schoolpay-backend) logs tail:"
-              docker-compose -f docker-compose.prod.yml --env-file .env.production logs --tail 100 backend || docker logs schoolpay-backend --tail 100
-              echo "Halting deployment before updating frontend or proxy."
+              docker-compose -f docker-compose.prod.yml --env-file .env.production logs --tail 100 backend || docker logs schoolpay-backend --tail 100 || true
+              if [ -n "$PREV_BACKEND_IMAGE" ] && [ "$PREV_BACKEND_IMAGE" != "$BACKEND_IMAGE" ]; then
+                echo "Attempting automatic backend container rollback to ${PREV_BACKEND_IMAGE}..."
+                echo "WARNING: If Flyway applied a forward migration, container rollback does not revert schema changes."
+                BACKEND_IMAGE="$PREV_BACKEND_IMAGE" docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend || true
+              fi
+              echo "Halting deployment before updating frontend."
               exit 1
             fi
-            
-            # Deploy frontend and nginx reverse proxy
+
+            # Recreate frontend container (Nginx runs on the droplet host, not in Compose)
             docker-compose -f docker-compose.prod.yml \
               --env-file .env.production \
-              up -d --no-deps frontend nginx
-            
-            # Clean up old images
+              up -d --no-deps frontend
+
+            echo "$TARGET_SHA" > .current_sha
+
+            # Clean up dangling (<none>) images only so previous SHA tags remain available for rollback
             docker image prune -f
-            
-            echo "Deployment complete!"
+
+            echo "Deployment of ${TARGET_SHA} complete!"
 
       - name: Verify deployment
+        id: verify_deployment
         run: |
-          sleep 10
-          response=$(curl -s -o /dev/null -w "%{http_code}" \
-            ${{ secrets.HEALTH_CHECK_URL }})
-          if [ "$response" = "200" ]; then
-            echo "Deployment verified ✓"
-          else
-            echo "Health check failed: $response"
+          HEALTH_URL="${{ secrets.HEALTH_CHECK_URL }}"
+          if [ -z "$HEALTH_URL" ]; then
+            echo "ERROR: HEALTH_CHECK_URL secret is not set"
             exit 1
           fi
+
+          tmp_body=$(mktemp)
+          trap 'rm -f "$tmp_body"' EXIT
+          http_code="000"
+          body=""
+
+          for i in $(seq 1 12); do
+            http_code=$(curl -sS --max-time 10 -o "$tmp_body" -w "%{http_code}" "$HEALTH_URL" || echo "000")
+            body=$(cat "$tmp_body" 2>/dev/null || true)
+            if [ "$http_code" = "200" ] && echo "$body" | grep -q '"UP"'; then
+              echo "Deployment verified (attempt $i/12): HTTP $http_code, status UP"
+              exit 0
+            fi
+            echo "Health check attempt $i/12 failed (HTTP $http_code); retrying in 5s..."
+            sleep 5
+          done
+
+          echo "ERROR: Health check failed after 12 attempts (last HTTP $http_code)"
+          echo "Last response body: $body"
+          exit 1
+
+      - name: Rollback droplet on verification failure
+        if: ${{ failure() && steps.deploy_droplet.outcome == 'success' && steps.verify_deployment.outcome == 'failure' }}
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.DO_HOST }}
+          username: ${{ secrets.DO_USERNAME }}
+          key: ${{ secrets.DO_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd /opt/schoolpay
+            if [ ! -f .previous_backend_image ]; then
+              echo "No previous backend image recorded; manual intervention required."
+              exit 1
+            fi
+            PREV_BACKEND_IMAGE=$(cat .previous_backend_image)
+            PREV_FRONTEND_IMAGE=$(cat .previous_frontend_image 2>/dev/null || true)
+            echo "Rolling back backend to ${PREV_BACKEND_IMAGE}..."
+            echo "WARNING: If Flyway applied a forward migration, container rollback does not revert schema changes."
+            export BACKEND_IMAGE="${PREV_BACKEND_IMAGE}"
+            if [ -n "$PREV_FRONTEND_IMAGE" ]; then
+              export FRONTEND_IMAGE="${PREV_FRONTEND_IMAGE}"
+              docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend frontend
+            else
+              docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend
+            fi
+            echo "Rollback containers recreated."
 
       - name: Notify deployment success
         if: success()
@@ -157,18 +233,19 @@ jobs:
         if: failure()
         run: |
           echo "Deployment FAILED!"
+          echo "Target SHA: ${{ env.TARGET_SHA }}"
           echo "Check GitHub Actions logs for details"
 
   deploy-frontend-vercel:
     name: Deploy Frontend to Vercel
     runs-on: ubuntu-latest
     needs: [ deploy ]
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.environment || 'production') == 'production') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.image_tag) || github.event.workflow_run.head_sha || github.sha }}
 
       - name: Deploy to Vercel
         uses: amondnet/vercel-action@v25
