@@ -1,43 +1,155 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { AdminLayout } from './components/layout/AdminLayout';
-import { ParentLayout } from './components/layout/ParentLayout';
-import { LoginPage } from './pages/auth/LoginPage';
-import { UnauthorizedPage } from './pages/UnauthorizedPage';
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminStudentsPage } from './pages/admin/AdminStudentsPage';
-import { AdminFeesPage } from './pages/admin/AdminFeesPage';
-import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
-import { AdminProfilePage } from './pages/admin/AdminProfilePage';
-import { SchoolBrandingPage } from './pages/admin/SchoolBrandingPage';
-import { SuperAdminDashboardPage } from './pages/superadmin/SuperAdminDashboardPage';
-import { SuperAdminSchoolsPage } from './pages/superadmin/SuperAdminSchoolsPage';
-import { SuperAdminSubscriptionsPage } from './pages/superadmin/SuperAdminSubscriptionsPage';
-import { SubscriptionPaymentPage } from './pages/admin/SubscriptionPaymentPage';
-import { SubscriptionPaymentResultPage } from './pages/admin/SubscriptionPaymentResultPage';
-import { SubscriptionHistoryPage } from './pages/admin/SubscriptionHistoryPage';
-import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
-import { AdminReportsPage } from './pages/admin/AdminReportsPage';
-import { AdminPaymentSettingsPage } from './pages/admin/AdminPaymentSettingsPage';
-import { AuditLogPage } from './pages/admin/AuditLogPage';
-import { SuperAdminAnalyticsPage } from './pages/superadmin/SuperAdminAnalyticsPage';
-import { SuperAdminReportsPage } from './pages/superadmin/SuperAdminReportsPage';
-import { SuperAdminAuditPage } from './pages/superadmin/SuperAdminAuditPage';
-import { SuperAdminRegistrationsPage } from './pages/superadmin/SuperAdminRegistrationsPage';
-import { SuperAdminPaymentReviewsPage } from './pages/superadmin/SuperAdminPaymentReviewsPage';
-import { SchoolRegistrationPage } from './pages/public/SchoolRegistrationPage';
 import { LandingPage } from './pages/LandingPage';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { RouteMetadataUpdater } from './components/common/RouteMetadataUpdater';
-import { ParentHomePage } from './pages/parent/ParentHomePage';
-import { ParentPayPage } from './pages/parent/ParentPayPage';
-import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
-import { ParentProfilePage } from './pages/parent/ParentProfilePage';
-import { ParentPaymentResultPage } from './pages/parent/ParentPaymentResultPage';
 import { Toaster } from 'sonner';
+
+const AdminLayout = lazy(() =>
+  import('./components/layout/AdminLayout').then((m) => ({ default: m.AdminLayout }))
+);
+const ParentLayout = lazy(() =>
+  import('./components/layout/ParentLayout').then((m) => ({ default: m.ParentLayout }))
+);
+
+const LoginPage = lazy(() =>
+  import('./pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const SchoolRegistrationPage = lazy(() =>
+  import('./pages/public/SchoolRegistrationPage').then((m) => ({
+    default: m.SchoolRegistrationPage,
+  }))
+);
+const UnauthorizedPage = lazy(() =>
+  import('./pages/UnauthorizedPage').then((m) => ({ default: m.UnauthorizedPage }))
+);
+
+const AdminDashboardPage = lazy(() =>
+  import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const AdminStudentsPage = lazy(() =>
+  import('./pages/admin/AdminStudentsPage').then((m) => ({ default: m.AdminStudentsPage }))
+);
+const AdminFeesPage = lazy(() =>
+  import('./pages/admin/AdminFeesPage').then((m) => ({ default: m.AdminFeesPage }))
+);
+const AdminPaymentsPage = lazy(() =>
+  import('./pages/admin/AdminPaymentsPage').then((m) => ({ default: m.AdminPaymentsPage }))
+);
+const AdminProfilePage = lazy(() =>
+  import('./pages/admin/AdminProfilePage').then((m) => ({ default: m.AdminProfilePage }))
+);
+const SchoolBrandingPage = lazy(() =>
+  import('./pages/admin/SchoolBrandingPage').then((m) => ({ default: m.SchoolBrandingPage }))
+);
+const SubscriptionPaymentPage = lazy(() =>
+  import('./pages/admin/SubscriptionPaymentPage').then((m) => ({
+    default: m.SubscriptionPaymentPage,
+  }))
+);
+const SubscriptionPaymentResultPage = lazy(() =>
+  import('./pages/admin/SubscriptionPaymentResultPage').then((m) => ({
+    default: m.SubscriptionPaymentResultPage,
+  }))
+);
+const SubscriptionHistoryPage = lazy(() =>
+  import('./pages/admin/SubscriptionHistoryPage').then((m) => ({
+    default: m.SubscriptionHistoryPage,
+  }))
+);
+const AdminAnalyticsPage = lazy(() =>
+  import('./pages/admin/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage }))
+);
+const AdminReportsPage = lazy(() =>
+  import('./pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage }))
+);
+const AdminPaymentSettingsPage = lazy(() =>
+  import('./pages/admin/AdminPaymentSettingsPage').then((m) => ({
+    default: m.AdminPaymentSettingsPage,
+  }))
+);
+const AuditLogPage = lazy(() =>
+  import('./pages/admin/AuditLogPage').then((m) => ({ default: m.AuditLogPage }))
+);
+
+const SuperAdminDashboardPage = lazy(() =>
+  import('./pages/superadmin/SuperAdminDashboardPage').then((m) => ({
+    default: m.SuperAdminDashboardPage,
+  }))
+);
+const SuperAdminSchoolsPage = lazy(() =>
+  import('./pages/superadmin/SuperAdminSchoolsPage').then((m) => ({
+    default: m.SuperAdminSchoolsPage,
+  }))
+);
+const SuperAdminSubscriptionsPage = lazy(() =>
+  import('./pages/superadmin/SuperAdminSubscriptionsPage').then((m) => ({
+    default: m.SuperAdminSubscriptionsPage,
+  }))
+);
+const SuperAdminAnalyticsPage = lazy(() =>
+  import('./pages/superadmin/SuperAdminAnalyticsPage').then((m) => ({
+    default: m.SuperAdminAnalyticsPage,
+  }))
+);
+const SuperAdminReportsPage = lazy(() =>
+  import('./pages/superadmin/SuperAdminReportsPage').then((m) => ({
+    default: m.SuperAdminReportsPage,
+  }))
+);
+const SuperAdminAuditPage = lazy(() =>
+  import('./pages/superadmin/SuperAdminAuditPage').then((m) => ({
+    default: m.SuperAdminAuditPage,
+  }))
+);
+const SuperAdminRegistrationsPage = lazy(() =>
+  import('./pages/superadmin/SuperAdminRegistrationsPage').then((m) => ({
+    default: m.SuperAdminRegistrationsPage,
+  }))
+);
+const SuperAdminPaymentReviewsPage = lazy(() =>
+  import('./pages/superadmin/SuperAdminPaymentReviewsPage').then((m) => ({
+    default: m.SuperAdminPaymentReviewsPage,
+  }))
+);
+
+const ParentHomePage = lazy(() =>
+  import('./pages/parent/ParentHomePage').then((m) => ({ default: m.ParentHomePage }))
+);
+const ParentPayPage = lazy(() =>
+  import('./pages/parent/ParentPayPage').then((m) => ({ default: m.ParentPayPage }))
+);
+const ParentHistoryPage = lazy(() =>
+  import('./pages/parent/ParentHistoryPage').then((m) => ({ default: m.ParentHistoryPage }))
+);
+const ParentProfilePage = lazy(() =>
+  import('./pages/parent/ParentProfilePage').then((m) => ({ default: m.ParentProfilePage }))
+);
+const ParentPaymentResultPage = lazy(() =>
+  import('./pages/parent/ParentPaymentResultPage').then((m) => ({
+    default: m.ParentPaymentResultPage,
+  }))
+);
+
+function PageLoader() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="min-h-[75vh] flex flex-col items-center justify-center gap-3 px-4 py-12"
+    >
+      <div
+        aria-hidden="true"
+        className="h-9 w-9 rounded-full border-[3px] border-[#46319B]/20 border-t-[#46319B] motion-safe:animate-spin motion-reduce:animate-none"
+      />
+      <span className="text-sm font-medium text-slate-600">Loading…</span>
+    </div>
+  );
+}
 
 function App() {
   const initializeFromStorage = useAuthStore((state) => state.initializeFromStorage);
@@ -67,8 +179,9 @@ function App() {
         }}
       />
       <BrowserRouter>
-      <RouteMetadataUpdater />
-      <Routes>
+        <RouteMetadataUpdater />
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
         {/* Public routes */}
         <Route
           path="/"
@@ -367,9 +480,10 @@ function App() {
               </ErrorBoundary>
             }
           />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+          </Route>
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
     </LanguageProvider>
   );
 }

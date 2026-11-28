@@ -85,4 +85,44 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+              priority: 50,
+            },
+            {
+              name: 'vendor-sentry',
+              test: /node_modules[\\/]@sentry(?:-internal)?[\\/]/,
+              priority: 40,
+            },
+            {
+              name: 'vendor-query',
+              test: /node_modules[\\/]@tanstack[\\/]/,
+              priority: 40,
+            },
+            {
+              name: 'vendor-charts',
+              test: /node_modules[\\/](recharts|d3-.*|victory-vendor|decimal\.js-light|es-toolkit)[\\/]/,
+              priority: 35,
+            },
+            {
+              name: 'vendor-state',
+              test: /node_modules[\\/](axios|zustand)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-forms',
+              test: /node_modules[\\/](react-hook-form|sonner)[\\/]/,
+              priority: 30,
+            },
+          ],
+        },
+      },
+    },
+  },
 });
