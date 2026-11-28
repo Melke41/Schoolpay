@@ -46,8 +46,9 @@ public class AdvisoryLockService {
      * will see the lock held in PostgreSQL.
      */
     public boolean tryLock(long lockId) {
+        Connection conn = null;
         try {
-            Connection conn = dataSource.getConnection();
+            conn = dataSource.getConnection();
             conn.setAutoCommit(true);
             try (PreparedStatement ps = conn.prepareStatement("SELECT pg_try_advisory_lock(?)")) {
                 ps.setLong(1, lockId);
@@ -61,6 +62,11 @@ public class AdvisoryLockService {
             conn.close();
             return false;
         } catch (Exception e) {
+            if (conn != null) {
+                try {
+                    conn.close();
+                } catch (Exception ignored) {}
+            }
             log.warn("Advisory lock exception (allowing execution): {}", e.getMessage());
             return true;
         }
