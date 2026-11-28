@@ -303,3 +303,21 @@ Conduct this drill on the 1st of every month:
 - [ ] **Step 6:** Verify foreign key queries report 0 orphaned records.
 - [ ] **Step 7:** Document the test date and results in company operations log.
 - [ ] **Step 8:** Shred all decrypted scratch dumps and lock private key back into vault.
+
+---
+
+## 11. Automated Weekly Restore-Test & Honest RPO/RTO
+
+### Automated Weekly Schedule
+Install the weekly restore-test systemd unit and timer (runs every Sunday at `03:00 UTC` / `06:00 EAT`):
+```bash
+sudo cp scripts/backup/schoolpay-restore-test.service /etc/systemd/system/
+sudo cp scripts/backup/schoolpay-restore-test.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now schoolpay-restore-test.timer
+```
+Requires `RESTORE_SCRATCH_DB_URL` (an isolated scratch PostgreSQL instance, never production) and `RESTORE_AGE_KEY_FILE` (tmpfs `/dev/shm/...` or dedicated test key) in `/opt/schoolpay/.env.production`. On failure, `restore-test.sh` pings `${RESTORE_HEALTHCHECK_URL}/fail` and sends a Telegram/email alert via `scripts/alert-notify.sh`.
+
+### Honest RPO & RTO Assessment
+- **RPO = 24 hours** (daily `pg_dump` at `22:30 UTC` / `01:30 EAT`). Without Supabase Pro PITR ($100/mo add-on), up to 24 hours of transactions could be lost in a total DB loss.
+- **RTO = ~20–45 minutes** (downloading encrypted dump from S3/B2, `age -d` decryption, `pg_restore` into fresh DB, and reconnecting app). Note: `restore-test.sh` has **not** yet been timed against a live production-sized Supabase database in this repo; the `< 45 min` target assumes pilot-scale dumps (< 1 GB).

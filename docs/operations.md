@@ -247,3 +247,29 @@ The following table lists every `@Scheduled` background job in the SchoolPay cod
 - **Late-Fee Assessment Time**: Standardized to **01:00 AM EAT** (`0 0 1 * * *`, `Africa/Addis_Ababa`). Runs right after midnight to ensure all charges due yesterday are assessed before daily payment channels open, avoiding conflict with the 02:30 AM reconciliation job and 03:00 AM monthly charge generation.
 
 
+
+---
+
+## 11. Single-Droplet SPOF Mitigation & Rebuild Runbook
+
+SchoolPay currently runs on a **single DigitalOcean droplet** (acceptable for 1–2 pilot schools, but a single point of failure for compute, Nginx TLS, and cron jobs).
+
+### Cheapest Mitigation (~$1.20/mo on a $6/mo droplet)
+1. **Enable DigitalOcean Automated Weekly Snapshots** (+20% of droplet cost, i.e., **~$1.20/mo** on a $6/mo 1GB–2GB droplet, or take a manual pre-release snapshot before major changes).
+   - Snapshot restore creates a new droplet from the last weekly image in **~5–10 minutes**, preserving `/opt/schoolpay/.env.production`, `/etc/letsencrypt/`, and Docker configuration.
+2. **Database & Object Storage Off-Droplet**:
+   - PostgreSQL lives on **Supabase** (outside the droplet), and daily `age`-encrypted dumps + logos live on **Backblaze B2 / DO Spaces** (`scripts/backup/backup-db.sh`). Losing the droplet loses **zero** committed database rows.
+3. **DNS Cutover**: Update `A` records (`schoolpay.et`, `www.schoolpay.et`, `api.schoolpay.et`) to the new droplet IP (keep DNS TTL at `300s` before planned maintenance).
+
+### Cold Rebuild Runbook (From Fresh Ubuntu 22.04 Droplet)
+If snapshots are unavailable, rebuild from scratch using the repo scripts:
+1. Provision fresh Ubuntu 22.04 droplet with your SSH public key.
+2. Clone/copy `scripts/` and `docker-compose.prod.yml` to the droplet.
+3. Run server hardening & Docker install: `sudo bash scripts/setup-droplet.sh` (~3–5 min).
+4. Restore `/opt/schoolpay/.env.production` (`chmod 600`) from your offline password manager / vault (~2 min).
+5. Point DNS `A` records (`schoolpay.et`, `www.schoolpay.et`, `api.schoolpay.et`) to the new IP and run `sudo bash scripts/setup-ssl.sh` (~1–2 min once DNS propagates).
+6. Pull & start immutable SHA images: `TARGET_SHA=<sha> DOCKER_USERNAME=<user> bash /opt/schoolpay/scripts/deploy-droplet.sh` (~2–3 min).
+7. Re-enable backup/restore timers and monitoring cron (`monitor.sh`, `check-disk-and-certs.sh`) (~1 min).
+
+### Tested Rebuild Time (Honest Assessment)
+- **Measured in this repo:** The local dry-run verification of `deploy-droplet.sh` (container recreation + health probe + image retention) and script syntax/config validation completes in **< 10 seconds** locally, while a **full cold droplet rebuild** (OS `apt-get upgrade` + Docker install + `certbot` + image pull) has **not** been timed against a live DigitalOcean droplet from this offline worktree; estimated cold rebuild time is **10–15 minutes** (excluding DNS propagation), or **5–10 minutes** from a DigitalOcean Snapshot.
