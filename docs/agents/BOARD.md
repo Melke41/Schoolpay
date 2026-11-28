@@ -5,7 +5,15 @@
 - Backend tests (`cd backend && ./mvnw test -q`): **333 tests run, 0 failures, 0 errors, 0 skipped** (across 69 `.java` test files / 328 `@Test` declarations).
 - Frontend baseline (`cd frontend && npm ci --no-audit && npx tsc --noEmit && npm run build`): **0 TypeScript errors**, Vite entry bundle **173.98 kB** (`43.23 kB` gzip).
 - Frontend `npm audit`: **18 advisories** (11 high, 6 moderate, 1 low).
-- Live local baseline: Telebirr & CBE gateways remain stubs (`TODO(GATEWAY-DOCS)`), `frontend` has 0 tests, `perf/` does not exist yet, CI OWASP scan ignores failure (`|| true`), CD deploys `:latest`.
+
+---
+
+## Step 1 Stakeholder Decisions (Locked In)
+- **(a) Chapa Commission Bearer:** **Parent bears commission** (convenience fee added on top of tuition at checkout using `PlatformFeeMode.ADDED_TO_PARENT` so school receives 100% of tuition).
+- **(b) Settlement Model:** **Single platform Chapa merchant account** (funds settle to SchoolPay's Chapa balance; SchoolPay settles net school balances weekly/manually).
+- **(c) Chapa Keys:** **No Chapa account/test keys yet** — implement real HTTP integration strictly against official Chapa docs (`https://developer.chapa.co/`) with WireMock/MockRestServiceServer test coverage and `CHAPA_SANDBOX` dev fallback until `CHAPA_SECRET_KEY` & `CHAPA_WEBHOOK_SECRET` are added in env / GitHub Secrets.
+- **(d) Target Load Sizing:** **Scale Target: 30+ schools, ~1,000+ students/school (30,000+ students), ~500+ concurrent parents at fee deadline**.
+- **(e) Chapa Checkout Scope:** **Parent tuition fee checkout only** (school SaaS subscription remains bank transfer / manual review for now).
 
 ---
 
@@ -13,12 +21,12 @@
 
 | ID | Owner | Branch | Status | Depends On | Acceptance Criteria |
 |---|---|---|---|---|---|
-| **SEC-01** | Security | `agent/security/hardening` | `IN-PROGRESS` | — | Tighten CORS wildcards (`https://*.vercel.app`), verify Cookie/JWT/CSRF posture & document exact SameSite + CORS guarantees, audit/fix rate limiter memory bounds (bounded LRU/Caffeine eviction instead of unbounded `ConcurrentHashMap`), propose exact npm high-advisory remediation for `package.json`, verify `./mvnw test` + report. |
-| **QA-01** | QA | `agent/qa/baseline-tests` | `IN-PROGRESS` | — | Establish true backend coverage & Surefire baseline report, add missing edge-case tests in `backend/src/test/**` (webhook tampering / replay / CORS / rate-limit bounds), design & prepare Vitest + smoke test harness (request `frontend/package.json` deps via Section 2 below), publish baseline QA report. |
-| **OPS-01** | DevOps | `agent/devops/pipeline-hardening` | `IN-PROGRESS` | — | Fix CI security scan (remove `\|\| true` / `continue-on-error` blind bypass or fail on verified un-suppressed CVSS >= 9), gate CD strictly on CI success + eliminate `:latest` deploy tags in favor of immutable SHA tags, replace hardcoded `sleep` checks with real HTTP health verification + rollback procedure docs. |
-| **REL-01** | Reliability | `agent/reliability/perf-baseline` | `IN-PROGRESS` | — | Create `perf/` with executable load-test scripts targeting SchoolPay auth/parent/admin endpoints, execute smoke/baseline load test against local backend (`:8080`) or document sizing math, audit HikariCP (`maximum-pool-size=3`) / Caffeine / `@Scheduled` bottlenecks & non-payment queries, publish load & bottleneck report. |
-| **PAY-01** | Payments | `agent/payments/chapa-adapter` | `BLOCKED (STEP 1)` | Human Step 1 answers | Implement `ChapaGatewayAdapter` (hosted checkout) via `PaymentGatewayAdapter` cleanly, disable Telebirr/CBE adapters (`enabled=false`) while keeping code intact, publish Chapa adapter contract in Section 3 below for QA, verify webhook signature (Chapa docs cited) & idempotency. |
-| **QA-02** | QA | `agent/qa/chapa-tests` | `BLOCKED` | `PAY-01` adapter contract in Section 3 | Unit & integration tests for `ChapaGatewayAdapter` initiation, webhook signature validation, amount mismatch quarantine, idempotency, and disabled Telebirr/CBE behavior + frontend payment test coverage. |
+| **SEC-01** | Security | `agent/security/hardening` | `IN-PROGRESS` | — | Tighten CORS wildcards (`https://*.vercel.app`), verify Cookie/JWT/CSRF posture, bound RateLimitService memory (Caffeine/LRU), triage npm audit advisories, verify `./mvnw test` + report. |
+| **QA-01** | QA | `agent/qa/baseline-tests` | `IN-PROGRESS` | — | Verify backend test & coverage baseline, add missing webhook/rate-limit/cross-tenant regression tests, prepare Vitest + smoke test proposal for `package.json`. |
+| **OPS-01** | DevOps | `agent/devops/pipeline-hardening` | `IN-PROGRESS` | — | Remove `\|\| true` from CI OWASP check, gate CD strictly on CI pass, replace `:latest` deploy tags with immutable SHA tags, improve health verify loop + rollback docs. |
+| **REL-01** | Reliability | `agent/reliability/perf-baseline` | `IN-PROGRESS` | — | Create `perf/` scripts & execute smoke load test, size HikariCP (`max-pool-size=3` -> sized for 500 concurrent parents), Caffeine cache, schedulers, & query indexes; publish load & bottleneck report. |
+| **PAY-01** | Payments | `agent/payments/chapa-adapter` | `IN-PROGRESS` | Step 1 answered | Implement `ChapaGatewayAdapter` (`https://api.chapa.co/v1/transaction/initialize` & `/verify/{tx_ref}`, HMAC-SHA256 `x-chapa-signature`/`Chapa-Signature`), parent-pays commission pass-through, single-merchant model, disable Telebirr/CBE active initiation (`TELEBIRR_ENABLED=false`, `CBE_ENABLED=false` while keeping code), update `ParentPayPage.tsx` for Chapa + fee breakdown, publish contract below for QA-02. |
+| **QA-02** | QA | `agent/qa/chapa-tests` | `BLOCKED` | `PAY-01` contract published | Unit & integration tests for Chapa initiation, convenience fee (`ADDED_TO_PARENT`), webhook signature verify, replay, amount mismatch, disabled Telebirr/CBE rails + frontend Vitest tests. |
 
 ---
 
@@ -26,10 +34,10 @@
 
 | Request ID | Requesting Agent | Shared File | Requested Change | Status |
 |---|---|---|---|---|
-| *None yet* | — | — | Agents append requests in their report & notify Lead | — |
+| *Pending reports* | — | `pom.xml`, `package.json`, `application*.properties`, `SecurityConfig.java` (webhook `permitAll`), `V15__*` | Lead applies after reviewing reports | `OPEN` |
 
 ---
 
 ## 3. Published Contracts (For Cross-Agent Dependencies)
 
-- *Awaiting `PAY-01` Chapa adapter interface / config contract after Step 1 Stakeholder Answers.*
+- *Waiting for `PAY-01` completion report to publish exact `ChapaGatewayAdapter` & `/api/payments/*` contract for `QA-02`.*
