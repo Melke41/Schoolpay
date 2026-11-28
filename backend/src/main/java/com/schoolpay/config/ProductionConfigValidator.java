@@ -51,6 +51,9 @@ public class ProductionConfigValidator {
     @Value("${payment.telebirr.cbe-sandbox-mode:false}")
     private boolean cbeSandbox;
 
+    @Value("${payment.chapa.sandbox-mode:false}")
+    private boolean chapaSandbox;
+
     @Value("${sms.africastalking.sandbox-mode:false}")
     private boolean atSandbox;
 
@@ -147,6 +150,9 @@ public class ProductionConfigValidator {
         }
         if (cbeSandbox) {
             violations.add("CBE_SANDBOX (payment.telebirr.cbe-sandbox-mode) is true");
+        }
+        if (chapaSandbox) {
+            violations.add("CHAPA_SANDBOX (payment.chapa.sandbox-mode) is true");
         }
         if (atSandbox) {
             violations.add("AT_SANDBOX (sms.africastalking.sandbox-mode) is true");

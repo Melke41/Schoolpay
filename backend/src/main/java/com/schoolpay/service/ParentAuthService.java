@@ -77,8 +77,8 @@ public class ParentAuthService {
 
         parent = parentRepository.save(parent);
 
-        // Find students where parentPhone = request.phone and link them
-        List<Student> matchingStudents = studentRepository.findByParentPhone(request.getPhone());
+        // Find students where parentPhone = sanitized phone and link them
+        List<Student> matchingStudents = studentRepository.findByParentPhone(phone);
         for (Student student : matchingStudents) {
             student.setParent(parent);
         }
@@ -137,14 +137,15 @@ public class ParentAuthService {
         }
 
         // Find parent by phone
+        final String sanitizedPhone = phone;
         Parent parent = parentRepository.findByPhone(phone)
                 .orElseThrow(() -> {
                     if (rateLimitService != null) {
-                        rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
+                        rateLimitService.recordLoginAttempt(sanitizedPhone, "PARENT", false, ipAddress);
                     }
                     if (auditLogService != null) {
                         auditLogService.logAuthEvent(
-                            request.getPhone(), "PARENT",
+                            sanitizedPhone, "PARENT",
                             null, "LOGIN_FAILED", 
                             ipAddress, false, 
                             "Invalid phone or PIN");
@@ -155,26 +156,26 @@ public class ParentAuthService {
         // If parent.isActive = false
         if (!Boolean.TRUE.equals(parent.getIsActive())) {
             if (rateLimitService != null) {
-                rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
+                rateLimitService.recordLoginAttempt(sanitizedPhone, "PARENT", false, ipAddress);
             }
             if (auditLogService != null) {
                 auditLogService.logAuthEvent(
-                    request.getPhone(), "PARENT",
+                    sanitizedPhone, "PARENT",
                     parent.getId(), "LOGIN_FAILED", 
                     ipAddress, false, 
                     "Account deactivated");
             }
-            throw new UnauthorizedException("Account is deactivated");
+            throw new UnauthorizedException("Invalid phone or PIN");
         }
 
         // Verify PIN using BCrypt.matches
         if (!passwordEncoder.matches(request.getPin(), parent.getPinHash())) {
             if (rateLimitService != null) {
-                rateLimitService.recordLoginAttempt(request.getPhone(), "PARENT", false, ipAddress);
+                rateLimitService.recordLoginAttempt(sanitizedPhone, "PARENT", false, ipAddress);
             }
             if (auditLogService != null) {
                 auditLogService.logAuthEvent(
-                    request.getPhone(), "PARENT",
+                    sanitizedPhone, "PARENT",
                     parent.getId(), "LOGIN_FAILED", 
                     ipAddress, false, 
                     "Invalid phone or PIN");

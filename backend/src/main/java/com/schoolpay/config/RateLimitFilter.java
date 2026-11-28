@@ -19,16 +19,19 @@ import java.util.Set;
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final int MAX_IP_LENGTH = 64;
+    static final long MAX_PUBLIC_BODY_BYTES = 65_536L; // 64 KB for public JSON/webhook payloads
 
-    private static final Set<String> EXACT_SKIP_PATHS = Set.of(
-        "/api/auth/login",
-        "/api/auth/parent-login",
-        "/api/auth/parent-register",
+    private static final Set<String> HEALTH_AND_REFRESH_PATHS = Set.of(
         "/api/auth/refresh",
         "/api/health",
         "/health",
-        "/actuator/health",
-        "/api/admin/subscription/payment/webhook"
+        "/actuator/health"
+    );
+
+    private static final Set<String> AUTH_IP_PATHS = Set.of(
+        "/api/auth/login",
+        "/api/auth/parent-login",
+        "/api/auth/parent-register"
     );
 
     @Autowired
@@ -43,7 +46,21 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         String path = request.getRequestURI();
 
-        // Skip general API bucket for endpoints that enforce dedicated rate limits or health/webhook callbacks
+        // Enforce 64 KB body size cap on public JSON/webhook endpoints (non-multipart)
+        if (isPublicPayloadLimitedPath(path) && isPayloadTooLarge(request)) {
+            response.setStatus(413);
+            response.setContentType("application/json");
+            String reqId = org.slf4j.MDC.get("requestId");
+            String safeReqId = escapeJson(reqId != null ? reqId : "");
+            response.getWriter().write(
+                "{\"error\":\"Payload Too Large\"," +
+                "\"message\":\"Request body exceeds maximum allowed size\"," +
+                "\"requestId\":\"" + safeReqId + "\"}"
+            );
+            return;
+        }
+
+        // Skip general API bucket for health/refresh/sandbox endpoints
         if (shouldSkipRateLimit(path)) {
             filterChain.doFilter(request, response);
             return;
@@ -55,7 +72,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
             // Only catch RateLimitExceededException from the limiter itself; never swallow downstream filter exceptions as 429
             try {
                 if (rateLimitService != null) {
-                    rateLimitService.checkApiRateLimit(identifier);
+                    if ("/api/register/school".equals(path)) {
+                        rateLimitService.checkSchoolRegistrationRateLimit(identifier);
+                    } else if (isWebhookPath(path)) {
+                        rateLimitService.checkWebhookRateLimit(identifier);
+                    } else if (AUTH_IP_PATHS.contains(path)) {
+                        rateLimitService.checkAuthIpRateLimit(identifier);
+                    } else {
+                        rateLimitService.checkApiRateLimit(identifier);
+                    }
                 }
             } catch (RateLimitExceededException e) {
                 response.setStatus(429);
@@ -81,10 +106,32 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (path == null) {
             return false;
         }
-        return EXACT_SKIP_PATHS.contains(path)
-            || path.startsWith("/api/payments/webhook/")
+        return HEALTH_AND_REFRESH_PATHS.contains(path)
             || path.startsWith("/api/payments/sandbox/confirm/")
             || path.startsWith("/api/admin/subscription/payment/sandbox/confirm/");
+    }
+
+    private static boolean isWebhookPath(String path) {
+        return path != null && (path.startsWith("/api/payments/webhook/")
+            || "/api/admin/subscription/payment/webhook".equals(path));
+    }
+
+    private static boolean isPublicPayloadLimitedPath(String path) {
+        if (path == null) {
+            return false;
+        }
+        return AUTH_IP_PATHS.contains(path)
+            || "/api/auth/refresh".equals(path)
+            || "/api/register/school".equals(path)
+            || isWebhookPath(path);
+    }
+
+    private static boolean isPayloadTooLarge(HttpServletRequest request) {
+        String contentType = request.getContentType();
+        if (contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).startsWith("multipart/")) {
+            return false;
+        }
+        return request.getContentLengthLong() > MAX_PUBLIC_BODY_BYTES;
     }
 
     /**

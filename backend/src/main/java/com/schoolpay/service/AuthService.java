@@ -71,15 +71,16 @@ public class AuthService {
             rateLimitService.checkLoginRateLimit(phone);
         }
 
+        final String sanitizedPhone = phone;
         try {
-            Admin admin = adminRepository.findByPhone(phone)
+            Admin admin = adminRepository.findByPhone(sanitizedPhone)
                     .orElseThrow(() -> {
                         if (rateLimitService != null) {
-                            rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", false, ipAddress);
+                            rateLimitService.recordLoginAttempt(sanitizedPhone, "ADMIN", false, ipAddress);
                         }
                         if (auditLogService != null) {
                             auditLogService.logAuthEvent(
-                                request.getPhone(), "UNKNOWN",
+                                sanitizedPhone, "UNKNOWN",
                                 null, "LOGIN_FAILED", 
                                 ipAddress, false, 
                                 "Invalid credentials");
@@ -89,11 +90,11 @@ public class AuthService {
 
             if (!admin.getIsActive()) {
                 if (rateLimitService != null) {
-                    rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", false, ipAddress);
+                    rateLimitService.recordLoginAttempt(sanitizedPhone, "ADMIN", false, ipAddress);
                 }
                 if (auditLogService != null) {
                     auditLogService.logAuthEvent(
-                        request.getPhone(), admin.getRole(),
+                        sanitizedPhone, admin.getRole(),
                         admin.getId(), "LOGIN_FAILED", 
                         ipAddress, false, 
                         "Account deactivated");
@@ -104,11 +105,11 @@ public class AuthService {
             if (!passwordEncoder.matches(request.getPassword(), admin.getPasswordHash())) {
                 // Record failed attempt
                 if (rateLimitService != null) {
-                    rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", false, ipAddress);
+                    rateLimitService.recordLoginAttempt(sanitizedPhone, "ADMIN", false, ipAddress);
                 }
                 if (auditLogService != null) {
                     auditLogService.logAuthEvent(
-                        request.getPhone(), admin.getRole(),
+                        sanitizedPhone, admin.getRole(),
                         admin.getId(), "LOGIN_FAILED", 
                         ipAddress, false, 
                         "Invalid credentials");

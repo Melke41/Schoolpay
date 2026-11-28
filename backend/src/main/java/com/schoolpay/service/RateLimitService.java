@@ -51,6 +51,9 @@ public class RateLimitService {
     private final Cache<String, Bucket> apiBuckets = newBucketCache();
     private final Cache<String, Bucket> refreshBuckets = newBucketCache();
     private final Cache<String, Bucket> reconciliationBuckets = newBucketCache();
+    private final Cache<String, Bucket> schoolRegistrationBuckets = newBucketCache();
+    private final Cache<String, Bucket> webhookBuckets = newBucketCache();
+    private final Cache<String, Bucket> authIpBuckets = newBucketCache();
 
     private static Cache<String, Bucket> newBucketCache() {
         return Caffeine.newBuilder()
@@ -92,6 +95,30 @@ public class RateLimitService {
             identifier,
             this::createRefreshBucket,
             "Too many token refresh attempts. Please wait before trying again.");
+    }
+
+    public void checkSchoolRegistrationRateLimit(String ipAddress) {
+        consumeOrThrow(
+            schoolRegistrationBuckets,
+            ipAddress,
+            this::createSchoolRegistrationBucket,
+            "Too many school registration attempts. Please try again later.");
+    }
+
+    public void checkWebhookRateLimit(String ipAddress) {
+        consumeOrThrow(
+            webhookBuckets,
+            ipAddress,
+            this::createWebhookBucket,
+            "Too many webhook requests.");
+    }
+
+    public void checkAuthIpRateLimit(String ipAddress) {
+        consumeOrThrow(
+            authIpBuckets,
+            ipAddress,
+            this::createAuthIpBucket,
+            "Too many authentication attempts from this IP. Please wait before trying again.");
     }
 
     private void consumeOrThrow(
@@ -178,6 +205,30 @@ public class RateLimitService {
             .build();
     }
 
+    private Bucket createSchoolRegistrationBucket() {
+        return Bucket.builder()
+            .addLimit(Bandwidth.classic(5, Refill.intervally(5, Duration.ofMinutes(15))))
+            .build();
+    }
+
+    private Bucket createWebhookBucket() {
+        return Bucket.builder()
+            .addLimit(Bandwidth.classic(300, Refill.intervally(300, Duration.ofMinutes(1))))
+            .build();
+    }
+
+    private Bucket createAuthIpBucket() {
+        int limit = Math.max(config.getLogin().getRequests() * 4, 20);
+        return Bucket.builder()
+            .addLimit(Bandwidth.classic(
+                limit,
+                Refill.intervally(
+                    limit,
+                    Duration.ofMinutes(config.getLogin().getWindowMinutes())
+                )))
+            .build();
+    }
+
     // Cleanup old buckets and attempts periodically
     @Transactional
     public void cleanupOldData() {
@@ -185,6 +236,9 @@ public class RateLimitService {
         apiBuckets.invalidateAll();
         refreshBuckets.invalidateAll();
         reconciliationBuckets.invalidateAll();
+        schoolRegistrationBuckets.invalidateAll();
+        webhookBuckets.invalidateAll();
+        authIpBuckets.invalidateAll();
         loginAttemptRepository.deleteByAttemptedAtBefore(
             LocalDateTime.now().minusHours(24));
     }

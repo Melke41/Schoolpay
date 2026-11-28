@@ -27,17 +27,19 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final TenantFilter tenantFilter;
+    private final CookieCsrfOriginFilter cookieCsrfOriginFilter;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, TenantFilter tenantFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, TenantFilter tenantFilter, CookieCsrfOriginFilter cookieCsrfOriginFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.tenantFilter = tenantFilter;
+        this.cookieCsrfOriginFilter = cookieCsrfOriginFilter;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .cors(Customizer.withDefaults())
-            // Stateless Bearer JWT API; refresh cookie (/api/auth/refresh) relies on SameSite + CORS origin checks
+            // Stateless Bearer JWT API; cookie-authenticated endpoints (/api/auth/refresh, /logout) are protected by SameSite + CookieCsrfOriginFilter
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
@@ -85,6 +87,7 @@ public class SecurityConfig {
                 })
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(cookieCsrfOriginFilter, JwtAuthFilter.class)
             .addFilterAfter(tenantFilter, JwtAuthFilter.class)
             .headers(headers -> headers
                 // Prevent clickjacking
