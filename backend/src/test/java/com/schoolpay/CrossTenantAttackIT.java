@@ -662,4 +662,70 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    @DisplayName("Cross-tenant AuditLog isolation: Admin A only sees School A logs and service resource history is school-scoped")
+    void adminA_auditLogs_strictlyIsolatedFromSchoolB() throws Exception {
+        auditLogRepository.save(AuditLog.builder()
+                .actorPhone(adminA.getPhone())
+                .actorRole("SCHOOL_ADMIN")
+                .actorId(adminA.getId())
+                .schoolId(schoolA.getId())
+                .action("SCHOOL_A_PAYMENT_ACTION")
+                .resourceType("PAYMENT")
+                .resourceId(paymentA.getId())
+                .description("School A payment recorded")
+                .success(true)
+                .build());
+
+        auditLogRepository.save(AuditLog.builder()
+                .actorPhone(adminB.getPhone())
+                .actorRole("SCHOOL_ADMIN")
+                .actorId(adminB.getId())
+                .schoolId(schoolB.getId())
+                .action("SCHOOL_B_SECRET_ACTION")
+                .resourceType("PAYMENT")
+                .resourceId(paymentB.getId())
+                .description("School B payment recorded")
+                .success(true)
+                .build());
+
+        // Same resourceId as paymentA but owned by School B (defends against ID collision / missing schoolId filter)
+        auditLogRepository.save(AuditLog.builder()
+                .actorPhone(adminB.getPhone())
+                .actorRole("SCHOOL_ADMIN")
+                .actorId(adminB.getId())
+                .schoolId(schoolB.getId())
+                .action("SCHOOL_B_COLLIDING_ID_ACTION")
+                .resourceType("PAYMENT")
+                .resourceId(paymentA.getId())
+                .description("School B colliding resource ID")
+                .success(true)
+                .build());
+
+        // 1. Admin A GET /api/admin/audit-logs must only return School A logs
+        String body = mockMvc.perform(get("/api/admin/audit-logs")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].action").value("SCHOOL_A_PAYMENT_ACTION"))
+                .andExpect(jsonPath("$.data.content[0].schoolId").value(schoolA.getId()))
+                .andReturn().getResponse().getContentAsString();
+
+        assertFalse(body.contains("SCHOOL_B_SECRET_ACTION"));
+        assertFalse(body.contains("SCHOOL_B_COLLIDING_ID_ACTION"));
+
+        // 2. Admin A GET /api/admin/audit-logs/payment/{paymentB.id} returns 404 even with existing AuditLog
+        mockMvc.perform(get("/api/admin/audit-logs/payment/" + paymentB.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenA))
+                .andExpect(status().isNotFound());
+
+        // 3. Service getResourceHistory(type, id, schoolId) must isolate by schoolId even on colliding resourceId
+        var historyA = auditLogService.getResourceHistory("PAYMENT", paymentA.getId(), schoolA.getId());
+        assertEquals(1, historyA.size());
+        assertEquals("SCHOOL_A_PAYMENT_ACTION", historyA.get(0).getAction());
+
+        var crossTenantHistory = auditLogService.getResourceHistory("PAYMENT", paymentB.getId(), schoolA.getId());
+        assertTrue(crossTenantHistory.isEmpty());
+    }
 }
