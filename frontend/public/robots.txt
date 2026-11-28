@@ -1,0 +1,20 @@
+# SchoolPay Ethiopia - Robots Exclusion Standard
+# Conforming to Google Search Central and RFC 9309 standards
+# Reference: https://schoolpay.et
+
+User-agent: *
+
+# Explicit Allow directives for indexable public paths
+Allow: /
+Allow: /login
+Allow: /register
+
+# Strict Disallow directives for private, internal, authentication-walled, and API routes
+Disallow: /admin/
+Disallow: /superadmin/
+Disallow: /parent/
+Disallow: /api/
+Disallow: /unauthorized
+
+# XML Sitemap reference
+Sitemap: https://schoolpay.et/sitemap.xml
