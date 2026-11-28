@@ -39,6 +39,12 @@ public class ProductionConfigValidator {
     @Value("${app.cookie.secure:false}")
     private boolean cookieSecure;
 
+    @Value("${app.cookie.same-site:Lax}")
+    private String cookieSameSite = "Lax";
+
+    @Value("${app.cors.allowed-origins:}")
+    private String corsAllowedOrigins = "";
+
     @Value("${payment.telebirr.sandbox-mode:false}")
     private boolean telebirrSandbox;
 
@@ -75,6 +81,7 @@ public class ProductionConfigValidator {
                 log.error("CRITICAL PRODUCTION CONFIGURATION ERROR:\n{}", errorMessage);
                 throw new IllegalStateException(errorMessage);
             }
+            logProductionCookieAndCorsAdvisories();
             log.info("Production configuration validation passed: All production security and environment checks satisfied.");
         } else {
             for (String violation : violations) {
@@ -83,6 +90,26 @@ public class ProductionConfigValidator {
         }
 
         return violations;
+    }
+
+    private void logProductionCookieAndCorsAdvisories() {
+        String normalizedSameSite = cookieSameSite != null ? cookieSameSite.trim() : "Lax";
+        if ("Lax".equalsIgnoreCase(normalizedSameSite)) {
+            if (corsAllowedOrigins != null && corsAllowedOrigins.toLowerCase(Locale.ROOT).contains(".vercel.app")) {
+                log.warn("COOKIE_SAME_SITE=Lax with a *.vercel.app frontend origin: browsers treat vercel.app -> api.schoolpay.et (or onrender.com) as cross-site and will NOT send the refresh cookie on POST /api/auth/refresh. Serve the frontend on https://schoolpay.et (same-site) OR set COOKIE_SAME_SITE=None with COOKIE_SECURE=true.");
+            } else {
+                log.info("COOKIE_SAME_SITE=Lax active: works for same-site subdomains (https://schoolpay.et -> https://api.schoolpay.et); cross-site frontends (e.g., vercel.app -> api.schoolpay.et) require COOKIE_SAME_SITE=None + COOKIE_SECURE=true.");
+            }
+        }
+        if (corsAllowedOrigins != null && !corsAllowedOrigins.isBlank()) {
+            for (String rawOrigin : corsAllowedOrigins.split(",")) {
+                String trimmed = rawOrigin.trim();
+                if (!trimmed.isEmpty() && CorsConfig.isLocalDevOrigin(trimmed)) {
+                    log.warn("APP_CORS_ALLOWED_ORIGINS contains local dev origin '{}' under 'prod' profile; CorsConfig excludes localhost/127.0.0.1 in production.", trimmed);
+                    break;
+                }
+            }
+        }
     }
 
     public List<String> getViolations() {
@@ -96,6 +123,24 @@ public class ProductionConfigValidator {
         }
         if (!cookieSecure) {
             violations.add("COOKIE_SECURE (app.cookie.secure) is not true");
+        }
+        if (cookieSameSite != null && !cookieSameSite.isBlank()) {
+            String normalizedSameSite = cookieSameSite.trim();
+            if (!"Lax".equalsIgnoreCase(normalizedSameSite)
+                    && !"Strict".equalsIgnoreCase(normalizedSameSite)
+                    && !"None".equalsIgnoreCase(normalizedSameSite)) {
+                violations.add("COOKIE_SAME_SITE (app.cookie.same-site) must be 'Lax', 'Strict', or 'None' (was '" + cookieSameSite + "')");
+            } else if ("None".equalsIgnoreCase(normalizedSameSite) && !cookieSecure) {
+                violations.add("COOKIE_SAME_SITE=None requires COOKIE_SECURE (app.cookie.secure) to be true");
+            }
+        }
+        if (corsAllowedOrigins != null && !corsAllowedOrigins.isBlank()) {
+            for (String rawOrigin : corsAllowedOrigins.split(",")) {
+                String origin = rawOrigin.trim();
+                if (!origin.isEmpty() && CorsConfig.isOverlyBroadWildcard(origin)) {
+                    violations.add("APP_CORS_ALLOWED_ORIGINS contains overly broad wildcard '" + origin + "' with allowCredentials=true");
+                }
+            }
         }
         if (telebirrSandbox) {
             violations.add("TELEBIRR_SANDBOX (payment.telebirr.sandbox-mode) is true");
