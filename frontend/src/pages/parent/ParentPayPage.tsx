@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getParentDashboard, getParentStudentFeeStatus } from '../../api/parent';
 import { initiatePayment, sandboxConfirm, sandboxConfirmCbe, checkPaymentStatus } from '../../api/payments-parent';
+import { getClientConfig, DEFAULT_CLIENT_CONFIG, type ClientConfigResponse } from '../../api/config';
 import type { FeeStatusItem } from '../../types';
 import { Card, Button, Badge, Modal, Skeleton } from '../../components/common';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -63,6 +64,30 @@ export const ParentPayPage: React.FC = () => {
 
   // Payment method state
   const [paymentMethod, setPaymentMethod] = useState<'TELEBIRR' | 'CBE'>('TELEBIRR');
+
+  // Query live client config (rail toggles & maintenance banner) with safe fallback defaults
+  const { data: clientConfigResponse } = useQuery({
+    queryKey: ['client-config'],
+    queryFn: getClientConfig,
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+  const clientConfig: ClientConfigResponse = {
+    ...DEFAULT_CLIENT_CONFIG,
+    ...(clientConfigResponse?.data ?? {}),
+  };
+
+  const isSelectedRailEnabled =
+    paymentMethod === 'TELEBIRR' ? clientConfig.telebirrEnabled : clientConfig.cbeEnabled;
+
+  useEffect(() => {
+    if (paymentMethod === 'TELEBIRR' && !clientConfig.telebirrEnabled && clientConfig.cbeEnabled) {
+      setPaymentMethod('CBE');
+    } else if (paymentMethod === 'CBE' && !clientConfig.cbeEnabled && clientConfig.telebirrEnabled) {
+      setPaymentMethod('TELEBIRR');
+    }
+  }, [paymentMethod, clientConfig.telebirrEnabled, clientConfig.cbeEnabled]);
 
   // Network online/offline state
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -138,6 +163,15 @@ export const ParentPayPage: React.FC = () => {
   const handlePay = () => {
     if (!selectedStudentId || !selectedFeeTypeId || !feeStatus || !selectedFee) {
       showError('Please select a student and an unpaid fee to proceed.');
+      return;
+    }
+
+    if (!isSelectedRailEnabled) {
+      showError(
+        language === 'am'
+          ? 'የተመረጠው የክፍያ ዘዴ ለጊዜው አይገኝም።'
+          : 'The selected payment method is temporarily unavailable.'
+      );
       return;
     }
 
@@ -291,6 +325,19 @@ export const ParentPayPage: React.FC = () => {
         </button>
       </div>
 
+      {/* Maintenance / Operations Banner */}
+      {clientConfig.maintenanceBanner.trim().length > 0 && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-900"
+        >
+          <span className="shrink-0 text-sm leading-none mt-0.5" aria-hidden="true">
+            ℹ️
+          </span>
+          <p className="font-medium leading-relaxed">{clientConfig.maintenanceBanner}</p>
+        </div>
+      )}
+
       {/* Student Selector */}
       {students.length > 1 && (
         <div>
@@ -398,58 +445,105 @@ export const ParentPayPage: React.FC = () => {
       </div>
 
       {/* Payment Method Selector (Payoneer FinTech Wallet Rails) */}
-      {unpaidFees.length > 0 && (
-        <div>
-          <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
-            {t('paymentMethod')}
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            {/* Telebirr Button */}
-            <button
-              type="button"
-              onClick={() => setPaymentMethod('TELEBIRR')}
-              className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all cursor-pointer ${
-                paymentMethod === 'TELEBIRR'
-                  ? 'border-telebirr bg-telebirr-light/50 ring-4 ring-telebirr/15 shadow-card'
-                  : 'border-slate-200 bg-white hover:bg-slate-50'
-              }`}
-            >
-              <div className="w-10 h-10 rounded-xl bg-telebirr text-white font-bold flex items-center justify-center text-xs shadow-xs">
-                tb
-              </div>
-              <span className="font-bold text-sm text-navy-900">Telebirr</span>
-              <span className="text-[11px] text-slate-500">Ethio Telecom</span>
-              {paymentMethod === 'TELEBIRR' && (
-                <span className="mt-1 text-[10px] font-bold text-white bg-telebirr px-2.5 py-0.5 rounded-full">
-                  Selected ✓
-                </span>
-              )}
-            </button>
+      {unpaidFees.length > 0 && (() => {
+        const disabledRails = [
+          !clientConfig.telebirrEnabled && (language === 'am' ? 'ቴሌብር (Telebirr)' : 'Telebirr'),
+          !clientConfig.cbeEnabled && (language === 'am' ? 'CBE ብር (CBE Birr)' : 'CBE Birr'),
+          !clientConfig.bankTransferEnabled && (language === 'am' ? 'የባንክ ዝውውር (Bank Transfer)' : 'Bank Transfer'),
+        ].filter(Boolean) as string[];
 
-            {/* CBE Birr Button */}
-            <button
-              type="button"
-              onClick={() => setPaymentMethod('CBE')}
-              className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all cursor-pointer ${
-                paymentMethod === 'CBE'
-                  ? 'border-cbe bg-cbe-light/50 ring-4 ring-cbe/15 shadow-card'
-                  : 'border-slate-200 bg-white hover:bg-slate-50'
-              }`}
-            >
-              <div className="w-10 h-10 rounded-xl bg-cbe text-white font-bold flex items-center justify-center text-xs shadow-xs">
-                CBE
+        return (
+          <div>
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
+              {t('paymentMethod')}
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              {/* Telebirr Button */}
+              <button
+                type="button"
+                disabled={!clientConfig.telebirrEnabled}
+                aria-disabled={!clientConfig.telebirrEnabled}
+                onClick={() => {
+                  if (clientConfig.telebirrEnabled) {
+                    setPaymentMethod('TELEBIRR');
+                  }
+                }}
+                className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none ${
+                  !clientConfig.telebirrEnabled
+                    ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                    : paymentMethod === 'TELEBIRR'
+                      ? 'border-telebirr bg-telebirr-light/50 ring-4 ring-telebirr/15 shadow-card cursor-pointer'
+                      : 'border-slate-200 bg-white hover:bg-slate-50 cursor-pointer'
+                }`}
+              >
+                <div className="w-10 h-10 rounded-xl bg-telebirr text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                  tb
+                </div>
+                <span className="font-bold text-sm text-navy-900">Telebirr</span>
+                <span className="text-[11px] text-slate-500">Ethio Telecom</span>
+                {!clientConfig.telebirrEnabled ? (
+                  <span className="mt-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                    {language === 'am' ? 'ለጊዜው አይገኝም' : 'Unavailable'}
+                  </span>
+                ) : (
+                  paymentMethod === 'TELEBIRR' && (
+                    <span className="mt-1 text-[10px] font-bold text-white bg-telebirr px-2.5 py-0.5 rounded-full">
+                      Selected ✓
+                    </span>
+                  )
+                )}
+              </button>
+
+              {/* CBE Birr Button */}
+              <button
+                type="button"
+                disabled={!clientConfig.cbeEnabled}
+                aria-disabled={!clientConfig.cbeEnabled}
+                onClick={() => {
+                  if (clientConfig.cbeEnabled) {
+                    setPaymentMethod('CBE');
+                  }
+                }}
+                className={`p-4 rounded-2xl border-2 flex flex-col items-center gap-2 transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none ${
+                  !clientConfig.cbeEnabled
+                    ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                    : paymentMethod === 'CBE'
+                      ? 'border-cbe bg-cbe-light/50 ring-4 ring-cbe/15 shadow-card cursor-pointer'
+                      : 'border-slate-200 bg-white hover:bg-slate-50 cursor-pointer'
+                }`}
+              >
+                <div className="w-10 h-10 rounded-xl bg-cbe text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                  CBE
+                </div>
+                <span className="font-bold text-sm text-navy-900">CBE Birr</span>
+                <span className="text-[11px] text-slate-500">Commercial Bank</span>
+                {!clientConfig.cbeEnabled ? (
+                  <span className="mt-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                    {language === 'am' ? 'ለጊዜው አይገኝም' : 'Unavailable'}
+                  </span>
+                ) : (
+                  paymentMethod === 'CBE' && (
+                    <span className="mt-1 text-[10px] font-bold text-white bg-cbe px-2.5 py-0.5 rounded-full">
+                      Selected ✓
+                    </span>
+                  )
+                )}
+              </button>
+            </div>
+
+            {disabledRails.length > 0 && (
+              <div
+                role="status"
+                className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-800"
+              >
+                {language === 'am'
+                  ? `በጥገና ምክንያት ለጊዜው የማይገኙ የክፍያ ዘዴዎች፦ ${disabledRails.join('፣ ')}`
+                  : `Temporarily unavailable for maintenance: ${disabledRails.join(', ')}`}
               </div>
-              <span className="font-bold text-sm text-navy-900">CBE Birr</span>
-              <span className="text-[11px] text-slate-500">Commercial Bank</span>
-              {paymentMethod === 'CBE' && (
-                <span className="mt-1 text-[10px] font-bold text-white bg-cbe px-2.5 py-0.5 rounded-full">
-                  Selected ✓
-                </span>
-              )}
-            </button>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Payment Summary & Submit */}
       {unpaidFees.length > 0 && selectedFee && (
@@ -605,6 +699,16 @@ export const ParentPayPage: React.FC = () => {
               </div>
             )}
 
+            {isOnline && !isSelectedRailEnabled && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
+                <p className="text-amber-800 text-xs text-center font-medium">
+                  {language === 'am'
+                    ? 'የዲጂታል ክፍያ ዘዴዎች ለጊዜው በጥገና ላይ ናቸው። እባክዎ ቆይተው ይሞክሩ።'
+                    : 'Online payment rails are currently under maintenance. Please try again later.'}
+                </p>
+              </div>
+            )}
+
             <Button
               variant="primary"
               size="lg"
@@ -615,6 +719,7 @@ export const ParentPayPage: React.FC = () => {
               loading={initiateMutation.isPending}
               disabled={
                 !isOnline ||
+                !isSelectedRailEnabled ||
                 initiateMutation.isPending ||
                 !selectedFeeTypeId ||
                 (payPartMode && (!customAmount || Number(customAmount) <= 0))
@@ -622,9 +727,11 @@ export const ParentPayPage: React.FC = () => {
             >
               {!isOnline
                 ? t('paymentRequiresInternet')
-                : initiateMutation.isPending
-                  ? t('processingPayment')
-                  : `${t('payWith')} ${paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} (ETB ${formatCurrency(effectiveAmountToPay)})`}
+                : !isSelectedRailEnabled
+                  ? (language === 'am' ? 'የክፍያ ዘዴው ለጊዜው አይገኝም' : 'Payment Rail Unavailable')
+                  : initiateMutation.isPending
+                    ? t('processingPayment')
+                    : `${t('payWith')} ${paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} (ETB ${formatCurrency(effectiveAmountToPay)})`}
             </Button>
           </div>
         </Card>
