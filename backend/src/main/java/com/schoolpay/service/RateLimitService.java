@@ -1,5 +1,7 @@
 package com.schoolpay.service;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.schoolpay.config.RateLimitConfig;
 import com.schoolpay.exception.RateLimitExceededException;
 import com.schoolpay.model.LoginAttempt;
@@ -14,11 +16,26 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
+/**
+ * Token-bucket rate limiter backed by bounded Caffeine caches.
+ *
+ * <p>Memory safety: each bucket cache is bounded to {@value #MAX_BUCKETS_PER_CACHE} entries
+ * and expires entries after {@value #BUCKET_EXPIRE_HOURS} hour(s) of inactivity so spoofed IP
+ * or identifier floods cannot trigger JVM OOM.
+ *
+ * <p>Single-instance limitation: buckets are stored in local JVM heap and are not shared
+ * across replicas. Horizontal scaling beyond 1 backend instance requires replacing the
+ * in-memory Caffeine caches with a distributed Bucket4j {@code ProxyManager} (e.g., Redis
+ * or PostgreSQL).
+ */
 @Service
 @Slf4j
 public class RateLimitService {
+
+    static final long MAX_BUCKETS_PER_CACHE = 10_000L;
+    static final long BUCKET_EXPIRE_HOURS = 1L;
 
     @Autowired
     private RateLimitConfig config;
@@ -29,64 +46,70 @@ public class RateLimitService {
     @Autowired(required = false)
     private com.schoolpay.util.LogMasker logMasker = new com.schoolpay.util.LogMasker();
 
-    // In-memory buckets per identifier
-    private final ConcurrentHashMap<String, Bucket> loginBuckets = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<String, Bucket> apiBuckets = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<String, Bucket> refreshBuckets = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<String, Bucket> reconciliationBuckets = new ConcurrentHashMap<>();
+    // Bounded size- and TTL-evicting in-memory buckets per identifier
+    private final Cache<String, Bucket> loginBuckets = newBucketCache();
+    private final Cache<String, Bucket> apiBuckets = newBucketCache();
+    private final Cache<String, Bucket> refreshBuckets = newBucketCache();
+    private final Cache<String, Bucket> reconciliationBuckets = newBucketCache();
+
+    private static Cache<String, Bucket> newBucketCache() {
+        return Caffeine.newBuilder()
+            .maximumSize(MAX_BUCKETS_PER_CACHE)
+            .expireAfterAccess(Duration.ofHours(BUCKET_EXPIRE_HOURS))
+            .build();
+    }
 
     // Check login rate limit
     public void checkLoginRateLimit(String identifier) {
-        Bucket bucket = loginBuckets.computeIfAbsent(
-            identifier, k -> createLoginBucket());
-        
-        if (!bucket.tryConsume(1)) {
-            throw new RateLimitExceededException(
-                "Too many login attempts. " +
-                "Please wait 15 minutes before trying again.");
-        }
+        consumeOrThrow(
+            loginBuckets,
+            identifier,
+            this::createLoginBucket,
+            "Too many login attempts. Please wait 15 minutes before trying again.");
     }
 
     // Check API rate limit
     public void checkApiRateLimit(String identifier) {
-        Bucket bucket = apiBuckets.computeIfAbsent(
-            identifier, k -> createApiBucket());
-        
-        if (!bucket.tryConsume(1)) {
-            throw new RateLimitExceededException(
-                "Too many requests. " +
-                "Please slow down.");
-        }
+        consumeOrThrow(
+            apiBuckets,
+            identifier,
+            this::createApiBucket,
+            "Too many requests. Please slow down.");
     }
 
     public void checkReconciliationRateLimit(String identifier) {
-        Bucket bucket = reconciliationBuckets.computeIfAbsent(
-            identifier, k -> Bucket.builder()
-                .addLimit(Bandwidth.classic(5, Refill.intervally(5, Duration.ofMinutes(15))))
-                .build());
-
-        if (!bucket.tryConsume(1)) {
-            throw new RateLimitExceededException(
-                "Too many manual reconciliation requests. Please wait 15 minutes.");
-        }
+        consumeOrThrow(
+            reconciliationBuckets,
+            identifier,
+            this::createReconciliationBucket,
+            "Too many manual reconciliation requests. Please wait 15 minutes.");
     }
 
     // Check refresh token rate limit
     public void checkRefreshRateLimit(String identifier) {
-        Bucket bucket = refreshBuckets.computeIfAbsent(
-            identifier, k -> createRefreshBucket());
-        
-        if (!bucket.tryConsume(1)) {
-            throw new RateLimitExceededException(
-                "Too many token refresh attempts. " +
-                "Please wait before trying again.");
+        consumeOrThrow(
+            refreshBuckets,
+            identifier,
+            this::createRefreshBucket,
+            "Too many token refresh attempts. Please wait before trying again.");
+    }
+
+    private void consumeOrThrow(
+            Cache<String, Bucket> cache,
+            String identifier,
+            Supplier<Bucket> bucketFactory,
+            String errorMessage) {
+        String key = (identifier != null && !identifier.isBlank()) ? identifier : "unknown";
+        Bucket bucket = cache.get(key, k -> bucketFactory.get());
+        if (bucket != null && !bucket.tryConsume(1)) {
+            throw new RateLimitExceededException(errorMessage);
         }
     }
 
     // Record login attempt
     @Transactional
     public void recordLoginAttempt(
-            String identifier, 
+            String identifier,
             String type,
             boolean success,
             String ipAddress) {
@@ -103,10 +126,10 @@ public class RateLimitService {
     public void checkAccountLocked(String phone) {
         LocalDateTime windowStart = LocalDateTime.now()
             .minusMinutes(config.getLogin().getWindowMinutes());
-        
+
         Long failedAttempts = loginAttemptRepository
             .countFailedAttempts(phone, windowStart);
-        
+
         if (failedAttempts != null && failedAttempts >= config.getLogin().getRequests()) {
             log.warn("Account locked: {}", logMasker.maskPhone(phone));
             throw new RateLimitExceededException(
@@ -149,13 +172,30 @@ public class RateLimitService {
             .build();
     }
 
+    private Bucket createReconciliationBucket() {
+        return Bucket.builder()
+            .addLimit(Bandwidth.classic(5, Refill.intervally(5, Duration.ofMinutes(15))))
+            .build();
+    }
+
     // Cleanup old buckets and attempts periodically
     @Transactional
     public void cleanupOldData() {
-        loginBuckets.clear();
-        apiBuckets.clear();
-        refreshBuckets.clear();
+        loginBuckets.invalidateAll();
+        apiBuckets.invalidateAll();
+        refreshBuckets.invalidateAll();
+        reconciliationBuckets.invalidateAll();
         loginAttemptRepository.deleteByAttemptedAtBefore(
             LocalDateTime.now().minusHours(24));
+    }
+
+    public long getApiBucketEstimatedSize() {
+        apiBuckets.cleanUp();
+        return apiBuckets.estimatedSize();
+    }
+
+    public long getLoginBucketEstimatedSize() {
+        loginBuckets.cleanUp();
+        return loginBuckets.estimatedSize();
     }
 }

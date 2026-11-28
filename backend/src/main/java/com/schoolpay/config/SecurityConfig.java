@@ -1,7 +1,6 @@
 package com.schoolpay.config;
 
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -38,6 +37,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .cors(Customizer.withDefaults())
+            // Stateless Bearer JWT API; refresh cookie (/api/auth/refresh) relies on SameSite + CORS origin checks
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
@@ -45,6 +45,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/register/school").permitAll()
                 .requestMatchers("/api/reference/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+                // Webhooks verify gateway signatures; sandbox endpoints fail closed (404) when sandbox-mode=false in prod
                 .requestMatchers(HttpMethod.POST,
                     "/api/payments/webhook/telebirr",
                     "/api/payments/webhook/cbe",
@@ -88,21 +89,13 @@ public class SecurityConfig {
                 .frameOptions(frame -> frame.deny())
                 // XSS Protection (CSP handles this modern standard)
                 .xssProtection(xss -> xss.disable())
-                // Content Security Policy
+                // Restrictive CSP for JSON API responses (frontend SPA serves its own CSP)
                 .contentSecurityPolicy(csp -> csp
                     .policyDirectives(
-                        "default-src 'self'; " +
-                        "script-src 'self' 'unsafe-inline'; " +
-                        "style-src 'self' 'unsafe-inline'; " +
-                        "img-src 'self' data:; " +
-                        "font-src 'self'; " +
-                        "connect-src 'self' " +
-                        "http://localhost:8080 " +
-                        "https://*.supabase.co " +
-                        "https://*.ingest.sentry.io " +
-                        "https://*.ingest.us.sentry.io " +
-                        "https://*.sentry.io; " +
-                        "frame-ancestors 'none'"))
+                        "default-src 'none'; " +
+                        "frame-ancestors 'none'; " +
+                        "base-uri 'none'; " +
+                        "form-action 'none'"))
                 // HSTS — force HTTPS
                 .httpStrictTransportSecurity(hsts -> hsts
                     .includeSubDomains(true)
@@ -112,6 +105,9 @@ public class SecurityConfig {
                 // Referrer Policy
                 .referrerPolicy(referrer -> referrer
                     .policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                // Restrict browser features on API responses
+                .permissionsPolicyHeader(permissions -> permissions
+                    .policy("camera=(), microphone=(), geolocation=()"))
             );
 
         return http.build();
