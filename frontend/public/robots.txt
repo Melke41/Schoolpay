@@ -9,12 +9,15 @@ Allow: /
 Allow: /login
 Allow: /register
 
-# Strict Disallow directives for private, internal, authentication-walled, and API routes
+# Strict Disallow directives for private, internal, authentication-walled, API routes, and query-parameter URLs
 Disallow: /admin/
 Disallow: /superadmin/
 Disallow: /parent/
 Disallow: /api/
 Disallow: /unauthorized
+Disallow: /*?*
+Disallow: /login?*
+Disallow: /register?*
 
 # XML Sitemap reference
 Sitemap: https://schoolpay.et/sitemap.xml
