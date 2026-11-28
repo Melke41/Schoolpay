@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useQuery } from '@tanstack/react-query';
 import { getPendingRegistrations, getSchoolBranding } from '../../api';
 import { getPendingPaymentReviewsCount } from '../../api/payment-reviews';
+import { useIdleTimeout } from '../../hooks/useIdleTimeout';
 import { OfflineBanner } from '../common/OfflineBanner';
 import { NotificationBell } from '../admin/NotificationBell';
 import { TrialBanner } from '../admin/TrialBanner';
@@ -11,6 +12,7 @@ import { SchoolPayLogo } from '../common/SchoolPayLogo';
 
 export const AdminLayout = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -26,6 +28,17 @@ export const AdminLayout = () => {
 
   const isActive = (path: string) => location.pathname === path;
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+  const isAdminSession = user?.role === 'SCHOOL_ADMIN' || user?.role === 'SUPER_ADMIN';
+
+  const handleIdleTimeout = useCallback(async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  }, [logout, navigate]);
+
+  const { isWarning: isIdleWarning } = useIdleTimeout({
+    onTimeout: handleIdleTimeout,
+    enabled: isAdminSession,
+  });
 
   const { data: pendingRegs } = useQuery({
     queryKey: ['registrations', 'pending'],
@@ -542,7 +555,40 @@ export const AdminLayout = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Subtle Session Security Indicator */}
+            {isAdminSession && (
+              <span
+                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-[background-color,color,border-color] duration-150 ease-out select-none ${
+                  isIdleWarning
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-[#F3F2F9]/80 text-[#46319B] border-[#E1E7EC]'
+                }`}
+                title={
+                  isIdleWarning
+                    ? 'Inactivity warning active: session will lock in under 60 seconds'
+                    : 'Session security active: auto-locks after 15 minutes of inactivity'
+                }
+                aria-label="15 minute inactivity auto-lock active"
+              >
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.75}
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                  />
+                </svg>
+                <span>15m Auto-Lock</span>
+              </span>
+            )}
+
             {/* Notification Bell */}
             <NotificationBell />
 
