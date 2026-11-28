@@ -2,8 +2,12 @@ package com.schoolpay.config;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Configuration
 @ConfigurationProperties(prefix = "payment.telebirr")
@@ -30,4 +34,46 @@ public class PaymentConfig {
     private String schoolpayMerchantPhone; // Your Telebirr number
     private String schoolpayMerchantAccount; // Your CBE account
     private String schoolpayAccountName;    // "SchoolPay Ethiopia"
+
+    // Direct gateway rail activation flags (disabled by default while Chapa Hosted Checkout is active)
+    @Value("${payment.telebirr.enabled:false}")
+    private boolean telebirrEnabled = false;
+
+    @Value("${payment.cbe.enabled:false}")
+    private boolean cbeEnabled = false;
+
+    // Chapa Hosted Checkout config (https://developer.chapa.co/integrations/accept-payments)
+    @Value("${payment.chapa.enabled:true}")
+    private boolean chapaEnabled = true;
+
+    @Value("${payment.chapa.secret-key:}")
+    private String chapaSecretKey = "";
+
+    @Value("${payment.chapa.webhook-secret:}")
+    private String chapaWebhookSecret = "";
+
+    @Value("${payment.chapa.base-url:https://api.chapa.co/v1}")
+    private String chapaBaseUrl = "https://api.chapa.co/v1";
+
+    @Value("${payment.chapa.callback-url:http://localhost:8080/api/payments/webhook/chapa}")
+    private String chapaCallbackUrl = "http://localhost:8080/api/payments/webhook/chapa";
+
+    @Value("${payment.chapa.return-url:http://localhost:5173/parent/payment/result}")
+    private String chapaReturnUrl = "http://localhost:5173/parent/payment/result";
+
+    @Value("${payment.chapa.sandbox-mode:true}")
+    private boolean chapaSandboxMode = true;
+
+    // Configurable default Chapa convenience fee (ADDED_TO_PARENT: parent pays fee on top of tuition)
+    @Value("${payment.chapa.default-fee-percent:2.50}")
+    private BigDecimal chapaDefaultFeePercent = new BigDecimal("2.50");
+
+    @Value("${payment.chapa.default-fee-flat:0.00}")
+    private BigDecimal chapaDefaultFeeFlat = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Value("${payment.chapa.default-fee-min:0.00}")
+    private BigDecimal chapaDefaultFeeMin = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Value("${payment.chapa.default-fee-max:#{null}}")
+    private BigDecimal chapaDefaultFeeMax;
 }

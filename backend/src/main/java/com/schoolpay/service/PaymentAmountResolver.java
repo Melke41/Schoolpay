@@ -1,8 +1,10 @@
 package com.schoolpay.service;
 
+import com.schoolpay.config.PaymentConfig;
 import com.schoolpay.fee.DueDateCalculator;
 import com.schoolpay.fee.PlatformFeeCalculator;
 import com.schoolpay.model.ChargeStatus;
+import com.schoolpay.model.PlatformFeeMode;
 import com.schoolpay.model.SchoolFeeSettings;
 import com.schoolpay.model.SchoolPaymentSettings;
 import com.schoolpay.model.StudentCharge;
@@ -11,6 +13,7 @@ import com.schoolpay.repository.SchoolPaymentSettingsRepository;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -21,8 +24,13 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class PaymentAmountResolver {
 
+    private static final BigDecimal DEFAULT_CHAPA_FEE_PERCENT = new BigDecimal("2.50");
+
     private final SchoolPaymentSettingsRepository schoolPaymentSettingsRepository;
     private final SchoolFeeSettingsRepository schoolFeeSettingsRepository;
+
+    @Autowired(required = false)
+    private PaymentConfig paymentConfig;
 
     @Getter
     @Builder
@@ -140,7 +148,46 @@ public class PaymentAmountResolver {
                 : null;
 
         PlatformFeeCalculator.PlatformFeeResult feeResult;
-        if (feeSettings != null) {
+        BigDecimal effectiveFeePercent = BigDecimal.ZERO;
+        BigDecimal effectiveFeeFlat = BigDecimal.ZERO;
+
+        if ("CHAPA".equalsIgnoreCase(paymentMethod)) {
+            // Stakeholder Decision (a): Parent bears Chapa commission (ADDED_TO_PARENT) so school receives 100% tuition.
+            boolean hasSchoolParentPassThrough = feeSettings != null
+                    && feeSettings.getPlatformFeeMode() == PlatformFeeMode.ADDED_TO_PARENT
+                    && ((feeSettings.getFeePercent() != null && feeSettings.getFeePercent().compareTo(BigDecimal.ZERO) > 0)
+                        || (feeSettings.getFeeFlatAmount() != null && feeSettings.getFeeFlatAmount().compareTo(BigDecimal.ZERO) > 0));
+
+            BigDecimal minFee;
+            BigDecimal maxFee;
+            if (hasSchoolParentPassThrough) {
+                effectiveFeePercent = feeSettings.getFeePercent() != null ? feeSettings.getFeePercent() : BigDecimal.ZERO;
+                effectiveFeeFlat = feeSettings.getFeeFlatAmount() != null ? feeSettings.getFeeFlatAmount() : BigDecimal.ZERO;
+                minFee = feeSettings.getFeeMinAmount();
+                maxFee = feeSettings.getFeeMaxAmount();
+            } else {
+                effectiveFeePercent = (paymentConfig != null && paymentConfig.getChapaDefaultFeePercent() != null)
+                        ? paymentConfig.getChapaDefaultFeePercent()
+                        : DEFAULT_CHAPA_FEE_PERCENT;
+                effectiveFeeFlat = (paymentConfig != null && paymentConfig.getChapaDefaultFeeFlat() != null)
+                        ? paymentConfig.getChapaDefaultFeeFlat()
+                        : BigDecimal.ZERO;
+                minFee = paymentConfig != null ? paymentConfig.getChapaDefaultFeeMin() : BigDecimal.ZERO;
+                maxFee = paymentConfig != null ? paymentConfig.getChapaDefaultFeeMax() : null;
+            }
+
+            feeResult = PlatformFeeCalculator.calculate(
+                    principalAmount,
+                    PlatformFeeMode.ADDED_TO_PARENT,
+                    effectiveFeePercent,
+                    effectiveFeeFlat,
+                    minFee,
+                    maxFee,
+                    paymentMethod
+            );
+        } else if (feeSettings != null) {
+            effectiveFeePercent = feeSettings.getFeePercent() != null ? feeSettings.getFeePercent() : BigDecimal.ZERO;
+            effectiveFeeFlat = feeSettings.getFeeFlatAmount() != null ? feeSettings.getFeeFlatAmount() : BigDecimal.ZERO;
             feeResult = PlatformFeeCalculator.calculate(
                     principalAmount,
                     feeSettings.getPlatformFeeMode(),
@@ -168,8 +215,8 @@ public class PaymentAmountResolver {
                 .platformFeeAmount(feeResult.feeAmount())
                 .grossAmount(feeResult.grossAmount())
                 .feeModeSnapshot(feeResult.mode() != null ? feeResult.mode().name() : "NONE")
-                .feePercentSnapshot(feeSettings != null ? feeSettings.getFeePercent() : BigDecimal.ZERO)
-                .feeFlatSnapshot(feeSettings != null ? feeSettings.getFeeFlatAmount() : BigDecimal.ZERO)
+                .feePercentSnapshot(effectiveFeePercent)
+                .feeFlatSnapshot(effectiveFeeFlat)
                 .build();
     }
 }

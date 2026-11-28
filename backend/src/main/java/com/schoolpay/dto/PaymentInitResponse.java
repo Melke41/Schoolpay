@@ -22,6 +22,7 @@ public class PaymentInitResponse {
     private String studentName;
     private String feeTypeName;
     private String status;          // "PENDING"
+    private String paymentMethod;   // "CHAPA", "TELEBIRR", or "CBE"
     private boolean sandboxMode;    // true if mock
     private Long paymentId;         // our internal payment ID
 }

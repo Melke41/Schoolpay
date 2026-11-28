@@ -57,6 +57,9 @@ public class CbePaymentService {
 
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
+        if (!paymentConfig.isCbeEnabled()) {
+            throw new IllegalStateException("CBE Birr direct checkout is currently disabled. Please pay using Chapa.");
+        }
         Parent parent = parentRepository.findById(parentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
 

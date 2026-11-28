@@ -60,6 +60,9 @@ public class TelebirrPaymentService {
 
     @Transactional
     public PaymentInitResponse initiatePayment(InitiatePaymentRequest request, Long parentId) {
+        if (!paymentConfig.isTelebirrEnabled()) {
+            throw new IllegalStateException("Telebirr direct checkout is currently disabled. Please pay using Chapa.");
+        }
         Parent parent = parentRepository.findById(parentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Parent not found"));
 

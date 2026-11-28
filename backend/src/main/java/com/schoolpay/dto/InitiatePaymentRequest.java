@@ -32,5 +32,5 @@ public class InitiatePaymentRequest {
 
     private BigDecimal amount;
 
-    private String paymentMethod; // "TELEBIRR" or "CBE"
+    private String paymentMethod; // "CHAPA", "TELEBIRR", or "CBE"
 }

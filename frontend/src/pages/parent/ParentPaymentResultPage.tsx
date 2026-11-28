@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { checkPaymentStatus } from '../../api/payments-parent';
 import { downloadParentReceipt } from '../../api/parent';
 import { Card, Button, PaymentMethodBadge, Skeleton } from '../../components/common';
@@ -12,10 +12,11 @@ import { formatBillingPeriod } from '../../utils/calendar';
 export const ParentPaymentResultPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
   const { t, language } = useLanguage();
 
   const urlStatus = searchParams.get('status');
-  const txRef = searchParams.get('txRef') || '';
+  const txRef = searchParams.get('txRef') || searchParams.get('trx_ref') || '';
 
   const [isDownloading, setIsDownloading] = useState(false);
   const [receiptViewerOpen, setReceiptViewerOpen] = useState(false);
@@ -27,14 +28,28 @@ export const ParentPaymentResultPage: React.FC = () => {
     queryFn: () => checkPaymentStatus(txRef),
     enabled: !!txRef,
     refetchInterval: (query) => {
-      const st = query.state.data?.data?.status;
-      return st === 'PAID' || st === 'FAILED' ? false : 2000;
+      const st: string | undefined = query.state.data?.data?.status;
+      return st === 'PAID' || st === 'FAILED' || st === 'EXPIRED' || st === 'CANCELLED' ? false : 2000;
     },
   });
 
   const payment = paymentResponse?.data;
-  const isSuccess = payment?.status === 'PAID' || urlStatus === 'success' || (!urlStatus && payment?.status !== 'FAILED');
-  const isFailed = payment?.status === 'FAILED' || urlStatus === 'failed';
+  const paymentStatus: string | undefined = payment?.status;
+  const isFailed =
+    paymentStatus === 'FAILED' ||
+    paymentStatus === 'EXPIRED' ||
+    paymentStatus === 'CANCELLED' ||
+    urlStatus === 'failed';
+  const isSuccess = paymentStatus === 'PAID' || (urlStatus === 'success' && !isFailed && !payment);
+  const isPendingVerification = !isFailed && !isSuccess;
+
+  useEffect(() => {
+    if (payment?.status === 'PAID') {
+      queryClient.invalidateQueries({ queryKey: ['parent-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['parent-student-fee-status'] });
+      queryClient.invalidateQueries({ queryKey: ['parent-payments'] });
+    }
+  }, [payment?.status, queryClient]);
 
   const formatCurrency = (val: number | undefined | null) => {
     return Number(val || 0).toLocaleString(undefined, {
@@ -120,7 +135,30 @@ export const ParentPaymentResultPage: React.FC = () => {
         </div>
       )}
 
-      {isSuccess && !isFailed ? (
+      {isPendingVerification ? (
+        <Card className="border-blue-200 bg-white shadow-sm text-center py-8 px-4" padding="lg">
+          <div className="w-12 h-12 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <h1 className="text-lg font-extrabold text-gray-900 tracking-tight">
+            {language === 'am' ? 'ክፍያዎ እየተረጋገጠ ነው...' : 'Verifying Your Payment...'}
+          </h1>
+          <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
+            {language === 'am'
+              ? 'እባክዎ ትንሽ ይጠብቁ፣ የክፍያዎን ሁኔታ እያረጋገጥን ነው።'
+              : 'Please wait a moment while we confirm your payment with Chapa.'}
+          </p>
+          {txRef && (
+            <p className="mt-3 font-mono text-[11px] text-gray-500">Ref: {txRef}</p>
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-5"
+            onClick={() => navigate('/parent/home')}
+          >
+            ← {t('backToHome')}
+          </Button>
+        </Card>
+      ) : isSuccess && !isFailed ? (
         <Card className="border-emerald-200 bg-white shadow-sm text-center py-6 px-4" padding="md">
           {/* Success Badge */}
           <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl font-extrabold shadow-xs">
