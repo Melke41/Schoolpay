@@ -135,4 +135,27 @@ public class AuditLogServiceTest {
         assertEquals("SCHOOL_CREATED", result.get(0).getAction());
         assertEquals("Just now", result.get(0).getTimeAgo());
     }
+
+    @Test
+    void getResourceHistory_withSchoolId_usesSchoolScopedRepositoryQuery() {
+        AuditLog log = new AuditLog();
+        ReflectionTestUtils.setField(log, "id", 102L);
+        log.setSchoolId(1L);
+        log.setAction("PAYMENT_RECORDED");
+        log.setResourceType("PAYMENT");
+        log.setResourceId(55L);
+        log.setSuccess(true);
+        log.setLoggedAt(LocalDateTime.now());
+
+        when(auditLogRepository.findByResourceTypeAndResourceIdAndSchoolId("PAYMENT", 55L, 1L))
+                .thenReturn(List.of(log));
+
+        List<AuditLogResponse> school1Logs = auditLogService.getResourceHistory("PAYMENT", 55L, 1L);
+        List<AuditLogResponse> school2Logs = auditLogService.getResourceHistory("PAYMENT", 55L, 2L);
+
+        assertEquals(1, school1Logs.size());
+        assertEquals(1L, school1Logs.get(0).getSchoolId());
+        assertTrue(school2Logs.isEmpty());
+        verify(auditLogRepository, never()).findByResourceTypeAndResourceId(anyString(), anyLong());
+    }
 }
