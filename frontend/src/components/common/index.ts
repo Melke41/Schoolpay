@@ -19,3 +19,4 @@ export * from './Icons';
 export * from './PayoneerHeroCarousel';
 export * from './PayoneerFeatureCarousel';
 export * from './PayoneerMegaMenu';
+export * from './RouteMetadataUpdater';

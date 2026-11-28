@@ -31,6 +31,7 @@ import { SuperAdminPaymentReviewsPage } from './pages/superadmin/SuperAdminPayme
 import { SchoolRegistrationPage } from './pages/public/SchoolRegistrationPage';
 import { LandingPage } from './pages/LandingPage';
 import { LanguageProvider } from './i18n/LanguageContext';
+import { RouteMetadataUpdater } from './components/common/RouteMetadataUpdater';
 import { ParentHomePage } from './pages/parent/ParentHomePage';
 import { ParentPayPage } from './pages/parent/ParentPayPage';
 import { ParentHistoryPage } from './pages/parent/ParentHistoryPage';
@@ -46,7 +47,7 @@ function App() {
   }, [initializeFromStorage]);
 
   return (
-    <>
+    <LanguageProvider>
       <Toaster
         position="top-center"
         richColors
@@ -66,36 +67,31 @@ function App() {
         }}
       />
       <BrowserRouter>
+      <RouteMetadataUpdater />
       <Routes>
         {/* Public routes */}
         <Route
           path="/"
           element={
-            <LanguageProvider>
-              <ErrorBoundary>
-                <LandingPage />
-              </ErrorBoundary>
-            </LanguageProvider>
+            <ErrorBoundary>
+              <LandingPage />
+            </ErrorBoundary>
           }
         />
         <Route
           path="/login"
           element={
-            <LanguageProvider>
-              <ErrorBoundary>
-                <LoginPage />
-              </ErrorBoundary>
-            </LanguageProvider>
+            <ErrorBoundary>
+              <LoginPage />
+            </ErrorBoundary>
           }
         />
         <Route
           path="/register"
           element={
-            <LanguageProvider>
-              <ErrorBoundary>
-                <SchoolRegistrationPage />
-              </ErrorBoundary>
-            </LanguageProvider>
+            <ErrorBoundary>
+              <SchoolRegistrationPage />
+            </ErrorBoundary>
           }
         />
         <Route
@@ -316,13 +312,11 @@ function App() {
         <Route
           path="/parent"
           element={
-            <LanguageProvider>
-              <ProtectedRoute allowedRoles={['PARENT']}>
-                <ErrorBoundary>
-                  <ParentLayout />
-                </ErrorBoundary>
-              </ProtectedRoute>
-            </LanguageProvider>
+            <ProtectedRoute allowedRoles={['PARENT']}>
+              <ErrorBoundary>
+                <ParentLayout />
+              </ErrorBoundary>
+            </ProtectedRoute>
           }
         >
           <Route
@@ -376,7 +370,7 @@ function App() {
         </Route>
       </Routes>
     </BrowserRouter>
-    </>
+    </LanguageProvider>
   );
 }
 
