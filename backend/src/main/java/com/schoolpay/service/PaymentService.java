@@ -175,6 +175,7 @@ public class PaymentService {
                 .build();
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public PaymentResponse recordCashPayment(RecordCashPaymentRequest request, Long schoolId, Long adminId) {
         if (inputSanitizer != null) {
             inputSanitizer.validateMonth(request.getMonth());
