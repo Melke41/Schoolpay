@@ -117,9 +117,15 @@ public class EmailService {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
             helper.setFrom(emailFrom, "SchoolPay Ethiopia");
+            helper.setReplyTo(emailFrom);
             helper.setTo(recipient);
             helper.setSubject(subject);
             helper.setText(plainText, finalHtml);
+
+            // Standard transactional headers to improve inbox deliverability and prevent spam classification
+            mimeMessage.setHeader("X-Mailer", "SchoolPay Ethiopia Notification Engine");
+            mimeMessage.setHeader("Auto-Submitted", "auto-generated");
+            mimeMessage.setHeader("X-Auto-Response-Suppress", "All");
 
             mailSender.send(mimeMessage);
             log.info("[EMAIL SENT] Successfully sent email to: {} | Subject: {}", recipient, subject);
