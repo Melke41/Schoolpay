@@ -81,6 +81,7 @@ class SecurityRegressionGuardsIT {
                         "payment.telebirr.cbe-sandbox-mode=false",
                         "payment.chapa.sandbox-mode=false",
                         "payment.chapa.secret-key=CHASECK_TEST-prod-guard",
+                        "payment.chapa.webhook-secret=chapa-webhook-prod-guard",
                         "sms.africastalking.sandbox-mode=false",
                         "app.seed-test-data=false",
                         "server.port=0"

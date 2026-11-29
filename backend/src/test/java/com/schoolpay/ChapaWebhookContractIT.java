@@ -5,6 +5,7 @@ import com.schoolpay.config.PaymentConfig;
 import com.schoolpay.model.*;
 import com.schoolpay.repository.*;
 import com.schoolpay.util.JwtUtil;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -17,11 +18,14 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,16 +62,39 @@ public class ChapaWebhookContractIT extends AbstractPostgresIT {
     private Student student;
     private FeeType feeType;
     private String parentToken;
+    private HttpServer mockChapaServer;
+    private final AtomicReference<String> mockVerifyStatus = new AtomicReference<>("success");
+    private final AtomicReference<String> mockVerifyAmount = new AtomicReference<>("1025.00");
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         origSandboxMode = paymentConfig.isChapaSandboxMode();
         origWebhookSecret = paymentConfig.getChapaWebhookSecret();
         origSecretKey = paymentConfig.getChapaSecretKey();
         origBaseUrl = paymentConfig.getChapaBaseUrl();
 
+        mockVerifyStatus.set("success");
+        mockVerifyAmount.set("1025.00");
+        mockChapaServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        mockChapaServer.createContext("/v1/transaction/verify/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            String txRef = path.substring(path.lastIndexOf('/') + 1);
+            String json = String.format(
+                    "{\"message\":\"Payment details\",\"status\":\"success\",\"data\":{\"tx_ref\":\"%s\",\"status\":\"%s\",\"amount\":\"%s\",\"currency\":\"ETB\",\"charge\":\"25.00\",\"reference\":\"CHAPA-VERIFIED-1\",\"ref_id\":\"CHAPA-VERIFIED-1\"}}",
+                    txRef, mockVerifyStatus.get(), mockVerifyAmount.get());
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+        mockChapaServer.start();
+
         paymentConfig.setChapaEnabled(true);
         paymentConfig.setChapaSandboxMode(true);
+        paymentConfig.setChapaSecretKey("CHASECK_TEST-contract-key");
+        paymentConfig.setChapaBaseUrl("http://127.0.0.1:" + mockChapaServer.getAddress().getPort() + "/v1");
 
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         School school = schoolRepository.save(School.builder()
@@ -107,6 +134,9 @@ public class ChapaWebhookContractIT extends AbstractPostgresIT {
 
     @AfterEach
     void tearDown() {
+        if (mockChapaServer != null) {
+            mockChapaServer.stop(0);
+        }
         paymentConfig.setChapaSandboxMode(origSandboxMode);
         paymentConfig.setChapaWebhookSecret(origWebhookSecret);
         paymentConfig.setChapaSecretKey(origSecretKey);
@@ -228,6 +258,7 @@ public class ChapaWebhookContractIT extends AbstractPostgresIT {
         String txRef = initiateChapaPayment(5);
         paymentConfig.setChapaSandboxMode(false);
         paymentConfig.setChapaWebhookSecret(WEBHOOK_SECRET);
+        mockVerifyAmount.set("500.00");
 
         String payload = String.format(
                 "{\"event\":\"charge.success\",\"status\":\"success\",\"tx_ref\":\"%s\",\"amount\":\"500.00\",\"currency\":\"ETB\",\"reference\":\"CHAPA-MISMATCH-1\"}",
@@ -272,12 +303,15 @@ public class ChapaWebhookContractIT extends AbstractPostgresIT {
         String failedPayload = String.format(
                 "{\"event\":\"charge.failed\",\"status\":\"failed\",\"tx_ref\":\"%s\",\"amount\":\"1025.00\",\"currency\":\"ETB\"}",
                 txRef);
+        mockVerifyStatus.set("failed");
         mockMvc.perform(post("/api/payments/webhook/chapa")
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("x-chapa-signature", hmacSha256Hex(WEBHOOK_SECRET, failedPayload))
                         .content(failedPayload))
                 .andExpect(status().isOk());
         assertEquals("FAILED", paymentRepository.findByTxRef(txRef).orElseThrow().getStatus());
+
+        mockVerifyStatus.set("success");
 
         String lateSuccessPayload = String.format(
                 "{\"event\":\"charge.success\",\"status\":\"success\",\"tx_ref\":\"%s\",\"amount\":\"1025.00\",\"currency\":\"ETB\",\"reference\":\"CHAPA-LATE-1\"}",

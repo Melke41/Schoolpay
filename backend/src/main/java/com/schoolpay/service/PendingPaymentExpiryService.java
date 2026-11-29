@@ -40,11 +40,7 @@ public class PendingPaymentExpiryService {
     @Transactional
     public int expirePendingPaymentsOlderThan(LocalDateTime cutoff) {
         int expiredCount = 0;
-        List<Payment> stalePayments = paymentRepository.findAll().stream()
-                .filter(p -> "PENDING".equalsIgnoreCase(p.getStatus()))
-                .filter(p -> p.getCreatedAt() != null && p.getCreatedAt().isBefore(cutoff))
-                .filter(p -> !"CASH".equalsIgnoreCase(p.getPaymentMethod()))
-                .toList();
+        List<Payment> stalePayments = paymentRepository.findStalePendingNonCash(cutoff);
 
         for (Payment payment : stalePayments) {
             try {

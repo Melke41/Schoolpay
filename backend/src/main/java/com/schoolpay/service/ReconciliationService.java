@@ -55,12 +55,7 @@ public class ReconciliationService {
 
         try {
             LocalDateTime threeDaysAgo = LocalDateTime.now().minusDays(3);
-            List<Payment> candidatePayments = paymentRepository.findAll().stream()
-                    .filter(p -> p.getCreatedAt() != null && p.getCreatedAt().isAfter(threeDaysAgo))
-                    .filter(p -> ("PENDING".equalsIgnoreCase(p.getStatus()) || "PAID".equalsIgnoreCase(p.getStatus())))
-                    .filter(p -> !"CASH".equalsIgnoreCase(p.getPaymentMethod()))
-                    .filter(p -> p.getTxRef() != null && !p.getTxRef().isBlank())
-                    .toList();
+            List<Payment> candidatePayments = paymentRepository.findReconciliationCandidates(threeDaysAgo);
 
             int checked = 0;
             int matched = 0;
@@ -148,12 +143,7 @@ public class ReconciliationService {
         int minAgeMinutes = paymentConfig != null ? Math.max(0, paymentConfig.getChapaReconcileMinAgeMinutes()) : 15;
         LocalDateTime cutoff = LocalDateTime.now().minusMinutes(minAgeMinutes);
 
-        List<Payment> pendingChapa = paymentRepository.findAll().stream()
-                .filter(p -> "CHAPA".equalsIgnoreCase(p.getPaymentMethod()))
-                .filter(p -> "PENDING".equalsIgnoreCase(p.getStatus()))
-                .filter(p -> p.getTxRef() != null && !p.getTxRef().isBlank())
-                .filter(p -> p.getCreatedAt() != null && p.getCreatedAt().isBefore(cutoff))
-                .toList();
+        List<Payment> pendingChapa = paymentRepository.findStalePendingByMethod("CHAPA", cutoff);
 
         int resolvedCount = 0;
         for (Payment payment : pendingChapa) {

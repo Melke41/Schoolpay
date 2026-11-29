@@ -229,14 +229,13 @@ public class ChapaPaymentService {
                 initResult.getCheckoutUrl(), initResult.isSandboxMode());
     }
 
-    @Transactional
+    // Non-transactional: PaymentProcessingService.processWebhook manages its own transaction and REQUIRES_NEW audit/event writes
     public void handleWebhook(String rawPayload, Map<String, String> headers) {
         if (paymentProcessingService != null) {
             paymentProcessingService.processWebhook(METHOD_CHAPA, rawPayload, headers);
         }
     }
 
-    @Transactional
     public void confirmSandbox(String txRef) {
         if (!paymentConfig.isChapaSandboxMode()) {
             throw new IllegalStateException("Chapa sandbox mode is disabled");

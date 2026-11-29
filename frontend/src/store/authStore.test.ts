@@ -24,6 +24,7 @@ describe('useAuthStore', () => {
   it('logs in a school admin and persists token and user in localStorage', () => {
     useAuthStore.getState().login({
       token: 'admin-jwt-123',
+      refreshToken: 'admin-refresh-123',
       role: 'SCHOOL_ADMIN',
       schoolId: 42,
       name: 'Selamawit Tadesse',
@@ -50,6 +51,7 @@ describe('useAuthStore', () => {
   it('maps SUPER_ADMIN schoolId=0 to null', () => {
     useAuthStore.getState().login({
       token: 'super-jwt',
+      refreshToken: 'super-refresh',
       role: 'SUPER_ADMIN',
       schoolId: 0,
       name: 'Platform Admin',
@@ -64,13 +66,22 @@ describe('useAuthStore', () => {
   it('logs in a parent with linkedStudents and preferredLanguage=am', () => {
     useAuthStore.getState().login({
       token: 'parent-jwt-456',
+      refreshToken: 'parent-refresh-456',
       role: 'PARENT',
       parentId: 77,
       name: 'Abebe Kebede',
       phone: '0912345678',
       preferredLanguage: 'am',
       students: [
-        { id: 1, fullName: 'Dawit Abebe', grade: 'Grade 5', schoolName: 'Abyssinia Academy' },
+        {
+          studentId: 1,
+          studentName: 'Dawit Abebe',
+          grade: 'Grade 5',
+          schoolId: 10,
+          schoolName: 'Abyssinia Academy',
+          hasBus: false,
+          isActive: true,
+        },
       ],
     });
 
@@ -78,7 +89,7 @@ describe('useAuthStore', () => {
     expect(state.user?.parentId).toBe(77);
     expect(state.user?.schoolId).toBeNull();
     expect(state.linkedStudents).toHaveLength(1);
-    expect(state.linkedStudents[0].fullName).toBe('Dawit Abebe');
+    expect(state.linkedStudents[0].studentName).toBe('Dawit Abebe');
     expect(localStorage.getItem('schoolpay_language')).toBe('am');
     expect(document.documentElement.lang).toBe('am');
   });
@@ -88,11 +99,22 @@ describe('useAuthStore', () => {
 
     useAuthStore.getState().login({
       token: 'jwt-to-clear',
+      refreshToken: 'refresh-to-clear',
       role: 'PARENT',
       parentId: 10,
       name: 'Abebe',
       phone: '0911111111',
-      students: [{ id: 1, fullName: 'Child', grade: 'Grade 1', schoolName: 'School' }],
+      students: [
+        {
+          studentId: 1,
+          studentName: 'Child',
+          grade: 'Grade 1',
+          schoolId: 1,
+          schoolName: 'School',
+          hasBus: false,
+          isActive: true,
+        },
+      ],
     });
 
     await useAuthStore.getState().logout();

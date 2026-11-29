@@ -221,4 +221,14 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
         @Param("schoolId") Long schoolId,
         @Param("month") Integer month,
         @Param("year") Integer year);
+
+    // Targeted PENDING queries for expiry & reconciliation crons (uses idx_payments_status, avoids findAll OOM)
+    @Query("SELECT p FROM Payment p WHERE p.status = 'PENDING' AND p.createdAt < :cutoff AND UPPER(p.paymentMethod) <> 'CASH'")
+    List<Payment> findStalePendingNonCash(@Param("cutoff") java.time.LocalDateTime cutoff);
+
+    @Query("SELECT p FROM Payment p WHERE p.status = 'PENDING' AND UPPER(p.paymentMethod) = UPPER(:paymentMethod) AND p.txRef IS NOT NULL AND p.txRef <> '' AND p.createdAt < :cutoff")
+    List<Payment> findStalePendingByMethod(@Param("paymentMethod") String paymentMethod, @Param("cutoff") java.time.LocalDateTime cutoff);
+
+    @Query("SELECT p FROM Payment p WHERE p.createdAt > :after AND p.status IN ('PENDING', 'PAID') AND UPPER(p.paymentMethod) <> 'CASH' AND p.txRef IS NOT NULL AND p.txRef <> ''")
+    List<Payment> findReconciliationCandidates(@Param("after") java.time.LocalDateTime after);
 }
