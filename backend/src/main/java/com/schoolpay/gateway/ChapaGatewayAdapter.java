@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.schoolpay.config.PaymentConfig;
 import com.schoolpay.repository.PaymentRepository;
+import com.schoolpay.service.ExternalCallGuard;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -53,24 +54,35 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
     private final ObjectMapper objectMapper;
     private final PaymentRepository paymentRepository;
     private final RestClient restClient;
+    private final ExternalCallGuard externalCallGuard;
 
     @Autowired
     public ChapaGatewayAdapter(
             PaymentConfig paymentConfig,
             ObjectMapper objectMapper,
             PaymentRepository paymentRepository,
-            RestClient.Builder restClientBuilder) {
+            RestClient.Builder restClientBuilder,
+            @Autowired(required = false) ExternalCallGuard externalCallGuard) {
         this.paymentConfig = paymentConfig;
         this.objectMapper = objectMapper;
         this.paymentRepository = paymentRepository;
         this.restClient = buildRestClient(restClientBuilder);
+        this.externalCallGuard = externalCallGuard != null ? externalCallGuard : new ExternalCallGuard();
+    }
+
+    public ChapaGatewayAdapter(
+            PaymentConfig paymentConfig,
+            ObjectMapper objectMapper,
+            PaymentRepository paymentRepository,
+            RestClient.Builder restClientBuilder) {
+        this(paymentConfig, objectMapper, paymentRepository, restClientBuilder, new ExternalCallGuard());
     }
 
     public ChapaGatewayAdapter(
             PaymentConfig paymentConfig,
             ObjectMapper objectMapper,
             PaymentRepository paymentRepository) {
-        this(paymentConfig, objectMapper, paymentRepository, defaultRestClientBuilder());
+        this(paymentConfig, objectMapper, paymentRepository, defaultRestClientBuilder(), new ExternalCallGuard());
     }
 
     private static RestClient.Builder defaultRestClientBuilder() {
@@ -138,14 +150,14 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
         Map<String, Object> payload = buildInitializePayload(request, chargeAmount);
 
         try {
-            String responseBody = restClient.post()
+            String responseBody = externalCallGuard.execute("CHAPA", () -> restClient.post()
                     .uri(initEndpoint)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + secretKey)
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(payload)
                     .retrieve()
-                    .body(String.class);
+                    .body(String.class), 2, Duration.ofMillis(300));
 
             JsonNode root = objectMapper.readTree(responseBody);
             String apiStatus = root.path("status").asText("");
@@ -163,6 +175,9 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
                     .currency("ETB")
                     .sandboxMode(false)
                     .build();
+        } catch (ExternalCallGuard.CircuitOpenException e) {
+            log.warn("Chapa initialize rejected: Circuit breaker is OPEN for txRef={}", txRef);
+            throw new IllegalStateException("Chapa payment gateway is currently experiencing issues. Please try again shortly.", e);
         } catch (IllegalStateException e) {
             throw e;
         } catch (HttpClientErrorException | HttpServerErrorException e) {
@@ -301,12 +316,12 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
 
         String verifyEndpoint = resolveBaseUrl() + "/transaction/verify/" + txRef;
         try {
-            String responseBody = restClient.get()
+            String responseBody = externalCallGuard.execute("CHAPA", () -> restClient.get()
                     .uri(verifyEndpoint)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + secretKey)
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
-                    .body(String.class);
+                    .body(String.class), 1, Duration.ofMillis(200));
 
             JsonNode root = objectMapper.readTree(responseBody);
             JsonNode data = root.path("data");
@@ -346,6 +361,14 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
                     .status("UNKNOWN")
                     .reachable(true)
                     .message("Transaction not found at Chapa")
+                    .build();
+        } catch (ExternalCallGuard.CircuitOpenException e) {
+            log.warn("Chapa verify skipped because circuit breaker is OPEN for txRef={}", txRef);
+            return GatewayStatusResult.builder()
+                    .txRef(txRef)
+                    .status("PENDING")
+                    .reachable(false)
+                    .message("Chapa verify circuit breaker is OPEN")
                     .build();
         } catch (Exception e) {
             log.warn("Chapa verify request failed for txRef={}: {}", txRef, e.getMessage());
