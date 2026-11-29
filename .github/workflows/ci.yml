@@ -22,9 +22,9 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Run backend tests
+      - name: Run backend tests & coverage (JaCoCo)
         working-directory: ./backend
-        run: ./mvnw test -B
+        run: ./mvnw verify -B
 
       - name: Upload test results
         if: always()
@@ -32,6 +32,13 @@ jobs:
         with:
           name: backend-test-results
           path: backend/target/surefire-reports/
+
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-report
+          path: backend/target/site/jacoco/
 
       - name: Build backend JAR
         working-directory: ./backend
@@ -62,6 +69,10 @@ jobs:
         working-directory: ./frontend
         run: npm ci
 
+      - name: Run frontend unit tests (Vitest)
+        working-directory: ./frontend
+        run: npm test
+
       - name: TypeScript check
         working-directory: ./frontend
         run: npx tsc --noEmit
@@ -79,7 +90,7 @@ jobs:
           path: frontend/dist/
 
   docker-build:
-    name: Docker Build Check
+    name: Docker Build & Trivy Scan
     runs-on: ubuntu-latest
     needs: [ backend-test, frontend-test ]
 
@@ -95,20 +106,42 @@ jobs:
         with:
           context: ./backend
           push: false
+          load: true
           tags: schoolpay-backend:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Scan backend image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: schoolpay-backend:ci
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
 
       - name: Build frontend Docker image
         uses: docker/build-push-action@v5
         with:
           context: ./frontend
           push: false
+          load: true
           tags: schoolpay-frontend:ci
           build-args: |
             VITE_API_BASE_URL=http://localhost:8080/api
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Scan frontend image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: schoolpay-frontend:ci
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
 
   security-scan:
     name: Security Scan

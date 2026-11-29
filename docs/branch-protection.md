@@ -26,7 +26,9 @@ To prevent accidental deployments and protect production integrity, configure th
   - **Status checks that must pass**:
     - `Backend Tests` (from `.github/workflows/ci.yml`)
     - `Frontend Build & TypeScript Check` (from `.github/workflows/ci.yml`)
-    - `Docker Build Test` (from `.github/workflows/ci.yml`)
+    - `Docker Build & Trivy Scan` (from `.github/workflows/ci.yml`)
+    - `Security Scan` (from `.github/workflows/ci.yml`)
+    - `Frontend Dependency Audit` (from `.github/workflows/ci.yml`)
 
 ### C. Restrict Pushes & Deletions
 - [x] **Do not allow bypassing the above settings** (Enforce for administrators)

@@ -20,14 +20,25 @@ services:
       - AT_API_KEY=${AT_API_KEY}
       - AT_SENDER_ID=${AT_SENDER_ID:-SchoolPay}
       - AT_SANDBOX=${AT_SANDBOX:-false}
+      - TELEBIRR_ENABLED=${TELEBIRR_ENABLED:-false}
       - TELEBIRR_SANDBOX=${TELEBIRR_SANDBOX:-false}
       - TELEBIRR_APP_ID=${TELEBIRR_APP_ID}
       - TELEBIRR_APP_KEY=${TELEBIRR_APP_KEY}
       - TELEBIRR_SHORT_CODE=${TELEBIRR_SHORT_CODE}
+      - CBE_ENABLED=${CBE_ENABLED:-false}
       - CBE_SANDBOX=${CBE_SANDBOX:-false}
       - CBE_APP_ID=${CBE_APP_ID}
       - CBE_APP_KEY=${CBE_APP_KEY}
       - CBE_MERCHANT_ID=${CBE_MERCHANT_ID}
+      - CHAPA_ENABLED=${CHAPA_ENABLED:-true}
+      - CHAPA_SANDBOX=${CHAPA_SANDBOX:-false}
+      - CHAPA_SECRET_KEY=${CHAPA_SECRET_KEY}
+      - CHAPA_WEBHOOK_SECRET=${CHAPA_WEBHOOK_SECRET}
+      - CHAPA_BASE_URL=${CHAPA_BASE_URL:-https://api.chapa.co/v1}
+      - CHAPA_CALLBACK_URL=${CHAPA_CALLBACK_URL}
+      - CHAPA_RETURN_URL=${CHAPA_RETURN_URL}
+      - CHAPA_DEFAULT_FEE_PERCENT=${CHAPA_DEFAULT_FEE_PERCENT:-2.50}
+      - CHAPA_DEFAULT_FEE_FLAT=${CHAPA_DEFAULT_FEE_FLAT:-0.00}
       - SCHOOLPAY_MERCHANT_PHONE=${SCHOOLPAY_MERCHANT_PHONE}
       - SCHOOLPAY_MERCHANT_ACCOUNT=${SCHOOLPAY_MERCHANT_ACCOUNT}
       - SCHOOLPAY_ACCOUNT_NAME=${SCHOOLPAY_ACCOUNT_NAME:-SchoolPay Ethiopia}
@@ -52,6 +63,14 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: '1.50'
+          memory: 1024M
+        reservations:
+          cpus: '0.25'
+          memory: 384M
     networks:
       - schoolpay-network
 
@@ -60,15 +79,31 @@ services:
     container_name: schoolpay-frontend
     restart: always
     ports:
-      - "3000:80"
+      - "3000:8080"
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose",
+             "--tries=1", "--spider",
+             "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     logging:
       driver: "json-file"
       options:
         max-size: "5m"
         max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+        reservations:
+          cpus: '0.05'
+          memory: 32M
     networks:
       - schoolpay-network
 

@@ -20,22 +20,26 @@ ARG VITE_SENTRY_DSN=""
 ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
 RUN npm run build
 
-# ── Stage 2: Serve with Nginx ───────────────────────
+# ── Stage 2: Serve with Nginx (non-root) ────────────
 FROM nginx:alpine AS runtime
 
-# Copy built files
+# Copy built files and nginx config
 COPY --from=builder /app/dist /usr/share/nginx/html
-
-# Copy nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Expose port
-EXPOSE 80
+# Prepare writable dirs for non-root nginx user (UID 101)
+RUN touch /var/run/nginx.pid && \
+    chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /usr/share/nginx/html /var/run/nginx.pid
+
+USER nginx
+
+# Expose non-privileged port
+EXPOSE 8080
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=5s \
   --start-period=10s --retries=3 \
   CMD wget --no-verbose --tries=1 \
-      --spider http://localhost:80 || exit 1
+      --spider http://127.0.0.1:8080/health || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

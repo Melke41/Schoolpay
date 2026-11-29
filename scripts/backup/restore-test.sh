@@ -38,6 +38,17 @@ cleanup() {
             log "Key file shredded and unlinked."
         fi
     fi
+    if [[ "$exit_code" -ne 0 ]]; then
+        local ping_url="${RESTORE_HEALTHCHECK_URL:-${HEALTHCHECK_PING_URL:-}}"
+        if [[ -n "$ping_url" ]]; then
+            curl -fsS --retry 3 --max-time 10 "${ping_url}/fail" >/dev/null 2>&1 || true
+        fi
+        local script_dir
+        script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+        if [[ -x "${script_dir}/../alert-notify.sh" ]]; then
+            ENV_FILE="$ENV_FILE" "${script_dir}/../alert-notify.sh" "Backup Restore Drill FAILED" "Automated restore-test.sh exited with code ${exit_code}." || true
+        fi
+    fi
 }
 trap cleanup EXIT INT TERM
 
@@ -241,6 +252,9 @@ if [[ "$ORPHAN_STUDENTS" -ne 0 || "$ORPHAN_PAYMENTS" -ne 0 ]]; then
 fi
 
 if [[ $FAILURES -eq 0 ]]; then
+    if [[ -n "${RESTORE_HEALTHCHECK_URL:-}" ]]; then
+        curl -fsS --retry 3 --max-time 10 "$RESTORE_HEALTHCHECK_URL" >/dev/null 2>&1 || true
+    fi
     echo ""
     echo ">> RESTORE DRILL RESULT: [PASS] - Database successfully restored and validated <<"
     echo ""

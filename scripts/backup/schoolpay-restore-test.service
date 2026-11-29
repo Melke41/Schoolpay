@@ -1,0 +1,15 @@
+[Unit]
+Description=SchoolPay Weekly Automated Backup Restore Drill
+After=network.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/schoolpay
+EnvironmentFile=/opt/schoolpay/.env.production
+ExecStart=/bin/bash /opt/schoolpay/scripts/backup/restore-test.sh --scratch-url ${RESTORE_SCRATCH_DB_URL} --key-file ${RESTORE_AGE_KEY_FILE}
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

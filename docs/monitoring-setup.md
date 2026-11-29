@@ -1,64 +1,41 @@
-# SchoolPay Monitoring Setup
+# SchoolPay Monitoring & Alerting Setup
 
-## Free Uptime Monitoring — UptimeRobot
+## 1. Free-Tier External Uptime & Error Tracking
+1. **UptimeRobot (Free Tier — 50 monitors, 5-min interval):**
+   - Monitor 1: `https://api.schoolpay.et/api/health` (HTTP 200, keyword `"UP"`)
+   - Monitor 2: `https://schoolpay.et` (HTTP 200)
+   - Alert Contact: Email + Telegram webhook
+2. **Sentry (Free Tier — 5k errors/month):**
+   - Backend (`SENTRY_DSN`) & Frontend (`VITE_SENTRY_DSN`) error tracking with release SHA tags.
+3. **Healthchecks.io (Free Tier — 20 checks):**
+   - Dead-man's-switch URLs for `backup-db.sh` (`HEALTHCHECK_PING_URL`), `backup-storage.sh` (`STORAGE_HEALTHCHECK_URL`), `restore-test.sh` (`RESTORE_HEALTHCHECK_URL`), and `check-disk-and-certs.sh` (`HEALTHCHECK_ALERT_URL`).
 
-1. Go to uptimerobot.com → Sign up free
-2. Add Monitor:
-   - Monitor Type: HTTP(s)
-   - Friendly Name: SchoolPay API
-   - URL: https://schoolpay.et/api/health
-   - Monitoring Interval: 5 minutes
-3. Add Alert Contact:
-   - Alert via: Email + SMS
-   - Email: your email
-4. Add second monitor for frontend:
-   - URL: https://schoolpay.et
+---
 
-Free tier gives:
-- 50 monitors
-- 5-minute intervals
-- Email/SMS alerts
-- Status page
+## 2. Automated Droplet Monitoring (`scripts/monitor.sh` + Telegram/Email)
 
-## Alternative: BetterUptime (free tier)
+### Setup Telegram Bot Alerts (Free)
+1. Message `@BotFather` on Telegram → `/newbot` → copy `TELEGRAM_BOT_TOKEN`.
+2. Message your bot, then fetch `chat.id` from `https://api.telegram.org/bot<TOKEN>/getUpdates`.
+3. Add `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and optional `ALERT_EMAIL` to `/opt/schoolpay/.env.production`.
 
-1. betteruptime.com → Sign up
-2. Add monitor: https://schoolpay.et/api/health
-3. Set alert phone: your Ethiopian number
-4. Public status page available
+### What `scripts/monitor.sh` Checks Every 5 Minutes
+| Check | Source | Threshold / Condition | Action |
+|---|---|---|---|
+| **Uptime** | `http://127.0.0.1:8080/api/health` | Non-200 or missing `"UP"` | Restart `backend`, poll `12x5s`, alert Telegram/Email |
+| **Error Rate** | `docker logs --since 5m schoolpay-backend` | `>= 10` `ERROR` / `5xx` entries | Alert Telegram/Email |
+| **Webhook Failures** | `docker logs --since 5m schoolpay-backend` | `>= 3` Chapa/webhook signature or processing failures | Alert Telegram/Email |
+| **Stuck `PENDING` Payments** | PostgreSQL `payments` table (if `psql` + `DB_BACKUP_URL` set) | Any `PENDING` row older than `30` minutes | Alert Telegram/Email |
 
-## What to Monitor
-
-| Endpoint | Expected Response | Alert If |
-|---|---|---|
-| /api/health | 200 OK | Non-200 |
-| Frontend / | 200 OK | Non-200 |
-| /api/auth/login | Reachable | Timeout |
-
-## Alert Escalation
-
-Level 1 (5 min down): Email alert
-Level 2 (15 min down): SMS alert  
-Level 3 (30 min down): Call phone
-
-## Recovery Playbook
-
-If backend is down:
-```bash
-ssh schoolpay@[droplet-ip]
-cd /opt/schoolpay
-docker logs schoolpay-backend --tail 100
-docker-compose -f docker-compose.prod.yml restart backend
+### Crontab Schedule on Droplet
+```cron
+*/5 * * * * /opt/schoolpay/scripts/monitor.sh
+0 * * * * /opt/schoolpay/scripts/check-disk-and-certs.sh >> /opt/schoolpay/logs/disk-certs.log 2>&1
 ```
 
-If database is unreachable:
-- Check Supabase status: status.supabase.com
-- Check connection pooler URL is correct
-- Verify .env.production DB credentials
+---
 
-If out of disk space:
-```bash
-df -h
-docker system prune -f
-find /opt/schoolpay/logs -mtime +7 -delete
-```
+## 3. Recovery Playbook
+- **Backend down:** `ssh schoolpay@<droplet-ip> "cd /opt/schoolpay && docker logs schoolpay-backend --tail 100"`
+- **Database unreachable:** Check `status.supabase.com` and verify `DB_URL` uses Session Pooler port `5432`.
+- **Disk full:** `df -h && docker image prune -f && find /opt/schoolpay/logs -mtime +7 -delete`
