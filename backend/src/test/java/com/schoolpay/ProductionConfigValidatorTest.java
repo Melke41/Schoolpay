@@ -226,4 +226,44 @@ class ProductionConfigValidatorTest {
         validator.setChapaWebhookSecret("");
         assertDoesNotThrow(() -> validator.validate());
     }
+
+    @Test
+    @DisplayName("Invalid COOKIE_SAME_SITE value fails in prod")
+    void testInvalidCookieSameSiteFailsInProd() {
+        validator.setCookieSameSite("InvalidValue");
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> validator.validate());
+        assertTrue(ex.getMessage().contains("COOKIE_SAME_SITE"));
+    }
+
+    @Test
+    @DisplayName("COOKIE_SAME_SITE=None with COOKIE_SECURE=false fails in prod")
+    void testCookieSameSiteNoneWithoutSecureFailsInProd() {
+        validator.setCookieSameSite("None");
+        validator.setCookieSecure(false);
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> validator.validate());
+        assertTrue(ex.getMessage().contains("COOKIE_SAME_SITE=None requires COOKIE_SECURE"));
+    }
+
+    @Test
+    @DisplayName("COOKIE_SAME_SITE=None with COOKIE_SECURE=true passes in prod")
+    void testCookieSameSiteNoneWithSecurePassesInProd() {
+        validator.setCookieSameSite("None");
+        validator.setCookieSecure(true);
+        assertDoesNotThrow(() -> validator.validate());
+    }
+
+    @Test
+    @DisplayName("Overly broad CORS wildcard fails in prod while explicit origin passes")
+    void testCorsWildcardFailsAndExplicitOriginPassesInProd() {
+        validator.setCorsAllowedOrigins("https://schoolpay.et,https://admin.schoolpay.et");
+        assertDoesNotThrow(() -> validator.validate());
+
+        validator.setCorsAllowedOrigins("https://*.vercel.app");
+        IllegalStateException wildcardEx = assertThrows(IllegalStateException.class, () -> validator.validate());
+        assertTrue(wildcardEx.getMessage().contains("APP_CORS_ALLOWED_ORIGINS contains overly broad wildcard"));
+
+        validator.setCorsAllowedOrigins("*");
+        IllegalStateException starEx = assertThrows(IllegalStateException.class, () -> validator.validate());
+        assertTrue(starEx.getMessage().contains("APP_CORS_ALLOWED_ORIGINS contains overly broad wildcard"));
+    }
 }

@@ -39,6 +39,8 @@
 | **REQ-REL-02** | Reliability (`REL-01`) | `V15__reliability_indexes.sql` | Add 9 composite indexes for `payments`, `students`, `student_charges`, `audit_logs`. | `MERGED` (`b7baa0a`) |
 | **REQ-QA-01** | QA (`QA-01`) | `frontend/package.json`, `backend/pom.xml` | Install `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `jsdom`; add `jacoco-maven-plugin`. | `MERGED` (`b7baa0a`) |
 | **REQ-PAY-01** | Payments (`PAY-01`) | `SecurityConfig.java`, `application*.properties` | Permit `POST /api/payments/webhook/chapa` and `/api/payments/sandbox/confirm/chapa/**`; add `payment.telebirr.enabled`, `payment.cbe.enabled`, `payment.chapa.*`. | `MERGED` (`37d7723`) |
+| **REQ-QA-02** | QA (`QA-03`) | `backend/pom.xml` | Add `jacoco:check` execution on `verify` with package thresholds slightly under measured baseline (`com.schoolpay.gateway` LINE `0.55`, `com.schoolpay.config` LINE `0.60`, `PaymentProcessingService` LINE `0.85`). | `REQUESTED` |
+| **REQ-QA-03** | QA (`QA-03`) | `frontend/package-lock.json` | Regenerate lockfile / include `@oxlint/binding-linux-x64-gnu` optional dependency so `npm run lint` (`oxlint`) runs on Linux x64 CI runners without `MODULE_NOT_FOUND`. | `REQUESTED` |
 
 ---
 
@@ -64,3 +66,17 @@
 - `GET /api/payments/status/{txRef}` -> `ApiResponse<PaymentResponse>` (triggers Chapa verify sync when `CHAPA`, `PENDING`, and `!chapaSandboxMode`)
 - `POST /api/payments/webhook/chapa` -> `200 "success"` (or `401` on invalid signature in non-sandbox mode)
 - `POST /api/payments/sandbox/confirm/chapa/{txRef}` -> `200` in sandbox mode, `404` when `chapaSandboxMode=false`
+
+---
+
+## 4. QA Test Commands for CI (DevOps Reference)
+- **Backend unit + integration suite:** `cd backend && ./mvnw test` (372 tests, 0 failures, 0 errors, 0 skipped)
+- **Backend coverage report:** `cd backend && ./mvnw test jacoco:report` (report at `backend/target/site/jacoco/jacoco.xml`)
+- **Backend targeted Chapa & security guards:** `cd backend && ./mvnw test -Dtest="ChapaGatewayAdapterTest,ChapaPaymentFlowIT,ChapaWebhookContractIT,SecurityRegressionGuardsIT,ProductionConfigValidatorTest"`
+- **Frontend unit/component tests:** `cd frontend && npm ci --no-audit && npm test` (6 files, 22 tests)
+- **Frontend type-check & build:** `cd frontend && npm run type-check && npm run build`
+- **Frontend lint (blocked on Linux x64 until `REQ-QA-03`):** `cd frontend && npm run lint`
+- **E2E Playwright (against `docker compose up -d` + Chapa HTTP mock):**
+  1. `cd e2e && npm ci && npx playwright install --with-deps chromium`
+  2. `CHAPA_MOCK_PORT=4010 node e2e/chapa-mock-server.mjs &`
+  3. `cd e2e && npm run test:e2e`
