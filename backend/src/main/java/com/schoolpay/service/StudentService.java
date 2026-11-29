@@ -136,6 +136,7 @@ public class StudentService {
     }
 
 
+    @Transactional(readOnly = true)
     public List<StudentResponse> getActiveStudentsBySchool(Long schoolId) {
         return studentRepository.findBySchoolIdAndIsActiveTrue(schoolId)
                 .stream()
@@ -144,6 +145,7 @@ public class StudentService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public PagedResponse<StudentResponse> getActiveStudents(
             Long schoolId,
             int page,
