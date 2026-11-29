@@ -47,6 +47,9 @@ public class TelebirrPaymentService {
     private final NotificationCenterService notificationCenterService;
 
     @Autowired(required = false)
+    private com.schoolpay.gateway.TelebirrGatewayAdapter telebirrGatewayAdapter;
+
+    @Autowired(required = false)
     private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
 
     @Autowired(required = false)
@@ -188,13 +191,29 @@ public class TelebirrPaymentService {
         // 10. Save payment
         payment = paymentRepository.save(payment);
 
-        // 11/12. Construct checkout URL using grossAmount
         String checkoutUrl;
-        if (paymentConfig.isSandboxMode()) {
+        boolean sandbox = paymentConfig.isSandboxMode();
+        if (telebirrGatewayAdapter != null) {
+            com.schoolpay.gateway.PaymentInitResult initResult = telebirrGatewayAdapter.initiate(
+                    com.schoolpay.gateway.PaymentInitiationRequest.builder()
+                            .txRef(payment.getTxRef())
+                            .amount(payment.getGrossAmount())
+                            .schoolId(school.getId())
+                            .studentId(student.getId())
+                            .studentName(student.getFullName())
+                            .feeTypeId(feeType.getId())
+                            .feeTypeName(feeType.getName())
+                            .month(request.getMonth())
+                            .year(request.getYear())
+                            .paymentMethod("TELEBIRR")
+                            .build()
+            );
+            checkoutUrl = initResult.getCheckoutUrl();
+            sandbox = initResult.isSandboxMode();
+        } else if (sandbox) {
             checkoutUrl = String.format("http://localhost:5173/parent/payment/sandbox?txRef=%s&amount=%s",
                     payment.getTxRef(), payment.getGrossAmount());
         } else {
-            // Real Telebirr placeholder URL
             checkoutUrl = paymentConfig.getReturnUrl() + "?txRef=" + payment.getTxRef();
         }
 
@@ -209,7 +228,7 @@ public class TelebirrPaymentService {
                 .studentName(student.getFullName())
                 .feeTypeName(feeType.getName())
                 .status("PENDING")
-                .sandboxMode(paymentConfig.isSandboxMode())
+                .sandboxMode(sandbox)
                 .paymentId(payment.getId())
                 .build();
     }

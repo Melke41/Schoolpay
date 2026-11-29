@@ -47,6 +47,9 @@ public class CbePaymentService {
     private final NotificationCenterService notificationCenterService;
 
     @Autowired(required = false)
+    private com.schoolpay.gateway.CbeGatewayAdapter cbeGatewayAdapter;
+
+    @Autowired(required = false)
     private DashboardService dashboardService;
 
     @Autowired(required = false)
@@ -185,13 +188,29 @@ public class CbePaymentService {
         // 10. Save payment
         payment = paymentRepository.save(payment);
 
-        // 11/12. Construct checkout URL
         String checkoutUrl;
-        if (paymentConfig.isCbeSandboxMode()) {
+        boolean sandbox = paymentConfig.isCbeSandboxMode();
+        if (cbeGatewayAdapter != null) {
+            com.schoolpay.gateway.PaymentInitResult initResult = cbeGatewayAdapter.initiate(
+                    com.schoolpay.gateway.PaymentInitiationRequest.builder()
+                            .txRef(payment.getTxRef())
+                            .amount(payment.getGrossAmount())
+                            .schoolId(school.getId())
+                            .studentId(student.getId())
+                            .studentName(student.getFullName())
+                            .feeTypeId(feeType.getId())
+                            .feeTypeName(feeType.getName())
+                            .month(request.getMonth())
+                            .year(request.getYear())
+                            .paymentMethod("CBE")
+                            .build()
+            );
+            checkoutUrl = initResult.getCheckoutUrl();
+            sandbox = initResult.isSandboxMode();
+        } else if (sandbox) {
             checkoutUrl = String.format("http://localhost:5173/parent/payment/sandbox?txRef=%s&amount=%s&method=CBE",
                     payment.getTxRef(), payment.getGrossAmount());
         } else {
-            // Real CBE Birr placeholder URL
             checkoutUrl = paymentConfig.getCbeReturnUrl() + "?txRef=" + payment.getTxRef();
         }
 
@@ -206,7 +225,7 @@ public class CbePaymentService {
                 .studentName(student.getFullName())
                 .feeTypeName(feeType.getName())
                 .status("PENDING")
-                .sandboxMode(paymentConfig.isCbeSandboxMode())
+                .sandboxMode(sandbox)
                 .paymentId(payment.getId())
                 .build();
     }
