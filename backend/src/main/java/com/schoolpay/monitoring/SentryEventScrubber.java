@@ -56,6 +56,11 @@ public class SentryEventScrubber implements SentryOptions.BeforeSendCallback {
             "(?i)Bearer\\s+[a-zA-Z0-9._-]+"
     );
 
+    // Regex for Chapa secret/public/webhook keys
+    private static final Pattern CHAPA_KEY_PATTERN = Pattern.compile(
+            "\\b(?:CHASECK|CHAPUBK)_(?:TEST-)?[A-Za-z0-9_-]{8,}\\b"
+    );
+
     // Allowed tags in Sentry events
     private static final Set<String> ALLOWED_TAGS = Set.of(
             "schoolId", "role", "requestId", "release", "job", "jobRunId", "environment"
@@ -109,7 +114,8 @@ public class SentryEventScrubber implements SentryOptions.BeforeSendCallback {
                     if (!lowerKey.contains("authorization") &&
                         !lowerKey.contains("cookie") &&
                         !lowerKey.contains("token") &&
-                        !lowerKey.contains("secret")) {
+                        !lowerKey.contains("secret") &&
+                        !lowerKey.contains("chapa-signature")) {
                         scrubbedHeaders.put(entry.getKey(), scrubText(entry.getValue()));
                     }
                 }
@@ -172,6 +178,8 @@ public class SentryEventScrubber implements SentryOptions.BeforeSendCallback {
         }
 
         String result = input;
+        // Scrub Chapa API keys
+        result = CHAPA_KEY_PATTERN.matcher(result).replaceAll("[CHAPA_KEY_REDACTED]");
         // Scrub Authorization headers
         result = AUTH_HEADER_PATTERN.matcher(result).replaceAll("Bearer [REDACTED]");
         // Scrub JWTs

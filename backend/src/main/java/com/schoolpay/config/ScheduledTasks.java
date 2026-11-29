@@ -75,6 +75,14 @@ public class ScheduledTasks {
         }
     }
 
+    // Reconcile PENDING Chapa payments older than configured threshold every 10 minutes
+    @Scheduled(cron = "0 */10 * * * *")
+    public void reconcilePendingChapaPayments() {
+        if (reconciliationService != null) {
+            reconciliationService.reconcilePendingChapaPayments();
+        }
+    }
+
     // Clean up expired refresh tokens daily
     @Scheduled(cron = "0 0 2 * * *", zone = "UTC")
     public void cleanupExpiredTokens() {

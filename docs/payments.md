@@ -243,3 +243,32 @@ The following technical specifications, credentials, and documentation items mus
    - Rows are never physically deleted.
    - Cash and subscription payments are completely excluded from the platform fee ledger (`fee = 0`).
 
+
+---
+
+## 11. Chapa Hosted Checkout Integration (ETB)
+
+SchoolPay uses **Chapa Hosted Standard Checkout** (`https://developer.chapa.co/`) as its active digital payment gateway for both parent tuition payments and school SaaS subscription billing. Direct Telebirr and CBE Birr initiation rails are disabled by default (`payment.telebirr.enabled=false`, `payment.cbe.enabled=false`) while their adapters and webhook handlers remain intact.
+
+### Official Chapa Endpoints & Verification Flow
+1. **Initialize (`POST {CHAPA_BASE_URL}/transaction/initialize`)**:
+   - Authenticated with `Authorization: Bearer <CHAPA_SECRET_KEY>`.
+   - Sends `amount` (gross ETB), `currency: "ETB"`, `tx_ref` (validated `<= 50` chars, `[A-Za-z0-9._-]+`), `callback_url`, `return_url` (with `?txRef=...`), customer details, and `customization`.
+   - Returns Chapa's hosted `checkout_url`. Never redirects to `return_url` as if it were a checkout.
+   - Server-side HTTP timeouts are enforced via `CHAPA_CONNECT_TIMEOUT_MS` (default `5000`) and `CHAPA_READ_TIMEOUT_MS` (default `15000`).
+2. **Webhook Security & Verify-Before-Paid**:
+   - Endpoint: `POST /api/payments/webhook/chapa` (parent tuition) and `POST /api/admin/subscription/payment/webhook` (subscriptions).
+   - Verifies HMAC-SHA256 over the **raw** request body using `CHAPA_WEBHOOK_SECRET` against `x-chapa-signature` (or `Chapa-Signature`) with constant-time comparison (`MessageDigest.isEqual`). Fails closed (`401 Unauthorized`) when `CHAPA_SANDBOX=false` and the secret or signature is missing/invalid.
+   - **Always calls Chapa's Verify endpoint** (`GET {CHAPA_BASE_URL}/transaction/verify/{tx_ref}`) after signature verification in live mode, and compares `tx_ref`, `currency` (`ETB`), and `amount` (`gross_amount`) before marking `PAID`.
+   - Stores Chapa's reported `charge` (`gateway_fee_amount`) and `ref_id` (`gateway_reference`) on `payments` (Flyway `V16__chapa_gateway_fee.sql`).
+   - Idempotent via `webhook_events` unique `(gateway, payload_hash)` constraint + `PaymentStateMachine`; returns HTTP `200` for handled and duplicate events.
+3. **Browser Return URL & Polling**:
+   - `ParentPaymentResultPage` and `SubscriptionPaymentResultPage` never trust browser return query parameters for payment status; both poll backend status (`GET /api/payments/status/{txRef}` / `GET /api/admin/subscription/payment/status/{txRef}`), which triggers server-side Chapa verify when `PENDING` in live mode.
+4. **Pending Chapa Reconciliation**:
+   - `ReconciliationService.reconcilePendingChapaPayments()` runs every 10 minutes (via `ScheduledTasks`) to verify `PENDING` Chapa payments older than `CHAPA_RECONCILE_MIN_AGE_MINUTES` (default `15` minutes).
+5. **Fee Bearer & Settlement**:
+   - **Parent bears commission (`ADDED_TO_PARENT`)**: Convenience fee is computed from school `SchoolFeeSettings` or `CHAPA_DEFAULT_FEE_PERCENT` / `CHAPA_DEFAULT_FEE_FLAT` config (never hardcoded) and added on top of tuition principal.
+   - **Single platform Chapa merchant account**: `subaccounts` is omitted from initialize requests; funds settle to SchoolPay's Chapa balance.
+6. **Production Startup Validation & Secret Scrubbing**:
+   - `ProductionConfigValidator` fails startup in `prod` if `CHAPA_SANDBOX=true` or if `CHAPA_ENABLED=true` with missing/placeholder `CHAPA_SECRET_KEY` or `CHAPA_WEBHOOK_SECRET`.
+   - `SentryEventScrubber` and `LogMasker` redact `CHASECK_*` / `CHAPUBK_*` keys and `x-chapa-signature` headers.

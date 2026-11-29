@@ -27,6 +27,10 @@ class ProductionConfigValidatorTest {
         validator.setCookieSecure(true);
         validator.setTelebirrSandbox(false);
         validator.setCbeSandbox(false);
+        validator.setChapaEnabled(true);
+        validator.setChapaSandbox(false);
+        validator.setChapaSecretKey("CHASECK_TEST-valid-production-secret-key");
+        validator.setChapaWebhookSecret("valid-chapa-webhook-secret-key-prod");
         validator.setAtSandbox(false);
         validator.setSeedTestData(false);
         validator.setDdlAuto("validate");
@@ -196,5 +200,30 @@ class ProductionConfigValidatorTest {
             List<String> violations = validator.validate();
             assertEquals(8, violations.size());
         });
+    }
+
+    @Test
+    @DisplayName("CHAPA_SANDBOX true or missing/placeholder Chapa keys fail in prod when Chapa is enabled")
+    void testChapaMissingOrPlaceholderKeysFailInProd() {
+        validator.setChapaSandbox(true);
+        IllegalStateException exSandbox = assertThrows(IllegalStateException.class, () -> validator.validate());
+        assertTrue(exSandbox.getMessage().contains("CHAPA_SANDBOX"));
+
+        validator.setChapaSandbox(false);
+        validator.setChapaSecretKey("CHANGE_ME_CHAPA_SECRET_KEY");
+        validator.setChapaWebhookSecret("");
+        IllegalStateException exKeys = assertThrows(IllegalStateException.class, () -> validator.validate());
+        assertTrue(exKeys.getMessage().contains("CHAPA_SECRET_KEY"));
+        assertTrue(exKeys.getMessage().contains("CHAPA_WEBHOOK_SECRET"));
+    }
+
+    @Test
+    @DisplayName("When Chapa is disabled in prod, missing Chapa keys do not fail startup")
+    void testChapaDisabledAllowsBlankKeysInProd() {
+        validator.setChapaEnabled(false);
+        validator.setChapaSandbox(false);
+        validator.setChapaSecretKey("");
+        validator.setChapaWebhookSecret("");
+        assertDoesNotThrow(() -> validator.validate());
     }
 }

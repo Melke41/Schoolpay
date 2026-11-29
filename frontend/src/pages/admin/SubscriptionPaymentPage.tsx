@@ -29,8 +29,8 @@ export const SubscriptionPaymentPage: React.FC = () => {
   const subscription = subResponse?.data?.data;
   const targetSubId = paramSubId || subscription?.id;
 
-  // Payment method
-  const [paymentMethod, setPaymentMethod] = useState<'TELEBIRR' | 'CBE'>('TELEBIRR');
+  // Payment method (Chapa Hosted Checkout is the primary active rail)
+  const [paymentMethod, setPaymentMethod] = useState<'CHAPA' | 'TELEBIRR' | 'CBE'>('CHAPA');
 
   // Sandbox modal and polling states
   const [sandboxModalOpen, setSandboxModalOpen] = useState(false);
@@ -55,7 +55,7 @@ export const SubscriptionPaymentPage: React.FC = () => {
       const data = response.data.data;
       setActiveTxRef(data.txRef);
 
-      if (data.sandboxMode) {
+      if (data.sandboxMode && !import.meta.env.PROD) {
         setSandboxModalOpen(true);
       } else if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
@@ -283,7 +283,29 @@ export const SubscriptionPaymentPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Chapa Hosted Checkout */}
+            <button
+              type="button"
+              onClick={() => setPaymentMethod('CHAPA')}
+              className={`p-3.5 rounded-xl border-2 text-left transition cursor-pointer flex flex-col justify-between ${
+                paymentMethod === 'CHAPA'
+                  ? 'border-emerald-600 bg-emerald-50/50 shadow-sm'
+                  : 'border-gray-200 hover:border-gray-300 bg-white'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-black text-emerald-700 text-sm">Chapa</span>
+                {paymentMethod === 'CHAPA' && (
+                  <span className="w-2.5 h-2.5 bg-emerald-600 rounded-full" />
+                )}
+              </div>
+              <div>
+                <p className="text-xs font-bold text-gray-900">Chapa Checkout</p>
+                <p className="text-[11px] text-gray-500">Telebirr, CBE, Cards &amp; Banks</p>
+              </div>
+            </button>
+
             {/* Telebirr */}
             <button
               type="button"
@@ -360,7 +382,8 @@ export const SubscriptionPaymentPage: React.FC = () => {
         </Card>
       )}
 
-      {/* Sandbox Simulation Modal */}
+      {/* Sandbox Simulation Modal (hidden in production builds) */}
+      {!import.meta.env.PROD && (
       <Modal
         isOpen={sandboxModalOpen}
         onClose={() => {
@@ -433,6 +456,7 @@ export const SubscriptionPaymentPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+      )}
     </div>
   );
 };

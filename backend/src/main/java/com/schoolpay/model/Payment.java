@@ -84,6 +84,16 @@ public class Payment extends BaseEntity {
     @Column(name = "fee_flat_snapshot", precision = 12, scale = 2)
     private BigDecimal feeFlatSnapshot;
 
+    @Column(name = "gateway_fee_amount", precision = 12, scale = 2)
+    private BigDecimal gatewayFeeAmount;
+
+    @Column(name = "gateway_reference", length = 120)
+    private String gatewayReference;
+
+    @Builder.Default
+    @Column(name = "currency", nullable = false, length = 10)
+    private String currency = "ETB";
+
     @PrePersist
     @PreUpdate
     protected void ensureFeeDefaults() {
@@ -95,6 +105,9 @@ public class Payment extends BaseEntity {
         }
         if (this.grossAmount == null && this.amount != null) {
             this.grossAmount = this.amount;
+        }
+        if (this.currency == null || this.currency.isBlank()) {
+            this.currency = "ETB";
         }
     }
 }

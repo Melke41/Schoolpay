@@ -18,7 +18,7 @@ export interface SubscriptionPaymentInitResponse {
 
 export const initiateSubscriptionPayment = (data: {
   subscriptionId: number;
-  paymentMethod: 'TELEBIRR' | 'CBE';
+  paymentMethod: 'CHAPA' | 'TELEBIRR' | 'CBE';
 }) =>
   apiClient.post<ApiResponse<SubscriptionPaymentInitResponse>>(
     '/admin/subscription/pay',

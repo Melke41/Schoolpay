@@ -6,6 +6,11 @@ import com.schoolpay.dto.SubscriptionPaymentRequest;
 import com.schoolpay.dto.SubscriptionResponse;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.exception.TenantAccessException;
+import com.schoolpay.gateway.ChapaGatewayAdapter;
+import com.schoolpay.gateway.GatewayStatusResult;
+import com.schoolpay.gateway.GatewayWebhookResult;
+import com.schoolpay.gateway.PaymentInitResult;
+import com.schoolpay.gateway.PaymentInitiationRequest;
 import com.schoolpay.model.Admin;
 import com.schoolpay.model.School;
 import com.schoolpay.model.Subscription;
@@ -74,33 +79,72 @@ public class SubscriptionPaymentService {
         String uuid8 = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         String txRef = String.format("SPY-%d-%d-%s", schoolId, subscription.getId(), uuid8);
 
+        String requestedMethod = (request.getPaymentMethod() == null || request.getPaymentMethod().isBlank())
+                ? "CHAPA"
+                : request.getPaymentMethod().trim().toUpperCase(java.util.Locale.ROOT);
+
+        if ("TELEBIRR".equals(requestedMethod) && !paymentConfig.isTelebirrEnabled()) {
+            throw new IllegalStateException("Direct Telebirr subscription rail is disabled. Please pay via Chapa.");
+        }
+        if ("CBE".equals(requestedMethod) && !paymentConfig.isCbeEnabled()) {
+            throw new IllegalStateException("Direct CBE subscription rail is disabled. Please pay via Chapa.");
+        }
+        if (!"CHAPA".equals(requestedMethod) && !"TELEBIRR".equals(requestedMethod) && !"CBE".equals(requestedMethod)) {
+            throw new IllegalArgumentException("Unsupported payment method: " + requestedMethod);
+        }
+
         // Store in dedicated column
         subscription.setSubscriptionTxRef(txRef);
         subscriptionRepository.save(subscription);
 
-        boolean sandbox = paymentConfig.isSandboxMode();
-        String checkoutUrl = String.format(
-                "http://localhost:5173/admin/subscription/payment/sandbox?txRef=%s&amount=%s",
-                txRef,
-                subscription.getAmount()
-        );
-
         String period = subscriptionService.getBillingPeriod(
                 subscription.getBillingMonth(), subscription.getBillingYear());
 
-        log.info("Subscription payment initiated: txRef={}, schoolId={}, amount={}",
-                txRef, schoolId, subscription.getAmount());
+        PaymentInitResult initResult;
+        if ("CHAPA".equals(requestedMethod) && chapaGatewayAdapter != null) {
+            initResult = chapaGatewayAdapter.initiate(PaymentInitiationRequest.builder()
+                    .txRef(txRef)
+                    .amount(subscription.getAmount())
+                    .schoolId(schoolId)
+                    .feeTypeName("Subscription " + period)
+                    .returnUrl(paymentConfig.getChapaSubscriptionReturnUrl())
+                    .notifyUrl(paymentConfig.getChapaSubscriptionCallbackUrl())
+                    .paymentMethod("CHAPA")
+                    .customerFirstName(subscription.getSchool().getName())
+                    .customerLastName("School")
+                    .customerPhone(subscription.getSchool().getPhone())
+                    .build());
+        } else {
+            com.schoolpay.gateway.PaymentGatewayAdapter adapter = gatewayRegistry != null
+                    ? gatewayRegistry.getAdapter(requestedMethod)
+                    : null;
+            if (adapter == null) {
+                throw new IllegalStateException("Payment gateway adapter not available for " + requestedMethod);
+            }
+            initResult = adapter.initiate(PaymentInitiationRequest.builder()
+                    .txRef(txRef)
+                    .amount(subscription.getAmount())
+                    .schoolId(schoolId)
+                    .feeTypeName("Subscription " + period)
+                    .returnUrl(paymentConfig.getChapaSubscriptionReturnUrl())
+                    .notifyUrl(paymentConfig.getChapaSubscriptionCallbackUrl())
+                    .paymentMethod(requestedMethod)
+                    .build());
+        }
+
+        log.info("Subscription payment initiated: txRef={}, schoolId={}, method={}, amount={}",
+                txRef, schoolId, requestedMethod, subscription.getAmount());
 
         return SubscriptionPaymentInitResponse.builder()
                 .txRef(txRef)
-                .checkoutUrl(checkoutUrl)
+                .checkoutUrl(initResult.getCheckoutUrl())
                 .amount(subscription.getAmount())
                 .currency("ETB")
                 .period(period)
                 .schoolName(subscription.getSchool().getName())
-                .paymentMethod(request.getPaymentMethod())
+                .paymentMethod(requestedMethod)
                 .status("PENDING")
-                .sandboxMode(sandbox)
+                .sandboxMode(initResult.isSandboxMode())
                 .subscriptionId(subscription.getId())
                 .build();
     }
@@ -194,6 +238,9 @@ public class SubscriptionPaymentService {
     }
 
     @Autowired(required = false)
+    private ChapaGatewayAdapter chapaGatewayAdapter;
+
+    @Autowired(required = false)
     private com.schoolpay.gateway.GatewayRegistry gatewayRegistry;
 
     @Autowired(required = false)
@@ -207,24 +254,30 @@ public class SubscriptionPaymentService {
 
     @Transactional
     public void handleWebhook(String rawPayload, java.util.Map<String, String> headers, String txRefParam) {
-        String gatewayName = "TELEBIRR"; // Default gateway for subscriptions
         if (rawPayload == null) {
             rawPayload = "";
         }
 
+        boolean hasChapaSig = headers != null && (headers.containsKey("x-chapa-signature")
+                || headers.containsKey("X-Chapa-Signature")
+                || headers.containsKey("chapa-signature")
+                || headers.containsKey("Chapa-Signature"));
+        boolean hasTelebirrSig = headers != null && (headers.containsKey("X-Telebirr-Signature")
+                || headers.containsKey("x-telebirr-signature"));
+        com.schoolpay.gateway.PaymentGatewayAdapter adapter = null;
+        if (hasTelebirrSig || (!paymentConfig.isSandboxMode() && paymentConfig.isChapaSandboxMode() && !hasChapaSig)) {
+            adapter = gatewayRegistry != null ? gatewayRegistry.getAdapterByGatewayName("TELEBIRR") : null;
+        } else if (chapaGatewayAdapter != null) {
+            adapter = chapaGatewayAdapter;
+        } else if (gatewayRegistry != null) {
+            adapter = gatewayRegistry.getAdapterByGatewayName("CHAPA");
+        }
+
         // 1. Signature verification when not sandbox
-        if (!paymentConfig.isSandboxMode()) {
-            if (gatewayRegistry != null) {
-                com.schoolpay.gateway.PaymentGatewayAdapter adapter = gatewayRegistry.getAdapterByGatewayName(gatewayName);
-                if (adapter != null && !adapter.verifyWebhookSignature(rawPayload, headers)) {
-                    log.warn("Subscription webhook signature verification failed");
-                    throw new com.schoolpay.exception.UnauthorizedException("Invalid subscription webhook signature");
-                }
-            } else {
-                String sig = headers.getOrDefault("X-Telebirr-Signature", headers.get("x-telebirr-signature"));
-                if (sig == null || sig.isBlank()) {
-                    throw new com.schoolpay.exception.UnauthorizedException("Missing subscription webhook signature");
-                }
+        if (!paymentConfig.isChapaSandboxMode() || !paymentConfig.isSandboxMode()) {
+            if (adapter == null || !adapter.verifyWebhookSignature(rawPayload, headers)) {
+                log.warn("Subscription webhook signature verification failed");
+                throw new com.schoolpay.exception.UnauthorizedException("Invalid subscription webhook signature");
             }
         }
 
@@ -240,6 +293,12 @@ public class SubscriptionPaymentService {
 
         // 3. Resolve txRef
         String reference = txRefParam;
+        if ((reference == null || reference.isBlank()) && adapter != null && !rawPayload.isBlank()) {
+            GatewayWebhookResult parsed = adapter.parseWebhook(rawPayload, headers);
+            if (parsed != null && parsed.getTxRef() != null && !parsed.getTxRef().isBlank()) {
+                reference = parsed.getTxRef();
+            }
+        }
         if ((reference == null || reference.isBlank()) && !rawPayload.isBlank()) {
             try {
                 if (objectMapper != null) {
@@ -255,6 +314,30 @@ public class SubscriptionPaymentService {
 
         if (reference == null || reference.isBlank()) {
             throw new IllegalArgumentException("Transaction reference required for subscription webhook");
+        }
+
+        // 4. Server-side verify when live Chapa mode
+        if (!paymentConfig.isChapaSandboxMode() && chapaGatewayAdapter != null) {
+            GatewayStatusResult verified = chapaGatewayAdapter.queryStatus(reference);
+            if (verified == null || !verified.isReachable() || !"PAID".equalsIgnoreCase(verified.getStatus())) {
+                log.warn("Subscription Chapa verify did not confirm PAID for txRef={}", reference);
+                return;
+            }
+            if (verified.getTxRef() != null && !verified.getTxRef().equalsIgnoreCase(reference)) {
+                log.warn("Subscription Chapa verify tx_ref mismatch: expected {} got {}", reference, verified.getTxRef());
+                return;
+            }
+            if (verified.getCurrency() != null && !"ETB".equalsIgnoreCase(verified.getCurrency())) {
+                log.warn("Subscription Chapa verify currency mismatch for {}: {}", reference, verified.getCurrency());
+                return;
+            }
+            Subscription sub = subscriptionRepository.findBySubscriptionTxRef(reference).orElse(null);
+            if (sub != null && verified.getAmount() != null && sub.getAmount() != null
+                    && sub.getAmount().compareTo(verified.getAmount()) != 0) {
+                log.warn("Subscription Chapa verify amount mismatch for {}: expected {} got {}",
+                        reference, sub.getAmount(), verified.getAmount());
+                return;
+            }
         }
 
         confirmSubscriptionPayment(reference);
@@ -274,7 +357,7 @@ public class SubscriptionPaymentService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public SubscriptionResponse getSubscriptionPaymentStatus(String txRef, Long schoolId) {
         // Use dedicated column with fallback
         Optional<Subscription> byTxRef = subscriptionRepository.findBySubscriptionTxRef(txRef);
@@ -284,6 +367,21 @@ public class SubscriptionPaymentService {
 
         if (subscription.getSchool() == null || !subscription.getSchool().getId().equals(schoolId)) {
             throw new TenantAccessException("Access denied");
+        }
+
+        if ("PENDING".equalsIgnoreCase(subscription.getStatus())
+                && !paymentConfig.isChapaSandboxMode()
+                && chapaGatewayAdapter != null) {
+            GatewayStatusResult verified = chapaGatewayAdapter.queryStatus(txRef);
+            if (verified != null && verified.isReachable() && "PAID".equalsIgnoreCase(verified.getStatus())) {
+                boolean txMatch = verified.getTxRef() == null || verified.getTxRef().equalsIgnoreCase(txRef);
+                boolean currMatch = verified.getCurrency() == null || "ETB".equalsIgnoreCase(verified.getCurrency());
+                boolean amtMatch = verified.getAmount() == null || subscription.getAmount() == null
+                        || subscription.getAmount().compareTo(verified.getAmount()) == 0;
+                if (txMatch && currMatch && amtMatch) {
+                    return confirmSubscriptionPayment(txRef);
+                }
+            }
         }
 
         return subscriptionService.toResponse(subscription);

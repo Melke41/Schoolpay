@@ -1,0 +1,4 @@
+ALTER TABLE payments
+    ADD COLUMN IF NOT EXISTS gateway_fee_amount DECIMAL(12, 2),
+    ADD COLUMN IF NOT EXISTS gateway_reference VARCHAR(120),
+    ADD COLUMN IF NOT EXISTS currency VARCHAR(10) NOT NULL DEFAULT 'ETB';

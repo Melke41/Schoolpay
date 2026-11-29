@@ -252,7 +252,7 @@ export const ParentPayPage: React.FC = () => {
     mutationFn: initiatePayment,
     onSuccess: (resp) => {
       const data = resp.data;
-      if (data.sandboxMode) {
+      if (data.sandboxMode && !import.meta.env.PROD) {
         setActiveTxRef(data.txRef);
         setActivePrincipalAmount(data.amount);
         setActivePlatformFeeAmount(data.platformFeeAmount ?? 0);
@@ -939,7 +939,8 @@ export const ParentPayPage: React.FC = () => {
         </Card>
       )}
 
-      {/* Sandbox Payment Modal */}
+      {/* Sandbox Payment Modal (hidden in production builds) */}
+      {!import.meta.env.PROD && (
       <Modal
         isOpen={sandboxModalOpen}
         onClose={() => {
@@ -1043,6 +1044,7 @@ export const ParentPayPage: React.FC = () => {
 
         </div>
       </Modal>
+      )}
     </div>
   );
 };

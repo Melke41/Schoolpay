@@ -51,6 +51,18 @@ public class ProductionConfigValidator {
     @Value("${payment.telebirr.cbe-sandbox-mode:false}")
     private boolean cbeSandbox;
 
+    @Value("${payment.chapa.enabled:true}")
+    private boolean chapaEnabled = true;
+
+    @Value("${payment.chapa.sandbox-mode:false}")
+    private boolean chapaSandbox;
+
+    @Value("${payment.chapa.secret-key:}")
+    private String chapaSecretKey = "";
+
+    @Value("${payment.chapa.webhook-secret:}")
+    private String chapaWebhookSecret = "";
+
     @Value("${sms.africastalking.sandbox-mode:false}")
     private boolean atSandbox;
 
@@ -148,6 +160,17 @@ public class ProductionConfigValidator {
         if (cbeSandbox) {
             violations.add("CBE_SANDBOX (payment.telebirr.cbe-sandbox-mode) is true");
         }
+        if (chapaSandbox) {
+            violations.add("CHAPA_SANDBOX (payment.chapa.sandbox-mode) is true");
+        }
+        if (chapaEnabled) {
+            if (isMissingOrPlaceholder(chapaSecretKey)) {
+                violations.add("CHAPA_SECRET_KEY (payment.chapa.secret-key) is missing or a placeholder");
+            }
+            if (isMissingOrPlaceholder(chapaWebhookSecret)) {
+                violations.add("CHAPA_WEBHOOK_SECRET (payment.chapa.webhook-secret) is missing or a placeholder");
+            }
+        }
         if (atSandbox) {
             violations.add("AT_SANDBOX (sms.africastalking.sandbox-mode) is true");
         }
@@ -175,6 +198,18 @@ public class ProductionConfigValidator {
             return true;
         }
         return KNOWN_PLACEHOLDERS.contains(normalized);
+    }
+
+    private boolean isMissingOrPlaceholder(String value) {
+        if (value == null || value.isBlank()) {
+            return true;
+        }
+        String lower = value.trim().toLowerCase(Locale.ROOT);
+        return lower.contains("change_me")
+                || lower.contains("placeholder")
+                || lower.contains("your_")
+                || lower.contains("replace_me")
+                || lower.startsWith("mock");
     }
 
     public boolean isProdActive() {

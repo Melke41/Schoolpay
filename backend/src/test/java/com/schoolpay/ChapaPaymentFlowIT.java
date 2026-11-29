@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.schoolpay.config.PaymentConfig;
 import com.schoolpay.model.*;
 import com.schoolpay.repository.*;
+import com.schoolpay.service.ReconciliationService;
 import com.schoolpay.util.JwtUtil;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,11 +20,16 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.io.OutputStream;
 import java.math.BigDecimal;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
@@ -65,10 +72,28 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
     @Autowired
     private PaymentReviewQueueRepository reviewQueueRepository;
 
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
+
+    @Autowired
+    private ReconciliationService reconciliationService;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     private boolean origChapaSandboxMode;
     private String origChapaWebhookSecret;
+    private String origChapaSecretKey;
+    private String origChapaBaseUrl;
     private boolean origTelebirrEnabled;
     private boolean origCbeEnabled;
+
+    private HttpServer mockChapaServer;
+    private final AtomicInteger verifyHttpStatus = new AtomicInteger(200);
+    private final AtomicReference<String> verifyAmount = new AtomicReference<>("2050.00");
+    private final AtomicReference<String> verifyStatus = new AtomicReference<>("success");
+    private final AtomicReference<String> verifyCurrency = new AtomicReference<>("ETB");
+    private final AtomicInteger verifyDelayMs = new AtomicInteger(0);
 
     private School school;
     private Parent parent;
@@ -77,14 +102,59 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
     private String parentToken;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         origChapaSandboxMode = paymentConfig.isChapaSandboxMode();
         origChapaWebhookSecret = paymentConfig.getChapaWebhookSecret();
+        origChapaSecretKey = paymentConfig.getChapaSecretKey();
+        origChapaBaseUrl = paymentConfig.getChapaBaseUrl();
         origTelebirrEnabled = paymentConfig.isTelebirrEnabled();
         origCbeEnabled = paymentConfig.isCbeEnabled();
 
+        mockChapaServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        mockChapaServer.createContext("/transaction/initialize", exchange -> {
+            byte[] reqBytes = exchange.getRequestBody().readAllBytes();
+            JsonNode reqJson = objectMapper.readTree(reqBytes);
+            String txRef = reqJson.path("tx_ref").asText("UNKNOWN");
+            String body = String.format(
+                    "{\"message\":\"Hosted Link\",\"status\":\"success\",\"data\":{\"checkout_url\":\"https://checkout.chapa.co/checkout/payment/%s\"}}",
+                    txRef);
+            byte[] resp = body.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, resp.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(resp);
+            }
+        });
+        mockChapaServer.createContext("/transaction/verify/", exchange -> {
+            int delay = verifyDelayMs.get();
+            if (delay > 0) {
+                try {
+                    Thread.sleep(delay);
+                } catch (InterruptedException ignored) {
+                }
+            }
+            String path = exchange.getRequestURI().getPath();
+            String txRef = path.substring(path.lastIndexOf('/') + 1);
+            int code = verifyHttpStatus.get();
+            String body = code == 200
+                    ? String.format(
+                            "{\"status\":\"success\",\"message\":\"Payment verified\",\"data\":{\"tx_ref\":\"%s\",\"currency\":\"%s\",\"amount\":\"%s\",\"charge\":\"50.00\",\"status\":\"%s\",\"ref_id\":\"CHAPA-REF-%s\"}}",
+                            txRef, verifyCurrency.get(), verifyAmount.get(), verifyStatus.get(), txRef)
+                    : "{\"status\":\"failed\",\"message\":\"Gateway error\"}";
+            byte[] resp = body.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(code, resp.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(resp);
+            }
+        });
+        mockChapaServer.start();
+        String mockBaseUrl = "http://127.0.0.1:" + mockChapaServer.getAddress().getPort();
+
         paymentConfig.setChapaEnabled(true);
         paymentConfig.setChapaSandboxMode(true);
+        paymentConfig.setChapaBaseUrl(mockBaseUrl);
+        paymentConfig.setChapaSecretKey("CHASECK_TEST-it-secret-key");
         paymentConfig.setTelebirrEnabled(false);
         paymentConfig.setCbeEnabled(false);
 
@@ -127,8 +197,13 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
 
     @AfterEach
     void tearDown() {
+        if (mockChapaServer != null) {
+            mockChapaServer.stop(0);
+        }
         paymentConfig.setChapaSandboxMode(origChapaSandboxMode);
         paymentConfig.setChapaWebhookSecret(origChapaWebhookSecret);
+        paymentConfig.setChapaSecretKey(origChapaSecretKey);
+        paymentConfig.setChapaBaseUrl(origChapaBaseUrl);
         paymentConfig.setTelebirrEnabled(origTelebirrEnabled);
         paymentConfig.setCbeEnabled(origCbeEnabled);
     }
@@ -299,6 +374,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
 
         paymentConfig.setChapaSandboxMode(false);
         paymentConfig.setChapaWebhookSecret(TEST_WEBHOOK_SECRET);
+        verifyAmount.set("1900.00");
 
         // Expected grossAmount is 2050.00; send 1900.00
         String mismatchPayload = String.format(
@@ -322,5 +398,119 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
                                 && "OPEN".equals(r.getStatus())
                                 && "AMOUNT_MISMATCH".equals(r.getReason())),
                 "Expected OPEN AMOUNT_MISMATCH entry in payment_review_queue");
+    }
+
+    @Test
+    @DisplayName("POST /api/payments/webhook/chapa leaves payment PENDING when Chapa verify fails (500)")
+    void webhook_verifyFailure_leavesPaymentPending() throws Exception {
+        String initBody = String.format(
+                "{\"studentId\":%d,\"feeTypeId\":%d,\"month\":9,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
+                student.getId(), feeType.getId());
+
+        MvcResult initRes = mockMvc.perform(post("/api/payments/initiate")
+                        .header("Authorization", "Bearer " + parentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(initBody))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String txRef = objectMapper.readTree(initRes.getResponse().getContentAsString())
+                .path("data").path("txRef").asText();
+
+        paymentConfig.setChapaSandboxMode(false);
+        paymentConfig.setChapaWebhookSecret(TEST_WEBHOOK_SECRET);
+        verifyHttpStatus.set(500);
+
+        String payload = String.format(
+                "{\"event\":\"charge.success\",\"status\":\"success\",\"tx_ref\":\"%s\",\"amount\":\"2050.00\",\"currency\":\"ETB\",\"reference\":\"CHAPA-FAIL-VERIFY\"}",
+                txRef);
+        String validSig = hmacSha256Hex(TEST_WEBHOOK_SECRET, payload);
+
+        mockMvc.perform(post("/api/payments/webhook/chapa")
+                        .header("x-chapa-signature", validSig)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk());
+
+        assertEquals("PENDING", paymentRepository.findByTxRef(txRef).orElseThrow().getStatus());
+        verifyHttpStatus.set(200);
+    }
+
+    @Test
+    @DisplayName("reconcilePendingChapaPayments verifies old PENDING Chapa payment and marks PAID with gatewayFee")
+    void reconcilePendingChapaPayments_resolvesPaidAndStoresFee() throws Exception {
+        Payment pending = paymentRepository.save(Payment.builder()
+                .student(student)
+                .feeType(feeType)
+                .school(school)
+                .status("PENDING")
+                .paymentMethod("CHAPA")
+                .txRef("SP-RECON-CHAPA-" + UUID.randomUUID().toString().substring(0, 6))
+                .amount(new BigDecimal("2000.00"))
+                .platformFeeAmount(new BigDecimal("50.00"))
+                .grossAmount(new BigDecimal("2050.00"))
+                .month(8)
+                .year(2026)
+                .build());
+        jdbcTemplate.update("UPDATE payments SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusMinutes(30)), pending.getId());
+
+        paymentConfig.setChapaSandboxMode(false);
+        paymentConfig.setChapaReconcileMinAgeMinutes(10);
+        verifyAmount.set("2050.00");
+        verifyStatus.set("success");
+
+        int resolved = reconciliationService.reconcilePendingChapaPayments();
+        assertTrue(resolved >= 1);
+
+        Payment updated = paymentRepository.findByTxRef(pending.getTxRef()).orElseThrow();
+        assertEquals("PAID", updated.getStatus());
+        assertEquals(0, new BigDecimal("50.00").compareTo(updated.getGatewayFeeAmount()));
+    }
+
+    @Test
+    @DisplayName("Subscription billing uses Chapa initialize + signed webhook + Chapa verify")
+    void subscriptionBilling_usesChapaPath() throws Exception {
+        Subscription sub = subscriptionRepository.save(Subscription.builder()
+                .school(school)
+                .billingMonth(11)
+                .billingYear(2026)
+                .amount(new BigDecimal("1500.00"))
+                .status("PENDING")
+                .build());
+
+        String adminToken = jwtUtil.generateToken("0911000001", school.getId(), "SCHOOL_ADMIN", 1L);
+        paymentConfig.setChapaSandboxMode(false);
+        paymentConfig.setChapaWebhookSecret(TEST_WEBHOOK_SECRET);
+
+        MvcResult initRes = mockMvc.perform(post("/api/admin/subscription/pay")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(String.format("{\"subscriptionId\":%d,\"paymentMethod\":\"CHAPA\"}", sub.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.paymentMethod").value("CHAPA"))
+                .andExpect(jsonPath("$.data.sandboxMode").value(false))
+                .andExpect(jsonPath("$.data.checkoutUrl", containsString("https://checkout.chapa.co/checkout/payment/")))
+                .andReturn();
+
+        String txRef = objectMapper.readTree(initRes.getResponse().getContentAsString())
+                .path("data").path("txRef").asText();
+
+        verifyAmount.set("1500.00");
+        verifyStatus.set("success");
+        String webhookPayload = String.format(
+                "{\"event\":\"charge.success\",\"status\":\"success\",\"tx_ref\":\"%s\",\"amount\":\"1500.00\",\"currency\":\"ETB\"}",
+                txRef);
+        String sig = hmacSha256Hex(TEST_WEBHOOK_SECRET, webhookPayload);
+
+        mockMvc.perform(post("/api/admin/subscription/payment/webhook")
+                        .header("x-chapa-signature", sig)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(webhookPayload))
+                .andExpect(status().isOk())
+                .andExpect(content().string("success"));
+
+        Subscription paidSub = subscriptionRepository.findById(sub.getId()).orElseThrow();
+        assertEquals("PAID", paidSub.getStatus());
     }
 }

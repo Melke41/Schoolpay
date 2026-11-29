@@ -61,7 +61,7 @@ public class SubscriptionPaymentController {
 
     @PostMapping("/payment/sandbox/confirm/{txRef}")
     public ResponseEntity<String> sandboxConfirm(@PathVariable String txRef) {
-        if (!paymentConfig.isSandboxMode()) {
+        if (!paymentConfig.isChapaSandboxMode() || !paymentConfig.isSandboxMode()) {
             return ResponseEntity.status(404).body("Sandbox mode is disabled");
         }
         subscriptionPaymentService.confirmSubscriptionPayment(txRef);
