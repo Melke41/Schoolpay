@@ -97,4 +97,26 @@ class LogPrivacyTest {
 
         assertTrue(leakDetected, "Appender must detect raw leaked phone number");
     }
+
+    @Test
+    @DisplayName("Chapa secret keys are masked by LogMasker and redacted by SentryEventScrubber")
+    void testChapaKeysAreMaskedAndScrubbed() {
+        LogMasker logMasker = new LogMasker();
+        SentryEventScrubber scrubber = new SentryEventScrubber();
+        String testSecret = "CHASECK_TEST-abc1234567890secret";
+        String liveSecret = "CHASECK-live9876543210secret";
+
+        org.slf4j.Logger logger = LoggerFactory.getLogger("com.schoolpay.gateway.ChapaGatewayAdapter");
+        logger.info("Initialized Chapa with key={}", logMasker.maskChapaKey(testSecret));
+
+        for (ILoggingEvent event : listAppender.list) {
+            String msg = event.getFormattedMessage();
+            assertFalse(msg.contains(testSecret), "Log must never contain raw Chapa secret key");
+            assertTrue(msg.contains("CHASECK_****"), "Expected masked Chapa key in log");
+        }
+
+        String scrubbed = scrubber.scrubText("Authorization: Bearer " + liveSecret + " failed for " + testSecret);
+        assertFalse(scrubbed.contains(liveSecret), "Sentry scrubber must redact live Chapa key");
+        assertFalse(scrubbed.contains(testSecret), "Sentry scrubber must redact test Chapa key");
+    }
 }

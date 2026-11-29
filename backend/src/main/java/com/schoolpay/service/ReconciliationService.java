@@ -1,5 +1,6 @@
 package com.schoolpay.service;
 
+import com.schoolpay.config.PaymentConfig;
 import com.schoolpay.gateway.GatewayRegistry;
 import com.schoolpay.gateway.GatewayStatusResult;
 import com.schoolpay.gateway.PaymentGatewayAdapter;
@@ -9,11 +10,14 @@ import com.schoolpay.repository.PaymentReviewQueueRepository;
 import com.schoolpay.repository.ReconciliationRunRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +31,9 @@ public class ReconciliationService {
     private final PaymentStateMachine paymentStateMachine;
     private final PaymentReviewQueueRepository paymentReviewQueueRepository;
     private final AdvisoryLockService advisoryLockService;
+
+    @Autowired(required = false)
+    private PaymentConfig paymentConfig;
 
     @Transactional
     public ReconciliationRun executeReconciliation() {
@@ -72,9 +79,13 @@ public class ReconciliationService {
 
                         if ("PENDING".equalsIgnoreCase(localStatus)) {
                             if ("PAID".equalsIgnoreCase(remoteStatus)) {
-                                paymentStateMachine.transition(payment, PaymentStatus.PAID,
-                                        PaymentTransitionSource.RECONCILIATION, "Reconciliation resolved PAID status from gateway");
-                                fixed++;
+                                if (applyVerifiedPaymentChecks(payment, gatewayStatus)) {
+                                    paymentStateMachine.transition(payment, PaymentStatus.PAID,
+                                            PaymentTransitionSource.RECONCILIATION, "Reconciliation resolved PAID status from gateway");
+                                    fixed++;
+                                } else {
+                                    flagged++;
+                                }
                             } else if ("FAILED".equalsIgnoreCase(remoteStatus)) {
                                 paymentStateMachine.transition(payment, PaymentStatus.FAILED,
                                         PaymentTransitionSource.RECONCILIATION, "Reconciliation resolved FAILED status from gateway");
@@ -127,6 +138,93 @@ public class ReconciliationService {
         }
 
         return reconciliationRunRepository.save(run);
+    }
+
+    /**
+     * Verifies PENDING Chapa payments older than the configured threshold (payment.chapa.reconcile-min-age-minutes).
+     */
+    @Transactional
+    public int reconcilePendingChapaPayments() {
+        int minAgeMinutes = paymentConfig != null ? Math.max(0, paymentConfig.getChapaReconcileMinAgeMinutes()) : 15;
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(minAgeMinutes);
+
+        List<Payment> pendingChapa = paymentRepository.findAll().stream()
+                .filter(p -> "CHAPA".equalsIgnoreCase(p.getPaymentMethod()))
+                .filter(p -> "PENDING".equalsIgnoreCase(p.getStatus()))
+                .filter(p -> p.getTxRef() != null && !p.getTxRef().isBlank())
+                .filter(p -> p.getCreatedAt() != null && p.getCreatedAt().isBefore(cutoff))
+                .toList();
+
+        int resolvedCount = 0;
+        for (Payment payment : pendingChapa) {
+            try {
+                PaymentGatewayAdapter adapter = gatewayRegistry.getAdapter("CHAPA");
+                GatewayStatusResult gatewayStatus = adapter.queryStatus(payment.getTxRef());
+                if (gatewayStatus == null || !gatewayStatus.isReachable()) {
+                    continue;
+                }
+                if ("PAID".equalsIgnoreCase(gatewayStatus.getStatus())) {
+                    if (applyVerifiedPaymentChecks(payment, gatewayStatus)) {
+                        paymentStateMachine.transition(payment, PaymentStatus.PAID,
+                                PaymentTransitionSource.RECONCILIATION, "Chapa pending reconciliation resolved PAID");
+                        resolvedCount++;
+                    }
+                } else if ("FAILED".equalsIgnoreCase(gatewayStatus.getStatus())) {
+                    paymentStateMachine.transition(payment, PaymentStatus.FAILED,
+                            PaymentTransitionSource.RECONCILIATION, "Chapa pending reconciliation resolved FAILED");
+                    resolvedCount++;
+                }
+            } catch (Exception e) {
+                log.warn("Pending Chapa reconciliation failed for txRef={}: {}", payment.getTxRef(), e.getMessage());
+            }
+        }
+        return resolvedCount;
+    }
+
+    private boolean applyVerifiedPaymentChecks(Payment payment, GatewayStatusResult gatewayStatus) {
+        if (gatewayStatus.getTxRef() != null && !gatewayStatus.getTxRef().equalsIgnoreCase(payment.getTxRef())) {
+            paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                    .payment(payment)
+                    .txRef(payment.getTxRef())
+                    .reason("STATUS_CONFLICT")
+                    .details("Gateway verify returned mismatched tx_ref: " + gatewayStatus.getTxRef())
+                    .status("OPEN")
+                    .build());
+            return false;
+        }
+        String expectedCurrency = payment.getCurrency() != null ? payment.getCurrency() : "ETB";
+        if (gatewayStatus.getCurrency() != null && !expectedCurrency.equalsIgnoreCase(gatewayStatus.getCurrency())) {
+            paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                    .payment(payment)
+                    .txRef(payment.getTxRef())
+                    .reason("STATUS_CONFLICT")
+                    .details(String.format("Currency mismatch: expected %s but gateway reported %s",
+                            expectedCurrency, gatewayStatus.getCurrency()))
+                    .status("OPEN")
+                    .build());
+            return false;
+        }
+        BigDecimal expectedGross = payment.getGrossAmount() != null ? payment.getGrossAmount() : payment.getAmount();
+        if (gatewayStatus.getAmount() != null && expectedGross != null
+                && expectedGross.compareTo(gatewayStatus.getAmount()) != 0) {
+            paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                    .payment(payment)
+                    .txRef(payment.getTxRef())
+                    .reason("AMOUNT_MISMATCH")
+                    .details(String.format(Locale.US, "Expected ETB %.2f but gateway reported ETB %.2f",
+                            expectedGross, gatewayStatus.getAmount()))
+                    .status("OPEN")
+                    .build());
+            return false;
+        }
+        if (gatewayStatus.getGatewayFee() != null) {
+            payment.setGatewayFeeAmount(gatewayStatus.getGatewayFee());
+        }
+        if (gatewayStatus.getGatewayReference() != null) {
+            payment.setGatewayReference(gatewayStatus.getGatewayReference());
+        }
+        paymentRepository.save(payment);
+        return true;
     }
 
     @Transactional(readOnly = true)

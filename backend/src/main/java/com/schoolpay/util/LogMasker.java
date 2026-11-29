@@ -47,4 +47,11 @@ public class LogMasker {
         if (payload == null || payload.isBlank()) return "empty";
         return "[PAYLOAD_BYTES=" + payload.length() + "]";
     }
+
+    public String maskChapaKey(String key) {
+        if (key == null || key.length() < 10) {
+            return "***";
+        }
+        return key.substring(0, Math.min(8, key.length())) + "****";
+    }
 }

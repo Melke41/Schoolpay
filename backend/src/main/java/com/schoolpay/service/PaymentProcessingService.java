@@ -1,7 +1,9 @@
 package com.schoolpay.service;
 
+import com.schoolpay.config.PaymentConfig;
 import com.schoolpay.exception.UnauthorizedException;
 import com.schoolpay.gateway.GatewayRegistry;
+import com.schoolpay.gateway.GatewayStatusResult;
 import com.schoolpay.gateway.GatewayWebhookResult;
 import com.schoolpay.gateway.PaymentGatewayAdapter;
 import com.schoolpay.model.*;
@@ -54,6 +56,9 @@ public class PaymentProcessingService {
 
     @Autowired(required = false)
     private DashboardService dashboardService;
+
+    @Autowired(required = false)
+    private PaymentConfig paymentConfig;
 
     public static final long WEBHOOK_LEASE_MINUTES = 5L;
 
@@ -144,20 +149,82 @@ public class PaymentProcessingService {
                 com.schoolpay.util.TenantContext.setCurrentSchoolId(schoolId);
             }
 
-            // 5. Handle Status Transitions and Validations
-            if ("SUCCESS".equalsIgnoreCase(result.getStatus())) {
+            // 5. Server-side verify for live Chapa webhooks before trusting webhook status/amount
+            BigDecimal effectiveReportedAmount = result.getAmount();
+            String effectiveStatus = result.getStatus();
+
+            if ("CHAPA".equalsIgnoreCase(adapter.getGatewayName())
+                    && paymentConfig != null && !paymentConfig.isChapaSandboxMode()) {
+                GatewayStatusResult verified = adapter.queryStatus(payment.getTxRef());
+                if (verified == null || !verified.isReachable()) {
+                    log.warn("Chapa verify unreachable during webhook for txRef={}; leaving PENDING for reconciliation.",
+                            payment.getTxRef());
+                    webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "VERIFY_UNREACHABLE");
+                    return "verify_unreachable";
+                }
+                if (verified.getTxRef() != null && !verified.getTxRef().equalsIgnoreCase(payment.getTxRef())) {
+                    log.warn("Chapa verify tx_ref mismatch: expected {} but got {}", payment.getTxRef(), verified.getTxRef());
+                    paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                            .payment(payment)
+                            .txRef(payment.getTxRef())
+                            .reason("STATUS_CONFLICT")
+                            .details("Chapa verify returned mismatched tx_ref: " + verified.getTxRef())
+                            .status("OPEN")
+                            .build());
+                    webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "TXREF_MISMATCH_QUEUED");
+                    return "txref_mismatch_queued";
+                }
+                String expectedCurrency = payment.getCurrency() != null ? payment.getCurrency() : "ETB";
+                if (verified.getCurrency() != null && !expectedCurrency.equalsIgnoreCase(verified.getCurrency())) {
+                    log.warn("Chapa verify currency mismatch for {}: expected {} but got {}",
+                            payment.getTxRef(), expectedCurrency, verified.getCurrency());
+                    paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                            .payment(payment)
+                            .txRef(payment.getTxRef())
+                            .reason("STATUS_CONFLICT")
+                            .details(String.format("Currency mismatch: expected %s but Chapa reported %s",
+                                    expectedCurrency, verified.getCurrency()))
+                            .status("OPEN")
+                            .build());
+                    webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "CURRENCY_MISMATCH_QUEUED");
+                    return "currency_mismatch_queued";
+                }
+                if ("PAID".equalsIgnoreCase(verified.getStatus())) {
+                    effectiveStatus = "SUCCESS";
+                    if (verified.getAmount() != null) {
+                        effectiveReportedAmount = verified.getAmount();
+                    }
+                    if (verified.getGatewayFee() != null) {
+                        payment.setGatewayFeeAmount(verified.getGatewayFee());
+                    }
+                    if (verified.getGatewayReference() != null) {
+                        payment.setGatewayReference(verified.getGatewayReference());
+                    }
+                    paymentRepository.save(payment);
+                } else if ("FAILED".equalsIgnoreCase(verified.getStatus())) {
+                    effectiveStatus = "FAILED";
+                } else {
+                    log.info("Chapa verify returned non-terminal status {} for txRef={}; ignoring webhook success claim.",
+                            verified.getStatus(), payment.getTxRef());
+                    webhookEventService.updateOutcome(adapter.getGatewayName(), payloadHash, "VERIFY_NOT_PAID");
+                    return "verify_not_paid";
+                }
+            }
+
+            // 6. Handle Status Transitions and Validations
+            if ("SUCCESS".equalsIgnoreCase(effectiveStatus)) {
             // Amount Verification (Gateway amount must equal gross_amount)
             BigDecimal expectedGross = payment.getGrossAmount() != null ? payment.getGrossAmount() : payment.getAmount();
-            if (result.getAmount() != null && expectedGross != null
-                    && expectedGross.compareTo(result.getAmount()) != 0) {
+            if (effectiveReportedAmount != null && expectedGross != null
+                    && expectedGross.compareTo(effectiveReportedAmount) != 0) {
                 log.warn("Amount mismatch on payment {}: expected gross {} but received {}",
-                        payment.getTxRef(), expectedGross, result.getAmount());
+                        payment.getTxRef(), expectedGross, effectiveReportedAmount);
                 paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
                         .payment(payment)
                         .txRef(payment.getTxRef())
                         .reason("AMOUNT_MISMATCH")
                         .details(String.format(Locale.US, "Expected ETB %.2f but gateway reported ETB %.2f",
-                                expectedGross, result.getAmount()))
+                                expectedGross, effectiveReportedAmount))
                         .status("OPEN")
                         .build());
 
@@ -167,7 +234,7 @@ public class PaymentProcessingService {
                             "PAYMENT_REVIEW",
                             "Payment Amount Mismatch",
                             String.format("Payment %s amount mismatch: expected ETB %s, reported ETB %s",
-                                    payment.getTxRef(), expectedGross, result.getAmount()),
+                                    payment.getTxRef(), expectedGross, effectiveReportedAmount),
                             payment.getId(),
                             "PAYMENT"
                     );

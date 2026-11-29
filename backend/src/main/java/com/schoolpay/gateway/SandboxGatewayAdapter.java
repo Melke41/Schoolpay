@@ -2,9 +2,11 @@ package com.schoolpay.gateway;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.schoolpay.config.PaymentConfig;
 import com.schoolpay.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -18,6 +20,9 @@ public class SandboxGatewayAdapter implements PaymentGatewayAdapter {
     private final ObjectMapper objectMapper;
     private final PaymentRepository paymentRepository;
 
+    @Autowired(required = false)
+    private PaymentConfig paymentConfig;
+
     @Override
     public String getGatewayName() {
         return "SANDBOX";
@@ -30,8 +35,14 @@ public class SandboxGatewayAdapter implements PaymentGatewayAdapter {
 
     @Override
     public PaymentInitResult initiate(PaymentInitiationRequest request) {
+        if (paymentConfig != null && !paymentConfig.isSandboxEnabled()) {
+            throw new IllegalStateException("Sandbox payment gateway is disabled.");
+        }
+        String baseReturn = (paymentConfig != null && paymentConfig.getChapaReturnUrl() != null && !paymentConfig.getChapaReturnUrl().isBlank())
+                ? paymentConfig.getChapaReturnUrl().replace("/result", "/sandbox")
+                : "/parent/payment/sandbox";
         return PaymentInitResult.builder()
-                .checkoutUrl("http://localhost:5173/parent/payment/sandbox?txRef=" + request.getTxRef() + "&amount=" + request.getAmount())
+                .checkoutUrl(baseReturn + "?txRef=" + request.getTxRef() + "&amount=" + request.getAmount())
                 .txRef(request.getTxRef())
                 .amount(request.getAmount())
                 .currency("ETB")

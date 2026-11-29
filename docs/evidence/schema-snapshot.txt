@@ -143,6 +143,9 @@ payments | gross_amount | numeric | NO | null
 payments | fee_mode_snapshot | character varying | YES | null
 payments | fee_percent_snapshot | numeric | YES | null
 payments | fee_flat_snapshot | numeric | YES | null
+payments | gateway_fee_amount | numeric | YES | null
+payments | gateway_reference | character varying | YES | null
+payments | currency | character varying | NO | 'ETB'::character varying
 platform_fee_ledger | id | bigint | NO | nextval('platform_fee_ledger_id_seq'::regclass)
 platform_fee_ledger | school_id | bigint | NO | null
 platform_fee_ledger | payment_id | bigint | NO | null

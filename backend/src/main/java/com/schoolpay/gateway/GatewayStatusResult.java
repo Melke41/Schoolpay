@@ -16,6 +16,8 @@ public class GatewayStatusResult {
     private String txRef;
     private String status; // PAID, PENDING, FAILED, UNKNOWN
     private BigDecimal amount;
+    private String currency;
+    private BigDecimal gatewayFee;
     private LocalDateTime paidAt;
     private String gatewayReference;
     private String message;

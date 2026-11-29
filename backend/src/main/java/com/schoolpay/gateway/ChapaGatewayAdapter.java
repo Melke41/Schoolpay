@@ -11,6 +11,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 import javax.crypto.Mac;
@@ -44,7 +46,8 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
 
     private static final String DEFAULT_BASE_URL = "https://api.chapa.co/v1";
     private static final String DEFAULT_FALLBACK_EMAIL = "payments@schoolpay.et";
-    private static final String SANDBOX_CHECKOUT_BASE = "http://localhost:5173/parent/payment/sandbox";
+    private static final int MAX_TX_REF_LENGTH = 50;
+    private static final java.util.regex.Pattern TX_REF_PATTERN = java.util.regex.Pattern.compile("^[A-Za-z0-9._-]+$");
 
     private final PaymentConfig paymentConfig;
     private final ObjectMapper objectMapper;
@@ -104,6 +107,10 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
         if (request == null || request.getTxRef() == null || request.getTxRef().isBlank()) {
             throw new IllegalArgumentException("Transaction reference (txRef) is required");
         }
+        String txRef = request.getTxRef().trim();
+        if (txRef.length() > MAX_TX_REF_LENGTH || !TX_REF_PATTERN.matcher(txRef).matches()) {
+            throw new IllegalArgumentException("Invalid txRef format or length (max 50 chars, alphanumeric/._- only)");
+        }
         if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Payment amount must be greater than zero");
         }
@@ -112,11 +119,12 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
         boolean sandbox = paymentConfig.isChapaSandboxMode();
 
         if (sandbox) {
+            String sandboxBase = resolveSandboxCheckoutBase(request);
             String checkoutUrl = String.format("%s?txRef=%s&amount=%s&method=CHAPA",
-                    SANDBOX_CHECKOUT_BASE, request.getTxRef(), chargeAmount.toPlainString());
+                    sandboxBase, txRef, chargeAmount.toPlainString());
             return PaymentInitResult.builder()
                     .checkoutUrl(checkoutUrl)
-                    .txRef(request.getTxRef())
+                    .txRef(txRef)
                     .amount(chargeAmount)
                     .currency("ETB")
                     .sandboxMode(true)
@@ -157,8 +165,15 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
                     .build();
         } catch (IllegalStateException e) {
             throw e;
+        } catch (HttpClientErrorException | HttpServerErrorException e) {
+            String remoteMsg = extractChapaErrorMessage(e.getResponseBodyAsString());
+            log.error("Chapa initialize HTTP {} for txRef={}: {}", e.getStatusCode().value(), txRef, remoteMsg);
+            throw new IllegalStateException("Chapa initialize failed (" + e.getStatusCode().value() + "): " + remoteMsg, e);
+        } catch (ResourceAccessException e) {
+            log.error("Chapa initialize timed out/unreachable for txRef={}: {}", txRef, e.getMessage());
+            throw new IllegalStateException("Chapa payment gateway timed out or is unreachable. Please retry.", e);
         } catch (Exception e) {
-            log.error("Chapa transaction initialization failed for txRef={}: {}", request.getTxRef(), e.getMessage());
+            log.error("Chapa transaction initialization failed for txRef={}: {}", txRef, e.getMessage());
             throw new IllegalStateException("Failed to initialize Chapa checkout: " + e.getMessage(), e);
         }
     }
@@ -298,25 +313,28 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
             String remoteRawStatus = data.path("status").asText("");
             String mappedStatus = mapChapaVerifyStatus(remoteRawStatus);
 
-            BigDecimal amount = null;
-            if (data.hasNonNull("amount")) {
-                String amtStr = data.get("amount").asText().trim();
-                if (!amtStr.isEmpty()) {
-                    amount = new BigDecimal(amtStr);
-                }
+            String verifiedTxRef = firstNonBlankText(data, "tx_ref", "txRef");
+            if (verifiedTxRef == null) {
+                verifiedTxRef = txRef;
             }
+            String verifiedCurrency = firstNonBlankText(data, "currency");
+
+            BigDecimal amount = parseBigDecimal(data, "amount");
+            BigDecimal gatewayFee = parseBigDecimal(data, "charge");
 
             LocalDateTime paidAt = null;
             if ("PAID".equals(mappedStatus) && data.hasNonNull("updated_at")) {
                 paidAt = parseIsoTimestamp(data.get("updated_at").asText());
             }
 
-            String reference = data.hasNonNull("reference") ? data.get("reference").asText() : null;
+            String reference = firstNonBlankText(data, "ref_id", "reference");
 
             return GatewayStatusResult.builder()
-                    .txRef(txRef)
+                    .txRef(verifiedTxRef)
                     .status(mappedStatus)
                     .amount(amount)
+                    .currency(verifiedCurrency)
+                    .gatewayFee(gatewayFee)
                     .paidAt(paidAt)
                     .gatewayReference(reference)
                     .reachable(true)
@@ -426,6 +444,47 @@ public class ChapaGatewayAdapter implements PaymentGatewayAdapter {
 
         // Single platform Chapa merchant account (Decision b): intentionally no subaccounts field
         return body;
+    }
+
+    private String resolveSandboxCheckoutBase(PaymentInitiationRequest request) {
+        String base = (request != null && request.getReturnUrl() != null && !request.getReturnUrl().isBlank())
+                ? request.getReturnUrl()
+                : paymentConfig.getChapaReturnUrl();
+        if (base != null && !base.isBlank()) {
+            return base.replace("/result", "/sandbox");
+        }
+        return "/parent/payment/sandbox";
+    }
+
+    private String extractChapaErrorMessage(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            return "Empty error response from Chapa";
+        }
+        try {
+            JsonNode root = objectMapper.readTree(responseBody);
+            String msg = root.path("message").asText("");
+            if (!msg.isBlank()) {
+                return msg;
+            }
+        } catch (Exception ignored) {
+            // Fall through to truncated raw body
+        }
+        return responseBody.length() > 200 ? responseBody.substring(0, 200) + "..." : responseBody;
+    }
+
+    private static BigDecimal parseBigDecimal(JsonNode node, String fieldName) {
+        if (node == null || !node.hasNonNull(fieldName)) {
+            return null;
+        }
+        String raw = node.get(fieldName).asText().trim();
+        if (raw.isEmpty()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(raw);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private String requireChapaSecretKey() {

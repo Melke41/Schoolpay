@@ -1,21 +1,37 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSubscriptionPaymentStatus } from '../../api/subscription-payment';
 import { Card, Button, Badge, Skeleton } from '../../components/common';
 
 export const SubscriptionPaymentResultPage: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const txRef = searchParams.get('txRef') || '';
 
-  const { data: statusResponse, isLoading } = useQuery({
+  const { data: statusResponse, isLoading, isError, refetch } = useQuery({
     queryKey: ['subscription-payment-status', txRef],
     queryFn: () => getSubscriptionPaymentStatus(txRef),
     enabled: !!txRef,
+    refetchInterval: (query) => {
+      const currentStatus = String(query.state.data?.data?.data?.status || '').toUpperCase();
+      return currentStatus === 'PENDING' || currentStatus === 'UNPAID' ? 2500 : false;
+    },
   });
 
   const subscription = statusResponse?.data?.data;
+  const subStatus = (subscription?.status || 'PENDING').toUpperCase();
+  const isPaid = subStatus === 'PAID';
+  const isFailed = subStatus === 'FAILED' || subStatus === 'CANCELLED' || subStatus === 'EXPIRED';
+
+  useEffect(() => {
+    if (isPaid) {
+      queryClient.invalidateQueries({ queryKey: ['current-subscription'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['trial-status'] });
+    }
+  }, [isPaid, queryClient]);
 
   const formatCurrency = (val: number | undefined | null) => {
     return Number(val || 0).toLocaleString(undefined, {
@@ -43,6 +59,83 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
     return (
       <div className="max-w-md mx-auto py-12 space-y-4">
         <Skeleton variant="card" height="h-64" />
+      </div>
+    );
+  }
+
+  if (!txRef || isError) {
+    return (
+      <div className="max-w-md mx-auto py-8 px-4">
+        <Card className="border-red-200 text-center shadow-lg" padding="lg">
+          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-3xl font-extrabold mb-4">
+            !
+          </div>
+          <Badge variant="error" className="mb-2">STATUS UNKNOWN</Badge>
+          <h1 className="text-xl font-extrabold text-gray-900 mt-1">Unable to Verify Payment</h1>
+          <p className="text-xs text-gray-500 mt-2 mb-6">
+            We could not verify this subscription transaction yet. Please check your subscription page or retry.
+          </p>
+          <div className="space-y-2">
+            <Button variant="primary" size="md" className="w-full justify-center" onClick={() => refetch()}>
+              Retry Verification
+            </Button>
+            <Button variant="secondary" size="md" className="w-full justify-center" onClick={() => navigate('/admin/subscription/pay')}>
+              Back to Subscription Payment
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!isPaid && !isFailed) {
+    return (
+      <div className="max-w-md mx-auto py-8 px-4">
+        <Card className="border-amber-200 text-center shadow-lg" padding="lg">
+          <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <Badge variant="warning" className="mb-2">PENDING VERIFICATION</Badge>
+          <h1 className="text-xl font-extrabold text-gray-900 mt-1">Verifying Your Payment...</h1>
+          <p className="text-xs text-gray-500 mt-2 mb-6">
+            We are confirming your subscription payment with Chapa. Do not close this page; status updates automatically.
+          </p>
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left text-xs mb-6 flex justify-between">
+            <span className="text-gray-500">Transaction Ref:</span>
+            <span className="font-mono font-semibold text-gray-900">{txRef}</span>
+          </div>
+          <div className="space-y-2">
+            <Button variant="primary" size="md" className="w-full justify-center" onClick={() => refetch()}>
+              Check Status Now
+            </Button>
+            <Button variant="secondary" size="md" className="w-full justify-center" onClick={() => navigate('/admin/dashboard')}>
+              ← Back to Dashboard
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isFailed) {
+    return (
+      <div className="max-w-md mx-auto py-8 px-4">
+        <Card className="border-red-200 text-center shadow-lg" padding="lg">
+          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-3xl font-extrabold mb-4">
+            ✕
+          </div>
+          <Badge variant="error" className="mb-2">{subStatus}</Badge>
+          <h1 className="text-xl font-extrabold text-gray-900 mt-1">Subscription Payment Not Completed</h1>
+          <p className="text-xs text-gray-500 mt-2 mb-6">
+            Your subscription payment was {subStatus.toLowerCase()}. No charges were finalized.
+          </p>
+          <div className="space-y-2">
+            <Button variant="primary" size="md" className="w-full justify-center font-bold" onClick={() => navigate('/admin/subscription/pay')}>
+              Try Again
+            </Button>
+            <Button variant="secondary" size="md" className="w-full justify-center" onClick={() => navigate('/admin/dashboard')}>
+              ← Back to Dashboard
+            </Button>
+          </div>
+        </Card>
       </div>
     );
   }

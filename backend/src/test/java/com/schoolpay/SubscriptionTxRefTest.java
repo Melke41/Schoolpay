@@ -79,6 +79,23 @@ class SubscriptionTxRefTest {
         testSubscription.setDueDate(LocalDate.of(2026, 10, 31));
 
         when(paymentConfig.isSandboxMode()).thenReturn(true);
+        when(paymentConfig.isChapaEnabled()).thenReturn(true);
+        when(paymentConfig.isChapaSandboxMode()).thenReturn(true);
+        when(paymentConfig.isTelebirrEnabled()).thenReturn(true);
+        com.schoolpay.gateway.GatewayRegistry mockRegistry = mock(com.schoolpay.gateway.GatewayRegistry.class);
+        com.schoolpay.gateway.PaymentGatewayAdapter mockAdapter = mock(com.schoolpay.gateway.PaymentGatewayAdapter.class);
+        when(mockAdapter.initiate(any())).thenAnswer(inv -> {
+            com.schoolpay.gateway.PaymentInitiationRequest req = inv.getArgument(0);
+            return com.schoolpay.gateway.PaymentInitResult.builder()
+                    .txRef(req.getTxRef())
+                    .checkoutUrl("https://checkout.chapa.co/test/" + req.getTxRef())
+                    .amount(req.getAmount())
+                    .currency("ETB")
+                    .sandboxMode(true)
+                    .build();
+        });
+        when(mockRegistry.getAdapter(anyString())).thenReturn(mockAdapter);
+        ReflectionTestUtils.setField(subscriptionPaymentService, "gatewayRegistry", mockRegistry);
         when(subscriptionService.getBillingPeriod(anyInt(), anyInt())).thenReturn("October 2026");
         when(adminRepository.findBySchoolId(anyLong())).thenReturn(Collections.emptyList());
     }

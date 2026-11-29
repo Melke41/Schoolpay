@@ -139,7 +139,7 @@ class ChapaGatewayAdapterTest {
         PaymentInitResult result = adapter.initiate(req);
 
         assertTrue(result.isSandboxMode());
-        assertEquals("http://localhost:5173/parent/payment/sandbox?txRef=SP-CHAPA-SBX-1&amount=1025.00&method=CHAPA",
+        assertEquals("https://app.schoolpay.et/parent/payment/sandbox?txRef=SP-CHAPA-SBX-1&amount=1025.00&method=CHAPA",
                 result.getCheckoutUrl());
     }
 
@@ -216,5 +216,59 @@ class ChapaGatewayAdapterTest {
         paymentConfig.setChapaSandboxMode(true);
         assertTrue(adapter.verifyWebhookSignature(payload, Collections.emptyMap()),
                 "Sandbox mode bypasses signature requirement");
+    }
+
+    @Test
+    @DisplayName("initiate validates tx_ref length/charset and maps Chapa 400 / timeout errors cleanly")
+    void initiate_validatesTxRefAndMapsErrors() {
+        PaymentInitiationRequest badRef = PaymentInitiationRequest.builder()
+                .txRef("INVALID TX REF WITH SPACES!")
+                .amount(new BigDecimal("100.00"))
+                .paymentMethod("CHAPA")
+                .build();
+        assertThrows(IllegalArgumentException.class, () -> adapter.initiate(badRef));
+
+        PaymentInitiationRequest tooLongRef = PaymentInitiationRequest.builder()
+                .txRef("A".repeat(51))
+                .amount(new BigDecimal("100.00"))
+                .paymentMethod("CHAPA")
+                .build();
+        assertThrows(IllegalArgumentException.class, () -> adapter.initiate(tooLongRef));
+
+        mockServer.expect(requestTo(BASE_URL + "/transaction/initialize"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withBadRequest()
+                        .body("{\"message\":\"Invalid currency\",\"status\":\"failed\",\"data\":null}")
+                        .contentType(MediaType.APPLICATION_JSON));
+
+        PaymentInitiationRequest req = PaymentInitiationRequest.builder()
+                .txRef("SP-CHAPA-400")
+                .amount(new BigDecimal("100.00"))
+                .paymentMethod("CHAPA")
+                .build();
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> adapter.initiate(req));
+        assertTrue(ex.getMessage().contains("Invalid currency"));
+        assertFalse(ex.getMessage().contains(SECRET_KEY));
+        mockServer.verify();
+    }
+
+    @Test
+    @DisplayName("queryStatus parses currency, charge (gatewayFee), tx_ref, and ref_id from Chapa verify")
+    void queryStatus_parsesChargeCurrencyAndTxRef() {
+        mockServer.expect(requestTo(BASE_URL + "/transaction/verify/SP-VERIFY-1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(
+                        "{\"status\":\"success\",\"message\":\"Payment successfully verified\",\"data\":{\"tx_ref\":\"SP-VERIFY-1\",\"currency\":\"ETB\",\"amount\":\"1025.00\",\"charge\":\"25.00\",\"status\":\"success\",\"ref_id\":\"APqDvYw1okk2\"}}",
+                        MediaType.APPLICATION_JSON));
+
+        GatewayStatusResult res = adapter.queryStatus("SP-VERIFY-1");
+        assertTrue(res.isReachable());
+        assertEquals("PAID", res.getStatus());
+        assertEquals("SP-VERIFY-1", res.getTxRef());
+        assertEquals("ETB", res.getCurrency());
+        assertEquals(0, new BigDecimal("1025.00").compareTo(res.getAmount()));
+        assertEquals(0, new BigDecimal("25.00").compareTo(res.getGatewayFee()));
+        assertEquals("APqDvYw1okk2", res.getGatewayReference());
+        mockServer.verify();
     }
 }
