@@ -97,7 +97,7 @@ public class PaymentStateMachine {
 
         if (!allowed) {
             String errorMsg = String.format("Illegal payment transition from %s to %s for payment ID %d (txRef: %s, source: %s)",
-                    currentStatus, targetStatus, payment.getId(), payment.getTxRef(), source);
+                    currentStatus, targetStatus, activePayment.getId(), activePayment.getTxRef(), source);
             log.warn(errorMsg);
             throw new IllegalPaymentStateException(currentStatus.name(), targetStatus.name());
         }
@@ -105,12 +105,12 @@ public class PaymentStateMachine {
         String fromStatusStr = currentStatus.name();
         String toStatusStr = targetStatus.name();
 
-        payment.setStatus(toStatusStr);
-        if (targetStatus == PaymentStatus.PAID && payment.getPaidAt() == null) {
-            payment.setPaidAt(LocalDateTime.now());
+        activePayment.setStatus(toStatusStr);
+        if (targetStatus == PaymentStatus.PAID && activePayment.getPaidAt() == null) {
+            activePayment.setPaidAt(LocalDateTime.now());
         }
 
-        Payment updatedPayment = paymentRepository.save(payment);
+        Payment updatedPayment = paymentRepository.save(activePayment);
 
         PaymentStatusHistory history = PaymentStatusHistory.builder()
                 .payment(updatedPayment)
@@ -123,7 +123,7 @@ public class PaymentStateMachine {
         paymentStatusHistoryRepository.save(history);
 
         log.info("Payment {} transitioned from {} to {} via {} [Reason: {}]",
-                payment.getId(), fromStatusStr, toStatusStr, source, reason);
+                activePayment.getId(), fromStatusStr, toStatusStr, source, reason);
 
         if (targetStatus == PaymentStatus.PAID && chargeService != null
                 && updatedPayment.getSchool() != null && updatedPayment.getStudent() != null
