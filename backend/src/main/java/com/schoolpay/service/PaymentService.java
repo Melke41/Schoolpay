@@ -387,18 +387,25 @@ public class PaymentService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public PaymentSummaryResponse getMonthlyPaymentSummary(Long schoolId, Integer month, Integer year) {
-        List<Payment> payments = paymentRepository.findBySchoolId(schoolId).stream()
-                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
-                .filter(p -> month != null && month.equals(p.getMonth()))
-                .filter(p -> year != null && year.equals(p.getYear()))
-                .collect(Collectors.toList());
+        long count = 0L;
+        BigDecimal total = BigDecimal.ZERO;
 
-        long count = payments.size();
-        BigDecimal total = payments.stream()
-                .map(Payment::getAmount)
-                .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (month != null && year != null) {
+            List<Object[]> results = paymentRepository.getMonthlySummaryAggregated(schoolId, month, year);
+            if (results != null && !results.isEmpty() && results.get(0) != null) {
+                Object[] row = results.get(0);
+                if (row.length > 0 && row[0] instanceof Number) {
+                    count = ((Number) row[0]).longValue();
+                }
+                if (row.length > 1 && row[1] instanceof BigDecimal) {
+                    total = (BigDecimal) row[1];
+                } else if (row.length > 1 && row[1] instanceof Number) {
+                    total = BigDecimal.valueOf(((Number) row[1]).doubleValue());
+                }
+            }
+        }
 
         return PaymentSummaryResponse.builder()
                 .month(month)

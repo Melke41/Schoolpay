@@ -175,6 +175,18 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
         @Param("month") Integer month,
         @Param("year") Integer year);
 
+    // Monthly summary aggregation (count and total amount)
+    @Query("SELECT COUNT(p), COALESCE(SUM(p.amount), 0) " +
+           "FROM Payment p " +
+           "WHERE p.school.id = :schoolId " +
+           "AND p.month = :month " +
+           "AND p.year = :year " +
+           "AND p.status = 'PAID'")
+    List<Object[]> getMonthlySummaryAggregated(
+        @Param("schoolId") Long schoolId,
+        @Param("month") Integer month,
+        @Param("year") Integer year);
+
     // System-wide monthly totals for super admin
     @Query("SELECT p.month, " +
            "COUNT(p), " +

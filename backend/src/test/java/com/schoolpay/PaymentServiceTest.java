@@ -234,7 +234,8 @@ class PaymentServiceTest {
                 .year(2025)
                 .build();
 
-        when(paymentRepository.findBySchoolId(10L)).thenReturn(List.of(p1, p2, pOtherMonth));
+        when(paymentRepository.getMonthlySummaryAggregated(10L, 7, 2025))
+                .thenReturn(List.<Object[]>of(new Object[]{2L, new BigDecimal("3500.00")}));
 
         PaymentSummaryResponse summary = paymentService.getMonthlyPaymentSummary(10L, 7, 2025);
 
