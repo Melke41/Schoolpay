@@ -206,8 +206,14 @@ public class RateLimitService {
     }
 
     private Bucket createSchoolRegistrationBucket() {
+        int requests = (config != null && config.getSchoolRegistration() != null)
+                ? config.getSchoolRegistration().getRequests()
+                : 20;
+        int windowMinutes = (config != null && config.getSchoolRegistration() != null)
+                ? config.getSchoolRegistration().getWindowMinutes()
+                : 1;
         return Bucket.builder()
-            .addLimit(Bandwidth.classic(5, Refill.intervally(5, Duration.ofMinutes(15))))
+            .addLimit(Bandwidth.classic(requests, Refill.intervally(requests, Duration.ofMinutes(windowMinutes))))
             .build();
     }
 

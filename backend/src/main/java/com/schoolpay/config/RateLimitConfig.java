@@ -13,6 +13,14 @@ public class RateLimitConfig {
     private LoginConfig login = new LoginConfig();
     private ApiConfig api = new ApiConfig();
     private RefreshConfig refresh = new RefreshConfig();
+    private SchoolRegistrationConfig schoolRegistration = new SchoolRegistrationConfig();
+
+    @Getter
+    @Setter
+    public static class SchoolRegistrationConfig {
+        private int requests = 20;
+        private int windowMinutes = 1;
+    }
 
     @Getter
     @Setter

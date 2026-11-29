@@ -39,10 +39,10 @@ class PublicEndpointAbuseProtectionTest {
     }
 
     @Test
-    @DisplayName("POST /api/register/school enforces dedicated 5 req/15m per-IP rate limit")
-    void schoolRegistration_rateLimitedAfterFiveRequests() throws Exception {
+    @DisplayName("POST /api/register/school enforces dedicated 20 req/1m per-IP rate limit")
+    void schoolRegistration_rateLimitedAfterTwentyRequests() throws Exception {
         FilterChain chain = mock(FilterChain.class);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 20; i++) {
             MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/register/school");
             req.setRemoteAddr("198.51.100.10");
             MockHttpServletResponse res = new MockHttpServletResponse();
@@ -57,7 +57,7 @@ class PublicEndpointAbuseProtectionTest {
 
         assertEquals(429, blockedRes.getStatus());
         assertTrue(blockedRes.getContentAsString().contains("Too many school registration attempts"));
-        verify(chain, times(5)).doFilter(any(), any());
+        verify(chain, times(20)).doFilter(any(), any());
     }
 
     @Test
