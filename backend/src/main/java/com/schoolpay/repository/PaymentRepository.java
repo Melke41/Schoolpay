@@ -186,4 +186,39 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
            "ORDER BY p.month")
     List<Object[]> getSystemMonthlyTotals(
         @Param("year") Integer year);
+
+    // Targeted parent summary queries (avoids loading all historical payments)
+    @Query("SELECT p FROM Payment p LEFT JOIN FETCH p.feeType " +
+           "WHERE p.student.id = :studentId AND p.month = :month AND p.year = :year AND p.status = :status")
+    List<Payment> findByStudentIdAndMonthAndYearAndStatus(
+        @Param("studentId") Long studentId,
+        @Param("month") Integer month,
+        @Param("year") Integer year,
+        @Param("status") String status);
+
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p " +
+           "WHERE p.student.id IN :studentIds AND p.status = 'PAID'")
+    BigDecimal sumPaidAmountByStudentIds(@Param("studentIds") List<Long> studentIds);
+
+    @Query("SELECT COUNT(p) FROM Payment p " +
+           "WHERE p.student.id IN :studentIds AND p.status = 'PAID'")
+    long countPaidByStudentIds(@Param("studentIds") List<Long> studentIds);
+
+    // Dashboard recent 5 paid payments with details (avoids loading full history + N+1)
+    @Query("SELECT p FROM Payment p LEFT JOIN FETCH p.student LEFT JOIN FETCH p.feeType " +
+           "WHERE p.school.id = :schoolId AND p.status = 'PAID' " +
+           "ORDER BY p.paidAt DESC")
+    List<Payment> findRecentPaidBySchoolIdWithDetails(
+        @Param("schoolId") Long schoolId,
+        Pageable pageable);
+
+    // Dashboard fee category totals for a specific month/year
+    @Query("SELECT UPPER(ft.type), COALESCE(SUM(p.amount), 0) " +
+           "FROM Payment p JOIN p.feeType ft " +
+           "WHERE p.school.id = :schoolId AND p.month = :month AND p.year = :year AND p.status = 'PAID' " +
+           "GROUP BY UPPER(ft.type)")
+    List<Object[]> getTotalCollectedByFeeCategory(
+        @Param("schoolId") Long schoolId,
+        @Param("month") Integer month,
+        @Param("year") Integer year);
 }

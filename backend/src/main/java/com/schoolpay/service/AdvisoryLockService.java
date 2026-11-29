@@ -24,6 +24,12 @@ public class AdvisoryLockService {
     public static final long MONTHLY_CHARGE_JOB_LOCK_ID = 7429183742L;
     public static final long LATE_FEE_JOB_LOCK_ID = 7429183743L;
     public static final long PRE_DUE_REMINDER_LOCK_ID = 7429183744L;
+    public static final long MONTHLY_REPORTS_LOCK_ID = 7429183745L;
+    public static final long EXPIRING_SUBS_LOCK_ID = 7429183746L;
+    public static final long OVERDUE_SUBS_LOCK_ID = 7429183747L;
+    public static final long MONTHLY_SUBS_LOCK_ID = 7429183748L;
+    public static final long TOKEN_CLEANUP_LOCK_ID = 7429183749L;
+    public static final long LOGIN_CLEANUP_LOCK_ID = 7429183750L;
 
     /**
      * Attempts to acquire a transaction-scoped PostgreSQL advisory lock.
@@ -35,8 +41,8 @@ public class AdvisoryLockService {
             Boolean locked = jdbcTemplate.queryForObject("SELECT pg_try_advisory_xact_lock(?)", Boolean.class, lockId);
             return Boolean.TRUE.equals(locked);
         } catch (Exception e) {
-            log.warn("Advisory xact lock exception (allowing execution): {}", e.getMessage());
-            return true;
+            log.error("Advisory xact lock {} failed (fail-closed, skipping execution): {}", lockId, e.getMessage());
+            return false;
         }
     }
 
@@ -67,8 +73,8 @@ public class AdvisoryLockService {
                     conn.close();
                 } catch (Exception ignored) {}
             }
-            log.warn("Advisory lock exception (allowing execution): {}", e.getMessage());
-            return true;
+            log.error("Advisory lock {} failed (fail-closed, skipping execution): {}", lockId, e.getMessage());
+            return false;
         }
     }
 

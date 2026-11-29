@@ -195,7 +195,7 @@ public class ChargeQueryService {
     /**
      * Builds student summary card for parent view.
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public StudentSummaryCard getParentStudentSummary(Student student, Integer month, Integer year) {
         Long schoolId = student.getSchool() != null ? student.getSchool().getId() : null;
         String schoolName = student.getSchool() != null ? student.getSchool().getName() : "";
@@ -217,11 +217,8 @@ public class ChargeQueryService {
         BigDecimal totalPaid = BigDecimal.ZERO;
         int unpaidFeesCount = 0;
 
-        List<Payment> studentPaidPayments = paymentRepository.findByStudentId(student.getId()).stream()
-                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus())
-                        && month.equals(p.getMonth())
-                        && year.equals(p.getYear()))
-                .collect(Collectors.toList());
+        List<Payment> studentPaidPayments = paymentRepository
+                .findByStudentIdAndMonthAndYearAndStatus(student.getId(), month, year, "PAID");
         Map<Long, Payment> paidByFeeTypeId = studentPaidPayments.stream()
                 .filter(p -> p.getFeeType() != null)
                 .collect(Collectors.toMap(p -> p.getFeeType().getId(), p -> p, (a, b) -> a));

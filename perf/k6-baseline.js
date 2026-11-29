@@ -68,6 +68,38 @@ function buildOptions() {
     };
   }
 
+  if (PROFILE === "full-workflow" || PROFILE === "breaking-point") {
+    const stages = PROFILE === "breaking-point"
+      ? [
+          { duration: "15s", target: 25 },
+          { duration: "15s", target: 50 },
+          { duration: "15s", target: 100 },
+          { duration: "15s", target: 200 },
+          { duration: "15s", target: 400 },
+          { duration: "15s", target: 600 },
+          { duration: "10s", target: 0 },
+        ]
+      : [
+          { duration: "15s", target: Number(__ENV.VUS || 50) },
+          { duration: "30s", target: Number(__ENV.VUS || 50) },
+          { duration: "10s", target: 0 },
+        ];
+    return {
+      scenarios: {
+        full_workflow: {
+          executor: "ramping-vus",
+          startVUs: 10,
+          stages,
+          gracefulRampDown: "10s",
+        },
+      },
+      thresholds: {
+        http_req_failed: ["rate<0.05"],
+        parent_read_duration: ["p(95)<1000", "p(99)<2000"],
+      },
+    };
+  }
+
   return {
     scenarios: {
       public_smoke: {
@@ -197,6 +229,62 @@ export default function (data) {
       adminReadLatency.add(logs.timings.duration);
       rateLimitedRate.add(logs.status === 429);
       check(logs, { "admin audit logs 200": (r) => r.status === 200 });
+    });
+  }
+
+  if (PROFILE === "full-workflow" || PROFILE === "breaking-point") {
+    group("full_workflow_mix", () => {
+      if (data.parentToken) {
+        const dash = http.get(`${BASE_URL}/api/parent/dashboard`, { headers: vuHeaders(data.parentToken) });
+        parentReadLatency.add(dash.timings.duration);
+        check(dash, { "parent dashboard 200": (r) => r.status === 200 });
+
+        if (data.studentId) {
+          const feeStatus = http.get(`${BASE_URL}/api/parent/students/${data.studentId}/fee-status`, {
+            headers: vuHeaders(data.parentToken),
+          });
+          parentReadLatency.add(feeStatus.timings.duration);
+          check(feeStatus, { "fee listing 200": (r) => r.status === 200 });
+
+          const initPayload = JSON.stringify({
+            studentId: data.studentId,
+            feeTypeId: Number(__ENV.FEE_TYPE_ID || 1),
+            month: 11,
+            year: 2026,
+            paymentMethod: "CHAPA",
+            amount: 1500.0,
+          });
+          const initRes = http.post(`${BASE_URL}/api/payments/initiate`, initPayload, {
+            headers: { ...vuHeaders(data.parentToken), "Content-Type": "application/json" },
+          });
+          check(initRes, { "chapa initiate <500": (r) => r.status < 500 });
+        }
+      }
+
+      const webhookPayload = JSON.stringify({
+        event: "charge.success",
+        tx_ref: `K6-BURST-${__VU}-${__ITER}`,
+        reference: `CHAPA-${__VU}-${__ITER}`,
+        status: "success",
+        amount: "1537.50",
+        currency: "ETB",
+      });
+      const whRes = http.post(`${BASE_URL}/api/payments/webhook/chapa`, webhookPayload, {
+        headers: { ...vuHeaders(null), "Content-Type": "application/json" },
+      });
+      check(whRes, { "chapa webhook <500": (r) => r.status < 500 });
+
+      if (data.adminToken && __ITER % 10 === 0) {
+        const stats = http.get(`${BASE_URL}/api/admin/dashboard/stats`, { headers: vuHeaders(data.adminToken) });
+        adminReadLatency.add(stats.timings.duration);
+        check(stats, { "admin dashboard 200": (r) => r.status === 200 });
+
+        const report = http.get(`${BASE_URL}/api/admin/reports/monthly?month=11&year=2026`, {
+          headers: vuHeaders(data.adminToken),
+        });
+        adminReadLatency.add(report.timings.duration);
+        check(report, { "monthly report 200": (r) => r.status === 200 });
+      }
     });
   }
 
