@@ -886,6 +886,18 @@ export const ParentPayPage: React.FC = () => {
                 <span className="text-[10px] text-slate-400 mt-1">Updating fee breakdown...</span>
               )}
             </div>
+
+            {/* Digital Receipt Delivery Notice */}
+            <div className="pt-3 border-t border-slate-200/80 flex items-center gap-2 text-xs text-slate-600">
+              <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span>
+                {language === 'am'
+                  ? 'ክፍያው እንደተጠናቀቀ ዲጂታል ደረሰኝ በኢሜይል እና በኤስኤምኤስ ይላካል።'
+                  : 'Official digital receipt will be emailed and instantly downloadable upon completion.'}
+              </span>
+            </div>
           </div>
 
           <div className="mt-5">

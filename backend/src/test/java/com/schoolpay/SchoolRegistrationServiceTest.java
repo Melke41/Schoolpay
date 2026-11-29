@@ -60,6 +60,9 @@ public class SchoolRegistrationServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private EmailService emailService;
+
     @InjectMocks
     private SchoolRegistrationService registrationService;
 
@@ -122,6 +125,7 @@ public class SchoolRegistrationServiceTest {
         assertEquals("PENDING", response.getStatus());
 
         verify(notificationService).sendSms(eq("0912000002"), contains("REG-10"), eq("registration_received"));
+        verify(emailService).sendRegistrationReceivedEmail(eq("director@bluenile.et"), eq("Birtukan Tadesse"), eq("Blue Nile Academy"), eq(10L));
         verify(notificationCenterService).createSuperAdminNotification(
                 eq("SCHOOL_REGISTRATION"), anyString(), contains("Blue Nile Academy"), eq(10L), eq("REGISTRATION")
         );
@@ -185,6 +189,7 @@ public class SchoolRegistrationServiceTest {
         verify(adminRepository).save(argThat(a -> "0912000002".equals(a.getPhone()) && "SCHOOL_ADMIN".equals(a.getRole())));
         verify(subscriptionService).createMonthlySubscription(eq(100L), anyInt(), anyInt(), eq(BigDecimal.valueOf(1500)));
         verify(notificationService).sendSms(eq("0912000002"), contains("approved"), eq("registration_approved"));
+        verify(emailService).sendRegistrationApprovedEmail(eq("director@bluenile.et"), eq("Birtukan Tadesse"), eq("Blue Nile Academy"), eq("0912000002"), anyString(), eq("https://schoolpay.et/login"));
         verify(auditLogService).log(eq("0900000000"), eq("SUPER_ADMIN"), isNull(), eq(100L), eq("SCHOOL_REGISTRATION_APPROVED"), anyString(), eq(1L), any(), any(), any(), anyString(), eq(true), any());
     }
 
@@ -206,6 +211,7 @@ public class SchoolRegistrationServiceTest {
         assertEquals("School documents could not be verified", response.getRejectionReason());
 
         verify(notificationService).sendSms(eq("0912000002"), contains("not approved"), eq("registration_rejected"));
+        verify(emailService).sendRegistrationRejectedEmail(eq("director@bluenile.et"), eq("Birtukan Tadesse"), eq("Blue Nile Academy"), eq("School documents could not be verified"));
         verify(auditLogService).log(eq("0900000000"), eq("SUPER_ADMIN"), isNull(), isNull(), eq("SCHOOL_REGISTRATION_REJECTED"), anyString(), eq(1L), any(), any(), any(), anyString(), eq(true), any());
     }
 

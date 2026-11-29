@@ -86,7 +86,7 @@ notification_preferences | sms_general_updates | boolean | YES | true
 notification_preferences | created_at | timestamp without time zone | NO | null
 notification_preferences | updated_at | timestamp without time zone | NO | null
 notifications | id | bigint | NO | null
-notifications | school_id | bigint | NO | null
+notifications | school_id | bigint | YES | null
 notifications | type | character varying | NO | null
 notifications | title | character varying | NO | null
 notifications | message | character varying | NO | null

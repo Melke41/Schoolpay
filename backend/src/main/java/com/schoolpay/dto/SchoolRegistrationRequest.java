@@ -1,5 +1,6 @@
 package com.schoolpay.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
@@ -32,6 +33,8 @@ public class SchoolRegistrationRequest {
     @NotBlank(message = "Contact phone is required")
     private String contactPhone;
 
+    @NotBlank(message = "Contact email is required")
+    @Email(message = "Invalid email format")
     private String contactEmail;
 
     private String contactRole;

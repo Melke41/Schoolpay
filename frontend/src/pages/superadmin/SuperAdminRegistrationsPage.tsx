@@ -419,7 +419,7 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
 
                 <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800">
                   ℹ️ Approving will automatically create the School and School Admin account,
-                  generate a temporary password (<code className="font-mono">SP######</code>), and send login credentials to the contact person via SMS.
+                  generate a temporary password (<code className="font-mono">SP######</code>), and send login credentials to the contact person via email and SMS.
                 </div>
 
                 <div className="flex justify-between items-center pt-2">

@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { submitSchoolRegistration, getEthiopianRegions, getCitiesForRegion } from '../../api';
 import type { SchoolRegistrationRequest, SchoolRegistrationResponse } from '../../api';
 import { Button, Input, SchoolPayLogo, Card, Badge, FileTextIcon, SchoolIcon, BriefcaseIcon } from '../../components/common';
-import { validateEthiopianPhone, validateName } from '../../components/common/Input';
+import { validateEthiopianPhone, validateName, validateEmail } from '../../components/common/Input';
 
 export const SchoolRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
@@ -101,6 +101,9 @@ export const SchoolRegistrationPage: React.FC = () => {
     const contactPhoneErr = validateEthiopianPhone(formData.contactPhone);
     if (contactPhoneErr) errors.contactPhone = contactPhoneErr;
 
+    const contactEmailErr = validateEmail(formData.contactEmail);
+    if (contactEmailErr) errors.contactEmail = contactEmailErr;
+
     if (formData.estimatedStudentCount !== undefined && formData.estimatedStudentCount !== null) {
       if (formData.estimatedStudentCount < 1) {
         errors.estimatedStudentCount = 'Student count must be positive';
@@ -169,14 +172,26 @@ export const SchoolRegistrationPage: React.FC = () => {
                   your school credentials within 24 hours.
                 </li>
                 <li>
-                  <strong className="text-slate-800">SMS Credentials Dispatched:</strong> You receive an official SMS
-                  with your administrator login and temporary password.
+                  <strong className="text-slate-800">Email Credentials Dispatched:</strong> We send an official email
+                  with your administrator login phone, temporary password, and portal link to{' '}
+                  <span className="font-semibold text-slate-800">
+                    {submittedRegistration.contactEmail || 'your registered email'}
+                  </span>
+                  .
                 </li>
                 <li>
                   <strong className="text-slate-800">30-Day Free Trial:</strong> Full access to Telebirr/CBE Birr
                   collections and student CSV onboarding begins immediately.
                 </li>
               </ol>
+
+              {/* Tip Banner */}
+              <div className="mt-4 p-3.5 bg-blue-50/90 border border-blue-200/80 rounded-xl flex items-center gap-2.5 text-xs text-blue-900 font-medium">
+                <svg className="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Please check your inbox (and spam/junk folder) for the confirmation message.</span>
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -519,12 +534,14 @@ export const SchoolRegistrationPage: React.FC = () => {
                 </div>
 
                 <Input
-                  label="Email Address (optional)"
+                  label="Email Address (Required for Credentials) *"
                   type="email"
                   placeholder="director@school.et"
                   value={formData.contactEmail || ''}
                   onChange={(e) => handleChange('contactEmail', e.target.value)}
-                  hint="Used for invoice and report copies"
+                  error={formErrors.contactEmail}
+                  hint="Your administrator login credentials and temporary password will be sent to this email upon review."
+                  required
                 />
               </div>
             </div>

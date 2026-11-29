@@ -87,6 +87,24 @@ public class NotificationService {
     @Autowired(required = false)
     private ExternalCallGuard externalCallGuard;
 
+    @Autowired(required = false)
+    private EmailService emailService;
+
+    @org.springframework.beans.factory.annotation.Value("${app.notification.channel:EMAIL}")
+    private String notificationChannel = "EMAIL";
+
+    public boolean isEmailChannel() {
+        return "EMAIL".equalsIgnoreCase(notificationChannel) || "DUAL".equalsIgnoreCase(notificationChannel);
+    }
+
+    public boolean isSmsChannel() {
+        return "SMS".equalsIgnoreCase(notificationChannel) || "DUAL".equalsIgnoreCase(notificationChannel);
+    }
+
+    public void setNotificationChannel(String notificationChannel) {
+        this.notificationChannel = notificationChannel;
+    }
+
     private final java.util.concurrent.ExecutorService smsTimeoutExecutor =
             java.util.concurrent.Executors.newFixedThreadPool(4, r -> {
                 Thread t = new Thread(r, "sms-dispatch");
@@ -122,7 +140,7 @@ public class NotificationService {
             String feeTypeName,
             String period,
             String txRef) {
-        sendPaymentConfirmation(phone, studentName, amount, feeTypeName, period, txRef, null);
+        sendPaymentConfirmation(phone, null, null, null, studentName, amount, feeTypeName, period, txRef, null);
     }
 
     public void sendPaymentConfirmation(
@@ -133,23 +151,68 @@ public class NotificationService {
             String period,
             String txRef,
             BigDecimal remainingBalance) {
+        sendPaymentConfirmation(phone, null, null, null, studentName, amount, feeTypeName, period, txRef, remainingBalance);
+    }
 
-        String message;
-        if (remainingBalance != null && remainingBalance.compareTo(BigDecimal.ZERO) > 0) {
-            message = String.format(java.util.Locale.US,
-                "SchoolPay: ETB %.2f paid for %s (%s - %s). Remaining balance: ETB %.2f. Ref: %s. Thank you!",
-                amount, studentName, feeTypeName, period, remainingBalance, txRef
-            );
-        } else {
-            message = String.format(java.util.Locale.US,
-                "SchoolPay: ETB %.2f paid for %s (%s - %s). Ref: %s. Thank you!",
-                amount, studentName, feeTypeName, period, txRef
-            );
+    public void sendPaymentConfirmation(
+            String phone,
+            String email,
+            String parentName,
+            String schoolName,
+            String studentName,
+            BigDecimal amount,
+            String feeTypeName,
+            String period,
+            String txRef,
+            BigDecimal remainingBalance) {
+
+        boolean emailSent = false;
+        if (isEmailChannel() && email != null && !email.trim().isEmpty() && emailService != null) {
+            try {
+                emailService.sendPaymentReceiptEmail(
+                        email.trim(),
+                        parentName != null ? parentName : "Parent/Guardian",
+                        studentName,
+                        schoolName != null ? schoolName : "SchoolPay",
+                        amount,
+                        feeTypeName,
+                        period,
+                        txRef,
+                        remainingBalance
+                );
+                emailSent = true;
+            } catch (Exception e) {
+                log.error("Failed to send payment receipt email: {}", e.getMessage());
+            }
         }
 
-        java.util.concurrent.CompletableFuture.runAsync(
-                () -> sendSms(phone, message, "payment_confirmation"),
-                smsTimeoutExecutor);
+        boolean shouldSendSms = isSmsChannel() || (!emailSent && (phone != null && !phone.isBlank()));
+        if (shouldSendSms && phone != null && !phone.isBlank()) {
+            String message;
+            if (remainingBalance != null && remainingBalance.compareTo(BigDecimal.ZERO) > 0) {
+                message = String.format(java.util.Locale.US,
+                    "SchoolPay: ETB %.2f paid for %s (%s - %s). Remaining balance: ETB %.2f. Ref: %s. Thank you!",
+                    amount, studentName, feeTypeName, period, remainingBalance, txRef
+                );
+            } else {
+                message = String.format(java.util.Locale.US,
+                    "SchoolPay: ETB %.2f paid for %s (%s - %s). Ref: %s. Thank you!",
+                    amount, studentName, feeTypeName, period, txRef
+                );
+            }
+
+            java.util.concurrent.CompletableFuture.runAsync(
+                    () -> sendSms(phone, message, "payment_confirmation"),
+                    smsTimeoutExecutor);
+        }
+    }
+
+    public void sendEmail(String toEmail, String subject, String htmlBody, String textBody) {
+        if (emailService != null) {
+            emailService.sendGenericEmail(toEmail, subject, htmlBody, textBody);
+        } else {
+            log.warn("EmailService not available to send email to {}", toEmail);
+        }
     }
 
     public void sendPaymentReminder(

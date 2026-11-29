@@ -130,6 +130,19 @@ export const validateEthiopianPhone = (
   return undefined;
 };
 
+export const validateEmail = (
+  email: string
+): string | undefined => {
+  if (!email || !email.trim()) {
+    return 'Contact email is required';
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email.trim())) {
+    return 'Please enter a valid email address';
+  }
+  return undefined;
+};
+
 export const validateAmount = (
   value: string | number
 ): string | undefined => {

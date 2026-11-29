@@ -99,6 +99,8 @@ describe('ParentPaymentResultPage', () => {
     expect(screen.getByText('ETB 2,000.00')).toBeInTheDocument();
     expect(screen.getByText('+ETB 50.00')).toBeInTheDocument();
     expect(screen.getByText('ETB 2,050.00')).toBeInTheDocument();
+    expect(screen.getByText('Digital Receipt Dispatched')).toBeInTheDocument();
+    expect(screen.getByText(/An official digital receipt has been sent to your email/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /View Receipt/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Download/i })).toBeEnabled();
   });

@@ -12,7 +12,9 @@ import com.schoolpay.repository.SchoolRegistrationRepository;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.util.InputSanitizer;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,18 @@ public class SchoolRegistrationService {
     private final AuditLogService auditLogService;
     private final InputSanitizer inputSanitizer;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+
+    @Setter
+    @Value("${app.notification.channel:EMAIL}")
+    private String notificationChannel = "DUAL";
+
+    private boolean shouldSendSms(boolean emailSent) {
+        if ("DUAL".equalsIgnoreCase(notificationChannel) || "SMS".equalsIgnoreCase(notificationChannel)) {
+            return true;
+        }
+        return !emailSent;
+    }
 
     @Transactional
     public SchoolRegistrationResponse submitRegistration(SchoolRegistrationRequest request) {
@@ -89,15 +103,32 @@ public class SchoolRegistrationService {
         // 5. Save
         SchoolRegistration saved = schoolRegistrationRepository.save(registration);
 
-        // 6. Send SMS to contact person
-        String contactMessage = String.format(
-                "SchoolPay: Your registration for %s has been received. We will contact you within 24 hours. Ref: REG-%d",
-                saved.getSchoolName(), saved.getId()
-        );
-        try {
-            notificationService.sendSms(saved.getContactPhone(), contactMessage, "registration_received");
-        } catch (Exception e) {
-            log.error("Failed to send registration confirmation SMS: {}", e.getMessage());
+        // 6. Send notification to contact person (Email + SMS based on channel)
+        boolean emailSent = false;
+        if (saved.getContactEmail() != null && !saved.getContactEmail().trim().isEmpty() && emailService != null) {
+            try {
+                emailService.sendRegistrationReceivedEmail(
+                        saved.getContactEmail().trim(),
+                        saved.getContactName(),
+                        saved.getSchoolName(),
+                        saved.getId()
+                );
+                emailSent = true;
+            } catch (Exception e) {
+                log.error("Failed to send registration confirmation email: {}", e.getMessage());
+            }
+        }
+
+        if (shouldSendSms(emailSent)) {
+            String contactMessage = String.format(
+                    "SchoolPay: Your registration for %s has been received. We will contact you within 24 hours. Ref: REG-%d",
+                    saved.getSchoolName(), saved.getId()
+            );
+            try {
+                notificationService.sendSms(saved.getContactPhone(), contactMessage, "registration_received");
+            } catch (Exception e) {
+                log.error("Failed to send registration confirmation SMS: {}", e.getMessage());
+            }
         }
 
         // 7. Create notification for super admin
@@ -184,15 +215,35 @@ public class SchoolRegistrationService {
                 log.warn("Notice: could not auto-generate first month subscription: {}", e.getMessage());
             }
 
-            // 5. Send approval SMS to contact person
-            String approvalMessage = String.format(
-                    "SchoolPay: Your school %s is approved! Login: phone=%s temp password=%s schoolpay.et",
-                    reg.getSchoolName(), reg.getContactPhone(), tempPassword
-            );
-            try {
-                notificationService.sendSms(reg.getContactPhone(), approvalMessage, "registration_approved");
-            } catch (Exception e) {
-                log.error("Failed to send approval SMS: {}", e.getMessage());
+            // 5. Send approval notification to contact person (Email + SMS based on channel)
+            boolean emailSent = false;
+            String portalUrl = "https://schoolpay.et/login";
+            if (reg.getContactEmail() != null && !reg.getContactEmail().trim().isEmpty() && emailService != null) {
+                try {
+                    emailService.sendRegistrationApprovedEmail(
+                            reg.getContactEmail().trim(),
+                            reg.getContactName(),
+                            reg.getSchoolName(),
+                            reg.getContactPhone(),
+                            tempPassword,
+                            portalUrl
+                    );
+                    emailSent = true;
+                } catch (Exception e) {
+                    log.error("Failed to send approval email: {}", e.getMessage());
+                }
+            }
+
+            if (shouldSendSms(emailSent)) {
+                String approvalMessage = String.format(
+                        "SchoolPay: Your school %s is approved! Login: phone=%s temp password=%s schoolpay.et",
+                        reg.getSchoolName(), reg.getContactPhone(), tempPassword
+                );
+                try {
+                    notificationService.sendSms(reg.getContactPhone(), approvalMessage, "registration_approved");
+                } catch (Exception e) {
+                    log.error("Failed to send approval SMS: {}", e.getMessage());
+                }
             }
 
             // 6. Audit log
@@ -231,15 +282,32 @@ public class SchoolRegistrationService {
             reg.setApprovedByPhone(reviewerPhone);
             reg = schoolRegistrationRepository.save(reg);
 
-            // Send rejection SMS
-            String rejectionMessage = String.format(
-                    "SchoolPay: Your registration for %s was not approved. Reason: %s. Contact support@schoolpay.et for help.",
-                    reg.getSchoolName(), reg.getRejectionReason()
-            );
-            try {
-                notificationService.sendSms(reg.getContactPhone(), rejectionMessage, "registration_rejected");
-            } catch (Exception e) {
-                log.error("Failed to send rejection SMS: {}", e.getMessage());
+            // Send rejection notification (Email + SMS based on channel)
+            boolean emailSent = false;
+            if (reg.getContactEmail() != null && !reg.getContactEmail().trim().isEmpty() && emailService != null) {
+                try {
+                    emailService.sendRegistrationRejectedEmail(
+                            reg.getContactEmail().trim(),
+                            reg.getContactName(),
+                            reg.getSchoolName(),
+                            reg.getRejectionReason()
+                    );
+                    emailSent = true;
+                } catch (Exception e) {
+                    log.error("Failed to send rejection email: {}", e.getMessage());
+                }
+            }
+
+            if (shouldSendSms(emailSent)) {
+                String rejectionMessage = String.format(
+                        "SchoolPay: Your registration for %s was not approved. Reason: %s. Contact support@schoolpay.et for help.",
+                        reg.getSchoolName(), reg.getRejectionReason()
+                );
+                try {
+                    notificationService.sendSms(reg.getContactPhone(), rejectionMessage, "registration_rejected");
+                } catch (Exception e) {
+                    log.error("Failed to send rejection SMS: {}", e.getMessage());
+                }
             }
 
             // Audit log

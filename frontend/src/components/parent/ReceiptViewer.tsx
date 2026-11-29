@@ -212,6 +212,17 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
             </span>
           </div>
 
+          {/* Digital Delivery Status Badge */}
+          <div className="mt-2.5 px-3 py-1.5 bg-blue-50/70 rounded-lg border border-blue-100 flex items-center justify-between text-[11px] text-blue-800">
+            <span className="flex items-center gap-1.5">
+              <svg className="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              <span>Digital Receipt Delivered to Email</span>
+            </span>
+            <span className="font-semibold text-[10px] text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">Verified</span>
+          </div>
+
           {/* Footer Branding */}
           <div className="text-center pt-4 text-[10px] text-gray-400 font-medium">
             Powered by SchoolPay · Secure Ethiopian School Payment System

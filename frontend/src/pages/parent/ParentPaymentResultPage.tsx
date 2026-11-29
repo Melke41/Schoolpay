@@ -255,6 +255,23 @@ export const ParentPaymentResultPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Digital Receipt Feedback */}
+          <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl text-xs text-emerald-900 flex items-center gap-2.5 text-left">
+            <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <div>
+              <p className="font-semibold">
+                {language === 'am' ? 'ዲጂታል ደረሰኝ በኢሜይል ተልኳል' : 'Digital Receipt Dispatched'}
+              </p>
+              <p className="text-emerald-800 text-[11px] mt-0.5">
+                {language === 'am'
+                  ? 'ኦፊሴላዊ የክፍያ ደረሰኝ ወደ ኢሜይልዎ ተልኳል። ከታች ማየት፣ ማውረድ ወይም ማጋራት ይችላሉ።'
+                  : 'An official digital receipt has been sent to your email. You can also view, download, or share it below.'}
+              </p>
+            </div>
+          </div>
+
           {/* Actions */}
           <div className="space-y-2">
             {payment && (

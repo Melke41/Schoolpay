@@ -11,7 +11,7 @@ export interface SchoolRegistrationRequest {
   region?: string;
   contactName: string;
   contactPhone: string;
-  contactEmail?: string;
+  contactEmail: string;
   contactRole?: string;
 }
 
