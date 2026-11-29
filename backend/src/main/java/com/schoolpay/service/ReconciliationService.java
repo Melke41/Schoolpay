@@ -35,14 +35,21 @@ public class ReconciliationService {
     @Autowired(required = false)
     private PaymentConfig paymentConfig;
 
-    @Transactional
     public ReconciliationRun executeReconciliation() {
-        boolean locked = advisoryLockService.tryXactLock(AdvisoryLockService.RECONCILIATION_LOCK_ID);
+        boolean locked = advisoryLockService.tryLock(AdvisoryLockService.RECONCILIATION_LOCK_ID);
         if (!locked) {
             log.warn("Reconciliation job already in progress by another node. Skipping this run.");
             return null;
         }
 
+        try {
+            return doExecuteReconciliation();
+        } finally {
+            advisoryLockService.unlock(AdvisoryLockService.RECONCILIATION_LOCK_ID);
+        }
+    }
+
+    private ReconciliationRun doExecuteReconciliation() {
         ReconciliationRun run = ReconciliationRun.builder()
                 .startedAt(LocalDateTime.now())
                 .status("RUNNING")
@@ -95,14 +102,7 @@ public class ReconciliationService {
                                 // Conflict: Local is PAID but remote is FAILED, UNKNOWN, or other
                                 log.warn("Reconciliation status conflict for payment {}: local=PAID, remote={}",
                                         payment.getTxRef(), remoteStatus);
-                                paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
-                                        .payment(payment)
-                                        .txRef(payment.getTxRef())
-                                        .reason("STATUS_CONFLICT")
-                                        .details(String.format("Local status is PAID but gateway %s reported status %s",
-                                                adapter.getGatewayName(), remoteStatus))
-                                        .status("OPEN")
-                                        .build());
+                                recordConflict(payment, adapter.getGatewayName(), remoteStatus);
                                 flagged++;
                             }
                         }
@@ -138,7 +138,6 @@ public class ReconciliationService {
     /**
      * Verifies PENDING Chapa payments older than the configured threshold (payment.chapa.reconcile-min-age-minutes).
      */
-    @Transactional
     public int reconcilePendingChapaPayments() {
         int minAgeMinutes = paymentConfig != null ? Math.max(0, paymentConfig.getChapaReconcileMinAgeMinutes()) : 15;
         LocalDateTime cutoff = LocalDateTime.now().minusMinutes(minAgeMinutes);
@@ -171,7 +170,8 @@ public class ReconciliationService {
         return resolvedCount;
     }
 
-    private boolean applyVerifiedPaymentChecks(Payment payment, GatewayStatusResult gatewayStatus) {
+    @Transactional
+    public boolean applyVerifiedPaymentChecks(Payment payment, GatewayStatusResult gatewayStatus) {
         if (gatewayStatus.getTxRef() != null && !gatewayStatus.getTxRef().equalsIgnoreCase(payment.getTxRef())) {
             paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
                     .payment(payment)
@@ -215,6 +215,18 @@ public class ReconciliationService {
         }
         paymentRepository.save(payment);
         return true;
+    }
+
+    @Transactional
+    public void recordConflict(Payment payment, String gatewayName, String remoteStatus) {
+        paymentReviewQueueRepository.save(PaymentReviewQueue.builder()
+                .payment(payment)
+                .txRef(payment.getTxRef())
+                .reason("STATUS_CONFLICT")
+                .details(String.format("Local status is PAID but gateway %s reported status %s",
+                        gatewayName, remoteStatus))
+                .status("OPEN")
+                .build());
     }
 
     @Transactional(readOnly = true)
