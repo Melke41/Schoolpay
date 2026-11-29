@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -121,6 +122,16 @@ public class EmailService {
             helper.setTo(recipient);
             helper.setSubject(subject);
             helper.setText(plainText, finalHtml);
+
+            // Embed SchoolPay branding logo if available
+            try {
+                ClassPathResource logoResource = new ClassPathResource("static/images/logo.png");
+                if (logoResource.exists()) {
+                    helper.addInline("schoolpay-logo", logoResource, "image/png");
+                }
+            } catch (Exception e) {
+                log.debug("Notice: static logo resource not found, falling back to text banner: {}", e.getMessage());
+            }
 
             // Standard transactional headers to improve inbox deliverability and prevent spam classification
             mimeMessage.setHeader("X-Mailer", "SchoolPay Ethiopia Notification Engine");
@@ -358,6 +369,9 @@ public class EmailService {
                 + "  <div style=\"max-width: 600px; margin: 30px auto; background-color: #FFFFFF; border-radius: 12px; border: 1px solid #E2E8F0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);\">\n"
                 + "    <!-- Header Banner -->\n"
                 + "    <div style=\"background: linear-gradient(135deg, #5C42B3 0%, #44308A 100%); padding: 32px 24px; text-align: center;\">\n"
+                + "      <div style=\"display: inline-block; background-color: #FFFFFF; padding: 10px; border-radius: 16px; margin-bottom: 14px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);\">\n"
+                + "        <img src=\"cid:schoolpay-logo\" alt=\"SchoolPay Logo\" width=\"48\" height=\"48\" style=\"display: block; border-radius: 8px; margin: 0 auto;\" />\n"
+                + "      </div>\n"
                 + "      <h1 style=\"margin: 0; color: #FFFFFF; font-size: 24px; font-weight: 800; letter-spacing: -0.02em;\">SchoolPay Ethiopia</h1>\n"
                 + "      <p style=\"margin: 6px 0 0 0; color: #DDD6FE; font-size: 13px; font-weight: 500;\">Modern School Fee Management &amp; Digital Payments</p>\n"
                 + "    </div>\n"
