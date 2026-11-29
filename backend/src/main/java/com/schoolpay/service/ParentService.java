@@ -216,20 +216,18 @@ public class ParentService {
                         .build())
                 .collect(Collectors.toList());
 
-        List<Payment> allPayments = new ArrayList<>();
-        for (Student s : students) {
-            allPayments.addAll(paymentRepository.findByStudentId(s.getId()));
-        }
-
-        BigDecimal totalPaidAllTime = allPayments.stream()
-                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
-                .map(Payment::getAmount)
+        List<Long> studentIds = students.stream()
+                .map(Student::getId)
                 .filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .collect(Collectors.toList());
 
-        int totalPaymentsCount = (int) allPayments.stream()
-                .filter(p -> "PAID".equalsIgnoreCase(p.getStatus()))
-                .count();
+        BigDecimal totalPaidAllTime = BigDecimal.ZERO;
+        int totalPaymentsCount = 0;
+        if (!studentIds.isEmpty()) {
+            BigDecimal sum = paymentRepository.sumPaidAmountByStudentIds(studentIds);
+            totalPaidAllTime = sum != null ? sum : BigDecimal.ZERO;
+            totalPaymentsCount = (int) paymentRepository.countPaidByStudentIds(studentIds);
+        }
 
         return ParentProfileResponse.builder()
                 .id(parent.getId())

@@ -4,11 +4,13 @@ import com.schoolpay.config.SupabaseConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 
@@ -19,7 +21,17 @@ public class FileStorageService {
     @Autowired
     private SupabaseConfig supabaseConfig;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    @Autowired(required = false)
+    private ExternalCallGuard externalCallGuard;
+
+    private final RestTemplate restTemplate = createTimedRestTemplate();
+
+    private static RestTemplate createTimedRestTemplate() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofSeconds(10));
+        return new RestTemplate(factory);
+    }
 
     private static final List<String> ALLOWED_CONTENT_TYPES = Arrays.asList(
             "image/jpeg",
@@ -71,7 +83,13 @@ public class FileStorageService {
                 return getPublicUrl(filename);
             }
 
-            restTemplate.exchange(uploadUrl, HttpMethod.POST, entity, String.class);
+            if (externalCallGuard != null) {
+                externalCallGuard.execute("supabase-storage",
+                        () -> restTemplate.exchange(uploadUrl, HttpMethod.POST, entity, String.class),
+                        2, Duration.ofMillis(200));
+            } else {
+                restTemplate.exchange(uploadUrl, HttpMethod.POST, entity, String.class);
+            }
             return getPublicUrl(filename);
 
         } catch (Exception e) {
@@ -149,7 +167,13 @@ public class FileStorageService {
                 headers.set("Authorization", "Bearer " + supabaseConfig.getAnonKey());
             }
 
-            restTemplate.exchange(deleteUrl, HttpMethod.DELETE, new HttpEntity<>(headers), String.class);
+            if (externalCallGuard != null) {
+                externalCallGuard.execute("supabase-storage",
+                        () -> restTemplate.exchange(deleteUrl, HttpMethod.DELETE, new HttpEntity<>(headers), String.class),
+                        1, Duration.ofMillis(200));
+            } else {
+                restTemplate.exchange(deleteUrl, HttpMethod.DELETE, new HttpEntity<>(headers), String.class);
+            }
             log.info("Successfully deleted logo file: {}", objectPath);
 
         } catch (Exception e) {

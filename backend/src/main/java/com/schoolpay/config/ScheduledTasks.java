@@ -5,6 +5,7 @@ import com.schoolpay.model.School;
 import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.repository.RefreshTokenRepository;
 import com.schoolpay.repository.SchoolRepository;
+import com.schoolpay.service.AdvisoryLockService;
 import com.schoolpay.service.NotificationCenterService;
 import com.schoolpay.service.NotificationService;
 import com.schoolpay.service.RateLimitService;
@@ -12,8 +13,10 @@ import com.schoolpay.service.ReportService;
 import com.schoolpay.service.SubscriptionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -58,6 +61,23 @@ public class ScheduledTasks {
     @Autowired(required = false)
     private com.schoolpay.service.PendingPaymentExpiryService pendingPaymentExpiryService;
 
+    @Autowired(required = false)
+    private AdvisoryLockService advisoryLockService;
+
+    @Value("${reports.auto-generate:true}")
+    private boolean reportsAutoGenerate = true;
+
+    @Value("${reports.notify-admins:true}")
+    private boolean reportsNotifyAdmins = true;
+
+    private boolean acquireXactLockOrSkip(long lockId, String jobName) {
+        if (advisoryLockService != null && !advisoryLockService.tryXactLock(lockId)) {
+            log.info("Skipping {} — advisory lock {} held by another instance or unavailable", jobName, lockId);
+            return false;
+        }
+        return true;
+    }
+
     // Daily payment reconciliation at 02:30 AM Africa/Addis_Ababa
     @Scheduled(cron = "0 30 2 * * *", zone = "Africa/Addis_Ababa")
     public void runDailyPaymentReconciliation() {
@@ -77,7 +97,9 @@ public class ScheduledTasks {
 
     // Clean up expired refresh tokens daily
     @Scheduled(cron = "0 0 2 * * *", zone = "UTC")
+    @Transactional
     public void cleanupExpiredTokens() {
+        if (!acquireXactLockOrSkip(AdvisoryLockService.TOKEN_CLEANUP_LOCK_ID, "cleanupExpiredTokens")) return;
         log.info("Cleaning up expired refresh tokens...");
         if (refreshTokenRepository != null) {
             refreshTokenRepository.deleteByExpiresAtBefore(LocalDateTime.now());
@@ -87,7 +109,9 @@ public class ScheduledTasks {
 
     // Clean up old login attempts daily at 3 AM UTC
     @Scheduled(cron = "0 0 3 * * *", zone = "UTC")
+    @Transactional
     public void cleanupLoginAttempts() {
+        if (!acquireXactLockOrSkip(AdvisoryLockService.LOGIN_CLEANUP_LOCK_ID, "cleanupLoginAttempts")) return;
         log.info("Cleaning up old login attempt records...");
         if (rateLimitService != null) {
             rateLimitService.cleanupOldData();
@@ -97,7 +121,9 @@ public class ScheduledTasks {
 
     // Run every day at 9:00 AM Ethiopia time (UTC+3 -> 6:00 AM UTC)
     @Scheduled(cron = "0 0 6 * * *", zone = "UTC")
+    @Transactional
     public void checkOverdueSubscriptions() {
+        if (!acquireXactLockOrSkip(AdvisoryLockService.OVERDUE_SUBS_LOCK_ID, "checkOverdueSubscriptions")) return;
         log.info("Running overdue subscription check...");
         int updated = subscriptionService.checkAndUpdateOverdue();
         log.info("Updated {} subscriptions to OVERDUE", updated);
@@ -105,7 +131,9 @@ public class ScheduledTasks {
 
     // Run on 1st of every month at 8:00 AM Ethiopia time (UTC+3 -> 5:00 AM UTC)
     @Scheduled(cron = "0 0 5 1 * *", zone = "UTC")
+    @Transactional
     public void generateMonthlySubscriptions() {
+        if (!acquireXactLockOrSkip(AdvisoryLockService.MONTHLY_SUBS_LOCK_ID, "generateMonthlySubscriptions")) return;
         LocalDate now = LocalDate.now();
         log.info("Generating subscriptions for {}/{}", now.getMonthValue(), now.getYear());
         int generated = subscriptionService.generateMonthlySubscriptionsForAllSchools(
@@ -119,7 +147,9 @@ public class ScheduledTasks {
     // Run every day at 9:00 AM Ethiopia time (UTC+3 -> 6:00 AM UTC)
     // Check for subscriptions expiring in 7 days
     @Scheduled(cron = "0 0 6 * * *", zone = "UTC")
+    @Transactional
     public void checkExpiringSubscriptions() {
+        if (!acquireXactLockOrSkip(AdvisoryLockService.EXPIRING_SUBS_LOCK_ID, "checkExpiringSubscriptions")) return;
         if (schoolRepository == null) return;
         LocalDate warningDate = LocalDate.now().plusDays(7);
         log.info("Checking schools expiring on {}...", warningDate);
@@ -152,8 +182,8 @@ public class ScheduledTasks {
                     }
                 }
 
-                // Send SMS to school admin
-                if (adminRepository != null && notificationService != null) {
+                // Send SMS to school admin if enabled
+                if (reportsNotifyAdmins && adminRepository != null && notificationService != null) {
                     try {
                         List<Admin> admins = adminRepository.findBySchoolId(school.getId());
                         for (Admin admin : admins) {
@@ -180,7 +210,13 @@ public class ScheduledTasks {
     // Run on 1st of every month at 7:00 AM Ethiopia time (UTC+3 -> 4:00 AM UTC)
     // Generates previous month's summary notification
     @Scheduled(cron = "0 0 4 1 * *", zone = "UTC")
+    @Transactional
     public void generateMonthlyReports() {
+        if (!reportsAutoGenerate) {
+            log.info("Monthly report auto-generation disabled (reports.auto-generate=false)");
+            return;
+        }
+        if (!acquireXactLockOrSkip(AdvisoryLockService.MONTHLY_REPORTS_LOCK_ID, "generateMonthlyReports")) return;
         LocalDate lastMonth = LocalDate.now().minusMonths(1);
         Integer month = lastMonth.getMonthValue();
         Integer year = lastMonth.getYear();
@@ -213,8 +249,8 @@ public class ScheduledTasks {
                     );
                 }
 
-                // Send SMS to school admin
-                if (adminRepository != null && notificationService != null) {
+                // Send SMS to school admin if enabled
+                if (reportsNotifyAdmins && adminRepository != null && notificationService != null) {
                     List<Admin> admins = adminRepository
                             .findBySchoolId(school.getId());
                     for (Admin admin : admins) {

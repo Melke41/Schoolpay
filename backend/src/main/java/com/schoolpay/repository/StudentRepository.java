@@ -3,6 +3,7 @@ package com.schoolpay.repository;
 import com.schoolpay.model.Student;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,16 +19,20 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     Optional<Student> findByIdAndSchoolId(Long id, Long schoolId);
     List<Student> findByParentPhone(String parentPhone);
     List<Student> findByParentId(Long parentId);
+    @EntityGraph(attributePaths = {"school"})
     List<Student> findByParentIdAndIsActiveTrue(Long parentId);
     boolean existsBySchoolIdAndFullNameAndParentPhone(Long schoolId, String fullName, String parentPhone);
+    Long countBySchoolId(Long schoolId);
     Long countBySchoolIdAndIsActiveTrue(Long schoolId);
     Long countByIsActiveTrue();
 
     // Paginated — replaces findBySchoolIdAndIsActiveTrue
+    @EntityGraph(attributePaths = {"school"})
     Page<Student> findBySchoolIdAndIsActiveTrue(
         Long schoolId, Pageable pageable);
 
     // Paginated with search
+    @EntityGraph(attributePaths = {"school"})
     @Query("SELECT s FROM Student s WHERE " +
            "s.school.id = :schoolId AND " +
            "s.isActive = true AND (" +

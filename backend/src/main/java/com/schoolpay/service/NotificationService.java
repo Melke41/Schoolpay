@@ -84,6 +84,16 @@ public class NotificationService {
     @Autowired(required = false)
     private com.schoolpay.monitoring.SchoolPayMetrics schoolPayMetrics;
 
+    @Autowired(required = false)
+    private ExternalCallGuard externalCallGuard;
+
+    private final java.util.concurrent.ExecutorService smsTimeoutExecutor =
+            java.util.concurrent.Executors.newFixedThreadPool(4, r -> {
+                Thread t = new Thread(r, "sms-dispatch");
+                t.setDaemon(true);
+                return t;
+            });
+
     @PostConstruct
     public void init() {
         try {
@@ -137,7 +147,9 @@ public class NotificationService {
             );
         }
 
-        sendSms(phone, message, "payment_confirmation");
+        java.util.concurrent.CompletableFuture.runAsync(
+                () -> sendSms(phone, message, "payment_confirmation"),
+                smsTimeoutExecutor);
     }
 
     public void sendPaymentReminder(
@@ -215,13 +227,24 @@ public class NotificationService {
                 return;
             }
 
-            // Production: actually send via Africa's Talking
-            SmsService smsService = AfricasTalking.getService(
-                AfricasTalking.SERVICE_SMS);
-            
-            List<Recipient> recipients = (smsConfig.getSenderId() != null && !smsConfig.getSenderId().trim().isEmpty())
-                ? smsService.send(message, smsConfig.getSenderId(), new String[]{formattedPhone}, true)
-                : smsService.send(message, new String[]{formattedPhone}, true);
+            // Production: actually send via Africa's Talking with bounded timeout, retries, and circuit breaker
+            java.util.concurrent.Callable<List<Recipient>> atCall = () -> {
+                SmsService smsService = AfricasTalking.getService(AfricasTalking.SERVICE_SMS);
+                java.util.concurrent.Future<List<Recipient>> future = smsTimeoutExecutor.submit(() ->
+                        (smsConfig.getSenderId() != null && !smsConfig.getSenderId().trim().isEmpty())
+                                ? smsService.send(message, smsConfig.getSenderId(), new String[]{formattedPhone}, true)
+                                : smsService.send(message, new String[]{formattedPhone}, true));
+                try {
+                    return future.get(10, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (java.util.concurrent.TimeoutException te) {
+                    future.cancel(true);
+                    throw new java.net.SocketTimeoutException("Africa's Talking SMS timed out after 10s");
+                }
+            };
+
+            List<Recipient> recipients = (externalCallGuard != null)
+                    ? externalCallGuard.execute("africastalking-sms", atCall, 2, java.time.Duration.ofMillis(250))
+                    : atCall.call();
 
             for (Recipient recipient : recipients) {
                 if ("Success".equals(recipient.status)) {

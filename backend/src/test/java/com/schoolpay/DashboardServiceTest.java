@@ -40,10 +40,9 @@ class DashboardServiceTest {
     @Test
     void getDashboardStats_calculatesStatsCorrectly() {
         Student s1 = Student.builder().id(101L).fullName("Student One").school(school).isActive(true).build();
-        Student s2 = Student.builder().id(102L).fullName("Student Two").school(school).isActive(true).build();
-        Student s3 = Student.builder().id(103L).fullName("Student Three").school(school).isActive(false).build();
 
-        when(studentRepository.findBySchoolId(1L)).thenReturn(List.of(s1, s2, s3));
+        when(studentRepository.countBySchoolId(1L)).thenReturn(3L);
+        when(studentRepository.countBySchoolIdAndIsActiveTrue(1L)).thenReturn(2L);
 
         LocalDate now = LocalDate.now();
         int currentMonth = now.getMonthValue();
@@ -78,7 +77,19 @@ class DashboardServiceTest {
                 .paidAt(LocalDateTime.now().minusHours(1))
                 .build();
 
-        when(paymentRepository.findBySchoolId(1L)).thenReturn(List.of(p1, p2));
+        when(paymentRepository.getTotalCollectedByMonth(1L, currentMonth, currentYear))
+                .thenReturn(new BigDecimal("2000.00"));
+        when(paymentRepository.countDistinctStudentsPaid(1L, currentMonth, currentYear))
+                .thenReturn(1L);
+        when(paymentRepository.getTotalCollectedByFeeCategory(1L, currentMonth, currentYear))
+                .thenReturn(List.of(
+                        new Object[]{"TUITION", new BigDecimal("1500.00")},
+                        new Object[]{"BUS", new BigDecimal("500.00")}
+                ));
+        when(paymentRepository.getMonthlyTotals(1L, currentYear))
+                .thenReturn(List.<Object[]>of(new Object[]{currentMonth, 2L, new BigDecimal("2000.00"), 1L}));
+        when(paymentRepository.findRecentPaidBySchoolIdWithDetails(Mockito.eq(1L), Mockito.any()))
+                .thenReturn(List.of(p2, p1));
 
         DashboardStatsResponse stats = dashboardService.getDashboardStats(1L);
 
