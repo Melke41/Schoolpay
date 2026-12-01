@@ -65,32 +65,32 @@ export const AdminReportsPage = () => {
       {/* Page Header */}
       <div className="border-b border-gray-200 pb-5">
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Reports & Data Exports</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Export financial audits, full-year reconciliations, and student ledgers in Excel (.xlsx) and PDF formats.
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+          Export financial audits and student ledgers in Excel and PDF.
         </p>
       </div>
 
 
       {/* SECTION 1: ANNUAL REPORTS */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-        <div className="bg-gradient-to-r from-blue-900 to-indigo-900 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-[#E1E7EC] shadow-xs overflow-hidden">
+        <div className="bg-gradient-to-r from-[#46319B] to-[#2A1B66] px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="p-2 bg-white/10 rounded-lg text-lg">📅</span>
             <div>
-              <h2 className="text-base font-semibold text-white tracking-wide uppercase">Annual Reports</h2>
-              <p className="text-xs text-blue-200">Full-year payment totals, subtotals by month, and fee category analytics</p>
+              <h2 className="text-lg font-semibold text-white tracking-wide uppercase">Annual Reports</h2>
+              <p className="text-[18px] md:text-[16px] text-[#F3F2F9]">Full-year totals and analytics</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="annual-year-select" className="text-xs text-blue-200 font-medium">Academic Year:</label>
+            <label htmlFor="annual-year-select" className="text-[18px] md:text-[16px] text-[#F3F2F9] font-medium">Academic Year:</label>
             <select
               id="annual-year-select"
               value={annualYear}
               onChange={(e) => setAnnualYear(Number(e.target.value))}
-              className="bg-white/10 text-white border border-white/20 rounded-lg px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="bg-white/10 text-white border border-white/20 rounded-lg px-3 py-1.5 text-[18px] md:text-[16px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#F3F2F9]"
             >
               {years.map((y) => (
-                <option key={y} value={y} className="bg-slate-900 text-white">
+                <option key={y} value={y} className="bg-[#2A1B66] text-white">
                   {y}
                 </option>
               ))}
@@ -98,12 +98,12 @@ export const AdminReportsPage = () => {
           </div>
         </div>
 
-        <div className="p-6 divide-y divide-gray-100">
+        <div className="p-6 divide-y divide-[#E1E7EC]">
           <div className="py-4 first:pt-0 last:pb-0 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-semibold text-gray-900">Annual Payment Report</h3>
-              <p className="text-sm text-gray-500 mt-0.5">
-                Full 12-month summary: Sheet 1 (Payment Details), Sheet 2 (Monthly Subtotals), Sheet 3 (Fee Breakdown).
+              <h3 className="text-lg font-semibold text-[#15151B]">Annual Payment Report</h3>
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                12-month payment details, monthly subtotals, and fee breakdown.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -112,10 +112,10 @@ export const AdminReportsPage = () => {
                 id="btn-annual-xlsx"
                 disabled={loadingStates['annual-xlsx']}
                 onClick={() => handleDownload('annual-xlsx', () => downloadAnnualReport(annualYear, 'xlsx'))}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#46319B] bg-[#F3F2F9] hover:bg-[#E1E7EC] border border-[#46319B]/20 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
               >
                 {loadingStates['annual-xlsx'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#46319B] border-t-transparent rounded-full" />
                 ) : (
                   <span>📊</span>
                 )}
@@ -126,10 +126,10 @@ export const AdminReportsPage = () => {
                 id="btn-annual-pdf"
                 disabled={loadingStates['annual-pdf']}
                 onClick={() => handleDownload('annual-pdf', () => downloadAnnualReport(annualYear, 'pdf'))}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#9A3412] bg-[#FFF0EB] hover:bg-[#FFE0D4] border border-[#C2410C]/30 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
               >
                 {loadingStates['annual-pdf'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#9A3412] border-t-transparent rounded-full" />
                 ) : (
                   <span>📄</span>
                 )}
@@ -141,13 +141,13 @@ export const AdminReportsPage = () => {
       </div>
 
       {/* SECTION 2: MONTHLY REPORTS */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-        <div className="bg-gradient-to-r from-blue-900 to-indigo-900 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-[#E1E7EC] shadow-xs overflow-hidden">
+        <div className="bg-gradient-to-r from-[#46319B] to-[#2A1B66] px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="p-2 bg-white/10 rounded-lg text-lg">🗓️</span>
             <div>
-              <h2 className="text-base font-semibold text-white tracking-wide uppercase">Monthly Reports</h2>
-              <p className="text-xs text-blue-200">Reconciliations, outstanding debt lists with contact phones, and director summaries</p>
+              <h2 className="text-lg font-semibold text-white tracking-wide uppercase">Monthly Reports</h2>
+              <p className="text-[18px] md:text-[16px] text-[#F3F2F9]">Reconciliations &amp; unpaid lists</p>
             </div>
           </div>
           <div className="flex items-center gap-2.5">
@@ -155,10 +155,10 @@ export const AdminReportsPage = () => {
               id="monthly-month-select"
               value={monthlyMonth}
               onChange={(e) => setMonthlyMonth(Number(e.target.value))}
-              className="bg-white/10 text-white border border-white/20 rounded-lg px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="bg-white/10 text-white border border-white/20 rounded-lg px-3 py-1.5 text-[18px] md:text-[16px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#F3F2F9]"
             >
               {months.map((m) => (
-                <option key={m.value} value={m.value} className="bg-slate-900 text-white">
+                <option key={m.value} value={m.value} className="bg-[#2A1B66] text-white">
                   {m.label}
                 </option>
               ))}
@@ -167,10 +167,10 @@ export const AdminReportsPage = () => {
               id="monthly-year-select"
               value={monthlyYear}
               onChange={(e) => setMonthlyYear(Number(e.target.value))}
-              className="bg-white/10 text-white border border-white/20 rounded-lg px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="bg-white/10 text-white border border-white/20 rounded-lg px-3 py-1.5 text-[18px] md:text-[16px] font-semibold focus:outline-none focus:ring-2 focus:ring-[#F3F2F9]"
             >
               {years.map((y) => (
-                <option key={y} value={y} className="bg-slate-900 text-white">
+                <option key={y} value={y} className="bg-[#2A1B66] text-white">
                   {y}
                 </option>
               ))}
@@ -178,13 +178,13 @@ export const AdminReportsPage = () => {
           </div>
         </div>
 
-        <div className="p-6 divide-y divide-gray-100 space-y-5">
+        <div className="p-6 divide-y divide-[#E1E7EC] space-y-5">
           {/* Item 1: Monthly Payment Report */}
           <div className="pt-2 first:pt-0 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-semibold text-gray-900">Monthly Payment Report</h3>
-              <p className="text-sm text-gray-500 mt-0.5">
-                Standard monthly reconciliation file with payment records and fee summaries.
+              <h3 className="text-lg font-semibold text-[#15151B]">Monthly Payment Report</h3>
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                Monthly reconciliation and fee summaries.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -193,10 +193,10 @@ export const AdminReportsPage = () => {
                 id="btn-monthly-xlsx"
                 disabled={loadingStates['monthly-xlsx']}
                 onClick={() => handleDownload('monthly-xlsx', () => downloadMonthlyReport(monthlyMonth, monthlyYear))}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#46319B] bg-[#F3F2F9] hover:bg-[#E1E7EC] border border-[#46319B]/20 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
               >
                 {loadingStates['monthly-xlsx'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#46319B] border-t-transparent rounded-full" />
                 ) : (
                   <span>📊</span>
                 )}
@@ -208,14 +208,14 @@ export const AdminReportsPage = () => {
           {/* Item 2: Outstanding Fees Report */}
           <div className="pt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-gray-900">Outstanding Fees Report</h3>
-                <span className="px-2 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800 rounded-full">
-                  Includes Parent Phone
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-lg font-semibold text-[#15151B]">Outstanding Fees Report</h3>
+                <span className="px-2.5 py-0.5 text-[18px] md:text-[16px] font-semibold bg-[#FFF0EB] text-[#9A3412] rounded-full">
+                  Parent Phone
                 </span>
               </div>
-              <p className="text-sm text-gray-500 mt-0.5">
-                All students with unpaid fees for this period. Formatted for phone call follow-ups and payment recovery.
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                Unpaid students for follow-up.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -224,10 +224,10 @@ export const AdminReportsPage = () => {
                 id="btn-outstanding-xlsx"
                 disabled={loadingStates['outstanding-xlsx']}
                 onClick={() => handleDownload('outstanding-xlsx', () => downloadOutstandingReport(monthlyMonth, monthlyYear, 'xlsx'))}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#46319B] bg-[#F3F2F9] hover:bg-[#E1E7EC] border border-[#46319B]/20 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
               >
                 {loadingStates['outstanding-xlsx'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#46319B] border-t-transparent rounded-full" />
                 ) : (
                   <span>📊</span>
                 )}
@@ -238,10 +238,10 @@ export const AdminReportsPage = () => {
                 id="btn-outstanding-pdf"
                 disabled={loadingStates['outstanding-pdf']}
                 onClick={() => handleDownload('outstanding-pdf', () => downloadOutstandingReport(monthlyMonth, monthlyYear, 'pdf'))}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#9A3412] bg-[#FFF0EB] hover:bg-[#FFE0D4] border border-[#C2410C]/30 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
               >
                 {loadingStates['outstanding-pdf'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#9A3412] border-t-transparent rounded-full" />
                 ) : (
                   <span>📄</span>
                 )}
@@ -253,14 +253,14 @@ export const AdminReportsPage = () => {
           {/* Item 3: Fee Collection Summary */}
           <div className="pt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-semibold text-gray-900">Fee Collection Summary</h3>
-                <span className="px-2 py-0.5 text-xs font-semibold bg-blue-100 text-blue-800 rounded-full">
-                  Executive 1-Pager
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-lg font-semibold text-[#15151B]">Fee Collection Summary</h3>
+                <span className="px-2.5 py-0.5 text-[18px] md:text-[16px] font-semibold bg-[#F3F2F9] text-[#46319B] rounded-full">
+                  1-Pager
                 </span>
               </div>
-              <p className="text-sm text-gray-500 mt-0.5">
-                High-level management report for school directors. KPI boxes, collection rate %, fee breakdown & class performance.
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                KPIs, collection rate, and fee breakdown.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -269,10 +269,10 @@ export const AdminReportsPage = () => {
                 id="btn-feesummary-xlsx"
                 disabled={loadingStates['feesummary-xlsx']}
                 onClick={() => handleDownload('feesummary-xlsx', () => downloadFeeSummary(monthlyMonth, monthlyYear, 'xlsx'))}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#46319B] bg-[#F3F2F9] hover:bg-[#E1E7EC] border border-[#46319B]/20 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
               >
                 {loadingStates['feesummary-xlsx'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#46319B] border-t-transparent rounded-full" />
                 ) : (
                   <span>📊</span>
                 )}
@@ -283,10 +283,10 @@ export const AdminReportsPage = () => {
                 id="btn-feesummary-pdf"
                 disabled={loadingStates['feesummary-pdf']}
                 onClick={() => handleDownload('feesummary-pdf', () => downloadFeeSummary(monthlyMonth, monthlyYear, 'pdf'))}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#9A3412] bg-[#FFF0EB] hover:bg-[#FFE0D4] border border-[#C2410C]/30 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
               >
                 {loadingStates['feesummary-pdf'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#9A3412] border-t-transparent rounded-full" />
                 ) : (
                   <span>📄</span>
                 )}
@@ -298,28 +298,28 @@ export const AdminReportsPage = () => {
       </div>
 
       {/* SECTION 3: STUDENT REPORTS */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-        <div className="bg-gradient-to-r from-blue-900 to-indigo-900 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-[#E1E7EC] shadow-xs overflow-hidden">
+        <div className="bg-gradient-to-r from-[#46319B] to-[#2A1B66] px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="p-2 bg-white/10 rounded-lg text-lg">🎓</span>
             <div>
-              <h2 className="text-base font-semibold text-white tracking-wide uppercase">Student Reports</h2>
-              <p className="text-xs text-blue-200">Per-student lifetime ledger, fee audit trails, and official statement</p>
+              <h2 className="text-lg font-semibold text-white tracking-wide uppercase">Student Reports</h2>
+              <p className="text-[18px] md:text-[16px] text-[#F3F2F9]">Lifetime ledger and statement</p>
             </div>
           </div>
         </div>
 
         <div className="p-6 space-y-6">
           {/* Student Selector */}
-          <div className="bg-gray-50 border border-gray-200 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center gap-4">
-            <label htmlFor="student-select" className="text-sm font-semibold text-gray-700 shrink-0">
+          <div className="bg-[#F4F6F8] border border-[#E1E7EC] p-4 rounded-xl flex flex-col sm:flex-row sm:items-center gap-4">
+            <label htmlFor="student-select" className="text-[18px] md:text-[16px] font-semibold text-[#15151B] shrink-0">
               Select Student:
             </label>
             <select
               id="student-select"
               value={selectedStudentId}
               onChange={(e) => setSelectedStudentId(e.target.value ? Number(e.target.value) : '')}
-              className="flex-1 bg-white border border-gray-300 text-gray-900 text-sm rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              className="flex-1 bg-white border border-[#E1E7EC] text-[#15151B] text-[18px] md:text-[16px] rounded-lg px-3 py-2 focus:ring-2 focus:ring-[#46319B] focus:outline-none"
               disabled={isLoadingStudents}
             >
               <option value="">
@@ -335,9 +335,9 @@ export const AdminReportsPage = () => {
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-semibold text-gray-900">Student Payment Ledger</h3>
-              <p className="text-sm text-gray-500 mt-0.5">
-                Complete all-time payment records for the student, subtotaled by fee type with total paid balance statement.
+              <h3 className="text-lg font-semibold text-[#15151B]">Student Payment Ledger</h3>
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                All-time payment records and balance statement.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -350,11 +350,11 @@ export const AdminReportsPage = () => {
                     handleDownload('ledger-xlsx', () => downloadStudentLedger(selectedStudentId, 'xlsx'));
                   }
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#46319B] bg-[#F3F2F9] hover:bg-[#E1E7EC] border border-[#46319B]/20 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
                 title={!selectedStudentId ? 'Please select a student first' : 'Download Excel Ledger'}
               >
                 {loadingStates['ledger-xlsx'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#46319B] border-t-transparent rounded-full" />
                 ) : (
                   <span>📊</span>
                 )}
@@ -369,11 +369,11 @@ export const AdminReportsPage = () => {
                     handleDownload('ledger-pdf', () => downloadStudentLedger(selectedStudentId, 'pdf'));
                   }
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
+                className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#9A3412] bg-[#FFF0EB] hover:bg-[#FFE0D4] border border-[#C2410C]/30 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs"
                 title={!selectedStudentId ? 'Please select a student first' : 'Download PDF Ledger'}
               >
                 {loadingStates['ledger-pdf'] ? (
-                  <span className="inline-block animate-spin w-4 h-4 border-2 border-rose-600 border-t-transparent rounded-full" />
+                  <span className="inline-block animate-spin w-4 h-4 border-2 border-[#9A3412] border-t-transparent rounded-full" />
                 ) : (
                   <span>📄</span>
                 )}

@@ -66,14 +66,14 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
   if (!txRef || isError) {
     return (
       <div className="max-w-md mx-auto py-8 px-4">
-        <Card className="border-red-200 text-center shadow-lg" padding="lg">
-          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-3xl font-extrabold mb-4">
+        <Card className="border-[#C2410C]/30 text-center shadow-lg" padding="lg">
+          <div className="w-16 h-16 bg-[#FFF0EB] text-[#9A3412] rounded-full flex items-center justify-center mx-auto text-3xl font-extrabold mb-4">
             !
           </div>
           <Badge variant="error" className="mb-2">STATUS UNKNOWN</Badge>
           <h1 className="text-xl font-extrabold text-gray-900 mt-1">Unable to Verify Payment</h1>
-          <p className="text-xs text-gray-500 mt-2 mb-6">
-            We could not verify this subscription transaction yet. Please check your subscription page or retry.
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-2 mb-6">
+            Could not verify this transaction yet. Check your subscription page or retry.
           </p>
           <div className="space-y-2">
             <Button variant="primary" size="md" className="w-full justify-center" onClick={() => refetch()}>
@@ -91,16 +91,16 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
   if (!isPaid && !isFailed) {
     return (
       <div className="max-w-md mx-auto py-8 px-4">
-        <Card className="border-amber-200 text-center shadow-lg" padding="lg">
-          <div className="w-12 h-12 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+        <Card className="border-[#C2410C]/30 text-center shadow-lg" padding="lg">
+          <div className="w-12 h-12 border-4 border-[#C2410C] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <Badge variant="warning" className="mb-2">PENDING VERIFICATION</Badge>
           <h1 className="text-xl font-extrabold text-gray-900 mt-1">Verifying Your Payment...</h1>
-          <p className="text-xs text-gray-500 mt-2 mb-6">
-            We are confirming your subscription payment with Chapa. Do not close this page; status updates automatically.
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-2 mb-6">
+            Confirming payment with Chapa. Status updates automatically.
           </p>
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left text-xs mb-6 flex justify-between">
-            <span className="text-gray-500">Transaction Ref:</span>
-            <span className="font-mono font-semibold text-gray-900">{txRef}</span>
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left text-[18px] md:text-[16px] mb-6 flex justify-between gap-2">
+            <span className="text-[#4B4B53]">Transaction Ref:</span>
+            <span className="font-mono font-semibold text-gray-900 break-all">{txRef}</span>
           </div>
           <div className="space-y-2">
             <Button variant="primary" size="md" className="w-full justify-center" onClick={() => refetch()}>
@@ -118,14 +118,14 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
   if (isFailed) {
     return (
       <div className="max-w-md mx-auto py-8 px-4">
-        <Card className="border-red-200 text-center shadow-lg" padding="lg">
-          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-3xl font-extrabold mb-4">
+        <Card className="border-[#C2410C]/30 text-center shadow-lg" padding="lg">
+          <div className="w-16 h-16 bg-[#FFF0EB] text-[#9A3412] rounded-full flex items-center justify-center mx-auto text-3xl font-extrabold mb-4">
             ✕
           </div>
           <Badge variant="error" className="mb-2">{subStatus}</Badge>
           <h1 className="text-xl font-extrabold text-gray-900 mt-1">Subscription Payment Not Completed</h1>
-          <p className="text-xs text-gray-500 mt-2 mb-6">
-            Your subscription payment was {subStatus.toLowerCase()}. No charges were finalized.
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-2 mb-6">
+            Payment was {subStatus.toLowerCase()}. No charges were finalized.
           </p>
           <div className="space-y-2">
             <Button variant="primary" size="md" className="w-full justify-center font-bold" onClick={() => navigate('/admin/subscription/pay')}>
@@ -142,9 +142,9 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto py-8 px-4">
-      <Card className="border-emerald-200 text-center shadow-lg" padding="lg">
+      <Card className="border-[#46319B]/20 text-center shadow-lg" padding="lg">
         {/* Success Icon */}
-        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl font-extrabold mb-4 shadow-sm animate-bounce">
+        <div className="w-16 h-16 bg-[#F3F2F9] text-[#46319B] rounded-full flex items-center justify-center mx-auto text-3xl font-extrabold mb-4 shadow-sm animate-bounce">
           ✓
         </div>
 
@@ -156,35 +156,35 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
           Subscription Payment Confirmed!
         </h1>
 
-        <p className="text-xs text-gray-500 mt-1 mb-6">
-          Thank you! Your school subscription has been activated successfully.
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1 mb-6">
+          Your school subscription is now active.
         </p>
 
         {/* Invoice Receipt Box */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left space-y-2.5 text-xs mb-6">
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left space-y-2.5 text-[18px] md:text-[16px] mb-6">
           <div className="flex justify-between">
-            <span className="text-gray-500">Period:</span>
+            <span className="text-[#4B4B53]">Period:</span>
             <span className="font-bold text-gray-900">
               {subscription?.billingPeriod || 'Current Month'}
             </span>
           </div>
 
           <div className="flex justify-between">
-            <span className="text-gray-500">Amount Paid:</span>
-            <span className="font-extrabold text-emerald-700">
+            <span className="text-[#4B4B53]">Amount Paid:</span>
+            <span className="font-extrabold text-[#46319B]">
               ETB {formatCurrency(subscription?.amount || 1500)}
             </span>
           </div>
 
-          <div className="flex justify-between items-center">
-            <span className="text-gray-500">Transaction Ref:</span>
-            <span className="font-mono font-semibold text-gray-900 break-all text-[11px]">
+          <div className="flex justify-between items-center gap-2">
+            <span className="text-[#4B4B53]">Transaction Ref:</span>
+            <span className="font-mono font-semibold text-gray-900 break-all">
               {txRef}
             </span>
           </div>
 
           <div className="flex justify-between pt-1 border-t border-slate-200">
-            <span className="text-gray-500">School:</span>
+            <span className="text-[#4B4B53]">School:</span>
             <span className="font-semibold text-gray-800">
               {subscription?.schoolName || 'Your School'}
             </span>
@@ -192,9 +192,9 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
         </div>
 
         {/* Validity Notice */}
-        <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-emerald-800 text-xs mb-6">
+        <div className="bg-[#F3F2F9] border border-[#46319B]/20 rounded-lg p-3 text-[#2A1B66] text-[18px] md:text-[16px] mb-6">
           <p className="font-medium">
-            Your SchoolPay subscription is now active until{' '}
+            Active until{' '}
             <span className="font-bold">
               {formatDate(subscription?.dueDate)}
             </span>

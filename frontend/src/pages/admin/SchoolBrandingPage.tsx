@@ -33,7 +33,7 @@ export const SchoolBrandingPage: React.FC = () => {
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [tagline, setTagline] = useState('');
-  const [primaryColor, setPrimaryColor] = useState('#1A56DB');
+  const [primaryColor, setPrimaryColor] = useState('#46319B');
   const [calendarType, setCalendarType] = useState<CalendarType>('ETHIOPIAN');
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -46,7 +46,7 @@ export const SchoolBrandingPage: React.FC = () => {
       setAddress(branding.address || '');
       setPhone(branding.phone || '');
       setTagline(branding.tagline || '');
-      setPrimaryColor(branding.primaryColor || '#1A56DB');
+      setPrimaryColor(branding.primaryColor || '#46319B');
       setCalendarType(branding.calendarType || 'ETHIOPIAN');
     }
   }, [branding]);
@@ -142,9 +142,9 @@ export const SchoolBrandingPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="p-8 flex items-center justify-center min-h-[400px]">
-        <div className="flex flex-col items-center gap-3 text-gray-500">
-          <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm">Loading school branding...</p>
+        <div className="flex flex-col items-center gap-3 text-[#4B4B53]">
+          <div className="w-8 h-8 border-3 border-[#46319B] border-t-transparent rounded-full animate-spin" />
+          <p className="text-[18px] md:text-[16px]">Loading school branding...</p>
         </div>
       </div>
     );
@@ -155,14 +155,14 @@ export const SchoolBrandingPage: React.FC = () => {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">School Branding</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Customize your school’s public identity across the admin dashboard, parent portal, receipts, and reports.
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+          School identity for receipts, portal, and reports.
         </p>
       </div>
 
       {/* Card 1: School Logo */}
       <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 space-y-4">
-        <h2 className="text-sm font-semibold text-gray-500 tracking-wider uppercase">School Logo</h2>
+        <h2 className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] tracking-wider uppercase">School Logo</h2>
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
           <div className="w-28 h-28 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
             {currentLogo ? (
@@ -174,7 +174,7 @@ export const SchoolBrandingPage: React.FC = () => {
             ) : (
               <div
                 className="w-full h-full flex items-center justify-center text-white text-2xl font-bold tracking-wider"
-                style={{ backgroundColor: primaryColor || '#1A56DB' }}
+                style={{ backgroundColor: primaryColor || '#46319B' }}
               >
                 {effectiveInitials}
               </div>
@@ -183,9 +183,9 @@ export const SchoolBrandingPage: React.FC = () => {
 
           <div className="flex-1 space-y-3 text-center sm:text-left">
             <div>
-              <p className="text-sm font-medium text-gray-800">Upload school emblem or crest</p>
-              <p className="text-xs text-gray-400 mt-0.5">
-                Max 2MB · Supported formats: JPEG, PNG, WebP, SVG
+              <p className="text-[18px] md:text-[16px] font-medium text-gray-800">Upload school emblem or crest</p>
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                Max 2MB · JPEG, PNG, WebP, SVG
               </p>
             </div>
 
@@ -226,10 +226,10 @@ export const SchoolBrandingPage: React.FC = () => {
       <form onSubmit={handleSave} className="space-y-6">
         {/* Card 2: School Information */}
         <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-gray-500 tracking-wider uppercase">School Information</h2>
+          <h2 className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] tracking-wider uppercase">School Information</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+              <label className="block text-[18px] md:text-[16px] font-semibold text-gray-700 uppercase tracking-wider mb-1">
                 School Name
               </label>
               <input
@@ -238,25 +238,25 @@ export const SchoolBrandingPage: React.FC = () => {
                 value={schoolName}
                 onChange={(e) => setSchoolName(e.target.value)}
                 placeholder="e.g. Rift Valley Academy"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E1E7EC] focus:outline-none focus:ring-2 focus:ring-[#46319B] focus:border-transparent text-[18px] md:text-[16px] transition"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Tagline / Motto <span className="text-gray-400 font-normal">(optional)</span>
+              <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B] uppercase tracking-wider mb-1">
+                Tagline / Motto <span className="text-[#4B4B53] font-normal">(optional)</span>
               </label>
               <input
                 type="text"
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
                 placeholder="e.g. Excellence in Education"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E1E7EC] focus:outline-none focus:ring-2 focus:ring-[#46319B] focus:border-transparent text-[18px] md:text-[16px] transition"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+              <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B] uppercase tracking-wider mb-1">
                 Address
               </label>
               <input
@@ -264,12 +264,12 @@ export const SchoolBrandingPage: React.FC = () => {
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="e.g. Alaba, SNNPR, Ethiopia"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E1E7EC] focus:outline-none focus:ring-2 focus:ring-[#46319B] focus:border-transparent text-[18px] md:text-[16px] transition"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+              <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B] uppercase tracking-wider mb-1">
                 Phone Number
               </label>
               <input
@@ -277,44 +277,44 @@ export const SchoolBrandingPage: React.FC = () => {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="e.g. 0911000001"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E1E7EC] focus:outline-none focus:ring-2 focus:ring-[#46319B] focus:border-transparent text-[18px] md:text-[16px] transition"
               />
             </div>
           </div>
         </div>
 
         {/* Card 3: Brand Color */}
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-gray-500 tracking-wider uppercase">Brand Color</h2>
+        <div className="bg-white rounded-2xl shadow-xs border border-[#E1E7EC] p-6 space-y-4">
+          <h2 className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] tracking-wider uppercase">Brand Color</h2>
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="flex items-center gap-3">
               <input
                 type="color"
                 value={primaryColor}
                 onChange={(e) => setPrimaryColor(e.target.value)}
-                className="w-12 h-12 rounded-xl cursor-pointer border border-gray-200 p-0.5 bg-white shadow-xs"
+                className="w-12 h-12 rounded-xl cursor-pointer border border-[#E1E7EC] p-0.5 bg-white shadow-xs"
               />
               <input
                 type="text"
                 value={primaryColor}
                 onChange={(e) => setPrimaryColor(e.target.value)}
-                placeholder="#1A56DB"
-                className="w-32 border border-gray-300 rounded-xl px-3 py-2 text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="#46319B"
+                className="w-36 border border-[#E1E7EC] rounded-xl px-3 py-2 text-[18px] md:text-[16px] font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#46319B] focus:border-transparent"
                 pattern="^#[0-9A-Fa-f]{6}$"
               />
             </div>
-            <p className="text-xs text-gray-500">
-              This color appears in your receipts, badges, and PDF reports.
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+              Used in receipts, badges, and PDF reports.
             </p>
           </div>
         </div>
 
         {/* Card: Academic Calendar */}
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 space-y-4">
+        <div className="bg-white rounded-2xl shadow-xs border border-[#E1E7EC] p-6 space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-gray-500 tracking-wider uppercase">Academic Calendar</h2>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Choose the calendar standard used for billing cycles, fee reminders, receipts, and payment schedules.
+            <h2 className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] tracking-wider uppercase">Academic Calendar</h2>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+              Calendar standard for billing cycles and receipts.
             </p>
           </div>
 
@@ -322,8 +322,8 @@ export const SchoolBrandingPage: React.FC = () => {
             <label
               className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition ${
                 calendarType === 'ETHIOPIAN'
-                  ? 'border-blue-600 bg-blue-50/40 text-blue-900'
-                  : 'border-gray-200 hover:border-gray-300 bg-white text-gray-700'
+                  ? 'border-[#46319B] bg-[#F3F2F9] text-[#2A1B66]'
+                  : 'border-[#E1E7EC] hover:border-[#4B4B53] bg-white text-[#15151B]'
               }`}
             >
               <input
@@ -332,12 +332,12 @@ export const SchoolBrandingPage: React.FC = () => {
                 value="ETHIOPIAN"
                 checked={calendarType === 'ETHIOPIAN'}
                 onChange={() => setCalendarType('ETHIOPIAN')}
-                className="mt-1 text-blue-600 focus:ring-blue-500"
+                className="mt-1.5 text-[#46319B] focus:ring-[#46319B]"
               />
               <div className="space-y-1">
-                <p className="text-sm font-semibold">Ethiopian Calendar (መስከረም – ነሐሴ / ጳጉሜ)</p>
-                <p className="text-xs text-gray-500">
-                  Default in Ethiopia. Uses Ethiopian months (1 = Meskerem ... 13 = Pagume) and Ethiopian academic years (e.g. 2017 E.C.).
+                <p className="text-[18px] md:text-[16px] font-semibold">Ethiopian Calendar (መስከረም – ጳጉሜ)</p>
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+                  Ethiopian months (1–13) and academic years (e.g. 2017 E.C.).
                 </p>
               </div>
             </label>
@@ -345,8 +345,8 @@ export const SchoolBrandingPage: React.FC = () => {
             <label
               className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition ${
                 calendarType === 'GREGORIAN'
-                  ? 'border-blue-600 bg-blue-50/40 text-blue-900'
-                  : 'border-gray-200 hover:border-gray-300 bg-white text-gray-700'
+                  ? 'border-[#46319B] bg-[#F3F2F9] text-[#2A1B66]'
+                  : 'border-[#E1E7EC] hover:border-[#4B4B53] bg-white text-[#15151B]'
               }`}
             >
               <input
@@ -355,12 +355,12 @@ export const SchoolBrandingPage: React.FC = () => {
                 value="GREGORIAN"
                 checked={calendarType === 'GREGORIAN'}
                 onChange={() => setCalendarType('GREGORIAN')}
-                className="mt-1 text-blue-600 focus:ring-blue-500"
+                className="mt-1.5 text-[#46319B] focus:ring-[#46319B]"
               />
               <div className="space-y-1">
-                <p className="text-sm font-semibold">Gregorian Calendar (January – December)</p>
-                <p className="text-xs text-gray-500">
-                  For international schools. Uses standard Western calendar months and years (e.g. 2024/2025).
+                <p className="text-[18px] md:text-[16px] font-semibold">Gregorian Calendar (Jan – Dec)</p>
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+                  Standard Western months and academic years (e.g. 2024/2025).
                 </p>
               </div>
             </label>
@@ -369,14 +369,14 @@ export const SchoolBrandingPage: React.FC = () => {
 
         {/* Card 4: Live Preview */}
         <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-gray-500 tracking-wider uppercase">Live Preview</h2>
-          <p className="text-xs text-gray-400">
-            Preview of your school banner in receipts and parent notifications.
+          <h2 className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] tracking-wider uppercase">Live Preview</h2>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+            Banner preview for receipts and notifications.
           </p>
 
           <div
-            className="rounded-2xl p-5 border-2 flex items-center gap-4 transition-all bg-gradient-to-r from-gray-50 to-white shadow-xs"
-            style={{ borderColor: primaryColor || '#1A56DB' }}
+            className="rounded-2xl p-5 border-2 flex items-center gap-4 transition-all bg-gradient-to-r from-[#F4F6F8] to-white shadow-xs"
+            style={{ borderColor: primaryColor || '#46319B' }}
           >
             {currentLogo ? (
               <img
@@ -387,7 +387,7 @@ export const SchoolBrandingPage: React.FC = () => {
             ) : (
               <div
                 className="w-14 h-14 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-xs"
-                style={{ backgroundColor: primaryColor || '#1A56DB' }}
+                style={{ backgroundColor: primaryColor || '#46319B' }}
               >
                 {effectiveInitials}
               </div>
@@ -397,12 +397,12 @@ export const SchoolBrandingPage: React.FC = () => {
                 {schoolName || branding?.name || 'School Name'}
               </p>
               {tagline && (
-                <p className="text-sm text-gray-500 truncate">
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] truncate">
                   {tagline}
                 </p>
               )}
               {address && (
-                <p className="text-xs text-gray-400 truncate mt-0.5">
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] truncate mt-0.5">
                   📍 {address} {phone ? `· 📞 ${phone}` : ''}
                 </p>
               )}

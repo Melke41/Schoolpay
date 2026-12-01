@@ -17,9 +17,9 @@ export const Toggle: React.FC<ToggleProps> = ({
 }) => (
   <div className="flex items-center justify-between py-2.5 cursor-pointer select-none">
     <div className="flex flex-col pr-4">
-      <span className="text-sm font-medium text-gray-700">{label}</span>
+      <span className="text-[18px] md:text-[16px] font-medium text-gray-800">{label}</span>
       {description && (
-        <span className="text-xs text-gray-400 mt-0.5">{description}</span>
+        <span className="text-[18px] md:text-[16px] text-gray-600 mt-0.5">{description}</span>
       )}
     </div>
     <button

@@ -79,8 +79,8 @@ export const SuperAdminDashboardPage = () => {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#15151B] tracking-tight">
             Platform Master Console
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Super Administrator: <span className="font-semibold text-slate-800">{user?.name}</span> • Multi-Tenant Enterprise Health
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+            Super Administrator: <span className="font-semibold text-slate-900">{user?.name}</span>
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -107,25 +107,25 @@ export const SuperAdminDashboardPage = () => {
       {/* System Status Section (Payoneer Glass Surface) */}
       <Card variant="default" padding="md" className="border-[#E1E7EC] shadow-card">
         <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
-          <h3 className="text-xs font-bold text-[#15151B] uppercase tracking-wider flex items-center gap-2">
-            <ShieldIcon className="w-4 h-4 text-[#46319B]" /> System Telemetry & Gateways
+          <h3 className="text-[18px] md:text-[16px] font-bold text-[#15151B] uppercase tracking-wider flex items-center gap-2">
+            <ShieldIcon className="w-5 h-5 text-[#46319B]" /> System Telemetry & Gateways
           </h3>
           <Badge variant="neutral" size="sm">
             Live Diagnostics
           </Badge>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <div className="text-center p-3 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC]">
             <div
               className={`w-2.5 h-2.5 rounded-full mx-auto mb-1.5 ${
-                health?.status === 'UP' ? 'bg-[#15C474] animate-pulse' : 'bg-rose-500'
+                health?.status === 'UP' ? 'bg-[#46319B] animate-pulse' : 'bg-[#C2410C]'
               }`}
             />
-            <p className="text-[11px] font-semibold text-slate-500 uppercase">Spring Boot API</p>
+            <p className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase">Spring Boot API</p>
             <p
-              className={`text-sm font-bold fintech-num mt-0.5 ${
-                health?.status === 'UP' ? 'text-[#15C474]' : 'text-rose-700'
+              className={`text-[18px] md:text-[16px] font-bold fintech-num mt-0.5 ${
+                health?.status === 'UP' ? 'text-[#46319B]' : 'text-[#9A3412]'
               }`}
             >
               {health?.status ?? 'Checking...'}
@@ -135,13 +135,13 @@ export const SuperAdminDashboardPage = () => {
           <div className="text-center p-3 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC]">
             <div
               className={`w-2.5 h-2.5 rounded-full mx-auto mb-1.5 ${
-                health?.database === 'UP' ? 'bg-[#15C474] animate-pulse' : 'bg-rose-500'
+                health?.database === 'UP' ? 'bg-[#46319B] animate-pulse' : 'bg-[#C2410C]'
               }`}
             />
-            <p className="text-[11px] font-semibold text-slate-500 uppercase">PostgreSQL RLS</p>
+            <p className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase">PostgreSQL RLS</p>
             <p
-              className={`text-sm font-bold fintech-num mt-0.5 ${
-                health?.database === 'UP' ? 'text-[#15C474]' : 'text-rose-700'
+              className={`text-[18px] md:text-[16px] font-bold fintech-num mt-0.5 ${
+                health?.database === 'UP' ? 'text-[#46319B]' : 'text-[#9A3412]'
               }`}
             >
               {health?.database ?? 'Checking...'}
@@ -149,17 +149,17 @@ export const SuperAdminDashboardPage = () => {
           </div>
 
           <div className="text-center p-3 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC]">
-            <p className="text-xl font-bold text-[#46319B] fintech-num">
+            <p className="text-2xl font-bold text-[#46319B] fintech-num">
               {metrics?.totalPaymentsProcessed ?? 0}
             </p>
-            <p className="text-[11px] font-semibold text-slate-500 uppercase mt-0.5">Payments (Session)</p>
+            <p className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase mt-0.5">Payments (Session)</p>
           </div>
 
           <div className="text-center p-3 rounded-2xl bg-[#F4F6F8] border border-[#E1E7EC]">
-            <p className="text-xl font-bold text-[#15C474] fintech-num">
+            <p className="text-2xl font-bold text-[#46319B] fintech-num">
               {health?.paymentsToday ?? 0}
             </p>
-            <p className="text-[11px] font-semibold text-slate-500 uppercase mt-0.5">Payments Today</p>
+            <p className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase mt-0.5">Payments Today</p>
           </div>
         </div>
       </Card>
@@ -184,43 +184,39 @@ export const SuperAdminDashboardPage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Active Schools */}
             <Card padding="md" className="border-[#E1E7EC] shadow-card flex flex-col justify-between">
-              <p className="text-xs font-bold text-[#15C474] uppercase tracking-wider">Active Schools</p>
-              <p className="text-3xl font-extrabold text-[#15C474] mt-1 fintech-num">
+              <p className="text-[18px] md:text-[16px] font-bold text-[#46319B] uppercase tracking-wider">Active Schools</p>
+              <p className="text-3xl font-extrabold text-[#46319B] mt-2 fintech-num">
                 {summary?.activeSchools ?? activeSchools}
               </p>
-              <p className="text-xs text-slate-500 mt-2">Paid institutional license</p>
             </Card>
 
             {/* Trial Schools */}
             <Card padding="md" className="border-[#E1E7EC] shadow-card flex flex-col justify-between">
-              <p className="text-xs font-bold text-[#46319B] uppercase tracking-wider">Trial Schools</p>
-              <p className="text-3xl font-extrabold text-[#46319B] mt-1 fintech-num">
+              <p className="text-[18px] md:text-[16px] font-bold text-[#15151B] uppercase tracking-wider">Trial Schools</p>
+              <p className="text-3xl font-extrabold text-[#15151B] mt-2 fintech-num">
                 {summary?.trialSchools ?? trialSchools}
               </p>
-              <p className="text-xs text-slate-500 mt-2">30-day evaluation active</p>
             </Card>
 
             {/* Inactive Schools */}
             <Card padding="md" className="border-[#E1E7EC] shadow-card flex flex-col justify-between">
-              <p className="text-xs font-bold text-rose-600 uppercase tracking-wider">Inactive Schools</p>
-              <p className="text-3xl font-extrabold text-rose-600 mt-1 fintech-num">
+              <p className="text-[18px] md:text-[16px] font-bold text-[#9A3412] uppercase tracking-wider">Inactive Schools</p>
+              <p className="text-3xl font-extrabold text-[#C2410C] mt-2 fintech-num">
                 {summary?.inactiveSchools ?? inactiveSchools}
               </p>
-              <p className="text-xs text-slate-500 mt-2">Suspended or expired</p>
             </Card>
 
             {/* Overdue */}
             <Card padding="md" className="border-[#E1E7EC] shadow-card flex flex-col justify-between">
-              <p className="text-xs font-bold text-amber-600 uppercase tracking-wider">Overdue Licenses</p>
-              <p className="text-3xl font-extrabold text-amber-600 mt-1 fintech-num">
+              <p className="text-[18px] md:text-[16px] font-bold text-[#9A3412] uppercase tracking-wider">Overdue Licenses</p>
+              <p className="text-3xl font-extrabold text-[#C2410C] mt-2 fintech-num">
                 {summary?.overdueCount ?? 0}
               </p>
-              <p className="text-xs text-slate-500 mt-2">Renewal action required</p>
             </Card>
           </div>
 
           {/* Revenue Highlight Banner: Payoneer Royal Violet Gradient */}
-          <div className="bg-gradient-to-br from-[#715CC6] via-[#5C42B3] to-[#46319B] rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 shadow-floating border border-white/20">
+          <div className="bg-gradient-to-br from-[#46319B] via-[#3E2A8B] to-[#312070] rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 shadow-floating border border-white/20">
             <div className="space-y-2">
               <Badge variant="orange" size="sm">
                 PLATFORM REVENUE LEDGER
@@ -230,14 +226,14 @@ export const SuperAdminDashboardPage = () => {
               </h3>
               <div className="flex flex-wrap items-baseline gap-6 sm:gap-8 pt-2">
                 <div>
-                  <span className="text-xs text-purple-100/80 block">Revenue This Month</span>
+                  <span className="text-[18px] md:text-[16px] text-white block">Revenue This Month</span>
                   <span className="text-2xl sm:text-3xl font-extrabold text-white fintech-num">
                     ETB {(summary?.totalRevenueThisMonth ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>
-                  <span className="text-xs text-purple-100/80 block">Total All-Time</span>
-                  <span className="text-2xl sm:text-3xl font-extrabold text-[#20DC86] fintech-num">
+                  <span className="text-[18px] md:text-[16px] text-white block">Total All-Time</span>
+                  <span className="text-2xl sm:text-3xl font-extrabold text-[#FFF0EB] fintech-num">
                     ETB {(summary?.totalRevenueAllTime ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
@@ -257,17 +253,17 @@ export const SuperAdminDashboardPage = () => {
 
       {/* SMS Notifications Status Card */}
       <Card variant="default" padding="md" className="border-[#E1E7EC] shadow-card">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-center">
-              <MessageSquareIcon className="w-5 h-5 text-amber-600" />
+            <div className="w-10 h-10 rounded-2xl bg-[#FFF0EB] border border-[#C2410C]/30 flex items-center justify-center">
+              <MessageSquareIcon className="w-5 h-5 text-[#C2410C]" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-[#15151B]">
+              <h3 className="text-[18px] md:text-[16px] font-bold text-[#15151B]">
                 Africa's Talking SMS Dispatcher
               </h3>
-              <p className="text-xs text-slate-500">
-                Sandbox mode active — outgoing parent SMS receipts logged safely to console.
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+                Sandbox mode active
               </p>
             </div>
           </div>
@@ -281,10 +277,9 @@ export const SuperAdminDashboardPage = () => {
       <Card padding="none" className="border-[#E1E7EC] shadow-card overflow-hidden rounded-3xl">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-[#15151B] tracking-tight">Schools Directory</h2>
-            <p className="text-xs text-slate-500">Active tenants enrolled on the platform</p>
+            <h2 className="text-xl font-bold text-[#15151B] tracking-tight">Schools Directory</h2>
           </div>
-          <span className="text-xs font-bold text-[#46319B] bg-[#F3F2F9] border border-[#E1E7EC] px-3 py-1 rounded-full">
+          <span className="text-[18px] md:text-[16px] font-bold text-[#46319B] bg-[#F3F2F9] border border-[#E1E7EC] px-3 py-1 rounded-full">
             {schools.length} schools
           </span>
         </div>
@@ -303,8 +298,8 @@ export const SuperAdminDashboardPage = () => {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-600 min-w-[700px]">
-              <thead className="bg-slate-50 text-slate-700 font-bold text-xs uppercase tracking-wider border-b border-slate-200/80">
+            <table className="w-full text-left text-[18px] md:text-[16px] text-[#4B4B53] min-w-[700px]">
+              <thead className="bg-slate-50 text-slate-800 font-bold text-[18px] md:text-[16px] uppercase tracking-wider border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-5">School Name</th>
                   <th className="py-3 px-5">Subscription Status</th>
@@ -317,13 +312,13 @@ export const SuperAdminDashboardPage = () => {
                 {schools.map((school) => (
                   <tr
                     key={school.id}
-                    className="h-14 hover:bg-slate-50/80 transition-colors duration-150"
+                    className="h-14 hover:bg-slate-50 transition-colors duration-150"
                   >
                     <td className="py-3 px-5 font-bold text-[#15151B]">{school.name}</td>
                     <td className="py-3 px-5">{getStatusBadge(school.subscriptionStatus || 'INACTIVE')}</td>
-                    <td className="py-3 px-5 text-slate-500 fintech-num">{school.phone || '-'}</td>
-                    <td className="py-3 px-5 text-slate-500">{school.address || '-'}</td>
-                    <td className="py-3 px-5 text-slate-500">
+                    <td className="py-3 px-5 text-[#4B4B53] fintech-num">{school.phone || '-'}</td>
+                    <td className="py-3 px-5 text-[#4B4B53]">{school.address || '-'}</td>
+                    <td className="py-3 px-5 text-[#4B4B53]">
                       {formatDate(school.subscriptionEndDate || null)}
                     </td>
                   </tr>

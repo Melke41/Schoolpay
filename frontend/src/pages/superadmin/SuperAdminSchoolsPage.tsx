@@ -203,9 +203,9 @@ export const SuperAdminSchoolsPage: React.FC = () => {
     <div className="max-w-7xl mx-auto space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Institutions & School Admins</h1>
-        <p className="text-sm text-gray-500 mt-0.5">
-          Organize schools by region and city, manage trials, and assign administrator credentials
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Institutions & School Admins</h1>
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+          Manage schools, trials, and administrator credentials
         </p>
       </div>
 
@@ -213,14 +213,14 @@ export const SuperAdminSchoolsPage: React.FC = () => {
       {regional.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+            <h3 className="text-[18px] md:text-[16px] font-semibold text-gray-900 flex items-center gap-2">
               <span>📍</span> Schools by Region
             </h3>
             {regionFilter && (
               <button
                 type="button"
                 onClick={() => setRegionFilter('')}
-                className="text-xs text-blue-600 hover:text-blue-800 font-medium hover:underline cursor-pointer"
+                className="text-[18px] md:text-[16px] text-[#46319B] hover:text-[#2A1B66] font-medium hover:underline cursor-pointer"
               >
                 ✕ Clear region filter ({regionFilter})
               </button>
@@ -234,13 +234,13 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                 onClick={() => setRegionFilter(regionFilter === r.region ? '' : r.region)}
                 className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                   regionFilter === r.region
-                    ? 'border-blue-600 bg-blue-50/80 ring-2 ring-blue-500/20 shadow-xs'
-                    : 'border-gray-200 bg-white hover:border-blue-300 hover:bg-gray-50/60'
+                    ? 'border-[#46319B] bg-[#F3F2F9] ring-2 ring-[#46319B]/20 shadow-xs'
+                    : 'border-[#E1E7EC] bg-white hover:border-[#46319B]/40 hover:bg-[#F4F6F8]'
                 }`}
               >
-                <p className="font-semibold text-gray-900 text-xs truncate">{r.region}</p>
-                <p className="text-2xl font-bold text-blue-600 mt-1">{r.totalSchools}</p>
-                <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                <p className="font-semibold text-[#15151B] text-[18px] md:text-[16px] truncate">{r.region}</p>
+                <p className="text-2xl font-bold text-[#46319B] mt-1">{r.totalSchools}</p>
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5 truncate">
                   {r.activeSchools} active · {r.trialSchools} trial
                 </p>
               </button>
@@ -254,19 +254,16 @@ export const SuperAdminSchoolsPage: React.FC = () => {
         {/* Card Header & Filter Bar */}
         <div className="p-6 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Schools Directory</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Overview of all registered schools, geographic locations, and trial periods
-            </p>
+            <h2 className="text-xl font-bold text-gray-900">Schools Directory</h2>
           </div>
         </div>
 
         {/* Filter and Search Bar */}
-        <div className="p-4 bg-gray-50/80 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="p-4 bg-gray-50 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 flex-1">
             {/* Search school name */}
             <div className="relative min-w-[200px] flex-1 max-w-xs">
-              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 text-xs">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#4B4B53] text-[18px] md:text-[16px]">
                 🔍
               </span>
               <input
@@ -274,7 +271,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search school name..."
-                className="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] placeholder-[#4B4B53] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
               />
             </div>
 
@@ -282,7 +279,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
             <select
               value={regionFilter}
               onChange={(e) => setRegionFilter(e.target.value)}
-              className="bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="bg-white border border-[#E1E7EC] rounded-lg px-2.5 py-1.5 text-[18px] md:text-[16px] text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
             >
               <option value="">All Regions</option>
               {regions.map((reg) => (
@@ -297,7 +294,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
               <select
                 value={cityFilter}
                 onChange={(e) => setCityFilter(e.target.value)}
-                className="bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="bg-white border border-[#E1E7EC] rounded-lg px-2.5 py-1.5 text-[18px] md:text-[16px] text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
               >
                 <option value="">All Cities in {regionFilter}</option>
                 {cities.map((ct) => (
@@ -312,7 +309,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="bg-white border border-[#E1E7EC] rounded-lg px-2.5 py-1.5 text-[18px] md:text-[16px] text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
             >
               <option value="">All Statuses</option>
               <option value="ACTIVE">Active</option>
@@ -330,7 +327,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                   setCityFilter('');
                   setStatusFilter('');
                 }}
-                className="text-xs text-blue-600 hover:text-blue-800 font-medium underline ml-1 cursor-pointer"
+                className="text-[18px] md:text-[16px] text-[#46319B] hover:text-[#2A1B66] font-medium underline ml-1 cursor-pointer"
               >
                 Reset filters
               </button>
@@ -338,7 +335,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
           </div>
 
           {/* Result count */}
-          <p className="text-xs text-gray-500 whitespace-nowrap">
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] whitespace-nowrap">
             Showing {schools.length} school{schools.length !== 1 ? 's' : ''}
             {regionFilter || cityFilter || statusFilter || debouncedSearch ? ' (filtered)' : ''}
           </p>
@@ -351,13 +348,13 @@ export const SuperAdminSchoolsPage: React.FC = () => {
             <Skeleton variant="line" height="h-8" />
           </div>
         ) : schools.length === 0 ? (
-          <div className="p-12 text-center text-sm text-gray-500">
+          <div className="p-12 text-center text-[18px] md:text-[16px] text-[#4B4B53]">
             No schools found matching your search and filter criteria.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-gray-700">
-              <thead className="bg-gray-50/80 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+            <table className="w-full text-left text-[18px] md:text-[16px] text-gray-800">
+              <thead className="bg-gray-50 border-b border-gray-200 text-[18px] md:text-[16px] font-semibold text-gray-800 uppercase tracking-wider">
                 <tr>
                   <th scope="col" className="px-6 py-3.5">School</th>
                   <th scope="col" className="px-6 py-3.5">Region</th>
@@ -386,33 +383,33 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                     : false;
 
                   return (
-                    <tr key={school.id} className="hover:bg-gray-50/60 transition">
+                    <tr key={school.id} className="hover:bg-gray-50 transition">
                       <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+                          <div className="w-9 h-9 rounded-full bg-[#F3F2F9] text-[#46319B] flex items-center justify-center font-bold text-[18px] md:text-[16px]">
                             {school.name.charAt(0)}
                           </div>
                           <div>
                             <span className="font-semibold block">{school.name}</span>
-                            <span className="text-xs text-gray-400">ID: #{school.id}</span>
+                            <span className="text-[18px] md:text-[16px] text-[#4B4B53]">ID: #{school.id}</span>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px]">
                         {school.region ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[18px] md:text-[16px] font-medium bg-[#F3F2F9] text-[#46319B] border border-[#E1E7EC]">
                             {school.region}
                           </span>
                         ) : (
-                          <span className="text-gray-400">—</span>
+                          <span className="text-[#4B4B53]">—</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-700 font-medium">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-gray-800 font-medium">
                         {school.city || '—'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-[#4B4B53]">
                         <div>{school.phone || 'No phone'}</div>
-                        <div className="text-gray-400 truncate max-w-[150px]">{school.address || '—'}</div>
+                        <div className="text-[#4B4B53] truncate max-w-[150px]">{school.address || '—'}</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {school.subscriptionStatus === 'ACTIVE' && (
@@ -425,7 +422,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                           <Badge variant="neutral">INACTIVE</Badge>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px]">
                         {school.subscriptionStatus === 'TRIAL' ? (
                           isExpired || daysLeft === 0 ? (
                             <Badge variant="error">Expired</Badge>
@@ -435,7 +432,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                             </Badge>
                           )
                         ) : school.subscriptionEndDate ? (
-                          <span className="text-gray-500">
+                          <span className="text-[#4B4B53]">
                             Until {new Date(school.subscriptionEndDate).toLocaleDateString('en-US', {
                               month: 'short',
                               day: 'numeric',
@@ -443,26 +440,26 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                             })}
                           </span>
                         ) : (
-                          <span className="text-gray-400">-</span>
+                          <span className="text-[#4B4B53]">-</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px]">
                         <Badge variant={school.settlementMethod === 'DIRECT_TO_SCHOOL' ? 'info' : 'neutral'}>
                           {school.settlementMethod === 'DIRECT_TO_SCHOOL' ? 'Direct Merchant' : 'Via SchoolPay'}
                         </Badge>
                         {school.merchantAccountRef && (
-                          <span className="text-2xs font-mono text-gray-500 block mt-0.5">
+                          <span className="text-[18px] md:text-[16px] font-mono text-[#4B4B53] block mt-0.5">
                             Ref: {school.merchantAccountRef}
                           </span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs space-x-2">
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-[18px] md:text-[16px] space-x-3">
                         {school.subscriptionStatus === 'INACTIVE' && (
                           <button
                             type="button"
                             onClick={() => handleStartTrial(school.id)}
                             disabled={restartingSchoolId === school.id}
-                            className="text-blue-600 hover:text-blue-800 font-semibold hover:underline cursor-pointer disabled:opacity-50"
+                            className="text-[#46319B] hover:text-[#2A1B66] font-semibold hover:underline cursor-pointer disabled:opacity-50"
                           >
                             {restartingSchoolId === school.id ? 'Starting...' : 'Restart Trial'}
                           </button>
@@ -472,7 +469,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                             type="button"
                             onClick={() => handleStartTrial(school.id)}
                             disabled={restartingSchoolId === school.id}
-                            className="text-gray-500 hover:text-gray-700 font-medium hover:underline cursor-pointer disabled:opacity-50"
+                            className="text-[#4B4B53] hover:text-[#15151B] font-medium hover:underline cursor-pointer disabled:opacity-50"
                           >
                             Reset 30 Days
                           </button>
@@ -480,7 +477,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenSettlementModal(school)}
-                          className="text-blue-600 hover:text-blue-800 font-medium hover:underline cursor-pointer"
+                          className="text-[#46319B] hover:text-[#2A1B66] font-medium hover:underline cursor-pointer"
                         >
                           Settlement
                         </button>
@@ -490,7 +487,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                             setSelectedFeeSchool({ id: school.id, name: school.name });
                             setFeeSettingsModalOpen(true);
                           }}
-                          className="text-indigo-600 hover:text-indigo-800 font-medium hover:underline cursor-pointer"
+                          className="text-[#9A3412] hover:text-[#C2410C] font-medium hover:underline cursor-pointer"
                         >
                           Platform Fee
                         </button>
@@ -507,8 +504,8 @@ export const SuperAdminSchoolsPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Create School Form */}
         <Card className="border-gray-200" padding="md">
-          <h2 className="text-lg font-bold text-gray-900 mb-1">Create School</h2>
-          <p className="text-xs text-gray-500 mb-4">Register a new educational institution on the platform.</p>
+          <h2 className="text-xl font-bold text-gray-900 mb-1">Create School</h2>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-4">Register a new institution.</p>
 
           <form onSubmit={createSchool} className="space-y-4">
             <Input
@@ -520,13 +517,13 @@ export const SuperAdminSchoolsPage: React.FC = () => {
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-[18px] md:text-[16px] font-medium text-gray-800 mb-1">
                   Region
                 </label>
                 <select
                   value={schoolForm.region}
                   onChange={(e) => setSchoolForm({ ...schoolForm, region: e.target.value, city: '' })}
-                  className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-white border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
                 >
                   <option value="">Select Region</option>
                   {regions.map((r) => (
@@ -537,14 +534,14 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">
                   City
                 </label>
                 {schoolForm.region && formCities.length > 0 ? (
                   <select
                     value={schoolForm.city}
                     onChange={(e) => setSchoolForm({ ...schoolForm, city: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-white border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
                   >
                     <option value="">Select City</option>
                     {formCities.map((c) => (
@@ -559,7 +556,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
                     placeholder="e.g. Hawassa"
                     value={schoolForm.city}
                     onChange={(e) => setSchoolForm({ ...schoolForm, city: e.target.value })}
-                    className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full bg-white border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
                   />
                 )}
               </div>
@@ -600,8 +597,8 @@ export const SuperAdminSchoolsPage: React.FC = () => {
 
         {/* Create Admin Form */}
         <Card className="border-gray-200" padding="md">
-          <h2 className="text-lg font-bold text-gray-900 mb-1">Create School Admin</h2>
-          <p className="text-xs text-gray-500 mb-4">Assign initial login credentials for the school administrator.</p>
+          <h2 className="text-xl font-bold text-gray-900 mb-1">Create School Admin</h2>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-4">Assign initial admin credentials.</p>
 
           <form onSubmit={createAdmin} className="space-y-4">
             <Input
@@ -656,25 +653,22 @@ export const SuperAdminSchoolsPage: React.FC = () => {
           title={`Configure Settlement: ${editingSchool.name}`}
         >
           <form onSubmit={handleSaveSettlement} className="space-y-4">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
-              <p className="font-semibold mb-1">Settlement Method Note</p>
+            <div className="bg-[#F3F2F9] border border-[#E1E7EC] rounded-lg p-3 text-[18px] md:text-[16px] text-[#2A1B66]">
+              <p className="font-semibold mb-1">Settlement Method</p>
               <p>
-                <strong>VIA_SCHOOLPAY:</strong> SchoolPay collects funds and reconciles on behalf of the institution.
+                <strong>VIA_SCHOOLPAY:</strong> Platform collects and reconciles funds.
               </p>
               <p className="mt-1">
-                <strong>DIRECT_TO_SCHOOL:</strong> Payments settle directly into the school's merchant account at Telebirr/CBE.
-              </p>
-              <p className="mt-2 text-2xs text-blue-600">
-                Notice: Configuration is for platform data modeling and routing only. Aggregation payouts require NBE regulatory compliance.
+                <strong>DIRECT_TO_SCHOOL:</strong> Settles directly into the school's merchant account.
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Settlement Method</label>
+              <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B] mb-1">Settlement Method</label>
               <select
                 value={editSettlementMethod}
                 onChange={(e) => setEditSettlementMethod(e.target.value)}
-                className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full bg-white border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
               >
                 <option value="VIA_SCHOOLPAY">VIA_SCHOOLPAY (Platform Aggregator)</option>
                 <option value="DIRECT_TO_SCHOOL">DIRECT_TO_SCHOOL (Direct Merchant Account)</option>

@@ -163,11 +163,11 @@ export const SubscriptionPaymentPage: React.FC = () => {
   if (isError || !subscription) {
     return (
       <div className="max-w-xl mx-auto py-12 text-center space-y-4">
-        <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto text-xl font-bold">
+        <div className="w-12 h-12 bg-[#FFF0EB] text-[#9A3412] rounded-full flex items-center justify-center mx-auto text-xl font-bold">
           !
         </div>
         <h2 className="text-lg font-bold text-gray-900">Subscription Invoice Not Found</h2>
-        <p className="text-sm text-gray-500">
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
           Unable to retrieve your current school subscription details.
         </p>
         <Button variant="secondary" onClick={() => navigate('/admin/profile')}>
@@ -178,6 +178,8 @@ export const SubscriptionPaymentPage: React.FC = () => {
   }
 
   const isAlreadyPaid = subscription.status === 'PAID';
+  const methodLabel =
+    paymentMethod === 'CHAPA' ? 'Chapa' : paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr';
 
   return (
     <div className="max-w-xl mx-auto space-y-5 pb-12">
@@ -186,24 +188,24 @@ export const SubscriptionPaymentPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/admin/profile')}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-[18px] md:text-[16px] font-semibold text-[#4B4B53] hover:text-gray-900 cursor-pointer"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
           Back to Profile
         </button>
-        <h1 className="text-base font-bold text-gray-900">Pay Subscription</h1>
+        <h1 className="text-lg font-bold text-gray-900">Pay Subscription</h1>
       </div>
 
       {/* Invoice Card */}
       <Card className="border-gray-200" padding="md">
         <div className="border-b border-gray-100 pb-3 mb-4 flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold tracking-wider text-blue-600 uppercase">
+            <span className="text-[18px] md:text-[16px] font-bold tracking-wider text-[#46319B] uppercase">
               Official Invoice
             </span>
-            <h2 className="text-base font-bold text-gray-900">
+            <h2 className="text-lg font-bold text-gray-900">
               SchoolPay Monthly Subscription
             </h2>
           </div>
@@ -216,28 +218,28 @@ export const SubscriptionPaymentPage: React.FC = () => {
           )}
         </div>
 
-        <div className="space-y-2.5 text-sm">
+        <div className="space-y-2.5 text-[18px] md:text-[16px]">
           <div className="flex justify-between py-1 border-b border-gray-50">
-            <span className="text-gray-500">Period</span>
+            <span className="text-[#4B4B53]">Period</span>
             <span className="font-semibold text-gray-900">
               {subscription.billingPeriod || 'Current Month'}
             </span>
           </div>
           <div className="flex justify-between py-1 border-b border-gray-50">
-            <span className="text-gray-500">School</span>
+            <span className="text-[#4B4B53]">School</span>
             <span className="font-semibold text-gray-900">
               {subscription.schoolName || 'Your School'}
             </span>
           </div>
           <div className="flex justify-between py-1 border-b border-gray-50">
-            <span className="text-gray-500">Due Date</span>
-            <span className="font-semibold text-gray-700">
+            <span className="text-[#4B4B53]">Due Date</span>
+            <span className="font-semibold text-gray-800">
               {formatDate(subscription.dueDate)}
             </span>
           </div>
           <div className="flex justify-between py-1 pt-2 items-baseline">
-            <span className="text-sm font-semibold text-gray-700">Amount Due</span>
-            <span className="text-xl font-black text-blue-600">
+            <span className="text-[18px] md:text-[16px] font-semibold text-[#15151B]">Amount Due</span>
+            <span className="text-xl font-black text-[#46319B]">
               ETB {formatCurrency(subscription.amount)}
             </span>
           </div>
@@ -245,25 +247,25 @@ export const SubscriptionPaymentPage: React.FC = () => {
       </Card>
 
       {/* Pay To Account Info Card */}
-      <Card className="border-gray-200 bg-slate-50" padding="md">
+      <Card className="border-[#E1E7EC] bg-[#F4F6F8]" padding="md">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#F3F2F9] text-[#46319B] flex items-center justify-center font-bold text-lg shrink-0">
             🏛️
           </div>
-          <div className="flex-1 text-xs">
+          <div className="flex-1 text-[18px] md:text-[16px]">
             <p className="font-bold text-gray-900 uppercase tracking-wide">
               Pay Directly To
             </p>
-            <p className="text-sm font-bold text-gray-800 mt-0.5">
+            <p className="font-bold text-gray-800 mt-0.5">
               SchoolPay Ethiopia
             </p>
-            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-gray-600">
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#4B4B53]">
               <div className="bg-white p-2 rounded border border-gray-200">
-                <span className="font-semibold text-gray-700 block">Telebirr Merchant:</span>
+                <span className="font-semibold text-gray-800 block">Telebirr Merchant:</span>
                 <span className="font-mono text-gray-900">+251 900 000 000</span>
               </div>
               <div className="bg-white p-2 rounded border border-gray-200">
-                <span className="font-semibold text-gray-700 block">CBE Account:</span>
+                <span className="font-semibold text-gray-800 block">CBE Account:</span>
                 <span className="font-mono text-gray-900">1000 2345 6789</span>
               </div>
             </div>
@@ -275,12 +277,9 @@ export const SubscriptionPaymentPage: React.FC = () => {
       {!isAlreadyPaid ? (
         <Card className="border-gray-200 space-y-4" padding="md">
           <div>
-            <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+            <h3 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider">
               Select Payment Method
             </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Choose your preferred mobile wallet or bank
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -290,19 +289,18 @@ export const SubscriptionPaymentPage: React.FC = () => {
               onClick={() => setPaymentMethod('CHAPA')}
               className={`p-3.5 rounded-xl border-2 text-left transition cursor-pointer flex flex-col justify-between ${
                 paymentMethod === 'CHAPA'
-                  ? 'border-emerald-600 bg-emerald-50/50 shadow-sm'
-                  : 'border-gray-200 hover:border-gray-300 bg-white'
+                  ? 'border-[#46319B] bg-[#F3F2F9] shadow-sm'
+                  : 'border-[#E1E7EC] hover:border-[#4B4B53] bg-white'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="font-black text-emerald-700 text-sm">Chapa</span>
+                <span className="font-black text-[#46319B] text-[18px] md:text-[16px]">Chapa</span>
                 {paymentMethod === 'CHAPA' && (
-                  <span className="w-2.5 h-2.5 bg-emerald-600 rounded-full" />
+                  <span className="w-2.5 h-2.5 bg-[#46319B] rounded-full" />
                 )}
               </div>
               <div>
-                <p className="text-xs font-bold text-gray-900">Chapa Checkout</p>
-                <p className="text-[11px] text-gray-500">Telebirr, CBE, Cards &amp; Banks</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#15151B]">Chapa Checkout</p>
               </div>
             </button>
 
@@ -312,19 +310,18 @@ export const SubscriptionPaymentPage: React.FC = () => {
               onClick={() => setPaymentMethod('TELEBIRR')}
               className={`p-3.5 rounded-xl border-2 text-left transition cursor-pointer flex flex-col justify-between ${
                 paymentMethod === 'TELEBIRR'
-                  ? 'border-blue-600 bg-blue-50/50 shadow-sm'
-                  : 'border-gray-200 hover:border-gray-300 bg-white'
+                  ? 'border-[#46319B] bg-[#F3F2F9] shadow-sm'
+                  : 'border-[#E1E7EC] hover:border-[#4B4B53] bg-white'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="font-black text-blue-600 text-sm">telebirr</span>
+                <span className="font-black text-[#46319B] text-[18px] md:text-[16px]">telebirr</span>
                 {paymentMethod === 'TELEBIRR' && (
-                  <span className="w-2.5 h-2.5 bg-blue-600 rounded-full" />
+                  <span className="w-2.5 h-2.5 bg-[#46319B] rounded-full" />
                 )}
               </div>
               <div>
-                <p className="text-xs font-bold text-gray-900">Telebirr Wallet</p>
-                <p className="text-[11px] text-gray-500">Instant digital debit</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#15151B]">Telebirr Wallet</p>
               </div>
             </button>
 
@@ -334,19 +331,18 @@ export const SubscriptionPaymentPage: React.FC = () => {
               onClick={() => setPaymentMethod('CBE')}
               className={`p-3.5 rounded-xl border-2 text-left transition cursor-pointer flex flex-col justify-between ${
                 paymentMethod === 'CBE'
-                  ? 'border-purple-600 bg-purple-50/50 shadow-sm'
-                  : 'border-gray-200 hover:border-gray-300 bg-white'
+                  ? 'border-[#46319B] bg-[#F3F2F9] shadow-sm'
+                  : 'border-[#E1E7EC] hover:border-[#4B4B53] bg-white'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="font-black text-purple-700 text-sm">CBE Birr</span>
+                <span className="font-black text-[#46319B] text-[18px] md:text-[16px]">CBE Birr</span>
                 {paymentMethod === 'CBE' && (
-                  <span className="w-2.5 h-2.5 bg-purple-600 rounded-full" />
+                  <span className="w-2.5 h-2.5 bg-[#46319B] rounded-full" />
                 )}
               </div>
               <div>
-                <p className="text-xs font-bold text-gray-900">CBE Birr App</p>
-                <p className="text-[11px] text-gray-500">Commercial Bank of Ethiopia</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#15151B]">CBE Birr App</p>
               </div>
             </button>
           </div>
@@ -356,23 +352,22 @@ export const SubscriptionPaymentPage: React.FC = () => {
               type="button"
               variant="primary"
               size="lg"
-              className="w-full justify-center text-sm font-bold shadow-md"
+              className="w-full justify-center text-[18px] md:text-[16px] font-bold shadow-md"
               loading={initiateMutation.isPending}
               onClick={handleInitiatePayment}
             >
-              Pay ETB {formatCurrency(subscription.amount)} with{' '}
-              {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'}
+              Pay ETB {formatCurrency(subscription.amount)} with {methodLabel}
             </Button>
           </div>
         </Card>
       ) : (
-        <Card className="border-emerald-200 bg-emerald-50 text-center py-6" padding="md">
-          <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-2xl font-bold mb-2">
+        <Card className="border-[#46319B]/20 bg-[#F3F2F9] text-center py-6" padding="md">
+          <div className="w-12 h-12 bg-white text-[#46319B] rounded-full flex items-center justify-center mx-auto text-2xl font-bold mb-2">
             ✓
           </div>
-          <h3 className="text-base font-bold text-emerald-900">Subscription Already Paid</h3>
-          <p className="text-xs text-emerald-700 mt-1">
-            Your SchoolPay platform access is fully active.
+          <h3 className="text-lg font-bold text-[#2A1B66]">Subscription Already Paid</h3>
+          <p className="text-[18px] md:text-[16px] text-[#46319B] mt-1">
+            Your SchoolPay platform access is active.
           </p>
           <div className="mt-4">
             <Button variant="secondary" size="sm" onClick={() => navigate('/admin/profile')}>
@@ -393,44 +388,47 @@ export const SubscriptionPaymentPage: React.FC = () => {
         size="md"
       >
         <div className="space-y-4 py-1">
-          <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3 rounded-lg flex items-start gap-2">
-            <span className="text-amber-600 font-bold text-sm">ℹ️</span>
+          <div className="bg-[#FFF0EB] border border-[#C2410C]/30 text-[#9A3412] text-[18px] md:text-[16px] p-3 rounded-lg flex items-start gap-2">
+            <span className="text-[#9A3412] font-bold text-lg">ℹ️</span>
             <div>
               <p className="font-semibold">Developer Sandbox Mode Active</p>
-              <p className="text-[11px] text-amber-800 mt-0.5">
-                Simulating {paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr'} payment
-                to SchoolPay corporate account. No actual money will be transferred.
+              <p className="text-[18px] md:text-[16px] text-[#9A3412] mt-0.5">
+                Simulating {methodLabel} payment to SchoolPay corporate account.
               </p>
             </div>
           </div>
 
-          <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-2 text-xs">
+          <div className="bg-[#F4F6F8] rounded-xl p-4 border border-[#E1E7EC] space-y-2 text-[18px] md:text-[16px]">
             <div className="flex justify-between">
-              <span className="text-gray-500">Transaction Ref:</span>
-              <span className="font-mono font-bold text-gray-900">{activeTxRef}</span>
+              <span className="text-[#4B4B53]">Transaction Ref:</span>
+              <span className="font-mono font-bold text-[#15151B]">{activeTxRef}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Invoice Amount:</span>
-              <span className="font-bold text-blue-600 text-sm">
+              <span className="text-[#4B4B53]">Invoice Amount:</span>
+              <span className="font-bold text-[#46319B]">
                 ETB {formatCurrency(subscription.amount)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Payment Destination:</span>
-              <span className="font-bold text-gray-800">SchoolPay Ethiopia Corp.</span>
+              <span className="text-[#4B4B53]">Payment Destination:</span>
+              <span className="font-bold text-[#15151B]">SchoolPay Ethiopia Corp.</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Channel:</span>
-              <span className="font-semibold text-gray-800">
-                {paymentMethod === 'TELEBIRR' ? 'Telebirr H5 Checkout' : 'CBE Birr QR'}
+              <span className="text-[#4B4B53]">Channel:</span>
+              <span className="font-semibold text-[#15151B]">
+                {paymentMethod === 'CHAPA'
+                  ? 'Chapa Hosted Checkout'
+                  : paymentMethod === 'TELEBIRR'
+                  ? 'Telebirr H5 Checkout'
+                  : 'CBE Birr QR'}
               </span>
             </div>
           </div>
 
           {pollingStatusText && (
             <div className="text-center py-2 space-y-2">
-              <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs font-semibold text-blue-700">{pollingStatusText}</p>
+              <div className="w-6 h-6 border-2 border-[#46319B] border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-[18px] md:text-[16px] font-semibold text-[#46319B]">{pollingStatusText}</p>
             </div>
           )}
 

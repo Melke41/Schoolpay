@@ -8,10 +8,10 @@ export const LanguageToggle = () => {
       <button
         type="button"
         onClick={() => setLanguage('en')}
-        className={`px-3 py-1 rounded-full text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer focus:outline-none ${
+        className={`px-3 py-1 rounded-full text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer focus:outline-none ${
           language === 'en'
             ? 'bg-white text-gray-900 shadow-xs'
-            : 'text-gray-500 [@media(hover:hover)]:hover:text-gray-900'
+            : 'text-[#4B4B53] [@media(hover:hover)]:hover:text-gray-900'
         }`}
       >
         EN
@@ -19,10 +19,10 @@ export const LanguageToggle = () => {
       <button
         type="button"
         onClick={() => setLanguage('am')}
-        className={`px-3 py-1 rounded-full text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer focus:outline-none ${
+        className={`px-3 py-1 rounded-full text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer focus:outline-none ${
           language === 'am'
             ? 'bg-white text-gray-900 shadow-xs'
-            : 'text-gray-500 [@media(hover:hover)]:hover:text-gray-900'
+            : 'text-[#4B4B53] [@media(hover:hover)]:hover:text-gray-900'
         }`}
       >
         አማ

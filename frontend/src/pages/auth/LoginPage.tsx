@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { loginAdmin, loginParent, registerParent } from '../../api/auth';
-import { Button, Input, SchoolPayLogo, Badge, AnimatedCounter, InteractiveTiltCard, FileTextIcon } from '../../components/common';
+import { Button, Input, SchoolPayLogo, AnimatedCounter, InteractiveTiltCard, FileTextIcon } from '../../components/common';
 import { validateEthiopianPhone, validateName } from '../../components/common/Input';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LanguageToggle } from '../../components/parent/LanguageToggle';
@@ -94,7 +94,7 @@ const PinInput = ({ label, value, onChange, disabled, error }: PinInputProps) =>
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-semibold text-slate-700">{label}</label>
+      <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B]">{label}</label>
       <div className="flex justify-center gap-3">
         {[0, 1, 2, 3].map((i) => (
           <input
@@ -110,13 +110,13 @@ const PinInput = ({ label, value, onChange, disabled, error }: PinInputProps) =>
             disabled={disabled}
             className={`w-14 h-14 text-center text-2xl font-bold rounded-xl border-[1.5px] ${
               error
-                ? 'border-red-500 ring-4 ring-red-500/10'
-                : 'border-slate-300 focus:border-[#0075E1] focus:ring-4 focus:ring-electric-500/15'
-            } outline-none transition-all duration-200 disabled:bg-slate-100 disabled:cursor-not-allowed`}
+                ? 'border-[#C2410C] ring-4 ring-[#C2410C]/10'
+                : 'border-[#E1E7EC] focus:border-[#46319B] focus:ring-4 focus:ring-[#46319B]/15'
+            } outline-none transition-all duration-200 disabled:bg-[#F4F6F8] disabled:cursor-not-allowed`}
           />
         ))}
       </div>
-      {error && <p className="text-xs text-red-600 text-center mt-1 font-medium">{error}</p>}
+      {error && <p className="text-[18px] md:text-[16px] text-[#9A3412] text-center mt-1 font-medium">{error}</p>}
     </div>
   );
 };
@@ -328,9 +328,9 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-pearl">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F4F6F8]">
       {/* LEFT PANEL: AUTH FORM */}
-      <div className="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-white border-r border-slate-200/80">
+      <div className="lg:col-span-6 xl:col-span-5 flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-white border-r border-[#E1E7EC]">
         {/* Top Bar with Logo & Language Toggle */}
         <div className="flex items-center justify-between pb-8">
           <Link to="/" className="focus:outline-none">
@@ -342,26 +342,26 @@ export const LoginPage: React.FC = () => {
         {/* Center: Auth Box */}
         <div className="w-full max-w-md mx-auto my-auto py-6">
           <div className="mb-8">
-            <h1 className="text-3xl font-extrabold text-navy-900 tracking-tight">
+            <h1 className="text-3xl font-medium font-['AvenirNextWorld-Medium',sans-serif] text-[#15151B] tracking-tight">
               {loginType === 'admin'
                 ? isAmharic ? 'የትምህርት ቤት አስተዳደር መግቢያ' : 'School Admin Sign In'
                 : isAmharic ? 'የወላጆች ፖርታል' : 'Parent Payment Portal'}
             </h1>
-            <p className="text-sm text-slate-500 mt-1.5">
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1.5">
               {loginType === 'admin'
                 ? isAmharic ? 'የተማሪዎችን ክፍያ፣ ደረሰኞችንና የሂሳብ ሪፖርት ያስተዳድሩ' : 'Manage student fees, receipts, and institutional reconciliation'
-                : isAmharic ? 'የተማሪዎን የትምህርት ክፍያ በቴሌብር ወይም በባንክ ይክፈሉ' : 'Review and pay school fees via Telebirr or CBE Birr'}
+                : isAmharic ? 'የተማሪዎን የትምህርት ክፍያ በቀላሉ ይክፈሉ' : 'Review and pay school fees online'}
             </p>
           </div>
 
           {/* Segmented Pill Role Switcher */}
-          <div className="bg-slate-100 p-1 rounded-full flex gap-1 mb-8">
+          <div className="bg-[#F4F6F8] p-1 rounded-full flex gap-1 mb-8">
             <button
               type="button"
-              className={`flex-1 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
+              className={`flex-1 py-2.5 rounded-full text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                 loginType === 'admin'
-                  ? 'bg-white text-navy-900 shadow-sm'
-                  : 'text-slate-600 [@media(hover:hover)]:hover:text-slate-900'
+                  ? 'bg-white text-[#15151B] shadow-sm'
+                  : 'text-[#4B4B53] [@media(hover:hover)]:hover:text-[#15151B]'
               }`}
               onClick={() => {
                 setLoginType('admin');
@@ -373,10 +373,10 @@ export const LoginPage: React.FC = () => {
             </button>
             <button
               type="button"
-              className={`flex-1 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
+              className={`flex-1 py-2.5 rounded-full text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] transition-[background-color,color,box-shadow,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                 loginType === 'parent'
-                  ? 'bg-white text-navy-900 shadow-sm'
-                  : 'text-slate-600 [@media(hover:hover)]:hover:text-slate-900'
+                  ? 'bg-white text-[#15151B] shadow-sm'
+                  : 'text-[#4B4B53] [@media(hover:hover)]:hover:text-[#15151B]'
               }`}
               onClick={() => {
                 setLoginType('parent');
@@ -392,10 +392,10 @@ export const LoginPage: React.FC = () => {
           {/* Error / Rate-Limit Alert */}
           {error && (
             <div
-              className={`mb-6 p-4 rounded-xl text-sm font-medium animate-in fade-in duration-200 ${
+              className={`mb-6 p-4 rounded-xl text-[18px] md:text-[16px] font-medium animate-in fade-in duration-200 ${
                 error.includes('Too many') || error.includes('temporarily locked')
-                  ? 'bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-2'
-                  : 'bg-red-50 text-red-700 border border-red-200'
+                  ? 'bg-[#FFF0EB] text-[#9A3412] border border-[#C2410C]/30 flex items-center gap-2'
+                  : 'bg-[#FFF0EB] text-[#9A3412] border border-[#C2410C]/30'
               }`}
             >
               {(error.includes('Too many') || error.includes('temporarily locked')) && (
@@ -437,14 +437,14 @@ export const LoginPage: React.FC = () => {
                   variant="orange"
                   size="lg"
                   loading={isLoading}
-                  className="w-full justify-center text-base font-bold shadow-btn-orange rounded-full"
+                  className="w-full justify-center bg-[#C2410C] hover:bg-[#9A2B00] text-white text-[18px] md:text-[16px] font-bold shadow-btn-orange rounded-full"
                 >
                   {isAmharic ? 'ግባ' : 'Sign In'}
                 </Button>
               </div>
 
               <div className="text-center pt-4 border-t border-slate-100">
-                <p className="text-sm text-slate-500">
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
                   {isAmharic ? 'አዲስ ትምህርት ቤት ነዎት?' : 'New school?'}{' '}
                   <button
                     type="button"
@@ -484,14 +484,14 @@ export const LoginPage: React.FC = () => {
                   variant="orange"
                   size="lg"
                   loading={isLoading}
-                  className="w-full justify-center text-base font-bold shadow-btn-orange rounded-full"
+                  className="w-full justify-center bg-[#C2410C] hover:bg-[#9A2B00] text-white text-[18px] md:text-[16px] font-bold shadow-btn-orange rounded-full"
                 >
                   {t('login')}
                 </Button>
               </div>
 
               <div className="text-center pt-4 border-t border-slate-100">
-                <p className="text-sm text-slate-500">
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
                   {isAmharic ? 'መለያ የለዎትም?' : "Don't have an account?"}{' '}
                   <button
                     type="button"
@@ -552,14 +552,14 @@ export const LoginPage: React.FC = () => {
                   variant="orange"
                   size="lg"
                   loading={isLoading}
-                  className="w-full justify-center text-base font-bold shadow-btn-orange rounded-full"
+                  className="w-full justify-center bg-[#C2410C] hover:bg-[#9A2B00] text-white text-[18px] md:text-[16px] font-bold shadow-btn-orange rounded-full"
                 >
                   {t('createAccount')}
                 </Button>
               </div>
 
               <div className="text-center pt-4 border-t border-slate-100">
-                <p className="text-sm text-slate-500">
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
                   {t('alreadyHaveAccount')}{' '}
                   <button
                     type="button"
@@ -579,8 +579,8 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="pt-8 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-          <Link to="/" className="hover:text-slate-600">
+        <div className="pt-8 border-t border-slate-100 flex items-center justify-between text-[18px] md:text-[16px] text-[#4B4B53]">
+          <Link to="/" className="hover:text-[#15151B]">
             ← {isAmharic ? 'ወደ መነሻ ገጽ ተመለስ' : 'Back to Home'}
           </Link>
           <span>100% Tenant Isolated</span>
@@ -588,15 +588,15 @@ export const LoginPage: React.FC = () => {
       </div>
 
       {/* RIGHT PANEL: DYNAMIC FINTECH SHOWCASE (DESKTOP) */}
-      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 bg-gradient-to-br from-[#715CC6] via-[#5C42B3] to-[#46319B] p-12 lg:p-16 text-white flex-col justify-between relative overflow-hidden">
+      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 bg-gradient-to-br from-[#46319B] via-[#382580] to-[#2A1B66] p-12 lg:p-16 text-white flex-col justify-between relative overflow-hidden">
         {/* Living Drifting Aurora Glow Orbs */}
-        <div className="absolute top-1/4 right-1/4 w-[420px] h-[420px] bg-[#FF4800]/20 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
-        <div className="absolute bottom-1/4 left-1/4 w-[420px] h-[420px] bg-[#0092F4]/20 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
+        <div className="absolute top-1/4 right-1/4 w-[420px] h-[420px] bg-[#C2410C]/20 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
+        <div className="absolute bottom-1/4 left-1/4 w-[420px] h-[420px] bg-[#F3F2F9]/15 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
 
         {/* Top Header Badge */}
         <div className="flex justify-end relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-[#20DC86] animate-pulse"></span>
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#2A1B66] border border-white/25 text-[18px] md:text-[16px] font-semibold text-white">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#FFF0EB] animate-pulse"></span>
             <span>256-Bit JWT & HttpOnly Cookie Protection</span>
           </div>
         </div>
@@ -609,52 +609,44 @@ export const LoginPage: React.FC = () => {
           {loginType === 'admin' ? (
             <>
               <div className="space-y-4">
-                <Badge variant="orange" size="md">
+                <span className="inline-block px-3.5 py-1 rounded-full bg-[#2A1B66] text-white font-bold text-[18px] md:text-[16px]">
                   ENTERPRISE SCHOOL LEDGER
-                </Badge>
-                <h2 className="text-3xl xl:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                </span>
+                <h2 className="text-3xl xl:text-4xl font-medium font-['AvenirNextWorld-Medium',sans-serif] text-white tracking-tight leading-tight">
                   Real-Time School Collections & Automated Reconciliation.
                 </h2>
-                <p className="text-purple-100/90 text-base leading-relaxed">
-                  Track tuition and bus payments across every grade. Send instant SMS reminders via Africa's Talking, manage Ethiopian academic billing periods, and export official director reports.
+                <p className="text-[#F3F2F9] text-[18px] md:text-[16px] leading-relaxed">
+                  Track tuition and bus payments across every grade, send instant SMS reminders, and export official director reports.
                 </p>
               </div>
 
               {/* Showcase Cards with Interactive Tilt */}
               <div className="space-y-4">
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="bg-white/15 border border-white/25 rounded-2xl p-4 shadow-floating text-white backdrop-blur-md">
+                  <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold text-white">Monthly Collection Hub</span>
-                      <span className="text-xs font-bold text-[#20DC86]">
+                      <span className="text-[18px] md:text-[16px] font-bold text-white">Monthly Collection Hub</span>
+                      <span className="text-[18px] md:text-[16px] font-bold text-[#FFF0EB]">
                         <AnimatedCounter value={94.8} suffix="% Collected" decimals={1} />
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between">
                       <span className="text-2xl font-bold fintech-num text-white">
-                        <AnimatedCounter value={184200} prefix="ETB " decimals={2} />
+                        482 Active Students
                       </span>
-                      <span className="text-xs text-white/80">482 Active Students</span>
-                    </div>
-                    <div className="w-full bg-white/25 rounded-full h-1.5 mt-3 overflow-hidden">
-                      <div className="bg-gradient-to-r from-[#FF4800] via-[#DA54D8] to-[#0092F4] h-1.5 rounded-full w-[94.8%] transition-all duration-1000"></div>
+                      <span className="text-[18px] md:text-[16px] text-white">Automated Ledger</span>
                     </div>
                   </div>
                 </InteractiveTiltCard>
 
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="bg-white/15 border border-white/25 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-cbe text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                        CBE
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-white">CBE Birr Influx Reconciled</p>
-                        <p className="text-[11px] text-white/80">Automated match via webhook</p>
-                      </div>
+                  <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white flex items-center justify-between">
+                    <div>
+                      <p className="text-[18px] md:text-[16px] font-bold text-white">Digital Settlement Reconciled</p>
+                      <p className="text-[18px] md:text-[16px] text-white">Automated match via webhook</p>
                     </div>
-                    <span className="text-sm font-bold text-[#20DC86] fintech-num">
-                      <AnimatedCounter value={142500} prefix="+ ETB " decimals={0} />
+                    <span className="text-[18px] md:text-[16px] font-bold text-[#FFF0EB] fintech-num">
+                      100% Verified
                     </span>
                   </div>
                 </InteractiveTiltCard>
@@ -663,49 +655,41 @@ export const LoginPage: React.FC = () => {
           ) : (
             <>
               <div className="space-y-4">
-                <Badge variant="orange" size="md">
+                <span className="inline-block px-3.5 py-1 rounded-full bg-[#2A1B66] text-white font-bold text-[18px] md:text-[16px]">
                   FRICTIONLESS PARENT EXPERIENCE
-                </Badge>
-                <h2 className="text-3xl xl:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                </span>
+                <h2 className="text-3xl xl:text-4xl font-medium font-['AvenirNextWorld-Medium',sans-serif] text-white tracking-tight leading-tight">
                   Instant School Payments for Ethiopian Parents.
                 </h2>
-                <p className="text-purple-100/90 text-base leading-relaxed">
-                  Pay your children's tuition and transport fees directly from your phone using Telebirr or CBE Birr. Download official digital PDF receipts anytime, anywhere.
+                <p className="text-[#F3F2F9] text-[18px] md:text-[16px] leading-relaxed">
+                  Pay your children's tuition and transport fees directly from your phone and download official digital receipts anytime.
                 </p>
               </div>
 
               {/* Parent Showcase Cards with Interactive Tilt */}
               <div className="space-y-4">
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="bg-white/15 border border-white/25 rounded-2xl p-4 shadow-floating text-white backdrop-blur-md">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-xl bg-telebirr text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                        tb
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold text-white">Telebirr 1-Tap Pay</p>
-                        <p className="text-[11px] text-white/80">Zero standing in bank branch queues</p>
-                      </div>
-                    </div>
-                    <div className="bg-black/25 p-3 rounded-xl border border-white/20 flex items-center justify-between text-xs">
+                  <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white space-y-3">
+                    <p className="text-[18px] md:text-[16px] font-bold text-white">1-Tap Digital Fee Checkout</p>
+                    <div className="bg-[#15151B]/40 p-3.5 rounded-xl border border-white/20 flex items-center justify-between text-[18px] md:text-[16px]">
                       <span className="text-white font-medium">Abebe Kebede • Grade 5</span>
-                      <span className="font-bold text-[#20DC86] fintech-num">ETB 450.00 PAID ✓</span>
+                      <span className="font-bold text-[#FFF0EB] fintech-num">PAID ✓</span>
                     </div>
                   </div>
                 </InteractiveTiltCard>
 
                 <InteractiveTiltCard maxTilt={4}>
-                  <div className="bg-white/15 border border-white/25 rounded-2xl p-4 shadow-floating text-white flex items-center justify-between backdrop-blur-md">
+                  <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-white/25 text-white flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-xl bg-[#382580] text-white flex items-center justify-center">
                         <FileTextIcon className="w-5 h-5 text-white" />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-white">Instant Official SP- Receipt</p>
-                        <p className="text-[11px] text-white/80">Valid proof of school payment</p>
+                        <p className="text-[18px] md:text-[16px] font-bold text-white">Instant Official Receipt</p>
+                        <p className="text-[18px] md:text-[16px] text-white">Valid proof of payment</p>
                       </div>
                     </div>
-                    <span className="text-xs font-mono bg-black/30 px-2.5 py-1 rounded-md text-white font-semibold">
+                    <span className="text-[18px] md:text-[16px] font-mono bg-black/30 px-3 py-1 rounded-md text-white font-semibold">
                       SP-2017-004291
                     </span>
                   </div>
@@ -716,7 +700,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Bottom Micro Trust Indicators */}
-        <div className="relative z-10 pt-8 border-t border-white/20 flex items-center justify-between text-xs text-purple-200">
+        <div className="relative z-10 pt-8 border-t border-white/20 flex items-center justify-between text-[18px] md:text-[16px] text-white">
           <span>Supported across all 13 Ethiopian regions</span>
           <span>© {new Date().getFullYear()} SchoolPay</span>
         </div>

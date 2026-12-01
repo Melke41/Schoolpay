@@ -48,8 +48,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       onChange?.(e);
     };
 
+    const feedbackId = inputId && (error || hint) ? `${inputId}-feedback` : undefined;
+
     const baseInputStyles =
-      'w-full bg-white text-slate-900 text-sm outline-none transition-[border-color,box-shadow,color,background-color] duration-150 ease-out placeholder:text-slate-400';
+      'w-full bg-white text-slate-900 text-[18px] md:text-[16px] outline-none transition-[border-color,box-shadow,color,background-color] duration-150 ease-out placeholder:text-[18px] md:placeholder:text-[16px] placeholder:text-slate-600';
 
     const stateStyles = error
       ? 'border-[1.5px] border-red-500 focus:border-red-500 focus:ring-4 focus:ring-red-500/15'
@@ -70,23 +72,25 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               onFocus={handleFocus}
               onBlur={handleBlur}
               placeholder={isFloating ? placeholder : ' '}
-              className={`${baseInputStyles} h-[46px] rounded-[10px] px-3.5 pt-4 pb-1 text-sm ${stateStyles} ${className}`}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={feedbackId}
+              className={`${baseInputStyles} h-[52px] md:h-[48px] rounded-[10px] px-3.5 py-2.5 ${stateStyles} ${className}`}
               {...props}
             />
             <label
               htmlFor={inputId}
-              className={`absolute left-3.5 transition-[top,font-size,color] duration-150 ease-out pointer-events-none ${
+              className={`absolute left-3 transition-[top,transform,font-size,color] duration-150 ease-out pointer-events-none text-[18px] md:text-[16px] ${
                 isFloating
-                  ? 'top-1.5 text-[10px] font-semibold ' +
-                    (error ? 'text-red-600' : isFocused ? 'text-[#46319B]' : 'text-slate-500')
-                  : 'top-3 text-sm text-slate-400'
+                  ? '-top-3 bg-white px-1.5 font-semibold ' +
+                    (error ? 'text-red-600' : isFocused ? 'text-[#46319B]' : 'text-slate-600')
+                  : 'top-1/2 -translate-y-1/2 px-0.5 text-slate-600'
               }`}
             >
               {label}
             </label>
           </div>
-          {error && <p className="text-red-600 text-xs mt-1.5 font-medium transition-opacity duration-150" style={{ animation: 'modal-backdrop-in 150ms ease-out' }}>{error}</p>}
-          {hint && !error && <p className="text-slate-500 text-xs mt-1.5">{hint}</p>}
+          {error && <p id={feedbackId} className="text-red-600 text-[18px] md:text-[16px] mt-1.5 font-medium transition-opacity duration-150" style={{ animation: 'modal-backdrop-in 150ms ease-out' }}>{error}</p>}
+          {hint && !error && <p id={feedbackId} className="text-slate-600 text-[18px] md:text-[16px] mt-1.5">{hint}</p>}
         </div>
       );
     }
@@ -94,7 +98,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-semibold text-slate-700 mb-1.5">
+          <label htmlFor={inputId} className="block text-[18px] md:text-[16px] font-semibold text-slate-700 mb-1.5">
             {label}
           </label>
         )}
@@ -107,11 +111,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           onFocus={handleFocus}
           onBlur={handleBlur}
           placeholder={placeholder}
-          className={`${baseInputStyles} h-[46px] rounded-[10px] px-3.5 py-2.5 ${stateStyles} ${className}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={feedbackId}
+          className={`${baseInputStyles} h-[52px] md:h-[48px] rounded-[10px] px-3.5 py-2.5 ${stateStyles} ${className}`}
           {...props}
         />
-        {error && <p className="text-red-600 text-xs mt-1.5 font-medium transition-opacity duration-150" style={{ animation: 'modal-backdrop-in 150ms ease-out' }}>{error}</p>}
-        {hint && !error && <p className="text-slate-500 text-xs mt-1.5">{hint}</p>}
+        {error && <p id={feedbackId} className="text-red-600 text-[18px] md:text-[16px] mt-1.5 font-medium transition-opacity duration-150" style={{ animation: 'modal-backdrop-in 150ms ease-out' }}>{error}</p>}
+        {hint && !error && <p id={feedbackId} className="text-slate-600 text-[18px] md:text-[16px] mt-1.5">{hint}</p>}
       </div>
     );
   }
@@ -123,7 +129,7 @@ export const validateEthiopianPhone = (
   phone: string
 ): string | undefined => {
   if (!phone) return 'Phone number is required';
-  const cleaned = phone.replace(/[\s\-]/g, '');
+  const cleaned = phone.replace(/[\s-]/g, '');
   if (!/^(\+251|251|0)[79]\d{8}$/.test(cleaned)) {
     return 'Invalid phone. Use format: 09XXXXXXXX or 07XXXXXXXX';
   }

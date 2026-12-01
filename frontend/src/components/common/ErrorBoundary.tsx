@@ -49,8 +49,8 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex items-center justify-center p-6 min-h-[300px]">
           <Card className="max-w-md w-full text-center border-amber-200 bg-amber-50/40" padding="lg">
             <div className="text-4xl mb-3 select-none">⚠️</div>
-            <h2 className="text-lg font-bold text-gray-900 mb-2">Something went wrong</h2>
-            <p className="text-sm text-gray-600 mb-6">
+            <h2 className="text-[20px] md:text-[18px] font-bold text-gray-900 mb-2">Something went wrong</h2>
+            <p className="text-[18px] md:text-[16px] text-gray-600 mb-6">
               This section could not be loaded. Please try again or return to the dashboard.
             </p>
             <div className="flex items-center justify-center gap-3">

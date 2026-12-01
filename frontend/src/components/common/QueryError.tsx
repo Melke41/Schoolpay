@@ -14,19 +14,24 @@ export const QueryError: React.FC<QueryErrorProps> = ({
   className = '',
 }) => {
   return (
-    <Card className={`border-rose-200 bg-rose-50/50 p-6 ${className}`} padding="none">
+    <Card className={`border-[#C2410C]/30 bg-[#FFF0EB] p-6 ${className}`} padding="none">
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5">
-        <div className="flex items-center gap-3 text-rose-800">
-          <svg className="w-6 h-6 shrink-0 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="flex items-center gap-3 text-[#9A3412]">
+          <svg className="w-6 h-6 shrink-0 text-[#C2410C]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <div>
-            <h4 className="text-sm font-semibold text-rose-900">Error Loading Data</h4>
-            <p className="text-xs text-rose-700 mt-0.5">{message}</p>
+            <h4 className="text-[20px] md:text-[18px] font-semibold text-[#15151B]">Error Loading Data</h4>
+            <p className="text-[18px] md:text-[16px] text-[#9A3412] mt-0.5">{message}</p>
           </div>
         </div>
         {onRetry && (
-          <Button variant="danger" size="sm" onClick={onRetry} className="shrink-0">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={onRetry}
+            className="shrink-0 bg-[#C2410C] hover:bg-[#9A2B00] text-white border-transparent"
+          >
             Retry
           </Button>
         )}

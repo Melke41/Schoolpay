@@ -97,92 +97,92 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} size="md" title={t('receipt')}>
       <div className="space-y-4 max-h-[75vh] overflow-y-auto px-0.5 scrollbar-thin">
         {copiedToast && (
-          <div className="p-2 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg text-center font-medium animate-fade-in">
+          <div className="p-2.5 bg-[#F3F2F9] border border-[#46319B]/20 text-[#46319B] text-[18px] md:text-[16px] rounded-lg text-center font-medium animate-fade-in">
             ✓ Receipt summary copied to clipboard!
           </div>
         )}
 
         {/* Paper Receipt Card */}
-        <div className="bg-white rounded-2xl border-2 border-dashed border-gray-200 p-5 shadow-xs relative">
+        <div className="bg-white rounded-2xl border-2 border-dashed border-[#E1E7EC] p-5 shadow-xs relative">
           {/* Top Stamp / Header */}
-          <div className="text-center pb-3 border-b border-gray-100">
-            <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-50 text-blue-600 font-black text-sm mb-1.5 shadow-xs">
+          <div className="text-center pb-3 border-b border-[#E1E7EC]">
+            <div className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#F3F2F9] text-[#46319B] font-black text-[18px] md:text-[16px] mb-1.5 shadow-xs">
               SP
             </div>
-            <h3 className="font-extrabold text-gray-900 text-base tracking-tight">{t('receipt')}</h3>
-            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mt-0.5">
+            <h3 className="font-extrabold text-[#15151B] text-xl tracking-tight">{t('receipt')}</h3>
+            <p className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase tracking-wider mt-0.5">
               Official Digital Receipt
             </p>
           </div>
 
           {/* Receipt Meta */}
-          <div className="py-2.5 border-b border-gray-100 flex items-center justify-between text-xs">
+          <div className="py-3 border-b border-gray-100 flex items-center justify-between gap-2 text-[18px] md:text-[16px]">
             <div>
-              <span className="text-[10px] text-gray-400 uppercase font-bold block">{t('receiptNumber')}</span>
-              <span className="font-mono font-bold text-gray-800">{receiptNumber}</span>
+              <span className="text-[18px] md:text-[16px] text-[#4B4B53] uppercase font-bold block">{t('receiptNumber')}</span>
+              <span className="font-mono font-bold text-gray-900">{receiptNumber}</span>
             </div>
             <div className="text-right">
-              <span className="text-[10px] text-gray-400 uppercase font-bold block">Date & Time</span>
-              <span className="text-gray-600 font-medium">{formattedDate}</span>
+              <span className="text-[18px] md:text-[16px] text-[#4B4B53] uppercase font-bold block">Date & Time</span>
+              <span className="text-[#4B4B53] font-medium">{formattedDate}</span>
             </div>
           </div>
 
           {/* School Details */}
-          <div className="py-2.5 border-b border-gray-100 text-xs">
-            <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider block mb-0.5">
+          <div className="py-3 border-b border-gray-100 text-[18px] md:text-[16px]">
+            <span className="text-[18px] md:text-[16px] text-[#4B4B53] uppercase font-bold tracking-wider block mb-0.5">
               {t('school')}
             </span>
-            <p className="font-bold text-gray-900 text-sm">{payment.schoolName || 'Rift Valley Academy'}</p>
-            <p className="text-[11px] text-gray-500">Ethiopia</p>
+            <p className="font-bold text-gray-900 text-[18px] md:text-[16px]">{payment.schoolName || 'Rift Valley Academy'}</p>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53]">Ethiopia</p>
           </div>
 
           {/* Student Details */}
-          <div className="py-2.5 border-b border-gray-100 text-xs">
-            <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider block mb-0.5">
+          <div className="py-3 border-b border-gray-100 text-[18px] md:text-[16px]">
+            <span className="text-[18px] md:text-[16px] text-[#4B4B53] uppercase font-bold tracking-wider block mb-0.5">
               {t('student')}
             </span>
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-gray-900 text-sm">{payment.studentName}</span>
-              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-gray-100 text-gray-700">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-gray-900 text-[18px] md:text-[16px]">{payment.studentName}</span>
+              <span className="px-2.5 py-0.5 rounded text-[18px] md:text-[16px] font-semibold bg-gray-100 text-gray-800">
                 {payment.studentGrade}
               </span>
             </div>
             {payment.parentName && (
-              <p className="text-[11px] text-gray-500 mt-0.5">{t('parent')}: {payment.parentName}</p>
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">{t('parent')}: {payment.parentName}</p>
             )}
           </div>
 
           {/* Payment Item Details */}
-          <div className="py-2.5 border-b border-gray-100 space-y-1.5 text-xs">
-            <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider block mb-1">
+          <div className="py-3 border-b border-gray-100 space-y-2 text-[18px] md:text-[16px]">
+            <span className="text-[18px] md:text-[16px] text-[#4B4B53] uppercase font-bold tracking-wider block mb-1">
               Payment Breakdown
             </span>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B4B53]">
               <span>Fee Type:</span>
               <span className="font-semibold text-gray-900">{payment.feeTypeName}</span>
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B4B53]">
               <span>{t('feePeriod')}:</span>
               <span className="font-semibold text-gray-900">{period}</span>
             </div>
-            <div className="flex justify-between items-center text-gray-600">
+            <div className="flex justify-between items-center text-[#4B4B53]">
               <span>Method:</span>
               <PaymentMethodBadge method={payment.paymentMethod} />
             </div>
-            <div className="flex justify-between items-center text-gray-600">
+            <div className="flex justify-between items-center text-[#4B4B53]">
               <span>Reference:</span>
-              <span className="font-mono text-[11px] text-gray-700">{payment.txRef || 'CASH'}</span>
+              <span className="font-mono text-[18px] md:text-[16px] text-gray-800">{payment.txRef || 'CASH'}</span>
             </div>
 
             {/* Principal Amount */}
-            <div className="flex justify-between text-gray-600 pt-1 border-t border-gray-100">
+            <div className="flex justify-between text-[#4B4B53] pt-2 border-t border-gray-100">
               <span>Principal Amount:</span>
               <span className="font-semibold text-gray-900">ETB {formatCurrency(payment.amount)}</span>
             </div>
 
             {/* Early-Payment Discount */}
             {payment.earlyDiscountAmount != null && payment.earlyDiscountAmount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-medium">
+              <div className="flex justify-between items-center text-[22px] md:text-[20px] font-bold text-[#46319B]">
                 <span>{t('earlyDiscount')}:</span>
                 <span>-ETB {formatCurrency(payment.earlyDiscountAmount)}</span>
               </div>
@@ -190,7 +190,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
 
             {/* Platform Processing Fee (Only when added to parent) */}
             {payment.platformFeeAmount != null && payment.platformFeeAmount > 0 && payment.feeModeSnapshot === 'ADDED_TO_PARENT' && (
-              <div className="flex justify-between text-blue-700 font-medium">
+              <div className="flex justify-between text-[#4B4B53] font-medium">
                 <span>{t('platformFee')}:</span>
                 <span>+ETB {formatCurrency(payment.platformFeeAmount)}</span>
               </div>
@@ -198,34 +198,34 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
           </div>
 
           {/* Amount Paid Callout */}
-          <div className="mt-3 p-3 bg-emerald-50/80 rounded-xl border border-emerald-200 flex items-center justify-between">
+          <div className="mt-3 p-3 bg-[#F3F2F9] rounded-xl border border-[#46319B]/20 flex items-center justify-between">
             <div>
-              <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block">
+              <span className="text-[18px] md:text-[16px] font-bold text-[#2A1B66] uppercase tracking-wider block">
                 {t('grossAmount')}
               </span>
-              <span className="text-base font-extrabold text-emerald-700">
+              <span className="text-xl font-extrabold text-[#46319B]">
                 ETB {formatCurrency(payment.grossAmount != null ? payment.grossAmount : payment.amount)}
               </span>
             </div>
-            <span className="px-2 py-1 bg-emerald-600 text-white text-[10px] font-extrabold uppercase rounded-md tracking-wider">
+            <span className="px-2.5 py-1 bg-[#46319B] text-white text-[18px] md:text-[16px] font-extrabold uppercase rounded-md tracking-wider">
               PAID ✓
             </span>
           </div>
 
           {/* Digital Delivery Status Badge */}
-          <div className="mt-2.5 px-3 py-1.5 bg-blue-50/70 rounded-lg border border-blue-100 flex items-center justify-between text-[11px] text-blue-800">
+          <div className="mt-2.5 px-3 py-2 bg-[#F4F6F8] rounded-lg border border-[#E1E7EC] flex items-center justify-between text-[18px] md:text-[16px] text-[#15151B]">
             <span className="flex items-center gap-1.5">
-              <svg className="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-[#46319B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
-              <span>Digital Receipt Delivered to Email</span>
+              <span>Digital Receipt Delivered</span>
             </span>
-            <span className="font-semibold text-[10px] text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">Verified</span>
+            <span className="font-semibold text-[18px] md:text-[16px] text-[#46319B] bg-[#F3F2F9] px-2 py-0.5 rounded">Verified</span>
           </div>
 
           {/* Footer Branding */}
-          <div className="text-center pt-4 text-[10px] text-gray-400 font-medium">
-            Powered by SchoolPay · Secure Ethiopian School Payment System
+          <div className="text-center pt-4 text-[18px] md:text-[16px] text-[#4B4B53] font-medium">
+            Powered by SchoolPay
           </div>
         </div>
 
@@ -234,7 +234,7 @@ export const ReceiptViewer: React.FC<ReceiptViewerProps> = ({
           <Button
             variant="primary"
             size="md"
-            className="w-full justify-center bg-blue-600 hover:bg-blue-700"
+            className="w-full justify-center bg-[#46319B] hover:bg-[#382580] text-white transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none"
             onClick={handleDownload}
             loading={downloading}
             disabled={downloading}

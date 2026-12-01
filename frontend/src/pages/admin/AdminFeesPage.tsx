@@ -77,7 +77,7 @@ export const AdminFeesPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Fee Structure</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Configure tuition, bus, and activity fees for your school</p>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">Configure tuition, bus, and activity fees</p>
         </div>
         <div>
           <Button variant="primary" size="md" onClick={openCreate}>
@@ -114,8 +114,8 @@ export const AdminFeesPage = () => {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-gray-600 min-w-[650px]">
-                <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200">
+              <table className="w-full text-left text-[18px] md:text-[16px] text-[#4B4B53] min-w-[650px]">
+                <thead className="bg-gray-50 text-gray-800 font-semibold border-b border-gray-200">
                   <tr>
                     <th className="py-3 px-4">Name</th>
                     <th className="py-3 px-4">Amount</th>
@@ -150,7 +150,7 @@ export const AdminFeesPage = () => {
                             size="sm"
                             onClick={() => deactivateMut.mutate(f.id)}
                             disabled={deactivateMut.isPending}
-                            className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                            className="text-[#9A3412] hover:text-[#C2410C] hover:bg-[#FFF0EB]"
                           >
                             Deactivate
                           </Button>
@@ -160,7 +160,7 @@ export const AdminFeesPage = () => {
                             size="sm"
                             onClick={() => reactivateMut.mutate(f.id)}
                             disabled={reactivateMut.isPending}
-                            className="text-green-600 hover:text-green-800 hover:bg-green-50"
+                            className="text-[#46319B] hover:text-[#2A1B66] hover:bg-[#F3F2F9]"
                           >
                             Reactivate
                           </Button>
@@ -204,10 +204,10 @@ export const AdminFeesPage = () => {
           />
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Fee Category</label>
+            <label className="block text-[18px] md:text-[16px] font-medium text-gray-700 mb-1">Fee Category</label>
             <select
               {...register('type', { required: true })}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+              className="w-full border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] focus:ring-2 focus:ring-[#46319B] focus:border-[#46319B] outline-none transition-colors"
               defaultValue="TUITION"
             >
               <option value="TUITION">TUITION</option>

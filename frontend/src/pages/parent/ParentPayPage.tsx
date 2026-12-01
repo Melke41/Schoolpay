@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getParentDashboard, getParentStudentFeeStatus } from '../../api/parent';
 import {
@@ -423,13 +423,12 @@ export const ParentPayPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between pt-1">
         <div>
-          <h1 className="text-lg font-bold text-gray-900 tracking-tight">Pay School Fees</h1>
-          <p className="text-xs text-gray-500">Secure digital payment via mobile money</p>
+          <h1 className="text-2xl md:text-xl font-bold text-gray-900 tracking-tight">Pay School Fees</h1>
         </div>
         <button
           type="button"
           onClick={() => navigate('/parent/home')}
-          className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
+          className="text-[18px] md:text-[16px] font-semibold text-[#46319B] hover:text-[#382580] flex items-center gap-1 cursor-pointer transition-[transform,color] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none"
         >
           ← Home
         </button>
@@ -439,9 +438,9 @@ export const ParentPayPage: React.FC = () => {
       {(clientConfig.maintenanceBanner ?? '').trim().length > 0 && (
         <div
           role="status"
-          className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-900"
+          className="flex items-start gap-2.5 rounded-xl border border-[#C2410C]/25 bg-[#FFF0EB] px-3.5 py-3 text-[18px] md:text-[16px] text-[#9A3412]"
         >
-          <span className="shrink-0 text-sm leading-none mt-0.5" aria-hidden="true">
+          <span className="shrink-0 text-[18px] md:text-[16px] leading-none mt-0.5" aria-hidden="true">
             ℹ️
           </span>
           <p className="font-medium leading-relaxed">{clientConfig.maintenanceBanner}</p>
@@ -451,7 +450,7 @@ export const ParentPayPage: React.FC = () => {
       {/* Student Selector */}
       {students.length > 1 && (
         <div>
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-2">
+          <label className="text-[18px] md:text-[16px] font-bold text-[#4B4B53] uppercase tracking-wider block mb-2">
             Select Child
           </label>
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
@@ -462,14 +461,14 @@ export const ParentPayPage: React.FC = () => {
                 onClick={() => {
                   setSelectedStudentId(student.studentId);
                 }}
-                className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer text-left border ${
+                className={`px-3.5 py-2.5 rounded-xl text-[18px] md:text-[16px] font-medium whitespace-nowrap transition cursor-pointer text-left border ${
                   selectedStudentId === student.studentId
                     ? 'border-[#46319B] bg-[#F3F2F9] text-[#46319B] font-bold shadow-xs'
-                    : 'border-[#E1E7EC] bg-white text-gray-700 hover:bg-[#F3F2F9]'
+                    : 'border-[#E1E7EC] bg-white text-gray-800 hover:bg-[#F3F2F9]'
                 }`}
               >
                 <div>{student.studentName}</div>
-                <div className="text-[10px] text-gray-400 font-normal">{student.grade}</div>
+                <div className="text-[18px] md:text-[16px] text-[#4B4B53] font-normal">{student.grade}</div>
               </button>
             ))}
           </div>
@@ -478,12 +477,12 @@ export const ParentPayPage: React.FC = () => {
 
       {/* Fees List */}
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+        <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
+          <label className="text-[18px] md:text-[16px] font-bold text-[#4B4B53] uppercase tracking-wider">
             {t('selectFee')} ({feeStatus?.currentMonthName} {feeStatus?.currentYear})
           </label>
           {selectedStudent && (
-            <span className="text-[11px] text-gray-500">
+            <span className="text-[18px] md:text-[16px] text-[#4B4B53]">
               {selectedStudent.studentName} · {selectedStudent.grade}
             </span>
           )}
@@ -495,12 +494,12 @@ export const ParentPayPage: React.FC = () => {
             <Skeleton variant="card" height="h-16" />
           </div>
         ) : unpaidFees.length === 0 ? (
-          <Card className="border-gray-200 text-center py-6" padding="md">
-            <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-2 text-lg">
+          <Card className="border-[#E1E7EC] text-center py-6" padding="md">
+            <div className="w-12 h-12 bg-[#F3F2F9] text-[#46319B] rounded-full flex items-center justify-center mx-auto mb-2 text-xl">
               ✓
             </div>
-            <p className="text-sm font-bold text-gray-900">{t('allPaid')}</p>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-lg font-bold text-gray-900">{t('allPaid')}</p>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
               There are no outstanding fees for {selectedStudent?.studentName} in {feeStatus?.currentMonthName}.
             </p>
             <Button
@@ -523,7 +522,7 @@ export const ParentPayPage: React.FC = () => {
                     : 'border-[#E1E7EC] hover:border-[#CBD5E1]'
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <input
                       type="radio"
@@ -535,14 +534,14 @@ export const ParentPayPage: React.FC = () => {
                       className="w-4 h-4 text-[#46319B] focus:ring-[#46319B]"
                     />
                     <div>
-                      <p className="text-xs font-bold text-[#15151B]">{fee.feeTypeName}</p>
-                      <span className="text-[10px] uppercase font-semibold text-gray-400">
+                      <p className="text-[18px] md:text-[16px] font-bold text-[#15151B]">{fee.feeTypeName}</p>
+                      <span className="text-[18px] md:text-[16px] uppercase font-semibold text-[#4B4B53]">
                         {fee.feeTypeCategory} · {fee.academicYear}
                       </span>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-extrabold text-[#15151B]">
+                    <p className="text-[18px] md:text-[16px] font-extrabold text-[#15151B]">
                       ETB {formatCurrency(fee.amount)}
                     </p>
                     <Badge variant="error">{t('unpaid')}</Badge>
@@ -555,18 +554,19 @@ export const ParentPayPage: React.FC = () => {
       </div>
 
       {/* Payment Method Selector */}
-      {unpaidFees.length > 0 && (() => {
-        const disabledRails = [
-          !chapaEnabled && 'Chapa',
-          !telebirrEnabled && (language === 'am' ? 'ቴሌብር (Telebirr Direct)' : 'Telebirr Direct'),
-          !cbeEnabled && (language === 'am' ? 'CBE ብር (CBE Birr Direct)' : 'CBE Birr Direct'),
-        ].filter(Boolean) as string[];
-
-        return (
+      {unpaidFees.length > 0 && (
           <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
-              {t('paymentMethod')}
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[18px] md:text-[16px] font-bold text-[#4B4B53] uppercase tracking-wider">
+                {t('paymentMethod')}
+              </label>
+              <Link
+                to="/plans"
+                className="text-[18px] md:text-[16px] font-semibold text-[#46319B] hover:underline"
+              >
+                Payment details →
+              </Link>
+            </div>
 
             {/* Primary Active Rail: Chapa Hosted Checkout */}
             <button
@@ -580,39 +580,34 @@ export const ParentPayPage: React.FC = () => {
               }}
               className={`w-full mb-3 p-4 rounded-2xl border-2 flex items-center justify-between gap-3 transition-[transform,background-color,border-color,box-shadow,opacity] duration-150 ease-out enabled:active:scale-[0.98] motion-reduce:transform-none ${
                 !chapaEnabled
-                  ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                  ? 'border-[#E1E7EC] bg-[#F4F6F8] opacity-60 cursor-not-allowed'
                   : paymentMethod === 'CHAPA'
-                    ? 'border-emerald-600 bg-emerald-50/70 ring-4 ring-emerald-500/15 shadow-card cursor-pointer'
-                    : 'border-slate-200 bg-white [@media(hover:hover)]:hover:bg-slate-50 cursor-pointer'
+                    ? 'border-[#46319B] bg-[#F3F2F9] ring-4 ring-[#46319B]/15 shadow-card cursor-pointer'
+                    : 'border-[#E1E7EC] bg-white [@media(hover:hover)]:hover:bg-[#F4F6F8] cursor-pointer'
               }`}
             >
               <div className="flex items-center gap-3 text-left">
-                <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white font-extrabold flex items-center justify-center text-sm shadow-xs shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#46319B] text-white font-extrabold flex items-center justify-center text-[18px] md:text-[16px] shadow-xs shrink-0">
                   CH
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-navy-900">Chapa Checkout</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-[18px] md:text-[16px] text-[#15151B]">Chapa Checkout</span>
                     {chapaEnabled && (
-                      <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                      <span className="text-[18px] md:text-[16px] font-bold text-[#46319B] bg-white border border-[#46319B]/20 px-2.5 py-0.5 rounded-full">
                         {language === 'am' ? 'የሚመከር' : 'Recommended'}
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    {language === 'am'
-                      ? 'በቴሌብር፣ CBE ብር፣ አዋሽ፣ አቢሲኒያ እና ባንክ ካርዶች ይክፈሉ'
-                      : 'Pay via Telebirr, CBE Birr, M-Pesa, Bank or Card'}
-                  </p>
                 </div>
               </div>
               {!chapaEnabled ? (
-                <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full shrink-0">
+                <span className="text-[18px] md:text-[16px] font-bold text-[#9A3412] bg-[#FFF0EB] px-2.5 py-0.5 rounded-full shrink-0">
                   {language === 'am' ? 'ለጊዜው አይገኝም' : 'Unavailable'}
                 </span>
               ) : (
                 paymentMethod === 'CHAPA' && (
-                  <span className="text-[10px] font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-full shrink-0">
+                  <span className="text-[18px] md:text-[16px] font-bold text-white bg-[#46319B] px-2.5 py-0.5 rounded-full shrink-0">
                     Selected ✓
                   </span>
                 )
@@ -635,22 +630,22 @@ export const ParentPayPage: React.FC = () => {
                   !telebirrEnabled
                     ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
                     : paymentMethod === 'TELEBIRR'
-                      ? 'border-telebirr bg-telebirr-light/50 ring-4 ring-telebirr/15 shadow-card cursor-pointer'
+                      ? 'border-telebirr bg-telebirr-light ring-4 ring-telebirr/15 shadow-card cursor-pointer'
                       : 'border-slate-200 bg-white [@media(hover:hover)]:hover:bg-slate-50 cursor-pointer'
                 }`}
               >
-                <div className="w-10 h-10 rounded-xl bg-telebirr text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                <div className="w-11 h-11 rounded-xl bg-telebirr text-white font-bold flex items-center justify-center text-[18px] md:text-[16px] shadow-xs">
                   tb
                 </div>
-                <span className="font-bold text-sm text-navy-900">Telebirr</span>
-                <span className="text-[11px] text-slate-500">Direct Rail</span>
+                <span className="font-bold text-[18px] md:text-[16px] text-navy-900">Telebirr</span>
+                <span className="text-[18px] md:text-[16px] text-[#4B4B53]">Direct Rail</span>
                 {!telebirrEnabled ? (
-                  <span className="mt-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                  <span className="mt-1 text-[18px] md:text-[16px] font-bold text-[#9A3412] bg-[#FFF0EB] px-2.5 py-0.5 rounded-full">
                     {language === 'am' ? 'በቻፓ ይክፈሉ' : 'Use Chapa'}
                   </span>
                 ) : (
                   paymentMethod === 'TELEBIRR' && (
-                    <span className="mt-1 text-[10px] font-bold text-white bg-telebirr px-2.5 py-0.5 rounded-full">
+                    <span className="mt-1 text-[18px] md:text-[16px] font-bold text-white bg-telebirr px-2.5 py-0.5 rounded-full">
                       Selected ✓
                     </span>
                   )
@@ -671,59 +666,47 @@ export const ParentPayPage: React.FC = () => {
                   !cbeEnabled
                     ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
                     : paymentMethod === 'CBE'
-                      ? 'border-cbe bg-cbe-light/50 ring-4 ring-cbe/15 shadow-card cursor-pointer'
+                      ? 'border-cbe bg-cbe-light ring-4 ring-cbe/15 shadow-card cursor-pointer'
                       : 'border-slate-200 bg-white [@media(hover:hover)]:hover:bg-slate-50 cursor-pointer'
                 }`}
               >
-                <div className="w-10 h-10 rounded-xl bg-cbe text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                <div className="w-11 h-11 rounded-xl bg-cbe text-white font-bold flex items-center justify-center text-[18px] md:text-[16px] shadow-xs">
                   CBE
                 </div>
-                <span className="font-bold text-sm text-navy-900">CBE Birr</span>
-                <span className="text-[11px] text-slate-500">Direct Rail</span>
+                <span className="font-bold text-[18px] md:text-[16px] text-navy-900">CBE Birr</span>
+                <span className="text-[18px] md:text-[16px] text-[#4B4B53]">Direct Rail</span>
                 {!cbeEnabled ? (
-                  <span className="mt-1 text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
+                  <span className="mt-1 text-[18px] md:text-[16px] font-bold text-[#9A3412] bg-[#FFF0EB] px-2.5 py-0.5 rounded-full">
                     {language === 'am' ? 'በቻፓ ይክፈሉ' : 'Use Chapa'}
                   </span>
                 ) : (
                   paymentMethod === 'CBE' && (
-                    <span className="mt-1 text-[10px] font-bold text-white bg-cbe px-2.5 py-0.5 rounded-full">
+                    <span className="mt-1 text-[18px] md:text-[16px] font-bold text-white bg-cbe px-2.5 py-0.5 rounded-full">
                       Selected ✓
                     </span>
                   )
                 )}
               </button>
             </div>
-
-            {disabledRails.length > 0 && chapaEnabled && (
-              <div
-                role="status"
-                className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600"
-              >
-                {language === 'am'
-                  ? 'ቀጥተኛ የቴሌብር እና CBE ብር መስመሮች ለጊዜው በቻፓ በኩል ይስተናገዳሉ። ከላይ Chapa Checkout ይምረጡ።'
-                  : 'Telebirr and CBE Birr payments are processed securely through Chapa Checkout above.'}
-              </div>
-            )}
           </div>
-        );
-      })()}
+      )}
 
       {/* Payment Summary & Submit */}
       {unpaidFees.length > 0 && selectedFee && (
         <Card className="border-gray-200 bg-gray-50" padding="md">
-          <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2.5">
+          <h2 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider mb-2.5">
             Payment Summary
           </h2>
-          <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between text-gray-600">
+          <div className="space-y-2 text-[18px] md:text-[16px]">
+            <div className="flex justify-between text-[#4B4B53]">
               <span>Student:</span>
               <span className="font-semibold text-gray-900">{selectedStudent?.studentName}</span>
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B4B53]">
               <span>Fee:</span>
               <span className="font-semibold text-gray-900">{selectedFee.feeTypeName}</span>
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B4B53]">
               <span>Period:</span>
               <span className="font-semibold text-gray-900">
                 {formatBillingPeriod(feeStatus?.currentMonth, feeStatus?.currentYear, 'ETHIOPIAN', language)}
@@ -731,7 +714,7 @@ export const ParentPayPage: React.FC = () => {
             </div>
             {/* Base Fee */}
             {selectedFee.baseAmount != null && selectedFee.baseAmount > 0 && (
-              <div className="flex justify-between text-gray-600">
+              <div className="flex justify-between text-[#4B4B53]">
                 <span>Fee (Base):</span>
                 <span className="font-semibold text-gray-900">
                   ETB {formatCurrency(selectedFee.baseAmount)}
@@ -741,9 +724,9 @@ export const ParentPayPage: React.FC = () => {
 
             {/* Sibling / Student Discount */}
             {selectedFee.discountAmount != null && selectedFee.discountAmount > 0 && (
-              <div className="flex justify-between text-emerald-700">
+              <div className="flex justify-between items-center text-[#46319B] text-[22px] md:text-[20px] font-bold">
                 <span>Discount:</span>
-                <span className="font-semibold">
+                <span>
                   -ETB {formatCurrency(selectedFee.discountAmount)}
                 </span>
               </div>
@@ -751,7 +734,7 @@ export const ParentPayPage: React.FC = () => {
 
             {/* Late Fee */}
             {selectedFee.lateFeeAmount != null && selectedFee.lateFeeAmount > 0 && (
-              <div className="flex justify-between text-red-600">
+              <div className="flex justify-between text-[#9A3412]">
                 <span>{t('lateFee')}:</span>
                 <span className="font-semibold">
                   +ETB {formatCurrency(selectedFee.lateFeeAmount)}
@@ -761,21 +744,21 @@ export const ParentPayPage: React.FC = () => {
 
             {/* Early Payment Discount */}
             {!payPartMode && selectedFee.earlyDiscountAmount != null && selectedFee.earlyDiscountAmount > 0 && (
-              <div className="flex justify-between text-emerald-700">
+              <div className="flex justify-between items-center text-[#46319B] text-[22px] md:text-[20px] font-bold">
                 <span>{t('earlyDiscount')}:</span>
-                <span className="font-semibold">
+                <span>
                   -ETB {formatCurrency(selectedFee.earlyDiscountAmount)}
                 </span>
               </div>
             )}
 
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B4B53]">
               <span>{t('remainingBalance')}:</span>
               <span className="font-bold text-gray-900">
                 ETB {formatCurrency(remainingBalance)}
               </span>
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B4B53]">
               <span>Method:</span>
               <span className="font-semibold text-gray-900">
                 {getMethodDisplayName(paymentMethod)}
@@ -784,20 +767,20 @@ export const ParentPayPage: React.FC = () => {
 
             {/* Transparent Checkout Breakdown: Tuition + Convenience Fee + Total Payable */}
             <div className="pt-2.5 mt-2 border-t border-gray-200 space-y-1.5">
-              <div className="flex justify-between text-gray-700">
+              <div className="flex justify-between text-gray-800">
                 <span>{language === 'am' ? 'የትምህርት ክፍያ (Tuition Amount):' : 'Tuition Amount:'}</span>
                 <span className="font-semibold text-gray-900">
                   ETB {formatCurrency(tuitionPrincipalAmount)}
                 </span>
               </div>
               {convenienceFeeAmount > 0 && (
-                <div className="flex justify-between text-blue-700">
+                <div className="flex justify-between text-[#4B4B53]">
                   <span>
                     {language === 'am'
                       ? 'የአገልግሎት ክፍያ (Convenience Fee):'
                       : `Convenience Fee${quote?.feePercent ? ` (${quote.feePercent}%)` : ''}:`}
                   </span>
-                  <span className="font-semibold">
+                  <span className="font-semibold text-[#15151B]">
                     +ETB {formatCurrency(convenienceFeeAmount)}
                   </span>
                 </div>
@@ -812,8 +795,8 @@ export const ParentPayPage: React.FC = () => {
             {allowPartial && (
               <div className="pt-2.5 border-t border-gray-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-gray-700">Payment Type:</span>
-                  <div className="flex rounded-lg border border-gray-200 overflow-hidden text-xs">
+                  <span className="font-semibold text-gray-800">Payment Type:</span>
+                  <div className="flex rounded-lg border border-gray-200 overflow-hidden text-[18px] md:text-[16px]">
                     <button
                       type="button"
                       onClick={() => {
@@ -823,7 +806,7 @@ export const ParentPayPage: React.FC = () => {
                       className={`px-3 py-1 font-semibold transition ${
                         !payPartMode
                           ? 'bg-[#46319B] text-white'
-                          : 'bg-white text-gray-700 hover:bg-[#F3F2F9]'
+                          : 'bg-white text-gray-800 hover:bg-[#F3F2F9]'
                       }`}
                     >
                       {t('payFull')}
@@ -834,7 +817,7 @@ export const ParentPayPage: React.FC = () => {
                       className={`px-3 py-1 font-semibold transition ${
                         payPartMode
                           ? 'bg-[#46319B] text-white'
-                          : 'bg-white text-gray-700 hover:bg-[#F3F2F9]'
+                          : 'bg-white text-gray-800 hover:bg-[#F3F2F9]'
                       }`}
                     >
                       {t('payPart')}
@@ -843,8 +826,8 @@ export const ParentPayPage: React.FC = () => {
                 </div>
 
                 {payPartMode && (
-                  <div className="p-2.5 bg-[#F3F2F9] rounded-xl border border-[#E1E7EC] space-y-1">
-                    <label className="text-[11px] font-bold text-[#46319B] block">
+                  <div className="p-3 bg-[#F3F2F9] rounded-xl border border-[#E1E7EC] space-y-1.5">
+                    <label className="text-[18px] md:text-[16px] font-bold text-[#46319B] block">
                       Custom Amount (ETB)
                     </label>
                     <input
@@ -855,9 +838,9 @@ export const ParentPayPage: React.FC = () => {
                       placeholder={`Min ETB ${formatCurrency(minPartial)}`}
                       value={customAmount}
                       onChange={(e) => setCustomAmount(e.target.value)}
-                      className="w-full px-3 py-1.5 text-sm bg-white border border-[#E1E7EC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#46319B] font-bold"
+                      className="w-full px-3 py-2 text-[18px] md:text-[16px] bg-white border border-[#E1E7EC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#46319B] font-bold"
                     />
-                    <div className="text-[10px] text-[#46319B] flex justify-between font-medium">
+                    <div className="text-[18px] md:text-[16px] text-[#46319B] flex justify-between font-medium">
                       <span>Min: ETB {formatCurrency(minPartial)}</span>
                       <span>Max: ETB {formatCurrency(remainingBalance)}</span>
                     </div>
@@ -868,13 +851,13 @@ export const ParentPayPage: React.FC = () => {
 
             {/* Large FinTech Display Amount Due */}
             <div className="pt-4 border-t border-slate-100 flex flex-col items-center justify-center text-center">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <span className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase tracking-wider">
                 {language === 'am' ? 'ጠቅላላ የሚከፈል መጠን' : 'Total Payable (ETB)'}
               </span>
               <span
                 className={`text-3xl sm:text-4xl font-extrabold mt-1 fintech-num tracking-tight ${
                   paymentMethod === 'CHAPA'
-                    ? 'text-emerald-700'
+                    ? 'text-[#46319B]'
                     : paymentMethod === 'CBE'
                       ? 'text-cbe'
                       : 'text-telebirr'
@@ -883,35 +866,35 @@ export const ParentPayPage: React.FC = () => {
                 ETB {formatCurrency(totalPayableAmount)}
               </span>
               {isQuoteFetching && (
-                <span className="text-[10px] text-slate-400 mt-1">Updating fee breakdown...</span>
+                <span className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Updating fee breakdown...</span>
               )}
             </div>
 
             {/* Digital Receipt Delivery Notice */}
-            <div className="pt-3 border-t border-slate-200/80 flex items-center gap-2 text-xs text-slate-600">
-              <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="pt-3 border-t border-[#E1E7EC] flex items-center gap-2 text-[18px] md:text-[16px] text-[#4B4B53]">
+              <svg className="w-4 h-4 text-[#46319B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
               <span>
                 {language === 'am'
                   ? 'ክፍያው እንደተጠናቀቀ ዲጂታል ደረሰኝ በኢሜይል እና በኤስኤምኤስ ይላካል።'
-                  : 'Official digital receipt will be emailed and instantly downloadable upon completion.'}
+                  : 'Digital receipt sent on completion.'}
               </span>
             </div>
           </div>
 
           <div className="mt-5">
             {!isOnline && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
-                <p className="text-amber-700 text-sm text-center font-medium">
+              <div className="bg-[#FFF0EB] border border-[#C2410C]/25 rounded-xl p-3 mb-4">
+                <p className="text-[#9A3412] text-[18px] md:text-[16px] text-center font-medium">
                   📵 {t('paymentRequiresInternet')}
                 </p>
               </div>
             )}
 
             {isOnline && !isSelectedRailEnabled && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
-                <p className="text-amber-800 text-xs text-center font-medium">
+              <div className="bg-[#FFF0EB] border border-[#C2410C]/25 rounded-xl p-3 mb-4">
+                <p className="text-[#9A3412] text-[18px] md:text-[16px] text-center font-medium">
                   {language === 'am'
                     ? 'የተመረጠው የክፍያ ዘዴ ለጊዜው አይገኝም። እባክዎ ቻፓን ይምረጡ።'
                     : 'Selected payment rail is currently unavailable. Please choose Chapa Checkout.'}
@@ -922,9 +905,9 @@ export const ParentPayPage: React.FC = () => {
             <Button
               variant="primary"
               size="lg"
-              className={`w-full justify-center text-base font-bold shadow-btn-primary rounded-full ${
+              className={`w-full justify-center text-[18px] md:text-[16px] font-bold shadow-btn-primary rounded-full transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none ${
                 paymentMethod === 'CHAPA'
-                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  ? 'bg-[#C2410C] hover:bg-[#9A2B00] text-white'
                   : paymentMethod === 'CBE'
                     ? 'bg-cbe hover:bg-[#58246a]'
                     : 'bg-telebirr hover:bg-[#005e9c]'
@@ -964,81 +947,68 @@ export const ParentPayPage: React.FC = () => {
         size="md"
       >
         <div className="space-y-4">
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs">
+          <div className="p-3 bg-[#FFF0EB] border border-[#C2410C]/25 rounded-xl text-[#9A3412] text-[18px] md:text-[16px]">
             <p className="font-bold mb-1">Test Simulation Mode Active</p>
             <p>
-              Simulating {getMethodDisplayName(paymentMethod)} payment. In production, you would be redirected to official checkout.
-              Click below to simulate a successful payment callback.
+              Simulating {getMethodDisplayName(paymentMethod)} payment.
             </p>
           </div>
 
-          <div className="bg-gray-50 rounded-xl p-3 border border-gray-200 space-y-2 text-xs">
+          <div className="bg-[#F4F6F8] rounded-xl p-3 border border-[#E1E7EC] space-y-2 text-[18px] md:text-[16px]">
             <div className="flex justify-between">
-              <span className="text-gray-500">Tuition Amount:</span>
-              <span className="font-semibold text-gray-800">
+              <span className="text-[#4B4B53]">Tuition Amount:</span>
+              <span className="font-semibold text-[#15151B]">
                 ETB {formatCurrency(activePrincipalAmount)}
               </span>
             </div>
             {activePlatformFeeAmount > 0 && (
               <div className="flex justify-between">
-                <span className="text-gray-500">Convenience Fee:</span>
-                <span className="font-semibold text-blue-700">
+                <span className="text-[#4B4B53]">Convenience Fee:</span>
+                <span className="font-semibold text-[#15151B]">
                   +ETB {formatCurrency(activePlatformFeeAmount)}
                 </span>
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-gray-500">Total Payable:</span>
-              <span className="font-bold text-gray-900 text-sm">
+              <span className="text-[#4B4B53]">Total Payable:</span>
+              <span className="font-bold text-gray-900 text-lg">
                 ETB {formatCurrency(activeAmount)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Method:</span>
+              <span className="text-[#4B4B53]">Method:</span>
               <span className="font-semibold text-gray-800">
                 {getMethodDisplayName(paymentMethod)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Student:</span>
+              <span className="text-[#4B4B53]">Student:</span>
               <span className="font-semibold text-gray-800">{selectedStudent?.studentName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Fee:</span>
+              <span className="text-[#4B4B53]">Fee:</span>
               <span className="font-semibold text-gray-800">{selectedFee?.feeTypeName}</span>
             </div>
             <div className="flex justify-between items-center pt-1 border-t border-gray-200">
-              <span className="text-gray-500">Reference:</span>
-              <span className="font-mono text-[11px] text-gray-700">{activeTxRef}</span>
+              <span className="text-[#4B4B53]">Reference:</span>
+              <span className="font-mono text-[18px] md:text-[16px] text-gray-800">{activeTxRef}</span>
             </div>
           </div>
 
           {isConfirmingSandbox ? (
             <div className="py-4 text-center space-y-3">
-              <div
-                className={`w-8 h-8 border-3 border-t-transparent rounded-full animate-spin mx-auto ${
-                  paymentMethod === 'CBE' ? 'border-green-600' : 'border-blue-600'
-                }`}
-              />
-              <p
-                className={`text-xs font-semibold ${
-                  paymentMethod === 'CBE' ? 'text-green-700' : 'text-blue-700'
-                }`}
-              >
+              <div className="w-8 h-8 border-3 border-[#46319B] border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-[18px] md:text-[16px] font-semibold text-[#46319B]">
                 {pollingStatusText}
               </p>
-              <p className="text-[10px] text-gray-400">Verifying transaction status every 2s...</p>
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53]">Verifying transaction status...</p>
             </div>
           ) : (
             <div className="space-y-2 pt-2">
               <Button
                 variant="primary"
                 size="md"
-                className={`w-full justify-center ${
-                  paymentMethod === 'CBE'
-                    ? 'bg-green-600 hover:bg-green-700'
-                    : 'bg-emerald-600 hover:bg-emerald-700'
-                }`}
+                className="w-full justify-center bg-[#46319B] hover:bg-[#382580] text-white"
                 onClick={handleConfirmSandbox}
               >
                 ✓ Confirm Payment

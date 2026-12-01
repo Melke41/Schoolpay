@@ -1,17 +1,31 @@
 import { test, expect } from '@playwright/test';
-import path from 'node:path';
 
 const API_URL = process.env.E2E_API_URL || 'http://localhost:8080/api';
 const PARENT_PHONE = process.env.E2E_PARENT_PHONE || '0911000001';
 const PARENT_PIN = process.env.E2E_PARENT_PIN || '1234';
 const ADMIN_PHONE = process.env.E2E_ADMIN_PHONE || '0911000002';
-const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'Admin@1234';
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'Admin@123!';
 
-test.describe('SchoolPay Critical E2E Flows', () => {
+test.describe('SchoolPay Critical E2E Flows (R1–R4 Aligned)', () => {
+  test('Public landing hero checkout card + ROI orange card + /plans vs /register separation', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('Student Fee Checkout')).toBeVisible();
+    await expect(page.getByText('Abebe Kebede')).toBeVisible();
+    await expect(page.getByText(/Grade 8 tuition & bus/i)).toBeVisible();
+    await expect(page.getByText('ETB 1,200.00')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Proceed to payment/i })).toBeVisible();
+    await expect(page.getByText(/Accepted payment methods/i)).toHaveCount(0);
+
+    await page.goto('/plans');
+    await expect(page.getByText(/ETB\s*1,500/i)).toBeVisible();
+
+    await page.goto('/register');
+    await expect(page.getByText(/ETB\s*1,500/i)).toHaveCount(0);
+  });
+
   test('Parent login -> select fee -> pay via Chapa mock -> return -> receipt', async ({ page }) => {
     await page.goto('/login');
 
-    // Switch to Parent tab and sign in
     await page.getByRole('button', { name: /Parent/i }).click();
     await page.getByPlaceholder(/09/i).fill(PARENT_PHONE);
     await page.getByPlaceholder(/PIN/i).fill(PARENT_PIN);
@@ -19,15 +33,12 @@ test.describe('SchoolPay Critical E2E Flows', () => {
 
     await expect(page).toHaveURL(/\/parent\/home/);
 
-    // Navigate to pay flow
     await page.goto('/parent/pay');
-    await expect(page.getByText(/Chapa Checkout/i)).toBeVisible();
+    await expect(page.getByText(/Chapa/i)).toBeVisible();
 
-    // Select first available fee/student and submit
     const payButton = page.getByRole('button', { name: /Pay/i }).first();
     await payButton.click();
 
-    // Redirects through Chapa HTTP boundary mock (or sandbox) back to result page
     await expect(page).toHaveURL(/\/parent\/payment\/result/, { timeout: 20_000 });
     await expect(page.getByText(/Payment Successful!/i)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: /View Receipt/i })).toBeVisible();
@@ -62,7 +73,6 @@ test.describe('SchoolPay Critical E2E Flows', () => {
     const loginJson = await loginRes.json();
     const token = loginJson.data.token;
 
-    // Attempt to read a student ID belonging to another tenant (e.g., high foreign ID)
     const crossTenantRes = await request.get(`${API_URL}/admin/students/999999`, {
       headers: { Authorization: `Bearer ${token}` },
     });

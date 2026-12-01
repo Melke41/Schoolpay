@@ -35,8 +35,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         )}
       </div>
 
-      <h3 className="text-base font-bold text-slate-900 tracking-tight mb-1.5">{title}</h3>
-      <p className="text-sm text-slate-500 max-w-sm mb-6 leading-relaxed">{description}</p>
+      <h3 className="text-[20px] md:text-[18px] font-bold text-slate-900 tracking-tight mb-1.5">{title}</h3>
+      <p className="text-[18px] md:text-[16px] text-slate-600 max-w-sm mb-6 leading-relaxed">{description}</p>
 
       {action && (
         <Button variant="primary" size="md" onClick={action.onClick}>

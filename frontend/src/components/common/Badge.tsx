@@ -16,30 +16,30 @@ export const Badge: React.FC<BadgeProps> = ({
   className = '',
 }) => {
   const variantStyles = {
-    success: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
-    warning: 'bg-amber-50 text-amber-700 border-amber-200/70',
-    error: 'bg-rose-50 text-rose-700 border-rose-200/70',
-    info: 'bg-[#F3F2F9] text-[#46319B] border-[#CBBEFF]',
-    neutral: 'bg-[#F3F2F9] text-[#15151B] border-[#E1E7EC]',
-    telebirr: 'bg-telebirr-light text-telebirr border-telebirr-border',
-    cbe: 'bg-cbe-light text-cbe border-cbe-border',
-    orange: 'bg-[#FFF0EB] text-[#FF4800] border-[#FFD0C0]',
+    success: 'bg-[#F3F2F9] text-[#46319B] border-[#46319B]/25',
+    warning: 'bg-[#FFF0EB] text-[#9A3412] border-[#C2410C]/30',
+    error: 'bg-[#FFF0EB] text-[#9A3412] border-[#C2410C]/40',
+    info: 'bg-[#F3F2F9] text-[#46319B] border-[#46319B]/25',
+    neutral: 'bg-[#F4F6F8] text-[#15151B] border-[#E1E7EC]',
+    telebirr: 'bg-[#F3F2F9] text-[#46319B] border-[#46319B]/25',
+    cbe: 'bg-[#FFF0EB] text-[#9A3412] border-[#C2410C]/30',
+    orange: 'bg-[#FFF0EB] text-[#9A3412] border-[#C2410C]/30',
   };
 
   const dotColorStyles = {
-    success: 'bg-emerald-500',
-    warning: 'bg-amber-500',
-    error: 'bg-rose-500',
+    success: 'bg-[#46319B]',
+    warning: 'bg-[#C2410C]',
+    error: 'bg-[#C2410C]',
     info: 'bg-[#46319B]',
-    neutral: 'bg-[#878787]',
-    telebirr: 'bg-telebirr',
-    cbe: 'bg-cbe',
-    orange: 'bg-[#FF4800]',
+    neutral: 'bg-[#4B4B53]',
+    telebirr: 'bg-[#46319B]',
+    cbe: 'bg-[#C2410C]',
+    orange: 'bg-[#C2410C]',
   };
 
   const sizeStyles = {
-    sm: 'text-xs px-2.5 py-0.5 gap-1.5',
-    md: 'text-sm px-3 py-1 gap-2',
+    sm: 'text-[18px] md:text-[16px] leading-snug px-3 py-1 gap-1.5',
+    md: 'text-[18px] md:text-[16px] leading-snug px-3.5 py-1.5 gap-2',
   };
 
   return (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getSubscriptionSummary,
@@ -129,11 +130,11 @@ export const SuperAdminSubscriptionsPage = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
             Subscription Management
           </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Track school billing, collect monthly platform subscriptions, and manage access status.
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+            Track school billing and subscription status.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -159,106 +160,81 @@ export const SuperAdminSubscriptionsPage = () => {
         <div className="space-y-4">
           {/* Revenue Overview Card */}
           <Card className="border-gray-200 bg-white shadow-sm" padding="md">
-            <div className="border-b border-gray-100 pb-3 mb-4 flex items-center justify-between">
+            <div className="border-b border-gray-100 pb-3 mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                <h2 className="text-[18px] md:text-[16px] font-bold text-[#4B4B53] uppercase tracking-wider">
                   Revenue Overview
                 </h2>
-                <p className="text-sm font-bold text-gray-900 mt-0.5">
+                <p className="text-xl font-bold text-gray-900 mt-0.5">
                   SchoolPay Subscription Collections
                 </p>
               </div>
-              <Badge variant="info">Platform Tier: ETB 1,500 / mo</Badge>
+              <Link
+                to="/plans"
+                className="text-[18px] md:text-[16px] font-semibold text-[#46319B] hover:text-[#2A1B66] hover:underline"
+              >
+                View Public Plans →
+              </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 divide-y md:divide-y-0 md:divide-x divide-[#E1E7EC]">
               <div className="pt-2 md:pt-0">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <span className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase tracking-wide">
                   This Month ({summary?.currentMonthName || 'Current'})
                 </span>
-                <p className="text-2xl font-black text-blue-600 mt-1">
+                <p className="text-2xl font-black text-[#46319B] mt-1">
                   ETB {(summary?.totalRevenueThisMonth ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  ({summary?.paidThisMonth ?? 0} {summary?.paidThisMonth === 1 ? 'school' : 'schools'} × ETB 1,500)
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                  {summary?.paidThisMonth ?? 0} {summary?.paidThisMonth === 1 ? 'school' : 'schools'} paid
                 </p>
               </div>
 
               <div className="pt-2 md:pt-0 md:pl-4">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <span className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase tracking-wide">
                   All Time
                 </span>
-                <p className="text-2xl font-black text-emerald-600 mt-1">
+                <p className="text-2xl font-black text-[#46319B] mt-1">
                   ETB {(summary?.totalRevenueAllTime ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Lifetime subscription revenue
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                  Lifetime collections
                 </p>
               </div>
 
               <div className="pt-2 md:pt-0 md:pl-4">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <span className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase tracking-wide">
                   Pending Collections
                 </span>
-                <p className="text-2xl font-black text-amber-600 mt-1">
+                <p className="text-2xl font-black text-[#C2410C] mt-1">
                   ETB {((summary?.unpaidThisMonth ?? 0) * 1500).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  ({summary?.unpaidThisMonth ?? 0} {summary?.unpaidThisMonth === 1 ? 'school' : 'schools'} awaiting payment)
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+                  {summary?.unpaidThisMonth ?? 0} {summary?.unpaidThisMonth === 1 ? 'school' : 'schools'} unpaid
                 </p>
               </div>
             </div>
           </Card>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="border-gray-200" padding="sm">
-              <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Active Schools</p>
-              <p className="text-3xl font-bold text-emerald-700 mt-1">{summary?.activeSchools ?? 0}</p>
-              <p className="text-xs text-emerald-600/80 mt-1">Paid subscription</p>
+            <Card className="border-[#E1E7EC]" padding="sm">
+              <p className="text-[18px] md:text-[16px] font-semibold text-[#46319B] uppercase tracking-wider">Active Schools</p>
+              <p className="text-3xl font-bold text-[#46319B] mt-1">{summary?.activeSchools ?? 0}</p>
             </Card>
 
-            <Card className="border-gray-200" padding="sm">
-              <p className="text-xs font-semibold text-blue-700 uppercase tracking-wider">Trial Schools</p>
-              <p className="text-3xl font-bold text-blue-700 mt-1">{summary?.trialSchools ?? 0}</p>
-              <p className="text-xs text-blue-600/80 mt-1">Evaluation period</p>
+            <Card className="border-[#E1E7EC]" padding="sm">
+              <p className="text-[18px] md:text-[16px] font-semibold text-[#15151B] uppercase tracking-wider">Trial Schools</p>
+              <p className="text-3xl font-bold text-[#15151B] mt-1">{summary?.trialSchools ?? 0}</p>
             </Card>
 
-            <Card className="border-gray-200" padding="sm">
-              <p className="text-xs font-semibold text-rose-700 uppercase tracking-wider">Inactive Schools</p>
-              <p className="text-3xl font-bold text-rose-700 mt-1">{summary?.inactiveSchools ?? 0}</p>
-              <p className="text-xs text-rose-600/80 mt-1">Lapsed / suspended</p>
+            <Card className="border-[#E1E7EC]" padding="sm">
+              <p className="text-[18px] md:text-[16px] font-semibold text-[#9A3412] uppercase tracking-wider">Inactive Schools</p>
+              <p className="text-3xl font-bold text-[#C2410C] mt-1">{summary?.inactiveSchools ?? 0}</p>
             </Card>
 
-            <Card className="border-gray-200" padding="sm">
-              <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Overdue</p>
-              <p className="text-3xl font-bold text-amber-700 mt-1">{summary?.overdueCount ?? 0}</p>
-              <p className="text-xs text-amber-600/80 mt-1">Action required</p>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card className="bg-gradient-to-r from-blue-900 to-indigo-900 text-white border-0" padding="md">
-              <p className="text-xs font-medium text-blue-200 uppercase tracking-wider">
-                Revenue This Month ({summary?.currentMonthName || 'Current'})
-              </p>
-              <p className="text-3xl font-bold text-white mt-2">
-                ETB {(summary?.totalRevenueThisMonth ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-              <p className="text-xs text-blue-200 mt-1">
-                {summary?.paidThisMonth ?? 0} schools paid · {summary?.unpaidThisMonth ?? 0} unpaid
-              </p>
-            </Card>
-
-            <Card className="bg-gradient-to-r from-emerald-900 to-teal-900 text-white border-0" padding="md">
-              <p className="text-xs font-medium text-emerald-200 uppercase tracking-wider">
-                Total Revenue All-Time
-              </p>
-              <p className="text-3xl font-bold text-emerald-300 mt-2">
-                ETB {(summary?.totalRevenueAllTime ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-              <p className="text-xs text-emerald-200 mt-1">
-                Lifetime platform subscriptions collected
-              </p>
+            <Card className="border-[#E1E7EC]" padding="sm">
+              <p className="text-[18px] md:text-[16px] font-semibold text-[#9A3412] uppercase tracking-wider">Overdue</p>
+              <p className="text-3xl font-bold text-[#C2410C] mt-1">{summary?.overdueCount ?? 0}</p>
             </Card>
           </div>
         </div>
@@ -268,52 +244,53 @@ export const SuperAdminSubscriptionsPage = () => {
       <div className="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
         <div className="flex justify-between items-center mb-4">
           <div>
-            <h3 className="font-semibold text-gray-800">
+            <h3 className="text-xl font-semibold text-gray-900">
               Revenue — {analyticsYear}
             </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Monthly SchoolPay subscription collections
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+              Monthly subscription collections
             </p>
           </div>
           <div className="flex gap-2 items-center bg-gray-50 px-3 py-1 rounded-lg border border-gray-200">
             <button
               type="button"
               onClick={() => setAnalyticsYear((y) => y - 1)}
-              className="p-1 hover:bg-gray-200 rounded text-gray-600 cursor-pointer font-bold"
+              className="p-1.5 hover:bg-gray-200 rounded text-gray-800 text-[18px] md:text-[16px] cursor-pointer font-bold"
               title="Previous Year"
             >
               ←
             </button>
-            <span className="text-sm font-semibold text-gray-800 px-2">{analyticsYear}</span>
+            <span className="text-[18px] md:text-[16px] font-semibold text-gray-900 px-2">{analyticsYear}</span>
             <button
               type="button"
               onClick={() => setAnalyticsYear((y) => y + 1)}
               disabled={analyticsYear >= new Date().getFullYear()}
-              className="p-1 hover:bg-gray-200 rounded text-gray-600 cursor-pointer font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+              className="p-1.5 hover:bg-gray-200 rounded text-gray-800 text-[18px] md:text-[16px] cursor-pointer font-bold disabled:opacity-40 disabled:cursor-not-allowed"
               title="Next Year"
             >
               →
             </button>
           </div>
         </div>
-        <ResponsiveContainer width="100%" height={220}>
+        <ResponsiveContainer width="100%" height={240}>
           <BarChart data={analyticsData?.data?.data || []}>
             <XAxis
               dataKey="monthName"
               tickFormatter={(v: string) => (v ? v.substring(0, 3) : '')}
-              tick={{ fontSize: 11 }}
+              tick={{ fontSize: 16, fill: '#4B4B53' }}
             />
             <YAxis
               tickFormatter={(v: number) => `${v / 1000}k`}
-              tick={{ fontSize: 11 }}
+              tick={{ fontSize: 16, fill: '#4B4B53' }}
             />
             <Tooltip
               formatter={(v) => [
                 `ETB ${(Number(v) || 0).toLocaleString()}`,
                 'Revenue',
               ]}
+              contentStyle={{ fontSize: '16px' }}
             />
-            <Bar dataKey="totalRevenue" fill="#1A56DB" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="totalRevenue" fill="#46319B" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -327,16 +304,16 @@ export const SuperAdminSubscriptionsPage = () => {
       )}
 
       {/* Filter Bar */}
-      <Card padding="sm" className="border-gray-200">
+      <Card padding="sm" className="border-[#E1E7EC]">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
-            <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+            <label className="text-[18px] md:text-[16px] font-semibold text-[#15151B] uppercase tracking-wider">
               Status:
             </label>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="text-[18px] md:text-[16px] border border-[#E1E7EC] rounded-lg px-3 py-1.5 bg-white text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
             >
               <option value="">All Statuses</option>
               <option value="PAID">PAID</option>
@@ -346,7 +323,7 @@ export const SuperAdminSubscriptionsPage = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+            <label className="text-[18px] md:text-[16px] font-semibold text-[#15151B] uppercase tracking-wider">
               Month:
             </label>
             <select
@@ -354,7 +331,7 @@ export const SuperAdminSubscriptionsPage = () => {
               onChange={(e) =>
                 setSelectedMonth(e.target.value ? Number(e.target.value) : undefined)
               }
-              className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="text-[18px] md:text-[16px] border border-[#E1E7EC] rounded-lg px-3 py-1.5 bg-white text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
             >
               <option value="">All Months</option>
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
@@ -366,7 +343,7 @@ export const SuperAdminSubscriptionsPage = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider">
+            <label className="text-[18px] md:text-[16px] font-semibold text-[#15151B] uppercase tracking-wider">
               Year:
             </label>
             <select
@@ -374,7 +351,7 @@ export const SuperAdminSubscriptionsPage = () => {
               onChange={(e) =>
                 setSelectedYear(e.target.value ? Number(e.target.value) : undefined)
               }
-              className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="text-[18px] md:text-[16px] border border-[#E1E7EC] rounded-lg px-3 py-1.5 bg-white text-[#15151B] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
             >
               <option value="">All Years</option>
               <option value="2026">2026</option>
@@ -389,7 +366,7 @@ export const SuperAdminSubscriptionsPage = () => {
                 setSelectedMonth(undefined);
                 setSelectedYear(undefined);
               }}
-              className="text-xs text-blue-600 hover:text-blue-800 ml-auto"
+              className="text-[18px] md:text-[16px] text-[#46319B] hover:text-[#2A1B66] ml-auto font-medium hover:underline"
             >
               Reset Filters
             </button>
@@ -400,8 +377,8 @@ export const SuperAdminSubscriptionsPage = () => {
       {/* Subscriptions Table */}
       <Card padding="none" className="border-gray-200 overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900">Subscriptions Directory</h2>
-          <span className="text-xs text-gray-500">{subscriptions.length} records</span>
+          <h2 className="text-xl font-semibold text-gray-900">Subscriptions Directory</h2>
+          <span className="text-[18px] md:text-[16px] text-[#4B4B53]">{subscriptions.length} records</span>
         </div>
 
         {isSubsLoading ? (
@@ -418,8 +395,8 @@ export const SuperAdminSubscriptionsPage = () => {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-gray-600 min-w-[800px]">
-              <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200">
+            <table className="w-full text-left text-[18px] md:text-[16px] text-gray-800 min-w-[800px]">
+              <thead className="bg-gray-50 text-gray-800 font-semibold border-b border-gray-200">
                 <tr>
                   <th className="py-3 px-4">School</th>
                   <th className="py-3 px-4">Period</th>
@@ -433,16 +410,16 @@ export const SuperAdminSubscriptionsPage = () => {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {subscriptions.map((sub) => (
-                  <tr key={sub.id} className="hover:bg-gray-50/80 transition">
+                  <tr key={sub.id} className="hover:bg-gray-50 transition">
                     <td className="py-3.5 px-4 font-medium text-gray-900">{sub.schoolName}</td>
-                    <td className="py-3.5 px-4 font-medium text-gray-700">{sub.billingPeriod}</td>
+                    <td className="py-3.5 px-4 font-medium text-gray-800">{sub.billingPeriod}</td>
                     <td className="py-3.5 px-4 font-semibold text-gray-900">
                       ETB {sub.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </td>
                     <td className="py-3.5 px-4">{getStatusBadge(sub.status)}</td>
-                    <td className="py-3.5 px-4 text-gray-500">{formatDate(sub.dueDate)}</td>
-                    <td className="py-3.5 px-4 text-gray-500">{formatDate(sub.paidAt)}</td>
-                    <td className="py-3.5 px-4 text-xs text-gray-400 max-w-[150px] truncate">
+                    <td className="py-3.5 px-4 text-[#4B4B53]">{formatDate(sub.dueDate)}</td>
+                    <td className="py-3.5 px-4 text-[#4B4B53]">{formatDate(sub.paidAt)}</td>
+                    <td className="py-3.5 px-4 text-[18px] md:text-[16px] text-[#4B4B53] max-w-[150px] truncate">
                       {sub.notes || '-'}
                     </td>
                     <td className="py-3.5 px-4 text-right">
@@ -452,7 +429,7 @@ export const SuperAdminSubscriptionsPage = () => {
                             type="button"
                             onClick={() => handleDownloadInvoice(sub.id)}
                             disabled={downloadingId === sub.id}
-                            className="text-blue-600 hover:text-blue-800 text-sm font-medium transition cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
+                            className="text-[#46319B] hover:text-[#2A1B66] text-[18px] md:text-[16px] font-medium transition cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
                           >
                             {downloadingId === sub.id ? 'Downloading...' : 'Invoice ↓'}
                           </button>
@@ -469,7 +446,7 @@ export const SuperAdminSubscriptionsPage = () => {
                             Mark Paid
                           </Button>
                         ) : (
-                          <span className="text-xs text-emerald-600 font-medium">✓ Settled</span>
+                          <span className="text-[18px] md:text-[16px] text-[#46319B] font-medium">✓ Settled</span>
                         )}
                       </div>
                     </td>
@@ -484,44 +461,44 @@ export const SuperAdminSubscriptionsPage = () => {
       {/* Mark Paid Modal */}
       {payingSub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-5 animate-in fade-in duration-150">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-lg font-bold text-gray-900">Mark Subscription Paid</h3>
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E1E7EC] space-y-5 animate-in fade-in duration-150">
+            <div className="flex items-center justify-between border-b border-[#E1E7EC] pb-3">
+              <h3 className="text-xl font-bold text-[#15151B]">Mark Subscription Paid</h3>
               <button
                 onClick={() => setPayingSub(null)}
-                className="text-gray-400 hover:text-gray-600 text-lg"
+                className="text-[#4B4B53] hover:text-[#15151B] text-xl"
               >
                 ✕
               </button>
             </div>
 
-            <div className="space-y-3 bg-gray-50 rounded-xl p-4 text-sm">
+            <div className="space-y-3 bg-[#F4F6F8] rounded-xl p-4 text-[18px] md:text-[16px]">
               <div className="flex justify-between">
-                <span className="text-gray-500">School:</span>
-                <span className="font-semibold text-gray-900">{payingSub.schoolName}</span>
+                <span className="text-[#4B4B53]">School:</span>
+                <span className="font-semibold text-[#15151B]">{payingSub.schoolName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Period:</span>
-                <span className="font-semibold text-gray-900">{payingSub.billingPeriod}</span>
+                <span className="text-[#4B4B53]">Period:</span>
+                <span className="font-semibold text-[#15151B]">{payingSub.billingPeriod}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Amount:</span>
-                <span className="font-bold text-blue-600">
+                <span className="text-[#4B4B53]">Amount:</span>
+                <span className="font-bold text-[#46319B]">
                   ETB {payingSub.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B] uppercase tracking-wider mb-1.5">
                 Payment Reference / Notes
               </label>
               <textarea
                 value={paymentNotes}
                 onChange={(e) => setPaymentNotes(e.target.value)}
                 rows={3}
-                placeholder="e.g. Paid via CBE deposit slip #982144, confirmed by finance"
-                className="w-full text-sm border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="e.g. Paid via CBE deposit slip #982144"
+                className="w-full text-[18px] md:text-[16px] border border-[#E1E7EC] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#46319B]"
               />
             </div>
 

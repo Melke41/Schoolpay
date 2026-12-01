@@ -98,11 +98,11 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
         {/* Period Selection Controls */}
         <div className="flex flex-wrap items-center gap-3 bg-gray-50 p-3.5 rounded-xl border border-gray-200">
           <div className="flex items-center gap-2">
-            <label className="text-xs font-medium text-gray-700">Period:</label>
+            <label className="text-[18px] md:text-[16px] font-medium text-[#15151B]">Period:</label>
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(parseInt(e.target.value, 10))}
-              className="text-xs bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-indigo-500"
+              className="text-[18px] md:text-[16px] bg-white border border-[#E1E7EC] rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-[#46319B]"
             >
               {MONTH_NAMES.map((name, i) => (
                 <option key={i + 1} value={i + 1}>
@@ -113,7 +113,7 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
-              className="text-xs bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-indigo-500"
+              className="text-[18px] md:text-[16px] bg-white border border-[#E1E7EC] rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-[#46319B]"
             >
               {[2024, 2025, 2026, 2027].map((y) => (
                 <option key={y} value={y}>
@@ -127,7 +127,7 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
             variant="primary"
             onClick={handlePreview}
             disabled={previewMutation.isPending}
-            className="text-xs py-1.5 px-3 flex items-center gap-1.5 ml-auto"
+            className="text-[18px] md:text-[16px] py-2 px-4 flex items-center gap-1.5 ml-auto"
           >
             <span className={previewMutation.isPending ? 'animate-spin inline-block' : ''}>🔄</span>
             {previewMutation.isPending ? 'Calculating...' : 'Generate Preview'}
@@ -136,15 +136,15 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
 
         {/* 409 Conflict Banner */}
         {conflictError && (
-          <div className="bg-red-50 border border-red-200 p-3.5 rounded-xl flex items-start gap-3 text-red-800">
+          <div className="bg-[#FFF0EB] border border-[#C2410C]/30 p-3.5 rounded-xl flex items-start gap-3 text-[#9A3412]">
             <span className="text-xl shrink-0">⚠️</span>
-            <div className="text-xs space-y-1">
-              <p className="font-semibold text-red-950">Recalculation Conflict (409)</p>
+            <div className="text-[18px] md:text-[16px] space-y-1">
+              <p className="font-semibold text-[#9A3412]">Recalculation Conflict (409)</p>
               <p>{conflictError}</p>
               <Button
                 variant="secondary"
                 onClick={handlePreview}
-                className="mt-2 text-xs py-1 px-2.5 border-red-300 text-red-700 hover:bg-red-100"
+                className="mt-2 text-[18px] md:text-[16px] py-1.5 px-3 border-[#C2410C]/40 text-[#9A3412] hover:bg-[#FFF0EB]"
               >
                 Refresh Preview Now
               </Button>
@@ -161,38 +161,38 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
         ) : previewData ? (
           <div className="space-y-4">
             {/* KPI Summary Banner */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-100">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#F3F2F9] p-3.5 rounded-xl border border-[#46319B]/20">
               <div>
-                <p className="text-[11px] text-indigo-600 font-medium">Period</p>
-                <p className="text-sm font-bold text-indigo-950">
+                <p className="text-[18px] md:text-[16px] text-[#46319B] font-medium">Period</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#2A1B66]">
                   {MONTH_NAMES[previewData.month - 1]} {previewData.year}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-indigo-600 font-medium">Affected Charges</p>
-                <p className="text-sm font-bold text-indigo-950">{previewData.affectedCount}</p>
+                <p className="text-[18px] md:text-[16px] text-[#46319B] font-medium">Affected Charges</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#2A1B66]">{previewData.affectedCount}</p>
               </div>
               <div>
-                <p className="text-[11px] text-indigo-600 font-medium">Net Due Change</p>
-                <p className={`text-sm font-bold ${previewData.totalChange < 0 ? 'text-emerald-700' : 'text-indigo-950'}`}>
+                <p className="text-[18px] md:text-[16px] text-[#46319B] font-medium">Net Due Change</p>
+                <p className={`text-[18px] md:text-[16px] font-bold ${previewData.totalChange < 0 ? 'text-[#46319B]' : 'text-[#2A1B66]'}`}>
                   {previewData.totalChange < 0 ? '-' : '+'}ETB {formatCurrency(Math.abs(previewData.totalChange))}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-indigo-600 font-medium">Family Groups</p>
-                <p className="text-sm font-bold text-indigo-950">{previewData.familyGroups?.length || 0}</p>
+                <p className="text-[18px] md:text-[16px] text-[#46319B] font-medium">Family Groups</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#2A1B66]">{previewData.familyGroups?.length || 0}</p>
               </div>
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b border-gray-200 text-xs">
+            <div className="flex border-b border-[#E1E7EC] text-[18px] md:text-[16px]">
               <button
                 type="button"
                 onClick={() => setActiveTab('diffs')}
                 className={`py-2 px-4 font-medium border-b-2 transition-colors ${
                   activeTab === 'diffs'
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-[#46319B] text-[#46319B]'
+                    : 'border-transparent text-[#4B4B53] hover:text-[#15151B]'
                 }`}
               >
                 Charge Diffs ({previewData.diffs?.length || 0})
@@ -202,8 +202,8 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
                 onClick={() => setActiveTab('families')}
                 className={`py-2 px-4 font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
                   activeTab === 'families'
-                    ? 'border-indigo-600 text-indigo-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-[#46319B] text-[#46319B]'
+                    : 'border-transparent text-[#4B4B53] hover:text-[#15151B]'
                 }`}
               >
                 <span>👨‍👩‍👧‍👦</span>
@@ -215,8 +215,8 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
             {activeTab === 'diffs' && (
               <div className="border border-gray-200 rounded-xl overflow-hidden max-h-72 overflow-y-auto">
                 {previewData.diffs && previewData.diffs.length > 0 ? (
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200 sticky top-0">
+                  <table className="w-full text-left text-[18px] md:text-[16px]">
+                    <thead className="bg-gray-50 text-[#4B4B53] font-semibold border-b border-gray-200 sticky top-0">
                       <tr>
                         <th className="py-2.5 px-3">Student</th>
                         <th className="py-2.5 px-3">Fee Type</th>
@@ -230,18 +230,18 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
                       {previewData.diffs.map((diff) => (
                         <tr key={diff.chargeId} className="hover:bg-gray-50">
                           <td className="py-2 px-3 font-medium text-gray-900">{diff.studentName}</td>
-                          <td className="py-2 px-3 text-gray-600">{diff.feeTypeName}</td>
-                          <td className="py-2 px-3 text-right text-gray-500">
+                          <td className="py-2 px-3 text-[#4B4B53]">{diff.feeTypeName}</td>
+                          <td className="py-2 px-3 text-right text-[#4B4B53]">
                             ETB {formatCurrency(diff.currentDue)}
                           </td>
-                          <td className="py-2 px-3 text-right font-medium text-indigo-600">
+                          <td className="py-2 px-3 text-right font-medium text-[#46319B]">
                             ETB {formatCurrency(diff.newDue)}
                           </td>
-                          <td className="py-2 px-3 text-right font-medium text-emerald-600">
+                          <td className="py-2 px-3 text-right font-medium text-[#46319B]">
                             {diff.delta < 0 ? '-' : '+'}ETB {formatCurrency(Math.abs(diff.delta))}
                           </td>
                           <td className="py-2 px-3 text-center">
-                            <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">
+                            <span className="text-[18px] md:text-[16px] uppercase font-semibold px-2 py-0.5 rounded bg-gray-100 text-gray-800">
                               {diff.newStatus}
                             </span>
                           </td>
@@ -250,8 +250,8 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
                     </tbody>
                   </table>
                 ) : (
-                  <div className="py-8 text-center text-xs text-gray-500">
-                    No charges would be modified for this period. Existing charges already match active rules.
+                  <div className="py-8 text-center text-[18px] md:text-[16px] text-[#4B4B53]">
+                    No charges would be modified for this period.
                   </div>
                 )}
               </div>
@@ -263,29 +263,29 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
                 {previewData.familyGroups && previewData.familyGroups.length > 0 ? (
                   previewData.familyGroups.map((family, idx) => (
                     <div key={idx} className="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center justify-between text-[18px] md:text-[16px]">
                         <span className="font-semibold text-gray-900 font-mono">
                           {family.parentPhone}
                         </span>
-                        <span className="text-gray-500">
+                        <span className="text-[#4B4B53]">
                           {family.students.length} student{family.students.length > 1 ? 's' : ''}
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[18px] md:text-[16px]">
                         {family.students.map((st) => (
                           <div
                             key={st.studentId}
-                            className="bg-white p-2 rounded border border-gray-200 flex items-center justify-between"
+                            className="bg-white p-2.5 rounded border border-gray-200 flex items-center justify-between"
                           >
                             <div>
                               <span className="font-medium text-gray-900">{st.fullName}</span>{' '}
-                              <span className="text-gray-400">({st.grade})</span>
+                              <span className="text-[#4B4B53]">({st.grade})</span>
                             </div>
                             <div className="text-right">
                               {st.excludedFromSiblingDiscount ? (
                                 <Badge variant="warning">Excluded</Badge>
                               ) : (
-                                <span className="font-medium text-indigo-700">
+                                <span className="text-[22px] md:text-[20px] font-bold text-[#46319B]">
                                   #{st.siblingOrder}: {st.siblingDiscountPercent}% off
                                 </span>
                               )}
@@ -296,7 +296,7 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
                     </div>
                   ))
                 ) : (
-                  <div className="py-8 text-center text-xs text-gray-500">
+                  <div className="py-8 text-center text-[18px] md:text-[16px] text-[#4B4B53]">
                     No family groups found.
                   </div>
                 )}
@@ -305,7 +305,7 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
 
             {/* Action Footer */}
             <div className="flex items-center justify-between pt-3 border-t border-gray-200">
-              <p className="text-xs text-gray-500">
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
                 {previewData.affectedCount > 0
                   ? `Ready to apply recalculation to ${previewData.affectedCount} charge(s).`
                   : 'No changes required for this period.'}
@@ -318,7 +318,7 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
                   variant="primary"
                   onClick={handleApply}
                   disabled={previewData.affectedCount === 0 || applyMutation.isPending}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="bg-[#46319B] hover:bg-[#382580] text-white"
                 >
                   {applyMutation.isPending ? 'Applying...' : 'Apply Changes'}
                 </Button>
@@ -326,7 +326,7 @@ export const RecalculateChargesModal: React.FC<RecalculateChargesModalProps> = (
             </div>
           </div>
         ) : (
-          <div className="py-12 text-center text-xs text-gray-400 space-y-2">
+          <div className="py-12 text-center text-[18px] md:text-[16px] text-[#4B4B53] space-y-2">
             <div className="text-3xl mx-auto">🔄</div>
             <p>Select a month and year above, then click <strong>Generate Preview</strong>.</p>
           </div>

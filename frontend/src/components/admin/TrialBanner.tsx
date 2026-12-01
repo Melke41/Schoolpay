@@ -30,17 +30,17 @@ export const TrialBanner: React.FC = () => {
 
   if (isExpired) {
     return (
-      <div className="bg-red-50 border-b border-red-200 px-4 py-3 flex items-center justify-between z-20">
+      <div className="bg-[#FFF0EB] border-b border-[#C2410C]/30 px-4 py-3 flex items-center justify-between z-20">
         <div className="flex items-center gap-2">
-          <span>⚠️</span>
-          <span className="text-red-700 text-sm font-medium">
+          <span className="text-[18px] md:text-[16px]">⚠️</span>
+          <span className="text-[#9A3412] text-[18px] md:text-[16px] font-medium">
             Your free trial has expired. Subscribe to continue using SchoolPay.
           </span>
         </div>
         <button
           type="button"
           onClick={() => navigate('/admin/subscription/pay')}
-          className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs rounded-lg font-medium transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
+          className="px-4 py-2 bg-[#C2410C] hover:bg-[#9A2B00] text-white text-[18px] md:text-[16px] rounded-lg font-medium transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
         >
           Subscribe Now
         </button>
@@ -50,17 +50,17 @@ export const TrialBanner: React.FC = () => {
 
   return (
     <div
-      className={`border-b px-4 py-2.5 flex items-center justify-between z-20 ${
+      className={`border-b px-4 py-2.5 flex items-center justify-between gap-3 z-20 ${
         isUrgent
-          ? 'bg-amber-50 border-amber-200'
-          : 'bg-blue-50 border-blue-200'
+          ? 'bg-[#FFF0EB] border-[#C2410C]/30'
+          : 'bg-[#F3F2F9] border-[#46319B]/20'
       }`}
     >
       <div className="flex items-center gap-2">
         <span>{isUrgent ? '⏰' : '🎉'}</span>
         <span
-          className={`text-sm ${
-            isUrgent ? 'text-amber-700' : 'text-blue-700'
+          className={`text-[18px] md:text-[16px] ${
+            isUrgent ? 'text-[#9A3412]' : 'text-[#2A1B66]'
           }`}
         >
           {isUrgent
@@ -71,10 +71,10 @@ export const TrialBanner: React.FC = () => {
       </div>
       <button
         type="button"
-        onClick={() => navigate('/admin/subscription/history')}
-        className={`px-3 py-1 text-xs rounded-lg font-medium transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
+        onClick={() => navigate('/plans')}
+        className={`px-4 py-2 text-[18px] md:text-[16px] rounded-lg font-medium transition-[background-color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
           isUrgent
-            ? 'bg-amber-600 hover:bg-amber-700 text-white'
+            ? 'bg-[#C2410C] hover:bg-[#9A2B00] text-white'
             : 'bg-[#46319B] hover:bg-[#382580] text-white'
         }`}
       >

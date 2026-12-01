@@ -278,7 +278,7 @@ export const AdminStudentsPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Students Directory</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Manage enrolled students, parent contacts, and fee status</p>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">Enrolled students, parent contacts, and fee status</p>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -286,7 +286,7 @@ export const AdminStudentsPage = () => {
               setCurrentJobId(null);
               setShowImportModal(true);
             }}
-            className="flex items-center gap-2 px-4 py-2 border border-emerald-600 text-emerald-700 bg-white hover:bg-emerald-50 rounded-lg text-sm font-medium transition-colors shadow-sm"
+            className="flex items-center gap-2 px-4 py-2 border border-[#46319B] text-[#46319B] bg-white hover:bg-[#F3F2F9] rounded-lg text-[18px] md:text-[16px] font-medium transition-colors shadow-sm"
           >
             <span>📥</span> Import CSV
           </button>
@@ -306,12 +306,12 @@ export const AdminStudentsPage = () => {
               placeholder="Search students by name..."
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none shrink-0 self-start sm:self-center px-1">
+          <label className="flex items-center gap-2 text-[18px] md:text-[16px] text-gray-700 cursor-pointer select-none shrink-0 self-start sm:self-center px-1">
             <input
               type="checkbox"
               checked={activeOnly}
               onChange={e => setActiveOnly(e.target.checked)}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              className="rounded border-[#E1E7EC] text-[#46319B] focus:ring-[#46319B]"
             />
             <span>Active only</span>
           </label>
@@ -328,13 +328,13 @@ export const AdminStudentsPage = () => {
 
       {/* Count display & subtle loading indicator */}
       {pagedData && (
-        <p className="text-sm text-gray-500 mb-2">
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-2">
           {pagedData.totalElements} students total
           {debouncedSearch && ` · filtered by "${debouncedSearch}"`}
         </p>
       )}
       {studentsQuery.isFetching && !studentsQuery.isLoading && (
-        <div className="text-xs text-gray-400 text-right mb-1">
+        <div className="text-[18px] md:text-[16px] text-[#4B4B53] text-right mb-1">
           Updating...
         </div>
       )}
@@ -354,8 +354,8 @@ export const AdminStudentsPage = () => {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-gray-600 min-w-[700px]">
-                <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200">
+              <table className="w-full text-left text-[18px] md:text-[16px] text-[#4B4B53] min-w-[700px]">
+                <thead className="bg-gray-50 text-gray-800 font-semibold border-b border-gray-200">
                   <tr>
                     <th className="py-3 px-4">Name</th>
                     <th className="py-3 px-4">Grade</th>
@@ -372,7 +372,7 @@ export const AdminStudentsPage = () => {
                       <td className="py-3.5 px-4 font-medium text-gray-900">{s.fullName}</td>
                       <td className="py-3.5 px-4">{s.grade}</td>
                       <td className="py-3.5 px-4">{s.parentName}</td>
-                      <td className="py-3.5 px-4 font-mono text-xs">{s.parentPhone}</td>
+                      <td className="py-3.5 px-4 font-mono text-[18px] md:text-[16px]">{s.parentPhone}</td>
                       <td className="py-3.5 px-4 text-center">
                         <Badge variant={s.hasBus ? 'info' : 'neutral'}>
                           {s.hasBus ? 'Yes' : 'No'}
@@ -386,7 +386,7 @@ export const AdminStudentsPage = () => {
                       <td className="py-3.5 px-4 text-right space-x-2">
                         <button
                           onClick={() => downloadStudentLedger(s.id, 'xlsx')}
-                          className="p-1.5 text-gray-500 hover:text-gray-700 text-xs rounded hover:bg-gray-100 transition-colors"
+                          className="p-1.5 text-[#4B4B53] hover:text-gray-900 text-[18px] md:text-[16px] rounded hover:bg-gray-100 transition-colors"
                           title="Download payment ledger"
                         >
                           📋
@@ -396,7 +396,7 @@ export const AdminStudentsPage = () => {
                             title="Send payment reminder SMS"
                             onClick={() => handleRemind(s.id)}
                             disabled={remindingStudentId === s.id}
-                            className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded text-sm font-medium disabled:opacity-50 transition-colors"
+                            className="p-1.5 text-[#9A3412] hover:text-[#C2410C] hover:bg-[#FFF0EB] rounded text-[18px] md:text-[16px] font-medium disabled:opacity-50 transition-colors"
                           >
                             {remindingStudentId === s.id ? '...' : '📢'}
                           </button>
@@ -405,7 +405,7 @@ export const AdminStudentsPage = () => {
                           variant="ghost"
                           size="sm"
                           onClick={() => setSelectedStudentId(s.id)}
-                          className="text-blue-600 hover:text-blue-800 font-semibold"
+                          className="text-[#46319B] hover:text-[#2A1B66] font-semibold"
                         >
                           View Fees
                         </Button>
@@ -421,7 +421,7 @@ export const AdminStudentsPage = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => deactivateMut.mutate(s.id)}
-                            className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                            className="text-[#9A3412] hover:text-[#C2410C] hover:bg-[#FFF0EB]"
                           >
                             Deactivate
                           </Button>
@@ -430,7 +430,7 @@ export const AdminStudentsPage = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => reactivateMut.mutate(s.id)}
-                            className="text-green-600 hover:text-green-800 hover:bg-green-50"
+                            className="text-[#46319B] hover:text-[#2A1B66] hover:bg-[#F3F2F9]"
                           >
                             Reactivate
                           </Button>
@@ -498,12 +498,12 @@ export const AdminStudentsPage = () => {
             placeholder="e.g. 0911000000"
             defaultValue={editing?.parentPhone}
           />
-          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none pt-1">
+          <label className="flex items-center gap-2 text-[18px] md:text-[16px] text-gray-700 cursor-pointer select-none pt-1">
             <input
               type="checkbox"
               {...register('hasBus')}
               defaultChecked={editing?.hasBus}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              className="rounded border-[#E1E7EC] text-[#46319B] focus:ring-[#46319B]"
             />
             <span>Uses School Bus Service</span>
           </label>
@@ -559,17 +559,17 @@ export const AdminStudentsPage = () => {
         <div className="space-y-4">
           {!currentJobId ? (
             <>
-              <p className="text-sm text-gray-600">
-                Upload a CSV file containing your student records to import them in bulk.
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+                Upload a CSV file to import student records in bulk.
               </p>
 
               {/* Template Download Card */}
-              <div className="flex items-center justify-between p-3.5 bg-emerald-50/60 border border-emerald-200 rounded-lg">
+              <div className="flex items-center justify-between p-3.5 bg-[#F3F2F9] border border-[#46319B]/20 rounded-lg">
                 <div className="flex items-center gap-2.5">
                   <span className="text-xl">📄</span>
                   <div>
-                    <p className="text-sm font-semibold text-emerald-950">Download CSV Template</p>
-                    <p className="text-xs text-emerald-700">Pre-formatted header and sample rows ready to use</p>
+                    <p className="text-[18px] md:text-[16px] font-semibold text-[#2A1B66]">Download CSV Template</p>
+                    <p className="text-[18px] md:text-[16px] text-[#46319B]">Pre-formatted sample rows</p>
                   </div>
                 </div>
                 <button
@@ -581,20 +581,20 @@ export const AdminStudentsPage = () => {
                       showError('Failed to download template. Please try again.');
                     }
                   }}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-medium transition shadow-sm flex items-center gap-1.5"
+                  className="px-3.5 py-2 bg-[#46319B] hover:bg-[#382580] text-white rounded-md text-[18px] md:text-[16px] font-medium transition shadow-sm flex items-center gap-1.5"
                 >
                   <span>📥</span> Download Template
                 </button>
               </div>
 
               {/* CSV Format Guide */}
-              <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs space-y-1 text-gray-600">
-                <span className="font-semibold text-gray-800">CSV Format Required:</span>
-                <p className="font-mono text-gray-700">
+              <div className="p-3 bg-[#F4F6F8] border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] space-y-1 text-[#4B4B53]">
+                <span className="font-semibold text-[#15151B]">CSV Format Required:</span>
+                <p className="font-mono text-[#15151B]">
                   full_name, grade, parent_name, parent_phone, has_bus (optional)
                 </p>
-                <p className="text-gray-500">
-                  Required columns: full name, grade, parent name, parent phone (e.g. 09XXXXXXXX).
+                <p className="text-[#4B4B53]">
+                  Required: full name, grade, parent name, parent phone (e.g. 09XXXXXXXX).
                 </p>
               </div>
 
@@ -606,8 +606,8 @@ export const AdminStudentsPage = () => {
                 onClick={() => !startImportMutation.isPending && fileInputRef.current?.click()}
                 className={`relative border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all ${
                   dragOver
-                    ? 'border-emerald-500 bg-emerald-50/50 scale-[1.01]'
-                    : 'border-gray-300 hover:border-gray-400 bg-gray-50/40 hover:bg-gray-50'
+                    ? 'border-[#46319B] bg-[#F3F2F9] scale-[1.01]'
+                    : 'border-[#E1E7EC] hover:border-[#4B4B53] bg-[#F4F6F8] hover:bg-white'
                 } ${startImportMutation.isPending ? 'pointer-events-none opacity-60' : ''}`}
               >
                 <input
@@ -621,20 +621,20 @@ export const AdminStudentsPage = () => {
 
                 {startImportMutation.isPending ? (
                   <div className="flex flex-col items-center justify-center space-y-2 py-4">
-                    <div className="w-8 h-8 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-                    <p className="text-sm font-medium text-gray-700">Starting import...</p>
-                    <p className="text-xs text-gray-500">Queueing file for background processing.</p>
+                    <div className="w-8 h-8 border-2 border-[#46319B] border-t-transparent rounded-full animate-spin"></div>
+                    <p className="text-[18px] md:text-[16px] font-medium text-[#15151B]">Starting import...</p>
+                    <p className="text-[18px] md:text-[16px] text-[#4B4B53]">Queueing file for background processing.</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 text-2xl">
+                    <div className="w-12 h-12 mx-auto rounded-full bg-[#F3F2F9] flex items-center justify-center text-[#46319B] text-2xl">
                       📂
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-gray-800">
-                        Drop CSV file here or <span className="text-emerald-600 font-semibold underline">Browse Files</span>
+                      <p className="text-[18px] md:text-[16px] font-medium text-[#15151B]">
+                        Drop CSV file here or <span className="text-[#46319B] font-semibold underline">Browse Files</span>
                       </p>
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
                         Max 5MB · CSV files only
                       </p>
                     </div>
@@ -659,56 +659,42 @@ export const AdminStudentsPage = () => {
               {job && (
                 <div className="mt-2">
                   {/* Status */}
-                  <div className="flex justify-between text-sm mb-2">
-                    <span className="text-gray-600 font-medium">
+                  <div className="flex justify-between items-center text-[18px] md:text-[16px] mb-3">
+                    <span className="text-[#4B4B53] font-medium">
                       {job.status === 'QUEUED' && 'Waiting to start...'}
                       {job.status === 'PROCESSING' && 'Processing rows...'}
                       {job.status === 'COMPLETE' && 'Import complete!'}
                       {job.status === 'FAILED' && 'Import failed'}
                     </span>
-                    <span className="text-gray-500 font-mono text-xs">
-                      {job.processedRows} / {job.totalRows}
+                    <span className="text-gray-900 font-mono font-bold">
+                      {job.processedRows} / {job.totalRows} ({progress}%)
                     </span>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div className="w-full bg-gray-200 rounded-full h-3 mb-3">
-                    <div
-                      className={`h-3 rounded-full transition-all duration-300 ${
-                        job.status === 'COMPLETE'
-                          ? 'bg-green-500'
-                          : job.status === 'FAILED'
-                            ? 'bg-red-500'
-                            : 'bg-blue-600'
-                      }`}
-                      style={{ width: `${progress}%` }}
-                    />
                   </div>
 
                   {/* Counts */}
                   {(job.status === 'PROCESSING' || job.status === 'COMPLETE' || job.status === 'FAILED') && (
                     <div className="grid grid-cols-3 gap-2 text-center mb-4">
-                      <div className="bg-green-50 rounded-lg p-2.5 border border-green-200">
-                        <p className="text-xl font-bold text-green-700">
+                      <div className="bg-[#F3F2F9] rounded-lg p-2.5 border border-[#46319B]/20">
+                        <p className="text-xl font-bold text-[#46319B]">
                           {job.successCount}
                         </p>
-                        <p className="text-xs font-semibold text-green-600">
+                        <p className="text-[18px] md:text-[16px] font-semibold text-[#46319B]">
                           Imported
                         </p>
                       </div>
-                      <div className="bg-amber-50 rounded-lg p-2.5 border border-amber-200">
-                        <p className="text-xl font-bold text-amber-700">
+                      <div className="bg-[#F4F6F8] rounded-lg p-2.5 border border-[#E1E7EC]">
+                        <p className="text-xl font-bold text-[#4B4B53]">
                           {job.skippedCount}
                         </p>
-                        <p className="text-xs font-semibold text-amber-600">
+                        <p className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53]">
                           Skipped
                         </p>
                       </div>
-                      <div className="bg-red-50 rounded-lg p-2.5 border border-red-200">
-                        <p className="text-xl font-bold text-red-700">
+                      <div className="bg-[#FFF0EB] rounded-lg p-2.5 border border-[#C2410C]/30">
+                        <p className="text-xl font-bold text-[#9A3412]">
                           {job.errorCount}
                         </p>
-                        <p className="text-xs font-semibold text-red-600">
+                        <p className="text-[18px] md:text-[16px] font-semibold text-[#9A3412]">
                           Errors
                         </p>
                       </div>
@@ -722,21 +708,21 @@ export const AdminStudentsPage = () => {
                       if (!errors || errors.length === 0) return null;
                       return (
                         <div className="mt-3">
-                          <p className="text-sm font-medium text-gray-700 mb-2">
+                          <p className="text-[18px] md:text-[16px] font-medium text-[#15151B] mb-2">
                             Error Details ({errors.length}):
                           </p>
-                          <div className="max-h-36 overflow-y-auto space-y-1.5 border border-red-200 rounded-lg p-2 bg-red-50/50">
+                          <div className="max-h-36 overflow-y-auto space-y-1.5 border border-[#C2410C]/30 rounded-lg p-2 bg-[#FFF0EB]">
                             {errors.map((err) => (
                               <div
                                 key={err.rowNumber}
-                                className="text-xs bg-white border border-red-100 rounded p-2 text-red-700 space-y-0.5"
+                                className="text-[18px] md:text-[16px] bg-white border border-[#C2410C]/20 rounded p-2 text-[#9A3412] space-y-0.5"
                               >
-                                <span className="font-semibold text-red-900">
+                                <span className="font-semibold text-[#9A3412]">
                                   Row {err.rowNumber}:
                                 </span>{' '}
                                 {err.errorMessage}
                                 {err.rowData && (
-                                  <p className="text-[11px] text-gray-500 font-mono truncate">
+                                  <p className="text-[18px] md:text-[16px] text-[#4B4B53] font-mono truncate">
                                     {err.rowData}
                                   </p>
                                 )}

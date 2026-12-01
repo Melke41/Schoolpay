@@ -106,47 +106,46 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
         </div>
       ) : (
         <form onSubmit={handleSave} className="space-y-4 py-2">
-          <div className="p-3 bg-indigo-50/80 border border-indigo-200 rounded-xl text-indigo-950 text-xs leading-relaxed">
-            <p className="font-semibold mb-1">Super Admin Fee Control</p>
-            <p>
-              Platform fees apply strictly to digital parent payments (Telebirr, CBE Birr).
-              Cash payments and subscriptions are never charged a transaction fee.
+          <div className="p-3.5 bg-[#F3F2F9] border border-[#E1E7EC] rounded-xl text-[#15151B] text-[18px] md:text-[16px] leading-relaxed">
+            <p className="font-semibold text-[#2A1B66] mb-1">Super Admin Fee Control</p>
+            <p className="text-[#4B4B53]">
+              Applies only to digital parent payments (Telebirr, CBE Birr). Cash and subscriptions are excluded.
             </p>
           </div>
 
           {/* Fee Mode Selection */}
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
+            <label className="block text-[18px] md:text-[16px] font-bold text-[#15151B] uppercase tracking-wider mb-2">
               Fee Collection Mode
             </label>
-            <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[18px] md:text-[16px]">
               {[
                 { id: 'NONE', label: 'No Fee (0%)', desc: 'No platform fee' },
-                { id: 'ADDED_TO_PARENT', label: 'Parent Pays', desc: 'Added to total bill' },
+                { id: 'ADDED_TO_PARENT', label: 'Parent Pays', desc: 'Added to bill' },
                 { id: 'DEDUCTED_FROM_SCHOOL', label: 'School Absorbs', desc: 'Deducted on payout' },
               ].map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setPlatformFeeMode(opt.id as any)}
+                  onClick={() => setPlatformFeeMode(opt.id as 'NONE' | 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL')}
                   className={`p-3 rounded-xl border text-left transition ${
                     platformFeeMode === opt.id
-                      ? 'border-indigo-600 bg-indigo-50 font-bold text-indigo-950 ring-2 ring-indigo-200'
-                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                      ? 'border-[#46319B] bg-[#F3F2F9] font-bold text-[#2A1B66] ring-2 ring-[#46319B]/20'
+                      : 'border-[#E1E7EC] bg-white text-[#15151B] hover:bg-[#F4F6F8]'
                   }`}
                 >
-                  <div className="font-semibold text-xs">{opt.label}</div>
-                  <div className="text-[10px] text-gray-400 font-normal mt-0.5">{opt.desc}</div>
+                  <div className="font-semibold text-[18px] md:text-[16px]">{opt.label}</div>
+                  <div className="text-[18px] md:text-[16px] text-[#4B4B53] font-normal mt-0.5">{opt.desc}</div>
                 </button>
               ))}
             </div>
           </div>
 
           {platformFeeMode !== 'NONE' && (
-            <div className="space-y-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200">
-              <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="space-y-3 p-3.5 bg-[#F4F6F8] rounded-xl border border-[#E1E7EC]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[18px] md:text-[16px]">
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">
                     Fee Percentage (%)
                   </label>
                   <input
@@ -156,11 +155,11 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
                     max="100"
                     value={feePercent}
                     onChange={(e) => setFeePercent(parseFloat(e.target.value) || 0)}
-                    className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 font-semibold"
+                    className="w-full px-3 py-2 bg-white border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] text-[#15151B] focus:ring-2 focus:ring-[#46319B] font-semibold"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">
                     Flat Fee (ETB)
                   </label>
                   <input
@@ -169,14 +168,14 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
                     min="0"
                     value={feeFlatAmount}
                     onChange={(e) => setFeeFlatAmount(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 font-semibold"
+                    className="w-full px-3 py-2 bg-white border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] text-[#15151B] focus:ring-2 focus:ring-[#46319B] font-semibold"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[18px] md:text-[16px] pt-1">
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">
                     Min Fee Cap (ETB, Optional)
                   </label>
                   <input
@@ -186,11 +185,11 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
                     placeholder="None"
                     value={feeMinAmount}
                     onChange={(e) => setFeeMinAmount(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 bg-white border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] text-[#15151B] focus:ring-2 focus:ring-[#46319B]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">
                     Max Fee Cap (ETB, Optional)
                   </label>
                   <input
@@ -200,7 +199,7 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
                     placeholder="None"
                     value={feeMaxAmount}
                     onChange={(e) => setFeeMaxAmount(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3 py-2 bg-white border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] text-[#15151B] focus:ring-2 focus:ring-[#46319B]"
                   />
                 </div>
               </div>
@@ -208,13 +207,13 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
           )}
 
           {settingsData?.updatedByAdminName && (
-            <p className="text-[11px] text-gray-400">
-              Last updated by: <strong>{settingsData.updatedByAdminName}</strong>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+              Last updated by: <strong className="text-[#15151B]">{settingsData.updatedByAdminName}</strong>
               {settingsData.updatedAt ? ` on ${new Date(settingsData.updatedAt).toLocaleDateString()}` : ''}
             </p>
           )}
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+          <div className="flex justify-end gap-3 pt-3 border-t border-[#E1E7EC]">
             <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -222,7 +221,7 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
               variant="primary"
               type="submit"
               disabled={updateMutation.isPending}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="bg-[#46319B] hover:bg-[#382580] text-white"
             >
               {updateMutation.isPending ? 'Saving...' : 'Save Settings'}
             </Button>

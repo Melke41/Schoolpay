@@ -130,9 +130,9 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Payment Safety & Review Queue</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Manual review queue for suspicious or mismatched transactions and automated gateway reconciliation.
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Payment Safety & Review Queue</h1>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+            Flagged transactions and gateway reconciliation
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -168,15 +168,15 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('REVIEWS')}
-            className={`py-4 px-1 inline-flex items-center gap-2 border-b-2 font-medium text-sm transition ${
+            className={`py-4 px-1 inline-flex items-center gap-2 border-b-2 font-medium text-[18px] md:text-[16px] transition ${
               activeTab === 'REVIEWS'
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                ? 'border-[#46319B] text-[#46319B]'
+                : 'border-transparent text-[#4B4B53] hover:text-[#15151B] hover:border-[#E1E7EC]'
             }`}
           >
             Review Queue
             {totalElements > 0 && statusFilter === 'OPEN' && (
-              <span className="bg-red-100 text-red-700 text-xs px-2 py-0.5 rounded-full font-bold">
+              <span className="bg-[#FFF0EB] text-[#9A3412] text-[18px] md:text-[16px] px-2.5 py-0.5 rounded-full font-bold">
                 {totalElements}
               </span>
             )}
@@ -184,10 +184,10 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('RECONCILIATION')}
-            className={`py-4 px-1 inline-flex items-center gap-2 border-b-2 font-medium text-sm transition ${
+            className={`py-4 px-1 inline-flex items-center gap-2 border-b-2 font-medium text-[18px] md:text-[16px] transition ${
               activeTab === 'RECONCILIATION'
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                ? 'border-[#46319B] text-[#46319B]'
+                : 'border-transparent text-[#4B4B53] hover:text-[#15151B] hover:border-[#E1E7EC]'
             }`}
           >
             Reconciliation Runs
@@ -198,9 +198,9 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
       {activeTab === 'REVIEWS' ? (
         <Card className="border-gray-200" padding="none">
           {/* Filter Bar */}
-          <div className="p-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-4 bg-gray-50/50">
+          <div className="p-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-4 bg-gray-50">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Status:</span>
+              <span className="text-[18px] md:text-[16px] font-semibold uppercase tracking-wider text-[#4B4B53]">Status:</span>
               <div className="inline-flex rounded-lg border border-gray-300 bg-white p-0.5 shadow-xs">
                 {(['OPEN', 'RESOLVED', 'ALL'] as StatusFilter[]).map((tab) => (
                   <button
@@ -210,10 +210,10 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                       setStatusFilter(tab);
                       setPage(0);
                     }}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition ${
+                    className={`px-3 py-1.5 text-[18px] md:text-[16px] font-medium rounded-md transition ${
                       statusFilter === tab
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'text-gray-600 hover:text-gray-900'
+                        ? 'bg-[#46319B] text-white shadow-xs'
+                        : 'text-[#4B4B53] hover:text-[#15151B]'
                     }`}
                   >
                     {tab === 'OPEN' ? 'Pending Action' : tab}
@@ -221,7 +221,7 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                 ))}
               </div>
             </div>
-            <div className="text-xs text-gray-500">
+            <div className="text-[18px] md:text-[16px] text-[#4B4B53]">
               Showing {reviews.length} of {totalElements} items
             </div>
           </div>
@@ -236,18 +236,18 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
             </div>
           ) : reviews.length === 0 ? (
             <div className="p-12 text-center">
-              <div className="w-12 h-12 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 bg-[#F3F2F9] text-[#46319B] rounded-full flex items-center justify-center mx-auto mb-3">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h3 className="text-sm font-semibold text-gray-900">No payment reviews found</h3>
-              <p className="text-xs text-gray-500 mt-1">All incoming webhooks and transactions are clean and reconciled.</p>
+              <h3 className="text-xl font-semibold text-gray-900">No payment reviews found</h3>
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">All transactions are reconciled.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-                <thead className="bg-gray-50 font-medium text-gray-500">
+              <table className="min-w-full divide-y divide-gray-200 text-left text-[18px] md:text-[16px]">
+                <thead className="bg-gray-50 font-medium text-[#4B4B53]">
                   <tr>
                     <th className="px-6 py-3">Transaction</th>
                     <th className="px-6 py-3">Student / School</th>
@@ -260,25 +260,25 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-gray-200 bg-white">
                   {reviews.map((item) => (
-                    <tr key={item.id} className="hover:bg-gray-50/70 transition">
+                    <tr key={item.id} className="hover:bg-gray-50 transition">
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="font-mono text-xs font-semibold text-blue-600 block">
+                        <span className="font-mono text-[18px] md:text-[16px] font-semibold text-[#46319B] block">
                           {item.txRef || '—'}
                         </span>
                         {item.amount && (
-                          <span className="text-xs text-gray-500">
+                          <span className="text-[18px] md:text-[16px] text-[#4B4B53]">
                             ETB {item.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                           </span>
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="font-medium text-gray-900 block">{item.studentName || '—'}</span>
-                        <span className="text-xs text-gray-500">{item.schoolName || 'Unknown School'}</span>
+                        <span className="text-[18px] md:text-[16px] text-[#4B4B53]">{item.schoolName || 'Unknown School'}</span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {getReasonBadge(item.reason)}
                       </td>
-                      <td className="px-6 py-4 max-w-xs truncate text-xs text-gray-600" title={item.details}>
+                      <td className="px-6 py-4 max-w-xs truncate text-[18px] md:text-[16px] text-[#4B4B53]" title={item.details}>
                         {item.details || '—'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -288,10 +288,10 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                           <Badge variant="success">RESOLVED</Badge>
                         )}
                         {item.resolvedBy && (
-                          <span className="text-2xs text-gray-400 block mt-0.5">by {item.resolvedBy}</span>
+                          <span className="text-[18px] md:text-[16px] text-[#4B4B53] block mt-0.5">by {item.resolvedBy}</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-[#4B4B53]">
                         {new Date(item.createdAt).toLocaleDateString('en-US', {
                           month: 'short',
                           day: 'numeric',
@@ -299,7 +299,7 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                           minute: '2-digit',
                         })}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-xs">
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-[18px] md:text-[16px]">
                         {item.status === 'OPEN' ? (
                           <Button
                             variant="primary"
@@ -309,7 +309,7 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                             Resolve
                           </Button>
                         ) : (
-                          <span className="text-xs text-gray-400" title={item.resolutionNote || ''}>
+                          <span className="text-[18px] md:text-[16px] text-[#4B4B53]" title={item.resolutionNote || ''}>
                             {item.resolutionNote ? 'Viewed' : 'Closed'}
                           </span>
                         )}
@@ -338,11 +338,11 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
       ) : (
         /* Reconciliation Runs Tab */
         <Card className="border-gray-200" padding="none">
-          <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-gray-50/50">
+          <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-gray-50">
             <div>
-              <h3 className="text-sm font-bold text-gray-900">Automated Daily Reconciliation History</h3>
-              <p className="text-xs text-gray-500">
-                Job runs every night at 02:30 Africa/Addis_Ababa, auditing payments from the last 3 days against gateway APIs.
+              <h3 className="text-xl font-bold text-gray-900">Daily Reconciliation History</h3>
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+                Runs nightly at 02:30 EAT
               </p>
             </div>
           </div>
@@ -354,13 +354,13 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
               <Skeleton className="h-14 w-full" />
             </div>
           ) : reconciliationRuns.length === 0 ? (
-            <div className="p-12 text-center text-gray-500 text-sm">
-              No reconciliation runs recorded yet. Click "Run Reconciliation Now" above to trigger an audit.
+            <div className="p-12 text-center text-[#4B4B53] text-[18px] md:text-[16px]">
+              No reconciliation runs recorded yet.
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
-                <thead className="bg-gray-50 font-medium text-gray-500">
+              <table className="min-w-full divide-y divide-gray-200 text-left text-[18px] md:text-[16px]">
+                <thead className="bg-gray-50 font-medium text-[#4B4B53]">
                   <tr>
                     <th className="px-6 py-3">Run ID</th>
                     <th className="px-6 py-3">Started At</th>
@@ -373,11 +373,11 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-gray-200 bg-white">
                   {reconciliationRuns.map((run) => (
-                    <tr key={run.id} className="hover:bg-gray-50/70 transition">
-                      <td className="px-6 py-4 whitespace-nowrap font-mono text-xs text-gray-700">
+                    <tr key={run.id} className="hover:bg-gray-50 transition">
+                      <td className="px-6 py-4 whitespace-nowrap font-mono text-[18px] md:text-[16px] text-gray-800">
                         #{run.id}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-600">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-[#4B4B53]">
                         {new Date(run.startedAt).toLocaleString()}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -389,19 +389,19 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                           <Badge variant="error">FAILED</Badge>
                         )}
                         {run.errorMessage && (
-                          <span className="text-2xs text-red-500 block truncate max-w-xs">{run.errorMessage}</span>
+                          <span className="text-[18px] md:text-[16px] text-[#9A3412] block truncate max-w-xs">{run.errorMessage}</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs font-semibold text-gray-900">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] font-semibold text-[#15151B]">
                         {run.checkedCount}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-green-600 font-semibold">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-[#46319B] font-semibold">
                         {run.matchedCount}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-blue-600 font-semibold">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-[#2A1B66] font-semibold">
                         {run.fixedCount}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-amber-600 font-bold">
+                      <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-[#9A3412] font-bold">
                         {run.flaggedCount}
                       </td>
                     </tr>
@@ -421,71 +421,76 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
           title={`Resolve Review: ${selectedReview.reason}`}
         >
           <form onSubmit={handleResolveSubmit} className="space-y-4">
-            <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 text-xs space-y-1">
-              <div><strong className="text-gray-700">TxRef:</strong> <span className="font-mono text-blue-600">{selectedReview.txRef || '—'}</span></div>
-              {selectedReview.studentName && <div><strong className="text-gray-700">Student:</strong> {selectedReview.studentName} ({selectedReview.schoolName})</div>}
-              <div><strong className="text-gray-700">Issue:</strong> {selectedReview.details || selectedReview.reason}</div>
+            <div className="bg-[#F4F6F8] p-3 rounded-lg border border-[#E1E7EC] text-[18px] md:text-[16px] space-y-1">
+              <div><strong className="text-[#15151B]">TxRef:</strong> <span className="font-mono text-[#46319B]">{selectedReview.txRef || '—'}</span></div>
+              {selectedReview.studentName && <div><strong className="text-[#15151B]">Student:</strong> {selectedReview.studentName} ({selectedReview.schoolName})</div>}
+              <div><strong className="text-[#15151B]">Issue:</strong> {selectedReview.details || selectedReview.reason}</div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Select Action</label>
-              <div className="grid grid-cols-2 gap-3">
+              <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B] mb-1">Select Action</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setAction('ACCEPT_PAYMENT')}
-                  className={`p-3 rounded-lg border text-xs font-semibold flex flex-col items-center gap-1 transition ${
+                  className={`p-3 rounded-lg border text-[18px] md:text-[16px] font-semibold flex flex-col items-center gap-1 transition ${
                     action === 'ACCEPT_PAYMENT'
-                      ? 'border-green-600 bg-green-50 text-green-700 shadow-xs'
-                      : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                      ? 'border-[#46319B] bg-[#F3F2F9] text-[#2A1B66] shadow-xs'
+                      : 'border-[#E1E7EC] text-[#15151B] hover:bg-[#F4F6F8]'
                   }`}
                 >
-                  <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-5 h-5 text-[#46319B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                   Approve as PAID
-                  <span className="text-2xs font-normal text-gray-500">Record in state machine as PAID</span>
+                  <span className="text-[18px] md:text-[16px] font-normal text-[#4B4B53]">Mark as PAID</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setAction('REJECT_PAYMENT')}
-                  className={`p-3 rounded-lg border text-xs font-semibold flex flex-col items-center gap-1 transition ${
+                  className={`p-3 rounded-lg border text-[18px] md:text-[16px] font-semibold flex flex-col items-center gap-1 transition ${
                     action === 'REJECT_PAYMENT'
-                      ? 'border-red-600 bg-red-50 text-red-700 shadow-xs'
-                      : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                      ? 'border-[#C2410C] bg-[#FFF0EB] text-[#9A3412] shadow-xs'
+                      : 'border-[#E1E7EC] text-[#15151B] hover:bg-[#F4F6F8]'
                   }`}
                 >
-                  <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-5 h-5 text-[#C2410C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>
                   Reject & Mark FAILED
-                  <span className="text-2xs font-normal text-gray-500">Reject payment and close queue</span>
+                  <span className="text-[18px] md:text-[16px] font-normal text-[#4B4B53]">Close queue item</span>
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Resolution Note <span className="text-red-500">*</span>
+              <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B] mb-1">
+                Resolution Note <span className="text-[#C2410C]">*</span>
               </label>
               <textarea
                 value={resolutionNote}
                 onChange={(e) => setResolutionNote(e.target.value)}
-                placeholder="Explain why this decision was made (e.g., 'Bank statement verified for late Telebirr SMS'). Required for audit trail."
+                placeholder="Explain why this decision was made..."
                 required
                 rows={3}
-                className="w-full text-xs rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-hidden"
+                className="w-full text-[18px] md:text-[16px] rounded-lg border border-[#E1E7EC] p-2.5 focus:border-[#46319B] focus:ring-1 focus:ring-[#46319B] outline-hidden"
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-gray-200">
+            <div className="flex justify-end gap-3 pt-3 border-t border-[#E1E7EC]">
               <Button type="button" variant="secondary" onClick={closeModal}>
                 Cancel
               </Button>
               <Button
                 type="submit"
-                variant={action === 'ACCEPT_PAYMENT' ? 'primary' : 'danger'}
+                variant="primary"
                 disabled={resolveMutation.isPending}
+                className={
+                  action === 'ACCEPT_PAYMENT'
+                    ? 'bg-[#46319B] hover:bg-[#382580] text-white'
+                    : 'bg-[#C2410C] hover:bg-[#9A2B00] text-white border-transparent'
+                }
               >
                 {resolveMutation.isPending ? 'Resolving...' : 'Confirm Resolution'}
               </Button>

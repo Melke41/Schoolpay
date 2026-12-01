@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 
 interface MegaMenuProps {
   isAmharic?: boolean;
@@ -61,16 +62,16 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
   // Products Menu Data (3 Columns, 880px container)
   const productsColumns: MenuColumn[] = [
     {
-      category: isAmharic ? 'የኢትዮጵያ ዲጂታል የክፍያ መንገዶች' : 'Ethiopian Payment Rails',
+      category: isAmharic ? 'ዲጂታል የክፍያ መንገዶች' : 'Digital Collection Suite',
       items: [
         {
-          title: isAmharic ? 'የቴሌብር ቅጽበታዊ ክፍያ' : 'Telebirr Instant Checkout API',
-          desc: isAmharic ? 'በ38 ሚሊሰከንድ ውስጥ ክሪፕቶግራፊክ ማመሳከሪያ' : 'Instant cryptographic webhook clearance in 38ms',
+          title: isAmharic ? 'ፈጣን ዲጂታል ክፍያ' : 'Instant Tuition Checkout',
+          desc: isAmharic ? 'በ38 ሚሊሰከንድ ውስጥ ቅጽበታዊ ማመሳከሪያ' : 'Instant cryptographic webhook clearance in 38ms',
           target: 'demo',
         },
         {
-          title: isAmharic ? 'የኢትዮጵያ ንግድ ባንክ (CBE Birr)' : 'CBE Birr & Mobile Banking',
-          desc: isAmharic ? 'ከንግድ ባንክ ቀጥታ የክፍያ ማረጋገጫ' : 'Direct settlement from Commercial Bank of Ethiopia',
+          title: isAmharic ? 'ቀጥታ የባንክ ማረጋገጫ' : 'Automated Bank Settlement',
+          desc: isAmharic ? 'ከባንኮች ጋር ቀጥታ የክፍያ ማረጋገጫ' : 'Direct settlement and reconciliation',
           target: 'demo',
         },
         {
@@ -228,7 +229,7 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
           onClick={() => setActiveMenu(activeMenu === 'products' ? null : 'products')}
           aria-expanded={activeMenu === 'products'}
           aria-haspopup="true"
-          className={`megamenu-nav-btn px-3.5 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40 transition-[color,background-color,transform] duration-150 ${
+          className={`megamenu-nav-btn px-3.5 py-2 rounded-full text-[18px] md:text-[16px] font-semibold flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40 transition-[color,background-color,transform] duration-150 ${
             activeMenu === 'products'
               ? 'text-[#46319B] bg-[#F3F2F9]'
               : 'text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9]'
@@ -237,7 +238,7 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
           <span>{isAmharic ? 'ምርቶች' : 'Products'}</span>
           <svg
             className={`w-3.5 h-3.5 transition-transform duration-200 ease-out ${
-              activeMenu === 'products' ? 'rotate-180 text-[#46319B]' : 'text-[#606067]'
+              activeMenu === 'products' ? 'rotate-180 text-[#46319B]' : 'text-[#4B4B53]'
             }`}
             viewBox="0 0 24 24"
             fill="none"
@@ -251,36 +252,60 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
           </svg>
         </button>
 
-        {/* Mega Menu Dropdown Container (Payoneer Architecture: 880px, 3 Columns) */}
+        {/* Mega Menu Dropdown Container (Payoneer Architecture: 3-Column Grid + Right Promo Card) */}
         {activeMenu === 'products' && (
           <div
-            className="absolute top-full left-1/2 -translate-x-[32%] pt-3.5 z-50 w-[880px] megamenu-panel"
+            className="absolute top-full left-1/2 -translate-x-[38%] pt-3.5 z-50 w-[980px] megamenu-panel transition-all duration-200 ease-in-out"
           >
-            <div className="bg-white rounded-3xl border border-[#E1E7EC] shadow-[0_20px_48px_rgba(11,19,43,0.10)] p-8 grid grid-cols-3 gap-8">
-              {productsColumns.map((col, idx) => (
-                <div key={idx} className="flex flex-col">
-                  <h4 className="text-[12px] font-bold uppercase tracking-wider text-[#46319B] pb-2 border-b border-[#F0F3F6] mb-3">
-                    {col.category}
-                  </h4>
-                  <div className="space-y-1">
-                    {col.items.map((item, itemIdx) => (
-                      <a
-                        key={itemIdx}
-                        href={`#${item.target}`}
-                        onClick={(e) => handleItemClick(e, item.target)}
-                        className="group/item megamenu-item block p-3 rounded-2xl hover:bg-[#F8FAFC] transition-[background-color,color,transform] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
-                      >
-                        <div className="text-sm font-semibold text-[#15151B] group-hover/item:text-[#46319B] megamenu-title transition-colors leading-snug">
-                          {item.title}
-                        </div>
-                        <p className="text-xs text-[#606067] leading-relaxed mt-0.5">
-                          {item.desc}
-                        </p>
-                      </a>
-                    ))}
+            <div className="bg-white rounded-3xl border border-[#E1E7EC] shadow-[0_20px_48px_rgba(21,21,27,0.10)] p-7 grid grid-cols-12 gap-6">
+              <div className="col-span-9 grid grid-cols-3 gap-6">
+                {productsColumns.map((col, idx) => (
+                  <div key={idx} className="flex flex-col">
+                    <h4 className="text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] uppercase tracking-wider text-[#46319B] pb-2 border-b border-[#E1E7EC] mb-3">
+                      {col.category}
+                    </h4>
+                    <div className="space-y-1">
+                      {col.items.map((item, itemIdx) => (
+                        <a
+                          key={itemIdx}
+                          href={`#${item.target}`}
+                          onClick={(e) => handleItemClick(e, item.target)}
+                          className="group/item megamenu-item block p-3 rounded-2xl hover:bg-[#F4F6F8] transition-all duration-200 ease-in-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
+                        >
+                          <div className="text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] text-[#15151B] group-hover/item:text-[#46319B] megamenu-title transition-colors duration-200 leading-snug">
+                            {item.title}
+                          </div>
+                          <p className="text-[18px] md:text-[16px] text-[#4B4B53] leading-relaxed mt-0.5">
+                            {item.desc}
+                          </p>
+                        </a>
+                      ))}
+                    </div>
                   </div>
+                ))}
+              </div>
+
+              {/* Right-Side Soft Violet Promo Card */}
+              <div className="col-span-3 bg-gradient-to-br from-[#F3F2F9] to-[#EDE9FE] border border-[#E1E7EC] rounded-2xl p-6 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <span className="inline-block px-3 py-1 rounded-full bg-white text-[#46319B] font-medium font-['AvenirNextWorld-Medium',sans-serif] text-[18px] md:text-[16px] border border-[#E1E7EC]">
+                    {isAmharic ? 'ስኩልፔይ' : 'SchoolPay'}
+                  </span>
+                  <h4 className="text-xl font-medium font-['AvenirNextWorld-Medium',sans-serif] text-[#15151B] leading-snug">
+                    {isAmharic
+                      ? 'የትምህርት ቤትዎን ክፍያዎች በአንድ መድረክ ያስተዳድሩ'
+                      : 'One platform to run your school collections'}
+                  </h4>
                 </div>
-              ))}
+                <Link
+                  to="/register"
+                  onClick={() => setActiveMenu(null)}
+                  className="mt-6 inline-flex items-center justify-between gap-2 bg-white hover:bg-[#F4F6F8] text-[#46319B] border border-[#E1E7EC] rounded-full px-5 py-2.5 text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] shadow-xs transition-all duration-200 ease-in-out"
+                >
+                  <span>{isAmharic ? 'የስኩልፔይ መለያ' : 'SchoolPay account'}</span>
+                  <span aria-hidden="true">&gt;</span>
+                </Link>
+              </div>
             </div>
           </div>
         )}
@@ -297,7 +322,7 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
           onClick={() => setActiveMenu(activeMenu === 'solutions' ? null : 'solutions')}
           aria-expanded={activeMenu === 'solutions'}
           aria-haspopup="true"
-          className={`megamenu-nav-btn px-3.5 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40 transition-[color,background-color,transform] duration-150 ${
+          className={`megamenu-nav-btn px-3.5 py-2 rounded-full text-[18px] md:text-[16px] font-semibold flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40 transition-[color,background-color,transform] duration-150 ${
             activeMenu === 'solutions'
               ? 'text-[#46319B] bg-[#F3F2F9]'
               : 'text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9]'
@@ -306,7 +331,7 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
           <span>{isAmharic ? 'መፍትሄዎች' : 'Solutions'}</span>
           <svg
             className={`w-3.5 h-3.5 transition-transform duration-200 ease-out ${
-              activeMenu === 'solutions' ? 'rotate-180 text-[#46319B]' : 'text-[#606067]'
+              activeMenu === 'solutions' ? 'rotate-180 text-[#46319B]' : 'text-[#4B4B53]'
             }`}
             viewBox="0 0 24 24"
             fill="none"
@@ -320,49 +345,72 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
           </svg>
         </button>
 
-        {/* Mega Menu Dropdown Container (Payoneer Architecture: 680px, 2 Columns) */}
+        {/* Mega Menu Dropdown Container (Payoneer Architecture: 2-Column Grid + Right Promo Card) */}
         {activeMenu === 'solutions' && (
           <div
-            className="absolute top-full left-1/2 -translate-x-1/2 pt-3.5 z-50 w-[680px] megamenu-panel"
+            className="absolute top-full left-1/2 -translate-x-1/2 pt-3.5 z-50 w-[840px] megamenu-panel transition-all duration-200 ease-in-out"
           >
-            <div className="bg-white rounded-3xl border border-[#E1E7EC] shadow-[0_20px_48px_rgba(11,19,43,0.10)] p-8 grid grid-cols-2 gap-8">
-              {solutionsColumns.map((col, idx) => (
-                <div key={idx} className="flex flex-col">
-                  <h4 className="text-[12px] font-bold uppercase tracking-wider text-[#46319B] pb-2 border-b border-[#F0F3F6] mb-3">
-                    {col.category}
-                  </h4>
-                  <div className="space-y-1">
-                    {col.items.map((item, itemIdx) => (
-                      <a
-                        key={itemIdx}
-                        href={`#${item.target}`}
-                        onClick={(e) => handleItemClick(e, item.target)}
-                        className="group/item megamenu-item block p-3 rounded-2xl hover:bg-[#F8FAFC] transition-[background-color,color,transform] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
-                      >
-                        <div className="text-sm font-semibold text-[#15151B] group-hover/item:text-[#46319B] megamenu-title transition-colors leading-snug">
-                          {item.title}
-                        </div>
-                        <p className="text-xs text-[#606067] leading-relaxed mt-0.5">
-                          {item.desc}
-                        </p>
-                      </a>
-                    ))}
+            <div className="bg-white rounded-3xl border border-[#E1E7EC] shadow-[0_20px_48px_rgba(21,21,27,0.10)] p-7 grid grid-cols-12 gap-6">
+              <div className="col-span-8 grid grid-cols-2 gap-6">
+                {solutionsColumns.map((col, idx) => (
+                  <div key={idx} className="flex flex-col">
+                    <h4 className="text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] uppercase tracking-wider text-[#46319B] pb-2 border-b border-[#E1E7EC] mb-3">
+                      {col.category}
+                    </h4>
+                    <div className="space-y-1">
+                      {col.items.map((item, itemIdx) => (
+                        <a
+                          key={itemIdx}
+                          href={`#${item.target}`}
+                          onClick={(e) => handleItemClick(e, item.target)}
+                          className="group/item megamenu-item block p-3 rounded-2xl hover:bg-[#F4F6F8] transition-all duration-200 ease-in-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
+                        >
+                          <div className="text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] text-[#15151B] group-hover/item:text-[#46319B] megamenu-title transition-colors duration-200 leading-snug">
+                            {item.title}
+                          </div>
+                          <p className="text-[18px] md:text-[16px] text-[#4B4B53] leading-relaxed mt-0.5">
+                            {item.desc}
+                          </p>
+                        </a>
+                      ))}
+                    </div>
                   </div>
+                ))}
+              </div>
+
+              {/* Right-Side Soft Violet Promo Card */}
+              <div className="col-span-4 bg-gradient-to-br from-[#F3F2F9] to-[#EDE9FE] border border-[#E1E7EC] rounded-2xl p-6 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <span className="inline-block px-3 py-1 rounded-full bg-white text-[#46319B] font-medium font-['AvenirNextWorld-Medium',sans-serif] text-[18px] md:text-[16px] border border-[#E1E7EC]">
+                    {isAmharic ? 'ስኩልፔይ' : 'SchoolPay'}
+                  </span>
+                  <h4 className="text-xl font-medium font-['AvenirNextWorld-Medium',sans-serif] text-[#15151B] leading-snug">
+                    {isAmharic
+                      ? 'የትምህርት ቤትዎን ክፍያዎች በአንድ መድረክ ያስተዳድሩ'
+                      : 'One platform to run your school collections'}
+                  </h4>
                 </div>
-              ))}
+                <Link
+                  to="/register"
+                  onClick={() => setActiveMenu(null)}
+                  className="mt-6 inline-flex items-center justify-between gap-2 bg-white hover:bg-[#F4F6F8] text-[#46319B] border border-[#E1E7EC] rounded-full px-5 py-2.5 text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] shadow-xs transition-all duration-200 ease-in-out"
+                >
+                  <span>{isAmharic ? 'የስኩልፔይ መለያ' : 'SchoolPay account'}</span>
+                  <span aria-hidden="true">&gt;</span>
+                </Link>
+              </div>
             </div>
           </div>
         )}
       </div>
 
       {/* 3. Direct Pricing Link */}
-      <a
-        href="#pricing"
-        onClick={(e) => handleItemClick(e, 'pricing')}
-        className="megamenu-nav-btn px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-[color,background-color,transform] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
+      <Link
+        to="/plans"
+        className="megamenu-nav-btn px-3.5 py-2 rounded-full text-[18px] md:text-[16px] font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-[color,background-color,transform] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
       >
         {isAmharic ? 'ዋጋ' : 'Pricing'}
-      </a>
+      </Link>
 
       {/* 4. Resources Dropdown */}
       <div
@@ -375,7 +423,7 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
           onClick={() => setActiveMenu(activeMenu === 'resources' ? null : 'resources')}
           aria-expanded={activeMenu === 'resources'}
           aria-haspopup="true"
-          className={`megamenu-nav-btn px-3.5 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40 transition-[color,background-color,transform] duration-150 ${
+          className={`megamenu-nav-btn px-3.5 py-2 rounded-full text-[18px] md:text-[16px] font-semibold flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40 transition-[color,background-color,transform] duration-150 ${
             activeMenu === 'resources'
               ? 'text-[#46319B] bg-[#F3F2F9]'
               : 'text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9]'
@@ -384,7 +432,7 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
           <span>{isAmharic ? 'ግብዓቶች' : 'Resources'}</span>
           <svg
             className={`w-3.5 h-3.5 transition-transform duration-200 ease-out ${
-              activeMenu === 'resources' ? 'rotate-180 text-[#46319B]' : 'text-[#606067]'
+              activeMenu === 'resources' ? 'rotate-180 text-[#46319B]' : 'text-[#4B4B53]'
             }`}
             viewBox="0 0 24 24"
             fill="none"
@@ -401,12 +449,12 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
         {/* Mega Menu Dropdown Container (Payoneer Architecture: 640px, 2 Columns) */}
         {activeMenu === 'resources' && (
           <div
-            className="absolute top-full left-1/2 -translate-x-[68%] pt-3.5 z-50 w-[640px] megamenu-panel"
+            className="absolute top-full left-1/2 -translate-x-[68%] pt-3.5 z-50 w-[640px] megamenu-panel transition-all duration-200 ease-in-out"
           >
-            <div className="bg-white rounded-3xl border border-[#E1E7EC] shadow-[0_20px_48px_rgba(11,19,43,0.10)] p-8 grid grid-cols-2 gap-8">
+            <div className="bg-white rounded-3xl border border-[#E1E7EC] shadow-[0_20px_48px_rgba(21,21,27,0.10)] p-8 grid grid-cols-2 gap-8">
               {resourcesColumns.map((col, idx) => (
                 <div key={idx} className="flex flex-col">
-                  <h4 className="text-[12px] font-bold uppercase tracking-wider text-[#46319B] pb-2 border-b border-[#F0F3F6] mb-3">
+                  <h4 className="text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] uppercase tracking-wider text-[#46319B] pb-2 border-b border-[#E1E7EC] mb-3">
                     {col.category}
                   </h4>
                   <div className="space-y-1">
@@ -415,12 +463,12 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
                         key={itemIdx}
                         href={`#${item.target}`}
                         onClick={(e) => handleItemClick(e, item.target)}
-                        className="group/item megamenu-item block p-3 rounded-2xl hover:bg-[#F8FAFC] transition-[background-color,color,transform] duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
+                        className="group/item megamenu-item block p-3 rounded-2xl hover:bg-[#F4F6F8] transition-all duration-200 ease-in-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
                       >
-                        <div className="text-sm font-semibold text-[#15151B] group-hover/item:text-[#46319B] megamenu-title transition-colors leading-snug">
+                        <div className="text-[18px] md:text-[16px] font-medium font-['AvenirNextWorld-Medium',sans-serif] text-[#15151B] group-hover/item:text-[#46319B] megamenu-title transition-colors duration-200 leading-snug">
                           {item.title}
                         </div>
-                        <p className="text-xs text-[#606067] leading-relaxed mt-0.5">
+                        <p className="text-[18px] md:text-[16px] text-[#4B4B53] leading-relaxed mt-0.5">
                           {item.desc}
                         </p>
                       </a>
@@ -437,7 +485,7 @@ export const PayoneerMegaMenu: React.FC<MegaMenuProps> = ({
       <a
         href="#security-vault"
         onClick={(e) => handleItemClick(e, 'security-vault')}
-        className="megamenu-nav-btn px-3.5 py-2 rounded-full text-sm font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-[color,background-color,transform] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
+        className="megamenu-nav-btn px-3.5 py-2 rounded-full text-[18px] md:text-[16px] font-semibold text-[#15151B] hover:text-[#46319B] hover:bg-[#F3F2F9] transition-[color,background-color,transform] duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#46319B]/40"
       >
         {isAmharic ? 'ደህንነት' : 'Security'}
       </a>

@@ -53,9 +53,9 @@ export const Button: React.FC<ButtonProps> = ({
 
   // Optical alignment: 2px less padding on trailing side when icon is present
   const sizeStyles = {
-    sm: iconArrow ? 'min-h-[36px] text-xs ps-3.5 pe-3 py-1.5 gap-1.5' : 'min-h-[36px] text-xs px-3.5 py-1.5 gap-1.5',
-    md: iconArrow ? 'min-h-[44px] text-sm ps-5 pe-4 py-2.5 gap-2' : 'min-h-[44px] text-sm px-5 py-2.5 gap-2',
-    lg: iconArrow ? 'min-h-[52px] text-base ps-7 pe-6 py-3 gap-2.5' : 'min-h-[52px] text-base px-7 py-3 gap-2.5',
+    sm: iconArrow ? 'min-h-[40px] text-[18px] md:text-[16px] ps-4 pe-3.5 py-2 gap-1.5' : 'min-h-[40px] text-[18px] md:text-[16px] px-4 py-2 gap-1.5',
+    md: iconArrow ? 'min-h-[46px] text-[18px] md:text-[16px] ps-5 pe-4 py-2.5 gap-2' : 'min-h-[46px] text-[18px] md:text-[16px] px-5 py-2.5 gap-2',
+    lg: iconArrow ? 'min-h-[54px] text-lg ps-7 pe-6 py-3 gap-2.5' : 'min-h-[54px] text-lg px-7 py-3 gap-2.5',
   };
 
   const variantStyles = {
@@ -64,13 +64,13 @@ export const Button: React.FC<ButtonProps> = ({
     secondary:
       'border border-[#E1E7EC] bg-white text-[#15151B] [@media(hover:hover)]:hover:bg-[#F3F2F9] [@media(hover:hover)]:hover:border-slate-400 shadow-xs focus:ring-[#46319B]',
     danger:
-      'bg-red-600 text-white [@media(hover:hover)]:hover:bg-red-700 shadow-sm [@media(hover:hover)]:hover:shadow-md focus:ring-red-500',
+      'bg-[#C2410C] text-white [@media(hover:hover)]:hover:bg-[#9A2B00] shadow-sm [@media(hover:hover)]:hover:shadow-md focus:ring-[#C2410C]',
     ghost:
-      'text-[#15151B] [@media(hover:hover)]:hover:text-[#46319B] [@media(hover:hover)]:hover:bg-[#F3F2F9] shadow-none focus:ring-slate-400',
+      'text-[#15151B] [@media(hover:hover)]:hover:text-[#46319B] [@media(hover:hover)]:hover:bg-[#F3F2F9] shadow-none focus:ring-[#46319B]',
     gradient:
-      'bg-gradient-to-r from-[#FF4800] via-[#DA54D8] to-[#0092F4] text-white shadow-md focus:ring-[#46319B]',
+      'bg-gradient-to-r from-[#46319B] to-[#C2410C] text-white shadow-md focus:ring-[#46319B]',
     orange:
-      'bg-[#FF4800] text-white [@media(hover:hover)]:hover:bg-[#E03F00] shadow-md focus:ring-[#FF4800]',
+      'bg-[#C2410C] text-white [@media(hover:hover)]:hover:bg-[#9A2B00] shadow-md focus:ring-[#C2410C]',
     payo:
       'bg-[#46319B] text-white [@media(hover:hover)]:hover:bg-[#382580] shadow-md focus:ring-[#46319B]',
   };

@@ -147,15 +147,15 @@ export const AdminProfilePage: React.FC = () => {
   const passwordStrength = useMemo(() => {
     if (!watchNewPassword) return null;
     if (watchNewPassword.length < 8) {
-      return { label: 'Weak', color: 'bg-rose-500', textColor: 'text-rose-600', percent: '33%' };
+      return { label: 'Weak', textColor: 'text-[#9A3412]' };
     }
     const hasNumber = /\d/.test(watchNewPassword);
     const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(watchNewPassword);
 
     if (hasNumber && hasSpecial) {
-      return { label: 'Strong', color: 'bg-emerald-500', textColor: 'text-emerald-600', percent: '100%' };
+      return { label: 'Strong', textColor: 'text-[#46319B]' };
     }
-    return { label: 'Medium', color: 'bg-amber-500', textColor: 'text-amber-600', percent: '66%' };
+    return { label: 'Medium', textColor: 'text-[#9A3412]' };
   }, [watchNewPassword]);
 
   const changePasswordMutation = useMutation({
@@ -226,8 +226,8 @@ export const AdminProfilePage: React.FC = () => {
       {/* Page Title */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Admin Profile & Security</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Manage your personal account details, view institution information, and update your password.
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+          Account details, institution info, and password settings.
         </p>
       </div>
 
@@ -278,7 +278,7 @@ export const AdminProfilePage: React.FC = () => {
           <Card className="lg:col-span-5 border-gray-200 space-y-6" padding="md">
             <div className="flex flex-col items-center text-center">
               {/* Avatar 64px */}
-              <div className="w-16 h-16 rounded-full bg-blue-600 text-white font-bold text-xl flex items-center justify-center shadow-xs">
+              <div className="w-16 h-16 rounded-full bg-[#46319B] text-white font-bold text-xl flex items-center justify-center shadow-xs">
                 {avatarInitials}
               </div>
 
@@ -294,22 +294,22 @@ export const AdminProfilePage: React.FC = () => {
                       onKeyDown={handleKeyDownName}
                       disabled={updateNameMutation.isPending}
                       autoFocus
-                      className="w-full text-center text-lg font-bold text-gray-900 border border-blue-500 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full text-center text-lg font-bold text-[#15151B] border border-[#46319B] rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#46319B]"
                     />
                     {updateNameMutation.isPending && (
-                      <span className="text-xs text-blue-600 animate-pulse">Saving...</span>
+                      <span className="text-[18px] md:text-[16px] text-[#46319B] animate-pulse">Saving...</span>
                     )}
                   </div>
                 ) : (
                   <div
-                    className="group flex items-center gap-2 cursor-pointer hover:bg-gray-50 px-2 py-1 rounded transition"
+                    className="group flex items-center gap-2 cursor-pointer hover:bg-[#F4F6F8] px-2 py-1 rounded transition"
                     onClick={() => setIsEditingName(true)}
                     title="Click to edit name"
                   >
-                    <h2 className="text-xl font-bold text-gray-900">{profile.name}</h2>
+                    <h2 className="text-xl font-bold text-[#15151B]">{profile.name}</h2>
                     <button
                       type="button"
-                      className="text-gray-400 group-hover:text-blue-600 transition"
+                      className="text-[#4B4B53] group-hover:text-[#46319B] transition"
                       aria-label="Edit name"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -333,8 +333,8 @@ export const AdminProfilePage: React.FC = () => {
               </div>
 
               {/* Phone (Uneditable) */}
-              <div className="mt-3 text-sm text-gray-600 flex items-center gap-1.5">
-                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="mt-3 text-[18px] md:text-[16px] text-[#4B4B53] flex items-center gap-1.5 flex-wrap justify-center">
+                <svg className="w-4 h-4 text-[#4B4B53]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -342,8 +342,8 @@ export const AdminProfilePage: React.FC = () => {
                     d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                   />
                 </svg>
-                <span className="font-mono font-medium">{profile.phone}</span>
-                <span className="text-xs text-gray-400 font-normal">(Login Identifier)</span>
+                <span className="font-mono font-medium text-gray-800">{profile.phone}</span>
+                <span className="text-[18px] md:text-[16px] text-[#4B4B53] font-normal">(Login ID)</span>
               </div>
             </div>
 
@@ -353,7 +353,7 @@ export const AdminProfilePage: React.FC = () => {
             {profile.schoolName ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  <span className="text-[18px] md:text-[16px] font-semibold uppercase tracking-wider text-[#4B4B53]">
                     School Information
                   </span>
                   {profile.subscriptionStatus === 'ACTIVE' && (
@@ -368,20 +368,20 @@ export const AdminProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-base font-semibold text-gray-900">{profile.schoolName}</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">{profile.schoolName}</h3>
                   {profile.schoolAddress && (
-                    <p className="text-sm text-gray-500 mt-0.5">{profile.schoolAddress}</p>
+                    <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">{profile.schoolAddress}</p>
                   )}
                   {profile.schoolPhone && (
-                    <p className="text-xs text-gray-400 mt-1">Contact: {profile.schoolPhone}</p>
+                    <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Contact: {profile.schoolPhone}</p>
                   )}
                 </div>
 
                 {/* Subscription Status Card */}
                 {currentSub && (
-                  <div className="bg-gradient-to-br from-gray-50 to-blue-50/40 rounded-xl p-3.5 border border-blue-100/70 space-y-2.5">
+                  <div className="bg-[#F3F2F9] rounded-xl p-3.5 border border-[#46319B]/20 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-blue-900">
+                      <span className="text-[18px] md:text-[16px] font-semibold uppercase tracking-wider text-[#2A1B66]">
                         Subscription Status
                       </span>
                       {currentSub.status === 'PAID' && (
@@ -399,29 +399,29 @@ export const AdminProfilePage: React.FC = () => {
                     </div>
 
                     {currentSub.status === 'OVERDUE' ? (
-                      <div className="text-xs text-rose-700 bg-rose-50 p-2.5 rounded-lg border border-rose-100">
+                      <div className="text-[18px] md:text-[16px] text-[#9A3412] bg-[#FFF0EB] p-2.5 rounded-lg border border-[#C2410C]/30">
                         <p className="font-semibold">Subscription Overdue</p>
-                        <p className="mt-0.5">Please contact SchoolPay support to renew your subscription.</p>
+                        <p className="mt-0.5">Contact SchoolPay support to renew.</p>
                       </div>
                     ) : (
-                      <div className="text-xs space-y-1.5 text-gray-600">
+                      <div className="text-[18px] md:text-[16px] space-y-1.5 text-[#4B4B53]">
                         {currentSub.dueDate && (
                           <div className="flex justify-between">
                             <span>Valid until:</span>
-                            <span className="font-semibold text-gray-800">
+                            <span className="font-semibold text-[#15151B]">
                               {formatDate(currentSub.dueDate)}
                             </span>
                           </div>
                         )}
                         <div className="flex justify-between">
                           <span>Current Month:</span>
-                          <span className="font-semibold text-gray-800">
+                          <span className="font-semibold text-[#15151B]">
                             ETB {currentSub.amount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                           </span>
                         </div>
-                        <div className="flex justify-between items-center pt-1 border-t border-gray-200/50">
+                        <div className="flex justify-between items-center pt-1 border-t border-[#46319B]/15">
                           <span>Status:</span>
-                          <span className={`font-semibold ${currentSub.status === 'PAID' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          <span className={`font-semibold ${currentSub.status === 'PAID' ? 'text-[#46319B]' : 'text-[#9A3412]'}`}>
                             {currentSub.status === 'PAID' ? 'PAID ✓' : currentSub.status}
                           </span>
                         </div>
@@ -435,7 +435,7 @@ export const AdminProfilePage: React.FC = () => {
                           onClick={() =>
                             navigate(`/admin/subscription/pay?subscriptionId=${currentSub.id}`)
                           }
-                          className="flex-1 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition cursor-pointer"
+                          className="flex-1 py-2 px-3 bg-[#46319B] text-white rounded-lg text-[18px] md:text-[16px] font-medium hover:bg-[#382580] transition cursor-pointer"
                         >
                           Pay ETB {currentSub.amount?.toLocaleString()} Now
                         </button>
@@ -443,7 +443,7 @@ export const AdminProfilePage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => navigate('/admin/subscription/history')}
-                        className="flex-1 py-2 border border-gray-200 text-gray-600 hover:text-gray-800 hover:border-gray-300 rounded-lg text-sm transition cursor-pointer"
+                        className="flex-1 py-2 px-3 border border-gray-300 text-gray-800 hover:text-gray-900 hover:border-gray-400 rounded-lg text-[18px] md:text-[16px] transition cursor-pointer"
                       >
                         View History
                       </button>
@@ -452,7 +452,7 @@ export const AdminProfilePage: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="text-sm text-gray-500 bg-gray-50 p-3 rounded-lg text-center">
+              <div className="text-[18px] md:text-[16px] text-[#4B4B53] bg-gray-50 p-3 rounded-lg text-center">
                 Super Admin Account (Global System Access)
               </div>
             )}
@@ -460,9 +460,9 @@ export const AdminProfilePage: React.FC = () => {
             <hr className="border-gray-200" />
 
             {/* Member Since */}
-            <div className="text-xs text-gray-500 flex justify-between items-center">
+            <div className="text-[18px] md:text-[16px] text-[#4B4B53] flex justify-between items-center">
               <span>Member since:</span>
-              <span className="font-medium text-gray-700">{memberSince}</span>
+              <span className="font-medium text-gray-800">{memberSince}</span>
             </div>
           </Card>
 
@@ -471,15 +471,15 @@ export const AdminProfilePage: React.FC = () => {
             <Card className="border-gray-200 space-y-6" padding="md">
               <div className="border-b border-gray-100 pb-4">
                 <h2 className="text-lg font-bold text-gray-900">Change Password</h2>
-                <p className="text-sm text-gray-500 mt-1">
-                  Ensure your account is using a long, random password to stay secure.
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+                  Use a strong password to keep your account secure.
                 </p>
               </div>
 
               <form onSubmit={handleSubmit(onSubmitPassword)} className="space-y-5">
                 {/* Current Password */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-[18px] md:text-[16px] font-medium text-gray-700 mb-1">
                     Current Password
                   </label>
                   <div className="relative">
@@ -489,20 +489,20 @@ export const AdminProfilePage: React.FC = () => {
                         required: 'Current password is required',
                       })}
                       placeholder="Enter current password"
-                      className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3.5 py-2.5 pr-10 border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowCurrentPw(!showCurrentPw)}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#4B4B53] hover:text-[#15151B] cursor-pointer"
                       tabIndex={-1}
                     >
                       {showCurrentPw ? (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
                         </svg>
                       ) : (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
@@ -510,13 +510,13 @@ export const AdminProfilePage: React.FC = () => {
                     </button>
                   </div>
                   {errors.currentPassword && (
-                    <p className="text-xs text-rose-600 mt-1">{errors.currentPassword.message}</p>
+                    <p className="text-[18px] md:text-[16px] text-[#9A3412] mt-1">{errors.currentPassword.message}</p>
                   )}
                 </div>
 
                 {/* New Password */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">
                     New Password
                   </label>
                   <div className="relative">
@@ -530,53 +530,45 @@ export const AdminProfilePage: React.FC = () => {
                         },
                       })}
                       placeholder="Enter new password (min. 8 characters)"
-                      className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3.5 py-2.5 pr-10 border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPw(!showNewPw)}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#4B4B53] hover:text-[#15151B] cursor-pointer"
                       tabIndex={-1}
                     >
                       {showNewPw ? (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
                         </svg>
                       ) : (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       )}
                     </button>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Must be at least 8 characters</p>
+                  <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Must be at least 8 characters</p>
                   {errors.newPassword && (
-                    <p className="text-xs text-rose-600 mt-1">{errors.newPassword.message}</p>
+                    <p className="text-[18px] md:text-[16px] text-[#9A3412] mt-1">{errors.newPassword.message}</p>
                   )}
 
                   {/* Password Strength Indicator */}
                   {passwordStrength && (
-                    <div className="mt-3 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-gray-500">Password strength:</span>
-                        <span className={`font-semibold ${passwordStrength.textColor}`}>
-                          {passwordStrength.label}
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full transition-all duration-300 ${passwordStrength.color}`}
-                          style={{ width: passwordStrength.percent }}
-                        />
-                      </div>
+                    <div className="mt-2 flex items-center justify-between text-[18px] md:text-[16px]">
+                      <span className="text-[#4B4B53]">Password strength:</span>
+                      <span className={`font-semibold ${passwordStrength.textColor}`}>
+                        {passwordStrength.label}
+                      </span>
                     </div>
                   )}
                 </div>
 
                 {/* Confirm New Password */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-[18px] md:text-[16px] font-medium text-gray-700 mb-1">
                     Confirm New Password
                   </label>
                   <div className="relative">
@@ -588,20 +580,20 @@ export const AdminProfilePage: React.FC = () => {
                           val === watchNewPassword || 'New password and confirm password do not match',
                       })}
                       placeholder="Re-enter new password"
-                      className="w-full px-3.5 py-2.5 pr-10 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3.5 py-2.5 pr-10 border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPw(!showConfirmPw)}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#4B4B53] hover:text-[#15151B] cursor-pointer"
                       tabIndex={-1}
                     >
                       {showConfirmPw ? (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
                         </svg>
                       ) : (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
@@ -609,7 +601,7 @@ export const AdminProfilePage: React.FC = () => {
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <p className="text-xs text-rose-600 mt-1">{errors.confirmPassword.message}</p>
+                    <p className="text-[18px] md:text-[16px] text-[#9A3412] mt-1">{errors.confirmPassword.message}</p>
                   )}
                 </div>
 
@@ -632,13 +624,13 @@ export const AdminProfilePage: React.FC = () => {
             <Card className="border-gray-200 space-y-6" padding="md">
               <div className="border-b border-gray-100 pb-4">
                 <h2 className="text-lg font-bold text-gray-900">Notification Preferences</h2>
-                <p className="text-sm text-gray-500 mt-1">
-                  Choose which alerts and activities you want to receive in your notification feed.
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+                  Choose which alerts appear in your feed.
                 </p>
               </div>
 
               <div className="space-y-4">
-                <div className="text-xs font-semibold tracking-wider text-gray-400 uppercase">
+                <div className="text-[18px] md:text-[16px] font-semibold tracking-wider text-[#4B4B53] uppercase">
                   In-App Notifications
                 </div>
 

@@ -198,19 +198,19 @@ export const AdminPaymentsPage = () => {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">Payments Log</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage and track student fee collections and official digital receipts</p>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Fee collections and digital receipts</p>
         </div>
 
         {/* Filter & Action Controls (Payoneer FinTech Surface Bar) */}
         <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs">
           <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-            <label className="text-xs font-semibold text-slate-600">Month:</label>
+            <label className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53]">Month:</label>
             <select
               value={month}
               onChange={(e) => {
                 setMonth(Number(e.target.value));
               }}
-              className="text-xs font-bold text-navy-900 bg-transparent focus:outline-none cursor-pointer flex-1"
+              className="text-[18px] md:text-[16px] font-bold text-navy-900 bg-transparent focus:outline-none cursor-pointer flex-1"
             >
               {getAcademicMonthOptions(calendarType).map((m) => (
                 <option key={m.value} value={m.value}>
@@ -221,14 +221,14 @@ export const AdminPaymentsPage = () => {
           </div>
 
           <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-            <label className="text-xs font-semibold text-slate-600">Year:</label>
+            <label className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53]">Year:</label>
             <input
               type="number"
               value={year}
               onChange={(e) => {
                 setYear(Number(e.target.value));
               }}
-              className="w-16 text-xs font-bold text-navy-900 bg-transparent focus:outline-none fintech-num"
+              className="w-20 text-[18px] md:text-[16px] font-bold text-navy-900 bg-transparent focus:outline-none fintech-num"
             />
           </div>
 
@@ -236,20 +236,20 @@ export const AdminPaymentsPage = () => {
             <button
               type="button"
               onClick={() => setShowExportMenu(!showExportMenu)}
-              className="flex items-center justify-center gap-1.5 px-3.5 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition shadow-xs w-full sm:w-auto"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 rounded-xl text-[18px] md:text-[16px] font-bold transition shadow-xs w-full sm:w-auto"
             >
               <span>Export</span>
-              <span className="text-[10px]">▾</span>
+              <span className="text-[18px] md:text-[16px]">▾</span>
             </button>
             {showExportMenu && (
-              <div className="absolute right-0 top-11 bg-white rounded-2xl shadow-floating border border-slate-200 z-20 min-w-[180px] py-1.5 animate-in fade-in duration-150">
+              <div className="absolute right-0 top-12 bg-white rounded-2xl shadow-floating border border-slate-200 z-20 min-w-[200px] py-1.5 animate-in fade-in duration-150">
                 <button
                   type="button"
                   onClick={() => {
                     downloadMonthlyReport(month, year);
                     setShowExportMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-xs font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
+                  className="w-full px-4 py-2 text-[18px] md:text-[16px] font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800"
                 >
                   <span>📊</span> Excel Report
                 </button>
@@ -259,7 +259,7 @@ export const AdminPaymentsPage = () => {
                     downloadOutstandingReport(month, year, 'pdf');
                     setShowExportMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-xs font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
+                  className="w-full px-4 py-2 text-[18px] md:text-[16px] font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800"
                 >
                   <span>📋</span> Outstanding PDF
                 </button>
@@ -269,7 +269,7 @@ export const AdminPaymentsPage = () => {
                     downloadFeeSummary(month, year, 'pdf');
                     setShowExportMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-xs font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"
+                  className="w-full px-4 py-2 text-[18px] md:text-[16px] font-semibold text-left hover:bg-slate-50 flex items-center gap-2 text-slate-800"
                 >
                   <span>📈</span> Summary PDF
                 </button>
@@ -280,7 +280,7 @@ export const AdminPaymentsPage = () => {
           <button
             onClick={() => reminderMutation.mutate()}
             disabled={reminderMutation.isPending}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2 border border-amber-200 bg-amber-50 text-amber-800 rounded-xl hover:bg-amber-100 disabled:opacity-50 text-xs font-bold transition w-full sm:w-auto"
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2 border border-[#C2410C]/30 bg-[#FFF0EB] text-[#9A3412] rounded-xl hover:bg-[#FFE0D4] disabled:opacity-50 text-[18px] md:text-[16px] font-bold transition w-full sm:w-auto"
           >
             {reminderMutation.isPending ? 'Sending...' : '📢 Send Reminders'}
           </button>
@@ -307,24 +307,24 @@ export const AdminPaymentsPage = () => {
           <>
             <Card className="border-slate-200/80 shadow-card flex items-center justify-between" padding="md">
               <div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Collected</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#4B4B53] uppercase tracking-wider">Total Collected</p>
                 <p className="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1 fintech-num">
                   ETB {Number(summary?.totalAmountCollected || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">{formatMonthYear(month, year)}</p>
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">{formatMonthYear(month, year)}</p>
               </div>
-              <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center font-bold text-base border border-emerald-100">
+              <div className="w-12 h-12 bg-[#F3F2F9] text-[#46319B] rounded-2xl flex items-center justify-center font-bold text-[18px] md:text-[16px] border border-[#46319B]/20">
                 ETB
               </div>
             </Card>
 
             <Card className="border-slate-200/80 shadow-card flex items-center justify-between" padding="md">
               <div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Payments Recorded</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#4B4B53] uppercase tracking-wider">Payments Recorded</p>
                 <p className="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1 fintech-num">
                   {summary?.totalPaidCount ?? 0}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">{formatMonthYear(month, year)}</p>
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">{formatMonthYear(month, year)}</p>
               </div>
               <div className="w-12 h-12 bg-electric-50 text-electric-600 rounded-2xl flex items-center justify-center font-bold text-xl border border-electric-100">
                 #
@@ -344,12 +344,12 @@ export const AdminPaymentsPage = () => {
 
       {/* Count display & subtle loading indicator */}
       {pagedData && (
-        <p className="text-sm text-gray-500 mb-2">
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-2">
           {pagedData.totalElements} payments total
         </p>
       )}
       {isFetching && !isLoading && (
-        <div className="text-xs text-gray-400 text-right mb-1">
+        <div className="text-[18px] md:text-[16px] text-[#4B4B53] text-right mb-1">
           Updating...
         </div>
       )}
@@ -369,8 +369,8 @@ export const AdminPaymentsPage = () => {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-slate-600 min-w-[780px]">
-                <thead className="bg-slate-50 text-slate-700 font-bold text-xs uppercase tracking-wider border-b border-slate-200/80">
+              <table className="w-full text-left text-[18px] md:text-[16px] text-[#4B4B53] min-w-[780px]">
+                <thead className="bg-slate-50 text-slate-800 font-bold text-[18px] md:text-[16px] uppercase tracking-wider border-b border-slate-200/80">
                   <tr>
                     <th className="py-3 px-4">Student Name</th>
                     <th className="py-3 px-4">Grade</th>
@@ -387,15 +387,15 @@ export const AdminPaymentsPage = () => {
                   {paymentsList.map((p) => (
                     <tr key={p.id} className="h-14 hover:bg-slate-50/80 transition-colors duration-150">
                       <td className="py-3 px-4 font-bold text-navy-900">{p.studentName}</td>
-                      <td className="py-3 px-4 text-slate-600">{p.studentGrade}</td>
+                      <td className="py-3 px-4 text-[#4B4B53]">{p.studentGrade}</td>
                       <td className="py-3 px-4 font-semibold text-slate-800">{p.feeTypeName}</td>
                       <td className="py-3 px-4 font-bold text-navy-900 fintech-num">
                         ETB {Number(p.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="py-3 px-4">{getMethodBadge(p.paymentMethod)}</td>
-                      <td className="py-3 px-4 text-slate-600">{formatMonthYear(p.month, p.year)}</td>
-                      <td className="py-3 px-4 text-slate-500 text-xs">{formatPaidAt(p.paidAt)}</td>
-                      <td className="py-3 px-4 text-slate-500 text-xs">{p.recordedByName || '-'}</td>
+                      <td className="py-3 px-4 text-[#4B4B53]">{formatMonthYear(p.month, p.year)}</td>
+                      <td className="py-3 px-4 text-[#4B4B53] text-[18px] md:text-[16px]">{formatPaidAt(p.paidAt)}</td>
+                      <td className="py-3 px-4 text-[#4B4B53] text-[18px] md:text-[16px]">{p.recordedByName || '-'}</td>
                       <td className="py-3 px-4 text-right">
                         <Button
                           variant="ghost"
@@ -432,15 +432,15 @@ export const AdminPaymentsPage = () => {
         title="Record Cash Payment"
         size="md"
       >
-        <p className="text-xs text-gray-500 mb-4">Record an in-person cash payment made by a student&apos;s parent.</p>
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-4">Record an in-person cash payment.</p>
 
         <form onSubmit={handleFormSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Student</label>
+            <label className="block text-[18px] md:text-[16px] font-medium text-gray-700 mb-1">Student</label>
             <select
               value={selectedStudentId}
               onChange={(e) => setSelectedStudentId(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+              className="w-full border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] focus:ring-2 focus:ring-[#46319B] focus:border-[#46319B] outline-none transition-colors"
               required
             >
               <option value="">-- Select Active Student --</option>
@@ -453,11 +453,11 @@ export const AdminPaymentsPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Fee Type</label>
+            <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">Fee Type</label>
             <select
               value={selectedFeeTypeId}
               onChange={(e) => setSelectedFeeTypeId(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+              className="w-full border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] focus:ring-2 focus:ring-[#46319B] focus:border-[#46319B] outline-none transition-colors"
               required
             >
               <option value="">-- Select Active Fee Type --</option>
@@ -471,11 +471,11 @@ export const AdminPaymentsPage = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Month</label>
+              <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">Month</label>
               <select
                 value={formMonth}
                 onChange={(e) => setFormMonth(Number(e.target.value))}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors"
+                className="w-full border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] focus:ring-2 focus:ring-[#46319B] focus:border-[#46319B] outline-none transition-colors"
                 required
               >
                 {getAcademicMonthOptions(calendarType).map((m) => (
@@ -535,30 +535,30 @@ export const AdminPaymentsPage = () => {
         >
           <div className="space-y-4">
             {/* Counts Header */}
-            <div className="grid grid-cols-3 gap-2 p-3 bg-gray-50 rounded-lg text-center border border-gray-100">
-              <div className="p-2 bg-emerald-50 rounded border border-emerald-100">
-                <div className="text-xs text-emerald-600 font-medium">✅ Reminders Sent</div>
-                <div className="text-xl font-bold text-emerald-700">{reminderResult.totalReminded}</div>
+            <div className="grid grid-cols-3 gap-2 p-3 bg-[#F4F6F8] rounded-lg text-center border border-[#E1E7EC]">
+              <div className="p-2 bg-[#F3F2F9] rounded border border-[#46319B]/20">
+                <div className="text-[18px] md:text-[16px] text-[#46319B] font-medium">✅ Sent</div>
+                <div className="text-xl font-bold text-[#2A1B66]">{reminderResult.totalReminded}</div>
               </div>
-              <div className="p-2 bg-amber-50 rounded border border-amber-100">
-                <div className="text-xs text-amber-600 font-medium">⏭ Skipped (no app)</div>
-                <div className="text-xl font-bold text-amber-700">{reminderResult.totalSkipped}</div>
+              <div className="p-2 bg-[#FFF0EB] rounded border border-[#C2410C]/30">
+                <div className="text-[18px] md:text-[16px] text-[#9A3412] font-medium">⏭ Skipped</div>
+                <div className="text-xl font-bold text-[#9A3412]">{reminderResult.totalSkipped}</div>
               </div>
-              <div className="p-2 bg-blue-50 rounded border border-blue-100">
-                <div className="text-xs text-blue-600 font-medium">✓ Already Paid</div>
-                <div className="text-xl font-bold text-blue-700">{reminderResult.totalAlreadyPaid}</div>
+              <div className="p-2 bg-white rounded border border-[#E1E7EC]">
+                <div className="text-[18px] md:text-[16px] text-[#46319B] font-medium">✓ Paid</div>
+                <div className="text-xl font-bold text-[#15151B]">{reminderResult.totalAlreadyPaid}</div>
               </div>
             </div>
 
             {/* Details List */}
             <div>
-              <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Details</h4>
+              <h4 className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase tracking-wider mb-2">Details</h4>
               <div className="max-h-64 overflow-y-auto divide-y divide-gray-100 border border-gray-100 rounded-lg">
                 {reminderResult.details.map((detail) => (
-                  <div key={detail.studentId} className="p-3 flex items-center justify-between text-sm hover:bg-gray-50/50">
+                  <div key={detail.studentId} className="p-3 flex items-center justify-between text-[18px] md:text-[16px] hover:bg-gray-50/50">
                     <div>
                       <div className="font-medium text-gray-900">{detail.studentName}</div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-[18px] md:text-[16px] text-[#4B4B53]">
                         {detail.reminderStatus === 'PAID' && 'All fees paid'}
                         {detail.reminderStatus === 'SKIPPED' && 'No parent account'}
                         {detail.reminderStatus === 'SENT' && (
@@ -570,17 +570,17 @@ export const AdminPaymentsPage = () => {
                     </div>
                     <div>
                       {detail.reminderStatus === 'SENT' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[18px] md:text-[16px] font-semibold bg-[#F3F2F9] text-[#46319B]">
                           ✅ SENT
                         </span>
                       )}
                       {detail.reminderStatus === 'SKIPPED' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[18px] md:text-[16px] font-semibold bg-[#FFF0EB] text-[#9A3412]">
                           ⏭ SKIPPED
                         </span>
                       )}
                       {detail.reminderStatus === 'PAID' && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[18px] md:text-[16px] font-semibold bg-[#F3F2F9] text-[#2A1B66]">
                           ✓ PAID
                         </span>
                       )}

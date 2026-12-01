@@ -26,6 +26,11 @@ const SchoolRegistrationPage = lazy(() =>
 const UnauthorizedPage = lazy(() =>
   import('./pages/UnauthorizedPage').then((m) => ({ default: m.UnauthorizedPage }))
 );
+const PaymentPlansPage = lazy(() =>
+  import('./pages/public/PaymentPlansPage').then((m) => ({
+    default: m.PaymentPlansPage,
+  }))
+);
 
 const AdminDashboardPage = lazy(() =>
   import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
@@ -146,7 +151,7 @@ function PageLoader() {
         aria-hidden="true"
         className="h-9 w-9 rounded-full border-[3px] border-[#46319B]/20 border-t-[#46319B] motion-safe:animate-spin motion-reduce:animate-none"
       />
-      <span className="text-sm font-medium text-slate-600">Loading…</span>
+      <span className="text-[18px] md:text-[16px] font-medium text-[#4B4B53]">Loading…</span>
     </div>
   );
 }
@@ -167,10 +172,14 @@ function App() {
         duration={4000}
         toastOptions={{
           style: {
-            fontFamily: 'Inter, sans-serif',
-            fontSize: '14px',
+            fontFamily: '"Avenir Next World", "Plus Jakarta Sans", Inter, sans-serif',
           },
+          className: 'text-[18px] md:text-[16px] leading-relaxed',
           classNames: {
+            title: 'text-[18px] md:text-[16px] font-semibold',
+            description: 'text-[18px] md:text-[16px]',
+            actionButton: 'text-[18px] md:text-[16px]',
+            cancelButton: 'text-[18px] md:text-[16px]',
             error: 'bg-red-50 text-red-800 border-red-200',
             success: 'bg-green-50 text-green-800 border-green-200',
             warning: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -207,6 +216,15 @@ function App() {
             </ErrorBoundary>
           }
         />
+        <Route
+          path="/plans"
+          element={
+            <ErrorBoundary>
+              <PaymentPlansPage />
+            </ErrorBoundary>
+          }
+        />
+        <Route path="/pricing" element={<Navigate to="/plans" replace />} />
         <Route
           path="/unauthorized"
           element={

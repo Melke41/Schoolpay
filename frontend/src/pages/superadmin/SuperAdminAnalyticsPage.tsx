@@ -76,9 +76,9 @@ export const SuperAdminAnalyticsPage = () => {
       {/* Header with Year Switcher */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">System Analytics</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Cross-tenant payment throughput and platform subscription revenue
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">System Analytics</h1>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
+            Cross-tenant payment throughput and subscription revenue
           </p>
         </div>
 
@@ -87,18 +87,18 @@ export const SuperAdminAnalyticsPage = () => {
           <button
             type="button"
             onClick={() => setYear((prev) => prev - 1)}
-            className="px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded transition"
+            className="px-2.5 py-1 text-[18px] md:text-[16px] font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded transition"
             title="Previous year"
           >
             ← {year - 1}
           </button>
-          <span className="font-semibold text-sm text-blue-900 px-2 py-0.5 bg-blue-50 rounded">
+          <span className="font-semibold text-[18px] md:text-[16px] text-[#46319B] px-2 py-0.5 bg-[#F3F2F9] rounded">
             {year}
           </span>
           <button
             type="button"
             onClick={() => setYear((prev) => prev + 1)}
-            className="px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded transition"
+            className="px-2.5 py-1 text-[18px] md:text-[16px] font-medium text-[#4B4B53] hover:text-[#15151B] hover:bg-[#F4F6F8] rounded transition"
             title="Next year"
           >
             {year + 1} →
@@ -109,72 +109,63 @@ export const SuperAdminAnalyticsPage = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Schools */}
-        <Card className="p-5 border-l-4 border-l-blue-600">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+        <Card className="p-5 border-l-4 border-l-[#46319B]">
+          <p className="text-[18px] md:text-[16px] font-medium text-[#4B4B53] uppercase tracking-wider">
             Total Schools
           </p>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-extrabold text-gray-900">
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-3xl font-extrabold text-[#15151B]">
               {analytics.totalSchools}
             </span>
-            <span className="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+            <span className="text-[18px] md:text-[16px] font-medium text-[#46319B] bg-[#F3F2F9] px-2.5 py-0.5 rounded">
               Platform
             </span>
           </div>
-          <p className="mt-2 text-xs text-gray-500">
-            Registered educational institutions
-          </p>
         </Card>
 
         {/* Card 2: Students */}
-        <Card className="p-5 border-l-4 border-l-emerald-500">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+        <Card className="p-5 border-l-4 border-l-[#46319B]">
+          <p className="text-[18px] md:text-[16px] font-medium text-[#4B4B53] uppercase tracking-wider">
             Total Students
           </p>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-extrabold text-gray-900">
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-3xl font-extrabold text-[#15151B]">
               {analytics.totalStudents}
             </span>
-            <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+            <span className="text-[18px] md:text-[16px] font-medium text-[#46319B] bg-[#F3F2F9] px-2.5 py-0.5 rounded">
               Active
             </span>
           </div>
-          <p className="mt-2 text-xs text-gray-500">
-            Enrolled active students across all schools
-          </p>
         </Card>
 
         {/* Card 3: Payment Volume */}
-        <Card className="p-5 border-l-4 border-l-indigo-600">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+        <Card className="p-5 border-l-4 border-l-[#46319B]">
+          <p className="text-[18px] md:text-[16px] font-medium text-[#4B4B53] uppercase tracking-wider">
             Payment Volume
           </p>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-extrabold text-gray-900 truncate">
+            <span className="text-2xl font-extrabold text-[#15151B] truncate">
               ETB {analytics.totalVolumeThisYear.toLocaleString()}
             </span>
           </div>
-          <p className="mt-2 text-xs text-gray-500">
-            {analytics.totalPaymentsThisYear} payments processed in {year}
+          <p className="mt-2 text-[18px] md:text-[16px] text-[#4B4B53]">
+            {analytics.totalPaymentsThisYear} payments ({year})
           </p>
         </Card>
 
         {/* Card 4: Subscription Revenue */}
-        <Card className="p-5 border-l-4 border-l-amber-500">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+        <Card className="p-5 border-l-4 border-l-[#C2410C]">
+          <p className="text-[18px] md:text-[16px] font-medium text-[#4B4B53] uppercase tracking-wider">
             Subscription Revenue
           </p>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-extrabold text-gray-900 truncate">
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="text-2xl font-extrabold text-[#15151B] truncate">
               ETB {analytics.totalRevenueThisYear.toLocaleString()}
             </span>
-            <span className="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
+            <span className="text-[18px] md:text-[16px] font-medium text-[#9A3412] bg-[#FFF0EB] px-2.5 py-0.5 rounded">
               SaaS
             </span>
           </div>
-          <p className="mt-2 text-xs text-gray-500">
-            SchoolPay platform subscription earnings {year}
-          </p>
         </Card>
       </div>
 
@@ -182,15 +173,12 @@ export const SuperAdminAnalyticsPage = () => {
       <Card className="p-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">
-              System Monthly Payment Volume
+            <h2 className="text-xl font-semibold text-[#15151B]">
+              System Monthly Payment Volume ({year})
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Aggregate fee transactions across all schools for {year}
-            </p>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-gray-600">
-            <span className="w-3 h-3 rounded-full bg-blue-600 inline-block" />
+          <div className="flex items-center gap-1.5 text-[18px] md:text-[16px] text-[#4B4B53]">
+            <span className="w-3 h-3 rounded-full bg-[#46319B] inline-block" />
             <span>Volume (ETB)</span>
           </div>
         </div>
@@ -203,20 +191,20 @@ export const SuperAdminAnalyticsPage = () => {
             >
               <defs>
                 <linearGradient id="colorSysVolume" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#1A56DB" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#1A56DB" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#46319B" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#46319B" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1E7EC" />
               <XAxis
                 dataKey="monthName"
                 tickFormatter={(v: string) => (v ? v.substring(0, 3) : '')}
-                tick={{ fontSize: 11, fill: '#6B7280' }}
-                axisLine={{ stroke: '#E5E7EB' }}
+                tick={{ fontSize: 16, fill: '#4B4B53' }}
+                axisLine={{ stroke: '#E1E7EC' }}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: '#6B7280' }}
-                axisLine={{ stroke: '#E5E7EB' }}
+                tick={{ fontSize: 16, fill: '#4B4B53' }}
+                axisLine={{ stroke: '#E1E7EC' }}
                 tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : `${v}`)}
               />
               <Tooltip
@@ -232,21 +220,21 @@ export const SuperAdminAnalyticsPage = () => {
                 }}
                 labelFormatter={(label) => `${String(label)} ${year}`}
                 contentStyle={{
-                  backgroundColor: '#111827',
+                  backgroundColor: '#15151B',
                   border: 'none',
                   borderRadius: '8px',
-                  color: '#fff',
-                  fontSize: '12px',
+                  color: '#FFFFFF',
+                  fontSize: '16px',
                 }}
               />
               <Area
                 type="monotone"
                 dataKey="totalCollected"
-                stroke="#1A56DB"
+                stroke="#46319B"
                 fill="url(#colorSysVolume)"
                 strokeWidth={2.5}
-                dot={{ r: 3, fill: '#1A56DB' }}
-                activeDot={{ r: 5 }}
+                dot={{ r: 3, fill: '#46319B' }}
+                activeDot={{ r: 5, fill: '#C2410C' }}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -257,10 +245,7 @@ export const SuperAdminAnalyticsPage = () => {
       <Card className="p-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-2">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Top Performing Schools</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Ranked by total collection volume in {year}
-            </p>
+            <h2 className="text-xl font-semibold text-gray-900">Top Performing Schools ({year})</h2>
           </div>
           <Badge variant="neutral">
             {analytics.topSchools.length} Schools Registered
@@ -269,9 +254,9 @@ export const SuperAdminAnalyticsPage = () => {
 
         {analytics.topSchools && analytics.topSchools.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
+            <table className="w-full text-left border-collapse text-[18px] md:text-[16px]">
               <thead>
-                <tr className="border-b border-gray-200 text-xs text-gray-500 font-semibold uppercase tracking-wider">
+                <tr className="border-b border-gray-200 text-[18px] md:text-[16px] text-[#4B4B53] font-semibold uppercase tracking-wider">
                   <th className="py-3 px-3">#</th>
                   <th className="py-3 px-3">School Name</th>
                   <th className="py-3 px-3">Students</th>
@@ -282,31 +267,23 @@ export const SuperAdminAnalyticsPage = () => {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {analytics.topSchools.map((school, index) => (
-                  <tr key={school.schoolId} className="hover:bg-gray-50/70 transition">
-                    <td className="py-3 px-3 font-semibold text-gray-400">
+                  <tr key={school.schoolId} className="hover:bg-gray-50 transition">
+                    <td className="py-3 px-3 font-semibold text-[#4B4B53]">
                       {index + 1}
                     </td>
                     <td className="py-3 px-3 font-medium text-gray-900">
                       {school.schoolName}
                     </td>
-                    <td className="py-3 px-3 text-gray-600">
+                    <td className="py-3 px-3 text-[#4B4B53]">
                       {school.totalStudents}
                     </td>
                     <td className="py-3 px-3 font-bold text-gray-900">
                       ETB {school.totalCollectedThisYear.toLocaleString()}
                     </td>
                     <td className="py-3 px-3">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-gray-700">
-                          {school.collectionRate.toFixed(1)}%
-                        </span>
-                        <div className="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-blue-600 rounded-full"
-                            style={{ width: `${Math.min(100, Math.max(0, school.collectionRate))}%` }}
-                          />
-                        </div>
-                      </div>
+                      <span className="text-[18px] md:text-[16px] font-bold text-gray-900 fintech-num">
+                        {school.collectionRate.toFixed(1)}%
+                      </span>
                     </td>
                     <td className="py-3 px-3 text-right">
                       {getStatusBadge(school.subscriptionStatus)}
@@ -317,7 +294,7 @@ export const SuperAdminAnalyticsPage = () => {
             </table>
           </div>
         ) : (
-          <div className="py-8 text-center text-sm text-gray-500">
+          <div className="py-8 text-center text-[18px] md:text-[16px] text-[#4B4B53]">
             No school performance records found
           </div>
         )}
@@ -326,47 +303,35 @@ export const SuperAdminAnalyticsPage = () => {
       {/* School Status Breakdown Card */}
       <Card className="p-6">
         <div className="mb-4">
-          <h2 className="text-base font-semibold text-gray-900">School Status Breakdown</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Institutional subscription states across the platform
-          </p>
+          <h2 className="text-xl font-semibold text-gray-900">School Status Breakdown</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-            <span className="text-xs font-medium text-emerald-800 uppercase tracking-wide">
+          <div className="p-4 rounded-xl bg-[#F3F2F9] border border-[#E1E7EC]">
+            <span className="text-[18px] md:text-[16px] font-medium text-[#2A1B66] uppercase tracking-wide">
               Active Schools
             </span>
-            <div className="mt-2 text-2xl font-black text-emerald-900">
+            <div className="mt-2 text-2xl font-black text-[#46319B]">
               {analytics.activeSchoolsCount}
             </div>
-            <p className="mt-1 text-xs text-emerald-700">
-              Current paid active subscriptions
-            </p>
           </div>
 
-          <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
-            <span className="text-xs font-medium text-blue-800 uppercase tracking-wide">
+          <div className="p-4 rounded-xl bg-[#FFF0EB] border border-[#C2410C]/30">
+            <span className="text-[18px] md:text-[16px] font-medium text-[#9A3412] uppercase tracking-wide">
               Trial Schools
             </span>
-            <div className="mt-2 text-2xl font-black text-blue-900">
+            <div className="mt-2 text-2xl font-black text-[#C2410C]">
               {analytics.trialSchoolsCount}
             </div>
-            <p className="mt-1 text-xs text-blue-700">
-              Evaluating the SchoolPay platform
-            </p>
           </div>
 
-          <div className="p-4 rounded-xl bg-gray-50 border border-gray-200">
-            <span className="text-xs font-medium text-gray-700 uppercase tracking-wide">
+          <div className="p-4 rounded-xl bg-[#F4F6F8] border border-[#E1E7EC]">
+            <span className="text-[18px] md:text-[16px] font-medium text-[#4B4B53] uppercase tracking-wide">
               Inactive Schools
             </span>
-            <div className="mt-2 text-2xl font-black text-gray-800">
+            <div className="mt-2 text-2xl font-black text-[#15151B]">
               {inactiveCount}
             </div>
-            <p className="mt-1 text-xs text-gray-500">
-              Subscriptions pending renewal or ended
-            </p>
           </div>
         </div>
       </Card>

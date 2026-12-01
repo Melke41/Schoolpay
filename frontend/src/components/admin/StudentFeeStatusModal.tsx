@@ -206,9 +206,9 @@ export const StudentFeeStatusModal = ({
         {/* Student Subheader */}
         {statusData && (
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
-            <div className="text-xs text-gray-500">
-              Parent: <span className="text-gray-700 font-medium">{statusData.parentName}</span> ·{' '}
-              <span className="font-mono text-gray-600">{statusData.parentPhone}</span>
+            <div className="text-[18px] md:text-[16px] text-[#4B4B53]">
+              Parent: <span className="text-gray-800 font-medium">{statusData.parentName}</span> ·{' '}
+              <span className="font-mono text-[#4B4B53]">{statusData.parentPhone}</span>
             </div>
             <div className="flex items-center gap-1.5">
               {statusData.grade && (
@@ -230,7 +230,7 @@ export const StudentFeeStatusModal = ({
           </div>
         ) : error || !statusData ? (
           <div className="py-8 text-center space-y-3">
-            <p className="text-sm text-red-600 font-medium">
+            <p className="text-[18px] md:text-[16px] text-[#9A3412] font-medium">
               Could not load fee status. Please try again.
             </p>
             <Button variant="ghost" size="sm" onClick={onClose}>
@@ -241,8 +241,8 @@ export const StudentFeeStatusModal = ({
           <>
             {/* Fully Paid Banner */}
             {statusData.fullyPaidThisMonth && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs font-semibold flex items-center gap-2">
-                <span className="w-5 h-5 bg-emerald-500 text-white rounded-full flex items-center justify-center text-xs">
+              <div className="p-3 bg-[#F3F2F9] border border-[#46319B]/20 rounded-xl text-[#2A1B66] text-[18px] md:text-[16px] font-semibold flex items-center gap-2">
+                <span className="w-6 h-6 bg-[#46319B] text-white rounded-full flex items-center justify-center text-[18px] md:text-[16px]">
                   ✓
                 </span>
                 <span>
@@ -253,53 +253,53 @@ export const StudentFeeStatusModal = ({
 
             {/* 4-Stat Cards Row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 bg-blue-50/60 border border-blue-100 rounded-xl">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Due</p>
-                <p className="text-base font-extrabold text-blue-900 mt-0.5">
+              <div className="p-3 bg-[#F4F6F8] border border-[#E1E7EC] rounded-xl">
+                <p className="text-[18px] md:text-[16px] font-bold uppercase tracking-wider text-[#4B4B53]">Due</p>
+                <p className="text-lg font-extrabold text-[#15151B] mt-0.5">
                   ETB {formatCurrency(totalDue)}
                 </p>
                 {totalBase > totalDue && (
-                  <p className="text-[10px] text-blue-500 line-through">
+                  <p className="text-[18px] md:text-[16px] text-[#4B4B53] line-through">
                     ETB {formatCurrency(totalBase)}
                   </p>
                 )}
               </div>
 
-              <div className="p-3 bg-amber-50/60 border border-amber-100 rounded-xl">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Discount</p>
-                <p className="text-base font-extrabold text-amber-900 mt-0.5">
+              <div className="p-3 bg-[#F3F2F9] border border-[#46319B]/20 rounded-xl">
+                <p className="text-[18px] md:text-[16px] font-bold uppercase tracking-wider text-[#46319B]">Discount</p>
+                <p className="text-[22px] md:text-[20px] font-bold text-[#46319B] mt-0.5">
                   ETB {formatCurrency(totalDiscount)}
                 </p>
-                <p className="text-[10px] text-amber-600">
+                <p className="text-[18px] md:text-[16px] text-[#2A1B66]">
                   {totalDiscount > 0 ? 'Applied' : 'None'}
                 </p>
               </div>
 
-              <div className="p-3 bg-emerald-50/60 border border-emerald-100 rounded-xl">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Paid</p>
-                <p className="text-base font-extrabold text-emerald-900 mt-0.5">
+              <div className="p-3 bg-[#F3F2F9] border border-[#46319B]/20 rounded-xl">
+                <p className="text-[18px] md:text-[16px] font-bold uppercase tracking-wider text-[#46319B]">Paid</p>
+                <p className="text-lg font-extrabold text-[#2A1B66] mt-0.5">
                   ETB {formatCurrency(totalPaid)}
                 </p>
-                <p className="text-[10px] text-emerald-600">This Month</p>
+                <p className="text-[18px] md:text-[16px] text-[#46319B]">This Month</p>
               </div>
 
               <div className={`p-3 rounded-xl border ${
                 outstanding > 0
-                  ? 'bg-red-50/60 border-red-100'
-                  : 'bg-emerald-50/60 border-emerald-100'
+                  ? 'bg-[#FFF0EB] border-[#C2410C]/30'
+                  : 'bg-[#F3F2F9] border-[#46319B]/20'
               }`}>
-                <p className={`text-[10px] font-bold uppercase tracking-wider ${
-                  outstanding > 0 ? 'text-red-700' : 'text-emerald-700'
+                <p className={`text-[18px] md:text-[16px] font-bold uppercase tracking-wider ${
+                  outstanding > 0 ? 'text-[#9A3412]' : 'text-[#46319B]'
                 }`}>
                   Balance
                 </p>
-                <p className={`text-base font-extrabold mt-0.5 ${
-                  outstanding > 0 ? 'text-red-900' : 'text-emerald-900'
+                <p className={`text-lg font-extrabold mt-0.5 ${
+                  outstanding > 0 ? 'text-[#9A3412]' : 'text-[#2A1B66]'
                 }`}>
                   ETB {formatCurrency(outstanding)}
                 </p>
-                <p className={`text-[10px] ${
-                  outstanding > 0 ? 'text-red-600' : 'text-emerald-600'
+                <p className={`text-[18px] md:text-[16px] ${
+                  outstanding > 0 ? 'text-[#9A3412]' : 'text-[#46319B]'
                 }`}>
                   {outstanding > 0 ? 'Outstanding' : 'Settled'}
                 </p>
@@ -307,11 +307,11 @@ export const StudentFeeStatusModal = ({
             </div>
 
             {/* Sibling Exclusion Setting */}
-            <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between">
+            <div className="p-3 bg-[#F4F6F8] rounded-xl border border-[#E1E7EC] flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold text-gray-900">Sibling Discount Rule</p>
-                <p className="text-[11px] text-gray-500">
-                  Exclude this student from family sibling discount calculations
+                <p className="text-[18px] md:text-[16px] font-bold text-[#15151B]">Sibling Discount Rule</p>
+                <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+                  Exclude from family sibling discount
                 </p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
@@ -322,13 +322,13 @@ export const StudentFeeStatusModal = ({
                   disabled={siblingExclusionMutation.isPending}
                   className="sr-only peer"
                 />
-                <div className="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                <div className="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[#E1E7EC] after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#46319B]"></div>
               </label>
             </div>
 
             {/* Current Month Fee Status */}
             <div>
-              <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
+              <h3 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider mb-2">
                 {statusData.currentMonthName} {statusData.currentYear} Fees Breakdown
               </h3>
 
@@ -345,22 +345,22 @@ export const StudentFeeStatusModal = ({
                       key={fee.feeTypeId}
                       className="p-3.5 flex items-center justify-between hover:bg-white transition"
                     >
-                      <div className="space-y-0.5">
-                        <p className="text-sm font-semibold text-gray-900">{fee.feeTypeName}</p>
-                        <div className="flex flex-wrap items-center gap-2 text-[10px] text-gray-500">
+                      <div className="space-y-1">
+                        <p className="text-[18px] md:text-[16px] font-semibold text-gray-900">{fee.feeTypeName}</p>
+                        <div className="flex flex-wrap items-center gap-2 text-[18px] md:text-[16px] text-[#4B4B53]">
                           <span className="uppercase font-semibold tracking-wider">{fee.feeTypeCategory}</span>
                           {fee.dueDate && (
-                            <span className="text-blue-600 font-medium">
+                            <span className="text-[#46319B] font-medium">
                               · Due: {fee.dueDate}
                             </span>
                           )}
                           {fee.discountAmount !== undefined && fee.discountAmount > 0 && (
-                            <span className="text-amber-700 font-medium">
+                            <span className="text-[#46319B] text-[22px] md:text-[20px] font-bold">
                               · Discount: -ETB {formatCurrency(fee.discountAmount)}
                             </span>
                           )}
                           {fee.lateFeeAmount !== undefined && fee.lateFeeAmount > 0 && (
-                            <span className="text-rose-700 font-medium inline-flex items-center gap-1">
+                            <span className="text-[#9A3412] font-medium inline-flex items-center gap-1">
                               · Late Fee: +ETB {formatCurrency(fee.lateFeeAmount)}
                               {fee.status !== 'PAID' && (
                                 <button
@@ -369,7 +369,7 @@ export const StudentFeeStatusModal = ({
                                     setWaivingChargeId(fee.feeTypeId);
                                     setWaiverReason('');
                                   }}
-                                  className="text-[9px] text-blue-600 hover:text-blue-800 underline font-semibold cursor-pointer ml-1"
+                                  className="text-[18px] md:text-[16px] text-[#46319B] hover:text-[#2A1B66] underline font-semibold cursor-pointer ml-1"
                                 >
                                   Waive
                                 </button>
@@ -377,20 +377,20 @@ export const StudentFeeStatusModal = ({
                             </span>
                           )}
                           {fee.amountPaid !== undefined && fee.amountPaid > 0 && fee.status !== 'PAID' && (
-                            <span className="text-blue-700 font-medium">
+                            <span className="text-[#46319B] font-medium">
                               · Paid: ETB {formatCurrency(fee.amountPaid)}
                             </span>
                           )}
                         </div>
 
                         {waivingChargeId === fee.feeTypeId && (
-                          <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg flex items-center gap-2 mt-2">
+                          <div className="p-2 bg-[#FFF0EB] border border-[#C2410C]/30 rounded-lg flex flex-wrap items-center gap-2 mt-2">
                             <input
                               type="text"
-                              placeholder="Waiver reason (e.g. Bank transfer delay confirmed)..."
+                              placeholder="Waiver reason..."
                               value={waiverReason}
                               onChange={(e) => setWaiverReason(e.target.value)}
-                              className="flex-1 px-2.5 py-1 text-xs bg-white border border-gray-300 rounded focus:ring-1 focus:ring-blue-500"
+                              className="flex-1 min-w-[180px] px-2.5 py-1.5 text-[18px] md:text-[16px] bg-white border border-[#E1E7EC] rounded focus:ring-1 focus:ring-[#46319B]"
                             />
                             <Button
                               variant="primary"
@@ -402,7 +402,7 @@ export const StudentFeeStatusModal = ({
                                   reason: waiverReason.trim(),
                                 });
                               }}
-                              className="text-xs bg-amber-600 hover:bg-amber-700 text-white"
+                              className="text-[18px] md:text-[16px] bg-[#C2410C] hover:bg-[#9A2B00] text-white"
                             >
                               {waiveLateFeeMutation.isPending ? 'Waiving...' : 'Confirm'}
                             </Button>
@@ -413,7 +413,7 @@ export const StudentFeeStatusModal = ({
                                 setWaivingChargeId(null);
                                 setWaiverReason('');
                               }}
-                              className="text-xs"
+                              className="text-[18px] md:text-[16px]"
                             >
                               Cancel
                             </Button>
@@ -423,10 +423,10 @@ export const StudentFeeStatusModal = ({
 
                       <div className="flex items-center gap-3">
                         <div className="text-right">
-                          <span className="text-sm font-bold text-gray-900 block">
+                          <span className="text-[18px] md:text-[16px] font-bold text-gray-900 block">
                             ETB {formatCurrency(fee.balance !== undefined ? fee.balance : fee.amount)}
                           </span>
-                          <span className="text-[10px] text-gray-400">
+                          <span className="text-[18px] md:text-[16px] text-[#4B4B53]">
                             {fee.status === 'PARTIAL' ? 'Remaining' : 'Due'}
                           </span>
                         </div>
@@ -441,7 +441,7 @@ export const StudentFeeStatusModal = ({
                                 onClick={() => handleDownload(fee.paymentId!)}
                                 disabled={downloadingPaymentId === fee.paymentId}
                                 loading={downloadingPaymentId === fee.paymentId}
-                                className="text-blue-600 hover:text-blue-800"
+                                className="text-[#46319B] hover:text-[#2A1B66]"
                               >
                                 Receipt
                               </Button>
@@ -481,11 +481,11 @@ export const StudentFeeStatusModal = ({
             <div className="pt-2">
               <div className="flex items-center justify-between mb-2">
                 <div>
-                  <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+                  <h3 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider">
                     Student Discounts ({activeDiscounts.length})
                   </h3>
-                  <p className="text-[11px] text-gray-500">
-                    Scholarships, staff child, hardship, and custom tuition discounts
+                  <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+                    Scholarships, staff child &amp; custom discounts
                   </p>
                 </div>
                 <Button
@@ -501,16 +501,16 @@ export const StudentFeeStatusModal = ({
               {showAddDiscount && (
                 <form
                   onSubmit={handleCreateDiscountSubmit}
-                  className="mb-3 p-3.5 bg-blue-50/50 border border-blue-200 rounded-xl space-y-3 text-xs"
+                  className="mb-3 p-3.5 bg-[#F3F2F9] border border-[#46319B]/20 rounded-xl space-y-3 text-[18px] md:text-[16px]"
                 >
-                  <p className="font-bold text-blue-900">Add New Discount</p>
+                  <p className="font-bold text-[#2A1B66]">Add New Discount</p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
                       <label className="font-medium text-gray-700 block mb-1">Type</label>
                       <select
                         value={discountType}
                         onChange={(e) => setDiscountType(e.target.value as 'PERCENT' | 'FIXED')}
-                        className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                        className="w-full px-2.5 py-2 bg-white border border-gray-300 rounded-lg text-[18px] md:text-[16px]"
                       >
                         <option value="PERCENT">Percentage (%)</option>
                         <option value="FIXED">Fixed Amount (ETB)</option>
@@ -529,7 +529,7 @@ export const StudentFeeStatusModal = ({
                         value={discountValue}
                         onChange={(e) => setDiscountValue(e.target.value)}
                         required
-                        className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-bold"
+                        className="w-full px-2.5 py-2 bg-white border border-gray-300 rounded-lg text-[22px] md:text-[20px] font-bold"
                       />
                     </div>
 
@@ -543,9 +543,9 @@ export const StudentFeeStatusModal = ({
                               setDiscountType('PERCENT');
                               setDiscountValue(String(staffDefaultPct));
                             }}
-                            className="text-[10px] text-blue-600 hover:text-blue-800 underline font-semibold"
+                            className="text-[18px] md:text-[16px] text-[#46319B] hover:text-[#2A1B66] underline font-semibold"
                           >
-                            Apply school default ({staffDefaultPct}%)
+                            Use {staffDefaultPct}%
                           </button>
                         )}
                       </div>
@@ -559,7 +559,7 @@ export const StudentFeeStatusModal = ({
                             setDiscountValue(String(staffDefaultPct));
                           }
                         }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                        className="w-full px-2.5 py-2 bg-white border border-gray-300 rounded-lg text-[18px] md:text-[16px]"
                       >
                         <option value="SCHOLARSHIP">Scholarship</option>
                         <option value="STAFF_CHILD">Staff Child</option>
@@ -578,7 +578,7 @@ export const StudentFeeStatusModal = ({
                         max="12"
                         value={startMonth}
                         onChange={(e) => setStartMonth(parseInt(e.target.value, 10))}
-                        className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                        className="w-full px-2.5 py-2 bg-white border border-gray-300 rounded-lg text-[18px] md:text-[16px]"
                       />
                     </div>
                     <div>
@@ -588,7 +588,7 @@ export const StudentFeeStatusModal = ({
                         min="2020"
                         value={startYear}
                         onChange={(e) => setStartYear(parseInt(e.target.value, 10))}
-                        className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                        className="w-full px-2.5 py-2 bg-white border border-gray-300 rounded-lg text-[18px] md:text-[16px]"
                       />
                     </div>
                     <div>
@@ -600,7 +600,7 @@ export const StudentFeeStatusModal = ({
                         placeholder="None"
                         value={endMonth}
                         onChange={(e) => setEndMonth(e.target.value)}
-                        className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                        className="w-full px-2.5 py-2 bg-white border border-gray-300 rounded-lg text-[18px] md:text-[16px]"
                       />
                     </div>
                     <div>
@@ -611,7 +611,7 @@ export const StudentFeeStatusModal = ({
                         placeholder="None"
                         value={endYear}
                         onChange={(e) => setEndYear(e.target.value)}
-                        className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                        className="w-full px-2.5 py-2 bg-white border border-gray-300 rounded-lg text-[18px] md:text-[16px]"
                       />
                     </div>
                   </div>
@@ -621,10 +621,10 @@ export const StudentFeeStatusModal = ({
                     <input
                       type="text"
                       maxLength={200}
-                      placeholder="Optional private reason note (never shown to parents)"
+                      placeholder="Optional private note"
                       value={discountNote}
                       onChange={(e) => setDiscountNote(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                      className="w-full px-2.5 py-2 bg-white border border-gray-300 rounded-lg text-[18px] md:text-[16px]"
                     />
                   </div>
 
@@ -640,13 +640,13 @@ export const StudentFeeStatusModal = ({
               )}
 
               {/* Discounts List */}
-              <div className="border border-gray-200 rounded-xl divide-y divide-gray-100 bg-white overflow-hidden text-xs">
+              <div className="border border-gray-200 rounded-xl divide-y divide-gray-100 bg-white overflow-hidden text-[18px] md:text-[16px]">
                 {isDiscountsLoading ? (
                   <div className="p-3">
                     <Skeleton variant="line" height="h-8" />
                   </div>
                 ) : activeDiscounts.length === 0 ? (
-                  <div className="p-4 text-center text-gray-400">
+                  <div className="p-4 text-center text-[#4B4B53]">
                     No active discounts configured for this student.
                   </div>
                 ) : (
@@ -654,12 +654,12 @@ export const StudentFeeStatusModal = ({
                     <div key={d.id} className="p-3 flex items-center justify-between hover:bg-gray-50/70 transition">
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-gray-900">
+                          <span className="text-[22px] md:text-[20px] font-bold text-gray-900">
                             {d.discountType === 'PERCENT' ? `${d.value}% Off` : `ETB ${formatCurrency(d.value)} Off`}
                           </span>
                           <Badge variant="info">{d.reasonCode}</Badge>
                         </div>
-                        <p className="text-[11px] text-gray-500">
+                        <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
                           Valid: {formatHistoryMonth(d.startMonth, d.startYear)}
                           {d.endMonth ? ` → ${formatHistoryMonth(d.endMonth, d.endYear)}` : ' onwards'}
                         </p>
@@ -674,7 +674,7 @@ export const StudentFeeStatusModal = ({
                           }
                         }}
                         loading={endDiscountMutation.isPending}
-                        className="text-red-600 hover:text-red-800"
+                        className="text-[#9A3412] hover:text-[#C2410C]"
                       >
                         End
                       </Button>
@@ -687,10 +687,10 @@ export const StudentFeeStatusModal = ({
             {/* Payment History */}
             <div className="pt-2">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider">
+                <h3 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider">
                   Payment History (All Time)
                 </h3>
-                <span className="text-[11px] text-gray-500 font-medium">
+                <span className="text-[18px] md:text-[16px] text-[#4B4B53] font-medium">
                   {statusData.totalPaymentsCount} payment(s) · ETB {formatCurrency(statusData.totalPaidAllTime)} total
                 </span>
               </div>
@@ -706,7 +706,7 @@ export const StudentFeeStatusModal = ({
                   statusData.paymentHistory.slice(0, 12).map((p: PaymentResponse) => (
                     <div
                       key={p.id}
-                      className="p-3 text-xs flex items-center justify-between hover:bg-gray-50/70 transition"
+                      className="p-3 text-[18px] md:text-[16px] flex items-center justify-between hover:bg-gray-50/70 transition"
                     >
                       <div className="space-y-0.5">
                         <p className="font-semibold text-gray-900">
@@ -725,7 +725,7 @@ export const StudentFeeStatusModal = ({
                           onClick={() => handleDownload(p.id)}
                           disabled={downloadingPaymentId === p.id}
                           loading={downloadingPaymentId === p.id}
-                          className="text-blue-600 hover:text-blue-800"
+                          className="text-[#46319B] hover:text-[#2A1B66]"
                         >
                           Receipt
                         </Button>

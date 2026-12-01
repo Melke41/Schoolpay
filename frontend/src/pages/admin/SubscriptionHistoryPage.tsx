@@ -70,8 +70,8 @@ export const SubscriptionHistoryPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             Subscription History & Billing
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Track your monthly SchoolPay subscriptions, payments, and official tax invoices.
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+            Monthly subscriptions and invoices.
           </p>
         </div>
         <Button
@@ -98,23 +98,23 @@ export const SubscriptionHistoryPage: React.FC = () => {
           </div>
         ) : error ? (
           <div className="p-12 text-center space-y-3">
-            <p className="text-rose-600 font-medium">Failed to load subscription history.</p>
-            <p className="text-sm text-gray-500">Please try refreshing the page.</p>
+            <p className="text-[#9A3412] font-medium text-[18px] md:text-[16px]">Failed to load subscription history.</p>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53]">Please try refreshing the page.</p>
           </div>
         ) : subscriptions.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto text-xl">
+            <div className="w-12 h-12 rounded-full bg-[#F3F2F9] text-[#46319B] flex items-center justify-center mx-auto text-xl">
               📄
             </div>
-            <h3 className="text-base font-semibold text-gray-900">No subscription history yet</h3>
-            <p className="text-sm text-gray-500 max-w-sm mx-auto">
-              Your school subscriptions will appear here as they are generated and paid each month.
+            <h3 className="text-lg font-semibold text-gray-900">No subscription history yet</h3>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] max-w-sm mx-auto">
+              Subscriptions will appear here each billing cycle.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-gray-700">
-              <thead className="bg-gray-50/80 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+            <table className="w-full text-left text-[18px] md:text-[16px] text-gray-700">
+              <thead className="bg-gray-50/80 border-b border-gray-200 text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase tracking-wider">
                 <tr>
                   <th scope="col" className="px-6 py-4">Billing Period</th>
                   <th scope="col" className="px-6 py-4">Amount</th>
@@ -132,14 +132,14 @@ export const SubscriptionHistoryPage: React.FC = () => {
                     <tr key={sub.id} className="hover:bg-gray-50/60 transition-colors">
                       <td className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-blue-600" />
+                          <span className="w-2 h-2 rounded-full bg-[#46319B]" />
                           <span>{sub.billingPeriod || `${sub.billingMonth}/${sub.billingYear}`}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">
                         ETB {formatAmount(sub.amount)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-gray-500">
+                      <td className="px-6 py-4 whitespace-nowrap text-[#4B4B53]">
                         {formatDate(sub.dueDate)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -152,12 +152,12 @@ export const SubscriptionHistoryPage: React.FC = () => {
                               type="button"
                               onClick={() => handleDownloadInvoice(sub.id)}
                               disabled={isDownloading}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/80 rounded-lg text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F3F2F9] text-[#46319B] hover:bg-[#E1E7EC] border border-[#46319B]/20 rounded-lg text-[18px] md:text-[16px] font-medium transition cursor-pointer disabled:opacity-50"
                               title="Download PDF Tax Invoice"
                             >
                               {isDownloading ? (
                                 <>
-                                  <svg className="animate-spin h-3.5 w-3.5 text-blue-600" fill="none" viewBox="0 0 24 24">
+                                  <svg className="animate-spin h-4 w-4 text-[#46319B]" fill="none" viewBox="0 0 24 24">
                                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                                   </svg>
@@ -165,7 +165,7 @@ export const SubscriptionHistoryPage: React.FC = () => {
                                 </>
                               ) : (
                                 <>
-                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                                   </svg>
                                   <span>Invoice ↓</span>
@@ -176,7 +176,7 @@ export const SubscriptionHistoryPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => navigate(`/admin/subscription/pay?subscriptionId=${sub.id}`)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white hover:bg-blue-700 rounded-lg text-xs font-medium transition shadow-xs cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#46319B] text-white hover:bg-[#382580] rounded-lg text-[18px] md:text-[16px] font-medium transition shadow-xs cursor-pointer"
                             >
                               <span>Pay Now</span>
                               <span>→</span>

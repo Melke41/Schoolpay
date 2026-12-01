@@ -152,26 +152,26 @@ export const RecordPaymentModal = ({
       title="Record Cash Payment"
       size="md"
     >
-      <p className="text-xs text-gray-500 mb-4">
-        Record an in-person cash payment made by a student&apos;s parent.
+      <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-4">
+        Record an in-person cash payment.
       </p>
 
       {modalError && (
-        <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-200">
+        <div className="mb-4 p-3 bg-[#FFF0EB] text-[#9A3412] text-[18px] md:text-[16px] rounded-lg border border-[#C2410C]/30">
           {modalError}
         </div>
       )}
 
       <form onSubmit={handleFormSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Student {defaultStudentId && <span className="text-gray-400 font-normal">(Pre-selected)</span>}
+          <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">
+            Student {defaultStudentId && <span className="text-[#4B4B53] font-normal">(Pre-selected)</span>}
           </label>
           <select
             value={selectedStudentId}
             onChange={(e) => setSelectedStudentId(e.target.value)}
             disabled={Boolean(defaultStudentId)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+            className="w-full border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] focus:ring-2 focus:ring-[#46319B] focus:border-[#46319B] outline-none transition-colors disabled:bg-[#F4F6F8] disabled:cursor-not-allowed"
             required
           >
             <option value="">-- Select Active Student --</option>
@@ -184,14 +184,14 @@ export const RecordPaymentModal = ({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Fee Type {defaultFeeTypeId && <span className="text-gray-400 font-normal">(Pre-selected)</span>}
+          <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">
+            Fee Type {defaultFeeTypeId && <span className="text-[#4B4B53] font-normal">(Pre-selected)</span>}
           </label>
           <select
             value={selectedFeeTypeId}
             onChange={(e) => setSelectedFeeTypeId(e.target.value)}
             disabled={Boolean(defaultFeeTypeId)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+            className="w-full border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] focus:ring-2 focus:ring-[#46319B] focus:border-[#46319B] outline-none transition-colors disabled:bg-[#F4F6F8] disabled:cursor-not-allowed"
             required
           >
             <option value="">-- Select Active Fee Type --</option>
@@ -205,11 +205,11 @@ export const RecordPaymentModal = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Month</label>
+            <label className="block text-[18px] md:text-[16px] font-medium text-[#15151B] mb-1">Month</label>
             <select
               value={formMonth}
               onChange={(e) => setFormMonth(Number(e.target.value))}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors cursor-pointer"
+              className="w-full border border-[#E1E7EC] rounded-lg px-3 py-2 text-[18px] md:text-[16px] focus:ring-2 focus:ring-[#46319B] focus:border-[#46319B] outline-none transition-colors cursor-pointer"
               required
             >
               {MONTH_NAMES.map((name, idx) => (
@@ -243,7 +243,7 @@ export const RecordPaymentModal = ({
               placeholder="e.g. 500.00"
             />
             {minPartial && (
-              <p className="text-[11px] text-gray-500 mt-1">
+              <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
                 Minimum partial payment allowed: ETB {Number(minPartial).toFixed(2)}
               </p>
             )}
@@ -252,26 +252,26 @@ export const RecordPaymentModal = ({
 
         {/* Live Cash Payment Breakdown Preview */}
         {preview && (
-          <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-xl space-y-1.5 text-xs">
-            <div className="text-[10px] font-bold text-blue-900 uppercase tracking-wider">
+          <div className="p-3 bg-[#F3F2F9] border border-[#46319B]/20 rounded-xl space-y-2 text-[18px] md:text-[16px]">
+            <div className="text-[18px] md:text-[16px] font-bold text-[#2A1B66] uppercase tracking-wider">
               Fee Breakdown Preview
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-[#4B4B53]">
               <span>Base Fee:</span>
-              <span className="font-semibold text-gray-900">
+              <span className="font-semibold text-[#15151B]">
                 ETB {Number(preview.baseAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
             {preview.discountAmount > 0 && (
-              <div className="flex justify-between text-emerald-700">
+              <div className="flex justify-between items-center text-[#46319B] text-[22px] md:text-[20px] font-bold">
                 <span>Sibling/Student Discount:</span>
-                <span className="font-semibold">
+                <span>
                   -ETB {Number(preview.discountAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             )}
             {preview.lateFeeAmount > 0 && (
-              <div className="flex justify-between text-red-600">
+              <div className="flex justify-between text-[#9A3412]">
                 <span>Late Fee:</span>
                 <span className="font-semibold">
                   +ETB {Number(preview.lateFeeAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -279,16 +279,16 @@ export const RecordPaymentModal = ({
               </div>
             )}
             {preview.earlyDiscountAmount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-semibold">
+              <div className="flex justify-between items-center text-[#46319B] text-[22px] md:text-[20px] font-bold">
                 <span>Early Payment Discount:</span>
                 <span>
                   -ETB {Number(preview.earlyDiscountAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
             )}
-            <div className="flex justify-between items-center pt-1.5 border-t border-blue-200 font-bold text-gray-900">
+            <div className="flex justify-between items-center pt-1.5 border-t border-[#46319B]/20 font-bold text-[#15151B]">
               <span>Total to Collect:</span>
-              <span className="text-sm font-extrabold text-blue-700">
+              <span className="text-xl font-extrabold text-[#46319B]">
                 ETB {Number(preview.principalAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>

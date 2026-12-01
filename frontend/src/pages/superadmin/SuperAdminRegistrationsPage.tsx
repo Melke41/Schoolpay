@@ -145,29 +145,29 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
       {/* Page Title & Stats */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">School Registrations</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Review and onboard schools that submitted self-service registration
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">School Registrations</h1>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+            Review and onboard self-registered schools
           </p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-[#E1E7EC] pb-2">
         <button
           type="button"
           onClick={() => setStatusFilter('PENDING')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[18px] md:text-[16px] font-semibold transition ${
             statusFilter === 'PENDING'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-gray-600 hover:bg-gray-100'
+              ? 'bg-[#46319B] text-white shadow-xs'
+              : 'text-[#4B4B53] hover:bg-[#F4F6F8] hover:text-[#15151B]'
           }`}
         >
           <span>Pending</span>
           {pendingCount > 0 && (
             <span
-              className={`px-2 py-0.5 text-xs font-bold rounded-full ${
-                statusFilter === 'PENDING' ? 'bg-red-500 text-white' : 'bg-red-100 text-red-700'
+              className={`px-2 py-0.5 text-[18px] md:text-[16px] font-bold rounded-full ${
+                statusFilter === 'PENDING' ? 'bg-[#C2410C] text-white' : 'bg-[#FFF0EB] text-[#9A3412]'
               }`}
             >
               {pendingCount}
@@ -178,10 +178,10 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('ALL')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+          className={`px-4 py-2 rounded-lg text-[18px] md:text-[16px] font-medium transition ${
             statusFilter === 'ALL'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-gray-600 hover:bg-gray-100'
+              ? 'bg-[#46319B] text-white shadow-xs'
+              : 'text-[#4B4B53] hover:bg-[#F4F6F8] hover:text-[#15151B]'
           }`}
         >
           All ({allRegistrations.length})
@@ -190,10 +190,10 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('APPROVED')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+          className={`px-4 py-2 rounded-lg text-[18px] md:text-[16px] font-medium transition ${
             statusFilter === 'APPROVED'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-gray-600 hover:bg-gray-100'
+              ? 'bg-[#46319B] text-white shadow-xs'
+              : 'text-[#4B4B53] hover:bg-[#F4F6F8] hover:text-[#15151B]'
           }`}
         >
           Approved ({allRegistrations.filter((r) => r.status === 'APPROVED').length})
@@ -202,10 +202,10 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('REJECTED')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+          className={`px-4 py-2 rounded-lg text-[18px] md:text-[16px] font-medium transition ${
             statusFilter === 'REJECTED'
-              ? 'bg-blue-600 text-white shadow-xs'
-              : 'text-gray-600 hover:bg-gray-100'
+              ? 'bg-[#46319B] text-white shadow-xs'
+              : 'text-[#4B4B53] hover:bg-[#F4F6F8] hover:text-[#15151B]'
           }`}
         >
           Rejected ({allRegistrations.filter((r) => r.status === 'REJECTED').length})
@@ -234,19 +234,19 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
           {filteredRegistrations.map((reg) => (
             <Card
               key={reg.id}
-              className="p-5 hover:border-blue-200 transition-all shadow-xs border border-gray-200"
+              className="p-5 hover:border-[#46319B]/40 transition-all shadow-xs border border-[#E1E7EC]"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <span className="text-lg font-bold text-gray-900">{reg.schoolName}</span>
+                    <span className="text-xl font-bold text-gray-900">{reg.schoolName}</span>
                     {getStatusBadge(reg.status)}
-                    <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-sm font-mono">
+                    <span className="text-[18px] md:text-[16px] bg-gray-100 text-gray-800 px-2 py-0.5 rounded-sm font-mono">
                       REG-{reg.id}
                     </span>
                   </div>
 
-                  <p className="text-sm text-gray-600 flex items-center gap-2 flex-wrap">
+                  <p className="text-[18px] md:text-[16px] text-[#4B4B53] flex items-center gap-2 flex-wrap">
                     <span>
                       📍 {reg.city}
                       {reg.region ? `, ${reg.region}` : ''}
@@ -263,20 +263,20 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
                     )}
                   </p>
 
-                  <p className="text-xs text-gray-500">
-                    Submitted <span className="font-medium text-gray-700">{reg.timeAgo}</span> by{' '}
-                    <span className="font-semibold text-gray-800">{reg.contactName}</span> (
+                  <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
+                    Submitted <span className="font-medium text-gray-800">{reg.timeAgo}</span> by{' '}
+                    <span className="font-semibold text-gray-900">{reg.contactName}</span> (
                     {reg.contactRole || 'Director'}, {reg.contactPhone})
                   </p>
 
                   {reg.status === 'REJECTED' && reg.rejectionReason && (
-                    <div className="mt-2 text-xs bg-red-50 text-red-700 p-2 rounded-lg border border-red-200">
+                    <div className="mt-2 text-[18px] md:text-[16px] bg-[#FFF0EB] text-[#9A3412] p-2.5 rounded-lg border border-[#C2410C]/30">
                       <strong>Rejection reason:</strong> {reg.rejectionReason}
                     </div>
                   )}
 
                   {reg.status === 'APPROVED' && reg.createdSchoolId && (
-                    <p className="text-xs text-emerald-700 mt-1">
+                    <p className="text-[18px] md:text-[16px] text-[#46319B] mt-1">
                       Created School ID: <strong>#{reg.createdSchoolId}</strong>
                     </p>
                   )}
@@ -323,63 +323,63 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
           <div className="space-y-6">
             {/* School Details */}
             <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2 flex items-center gap-1.5">
+              <h3 className="text-[18px] md:text-[16px] font-bold uppercase tracking-wider text-gray-800 mb-2 flex items-center gap-1.5">
                 <span>🏫</span> School Information
               </h3>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-[18px] md:text-[16px]">
                 <div>
-                  <span className="text-xs text-gray-500 block">School Name</span>
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">School Name</span>
                   <span className="font-semibold text-gray-900">{selectedReg.schoolName}</span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-500 block">Type</span>
-                  <span className="text-gray-800">{selectedReg.schoolType || 'PRIVATE'}</span>
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">Type</span>
+                  <span className="text-gray-900">{selectedReg.schoolType || 'PRIVATE'}</span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-500 block">City & Region</span>
-                  <span className="text-gray-800">
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">City & Region</span>
+                  <span className="text-gray-900">
                     {selectedReg.city}
                     {selectedReg.region ? `, ${selectedReg.region}` : ''}
                   </span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-500 block">School Phone</span>
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">School Phone</span>
                   <span className="font-mono text-gray-900">{selectedReg.schoolPhone}</span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-500 block">Estimated Students</span>
-                  <span className="text-gray-800">
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">Estimated Students</span>
+                  <span className="text-gray-900">
                     {selectedReg.estimatedStudentCount ? `~${selectedReg.estimatedStudentCount}` : 'Not specified'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-500 block">Address</span>
-                  <span className="text-gray-800">{selectedReg.schoolAddress || 'Not specified'}</span>
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">Address</span>
+                  <span className="text-gray-900">{selectedReg.schoolAddress || 'Not specified'}</span>
                 </div>
               </div>
             </div>
 
             {/* Contact Details */}
             <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2 flex items-center gap-1.5">
+              <h3 className="text-[18px] md:text-[16px] font-bold uppercase tracking-wider text-gray-800 mb-2 flex items-center gap-1.5">
                 <span>👤</span> Contact Person (School Admin)
               </h3>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-[18px] md:text-[16px]">
                 <div>
-                  <span className="text-xs text-gray-500 block">Full Name</span>
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">Full Name</span>
                   <span className="font-semibold text-gray-900">{selectedReg.contactName}</span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-500 block">Role</span>
-                  <span className="text-gray-800">{selectedReg.contactRole || 'Director'}</span>
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">Role</span>
+                  <span className="text-gray-900">{selectedReg.contactRole || 'Director'}</span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-500 block">Phone (Login Username)</span>
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">Phone (Login Username)</span>
                   <span className="font-mono font-medium text-gray-900">{selectedReg.contactPhone}</span>
                 </div>
                 <div>
-                  <span className="text-xs text-gray-500 block">Email</span>
-                  <span className="text-gray-800">{selectedReg.contactEmail || 'Not specified'}</span>
+                  <span className="text-[18px] md:text-[16px] text-[#4B4B53] block">Email</span>
+                  <span className="text-gray-900">{selectedReg.contactEmail || 'Not specified'}</span>
                 </div>
               </div>
             </div>
@@ -388,7 +388,7 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
             {modalMode === 'REVIEW' && !isRejecting && (
               <div className="space-y-4">
                 <div className="border-t border-gray-200 pt-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700 mb-3 flex items-center gap-1.5">
+                  <h3 className="text-[18px] md:text-[16px] font-bold uppercase tracking-wider text-gray-800 mb-3 flex items-center gap-1.5">
                     <span>⚙️</span> Approval Settings
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -400,7 +400,7 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
                         max="365"
                         value={trialDays}
                         onChange={(e) => setTrialDays(parseInt(e.target.value, 10) || 30)}
-                        hint="Trial starts immediately upon approval"
+                        hint="Starts upon approval"
                       />
                     </div>
                     <div>
@@ -411,23 +411,23 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
                         step="100"
                         value={monthlyFee}
                         onChange={(e) => setMonthlyFee(parseFloat(e.target.value) || 1500)}
-                        hint="Initial billing rate for the school"
+                        hint="Initial billing rate"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-800">
-                  ℹ️ Approving will automatically create the School and School Admin account,
-                  generate a temporary password (<code className="font-mono">SP######</code>), and send login credentials to the contact person via email and SMS.
+                <div className="bg-[#F3F2F9] border border-[#E1E7EC] rounded-xl p-3 text-[18px] md:text-[16px] text-[#2A1B66]">
+                  Approving creates the School and Admin account and sends credentials via email and SMS.
                 </div>
 
                 <div className="flex justify-between items-center pt-2">
                   <Button
-                    variant="danger"
+                    variant="primary"
                     type="button"
                     onClick={() => setIsRejecting(true)}
                     disabled={reviewMutation.isPending}
+                    className="bg-[#C2410C] hover:bg-[#9A2B00] text-white border-transparent"
                   >
                     Reject Registration...
                   </Button>
@@ -440,6 +440,7 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
                       variant="primary"
                       onClick={handleApprove}
                       loading={reviewMutation.isPending}
+                      className="bg-[#46319B] hover:bg-[#382580] text-white"
                     >
                       Approve School
                     </Button>
@@ -450,24 +451,24 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
 
             {/* If in Rejection view */}
             {modalMode === 'REVIEW' && isRejecting && (
-              <div className="border-t border-red-200 pt-4 space-y-4">
-                <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-800">
-                  ⚠️ Rejecting will decline this application and send an explanation SMS to the applicant.
+              <div className="border-t border-[#C2410C]/30 pt-4 space-y-4">
+                <div className="bg-[#FFF0EB] border border-[#C2410C]/30 rounded-xl p-3 text-[18px] md:text-[16px] text-[#9A3412]">
+                  Rejecting declines this application and notifies the applicant via SMS.
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">
+                  <label className="block text-[18px] md:text-[16px] font-semibold text-[#15151B] mb-1">
                     Reason for Rejection *
                   </label>
                   <textarea
                     rows={3}
-                    className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                    placeholder="e.g. Invalid school license, duplicate registration, or contact details could not be reached."
+                    className="w-full border border-[#E1E7EC] rounded-lg p-2.5 text-[18px] md:text-[16px] outline-none focus:ring-2 focus:ring-[#C2410C] focus:border-[#C2410C]"
+                    placeholder="Reason for rejection..."
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}
                   />
-                  <p className="text-xs text-gray-500 mt-1">
-                    This reason will be included in the SMS sent to {selectedReg.contactPhone}.
+                  <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">
+                    Sent via SMS to {selectedReg.contactPhone}.
                   </p>
                 </div>
 
@@ -485,9 +486,10 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
                       Cancel
                     </Button>
                     <Button
-                      variant="danger"
+                      variant="primary"
                       onClick={handleReject}
                       loading={reviewMutation.isPending}
+                      className="bg-[#C2410C] hover:bg-[#9A2B00] text-white border-transparent"
                     >
                       Confirm Rejection
                     </Button>
@@ -498,21 +500,21 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
 
             {/* If Modal is in View Mode */}
             {modalMode === 'VIEW' && (
-              <div className="border-t border-gray-200 pt-4 space-y-3">
-                <div className="flex justify-between text-xs text-gray-600">
+              <div className="border-t border-[#E1E7EC] pt-4 space-y-3">
+                <div className="flex justify-between text-[18px] md:text-[16px] text-[#4B4B53]">
                   <span>Status:</span>
                   <span>{getStatusBadge(selectedReg.status)}</span>
                 </div>
                 {selectedReg.approvedAt && (
-                  <div className="flex justify-between text-xs text-gray-600">
+                  <div className="flex justify-between text-[18px] md:text-[16px] text-[#4B4B53]">
                     <span>Reviewed At:</span>
-                    <span className="font-medium text-gray-800">
+                    <span className="font-medium text-[#15151B]">
                       {new Date(selectedReg.approvedAt).toLocaleString()}
                     </span>
                   </div>
                 )}
                 {selectedReg.rejectionReason && (
-                  <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-800">
+                  <div className="bg-[#FFF0EB] border border-[#C2410C]/30 rounded-xl p-3 text-[18px] md:text-[16px] text-[#9A3412]">
                     <strong>Rejection Reason:</strong> {selectedReg.rejectionReason}
                   </div>
                 )}

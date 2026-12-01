@@ -85,17 +85,17 @@ export const InstallPrompt: React.FC = () => {
           <span className="text-white text-xl">💳</span>
         </div>
         <div className="flex-1">
-          <p className="font-semibold text-gray-900 text-sm">
+          <p className="font-semibold text-gray-900 text-[18px] md:text-[16px]">
             {t('installApp')}
           </p>
-          <p className="text-gray-500 text-xs mt-0.5">
+          <p className="text-gray-600 text-[18px] md:text-[16px] mt-0.5">
             {t('installDescription')}
           </p>
         </div>
         <button
           type="button"
           onClick={handleDismiss}
-          className="text-gray-400 hover:text-gray-600 text-lg leading-none cursor-pointer p-1 rounded-full enabled:active:scale-[0.96] transition-transform duration-150"
+          className="text-gray-600 hover:text-gray-900 text-lg leading-none cursor-pointer p-1.5 rounded-full enabled:active:scale-[0.96] transition-transform duration-150"
           aria-label="Close"
         >
           ✕
@@ -105,14 +105,14 @@ export const InstallPrompt: React.FC = () => {
         <button
           type="button"
           onClick={handleDismiss}
-          className="flex-1 py-2 text-sm text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 transition-[background-color,border-color] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer font-medium"
+          className="flex-1 min-h-[44px] py-2.5 px-3 text-[18px] md:text-[16px] text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50 transition-[background-color,border-color] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer font-medium"
         >
           {t('notNow')}
         </button>
         <button
           type="button"
           onClick={handleInstall}
-          className="flex-1 py-2 text-sm text-white bg-[#46319B] hover:bg-[#382580] rounded-xl font-medium transition-[background-color] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer shadow-xs"
+          className="flex-1 min-h-[44px] py-2.5 px-3 text-[18px] md:text-[16px] text-white bg-[#46319B] hover:bg-[#382580] rounded-xl font-medium transition-[background-color] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer shadow-xs"
         >
           {t('install')}
         </button>

@@ -75,7 +75,7 @@ const PinBoxes: React.FC<PinBoxProps> = ({ label, value, onChange, disabled }) =
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-semibold text-gray-700">{label}</label>
+      <label className="block text-[18px] md:text-[16px] font-semibold text-gray-800">{label}</label>
       <div className="flex gap-2.5">
         {[0, 1, 2, 3].map((i) => (
           <input
@@ -88,7 +88,7 @@ const PinBoxes: React.FC<PinBoxProps> = ({ label, value, onChange, disabled }) =
             onChange={(e) => handleChange(i, e)}
             onKeyDown={(e) => handleKeyDown(i, e)}
             disabled={disabled}
-            className="w-12 h-12 text-center text-xl font-bold rounded-lg border border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition disabled:bg-gray-100"
+            className="w-12 h-12 text-center text-xl font-bold rounded-lg border border-[#E1E7EC] focus:border-[#46319B] focus:ring-2 focus:ring-[#F3F2F9] outline-none transition disabled:bg-[#F4F6F8]"
           />
         ))}
       </div>
@@ -276,7 +276,7 @@ export const ParentProfilePage = () => {
   if (isError || !profile) {
     return (
       <div className="max-w-lg mx-auto py-8 text-center space-y-4">
-        <p className="text-xs text-red-600 font-medium">Could not load profile details</p>
+        <p className="text-[18px] md:text-[16px] text-[#9A3412] font-medium">Could not load profile details</p>
         <Button variant="primary" size="sm" onClick={() => refetch()}>
           Retry
         </Button>
@@ -288,8 +288,8 @@ export const ParentProfilePage = () => {
     <div className="space-y-4 max-w-lg mx-auto pb-6">
       {/* Page Title */}
       <div className="pt-1">
-        <h1 className="text-lg font-bold text-gray-900 tracking-tight">{t('myProfile')}</h1>
-        <p className="text-xs text-gray-500">Manage your account and security settings</p>
+        <h1 className="text-2xl md:text-xl font-bold text-gray-900 tracking-tight">{t('myProfile')}</h1>
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53]">Manage your account and security settings</p>
       </div>
 
       {/* Profile Card */}
@@ -297,7 +297,7 @@ export const ParentProfilePage = () => {
         <div className="space-y-3">
           {/* Name with Inline Edit */}
           <div>
-            <label className="text-[11px] font-medium uppercase tracking-wider text-gray-400 block mb-1">
+            <label className="text-[18px] md:text-[16px] font-medium uppercase tracking-wider text-[#4B4B53] block mb-1">
               Full Name
             </label>
             {isEditingName ? (
@@ -310,7 +310,7 @@ export const ParentProfilePage = () => {
                   onKeyDown={handleKeyDownName}
                   autoFocus
                   disabled={changeNameMutation.isPending}
-                  className="w-full text-sm font-semibold text-gray-900 px-2.5 py-1.5 border border-blue-500 rounded-lg outline-none focus:ring-2 focus:ring-blue-100"
+                  className="w-full text-[18px] md:text-[16px] font-semibold text-[#15151B] px-3 py-2 border border-[#46319B] rounded-lg outline-none focus:ring-2 focus:ring-[#F3F2F9]"
                 />
                 <Button
                   variant="primary"
@@ -323,14 +323,14 @@ export const ParentProfilePage = () => {
               </div>
             ) : (
               <div className="flex items-center justify-between">
-                <p className="text-sm font-bold text-gray-900">{profile.name}</p>
+                <p className="text-[18px] md:text-[16px] font-bold text-[#15151B]">{profile.name}</p>
                 <button
                   type="button"
                   onClick={() => setIsEditingName(true)}
-                  className="text-gray-400 hover:text-blue-600 transition p-1 cursor-pointer"
+                  className="text-[#4B4B53] hover:text-[#46319B] transition p-1.5 cursor-pointer"
                   title="Edit name"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -345,33 +345,33 @@ export const ParentProfilePage = () => {
 
           {/* Phone (Read-Only) */}
           <div className="pt-2 border-t border-gray-100">
-            <label className="text-[11px] font-medium uppercase tracking-wider text-gray-400 block mb-0.5">
+            <label className="text-[18px] md:text-[16px] font-medium uppercase tracking-wider text-[#4B4B53] block mb-0.5">
               Phone Number (Login ID)
             </label>
             <div className="flex items-center justify-between">
-              <span className="font-mono text-sm font-semibold text-gray-800">{profile.phone}</span>
+              <span className="font-mono text-[18px] md:text-[16px] font-semibold text-gray-800">{profile.phone}</span>
               <Badge variant="neutral">Verified</Badge>
             </div>
-            <p className="text-[10px] text-gray-400 mt-0.5">Phone number cannot be changed.</p>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">Phone number cannot be changed.</p>
           </div>
         </div>
       </Card>
 
       {/* Summary Stats */}
       <Card className="border-gray-200" padding="md">
-        <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
+        <h2 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider mb-2">
           Payment Overview
         </h2>
         <div className="grid grid-cols-2 gap-3 divide-x divide-gray-100 text-center">
           <div>
-            <p className="text-[11px] text-gray-400 uppercase">Total Paid All Time</p>
-            <p className="text-base font-extrabold text-emerald-700 mt-0.5">
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] uppercase">Total Paid</p>
+            <p className="text-xl font-extrabold text-[#46319B] mt-0.5">
               ETB {formatCurrency(profile.totalPaidAllTime)}
             </p>
           </div>
           <div className="pl-3">
-            <p className="text-[11px] text-gray-400 uppercase">Total Payments</p>
-            <p className="text-base font-extrabold text-gray-900 mt-0.5">
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] uppercase">Payments</p>
+            <p className="text-xl font-extrabold text-gray-900 mt-0.5">
               {profile.totalPaymentsCount}
             </p>
           </div>
@@ -380,7 +380,7 @@ export const ParentProfilePage = () => {
 
       {/* Linked Children List */}
       <Card className="border-gray-200" padding="md">
-        <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2.5">
+        <h2 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider mb-2.5">
           Linked Children ({profile.students?.length || 0})
         </h2>
         {profile.students && profile.students.length > 0 ? (
@@ -391,8 +391,8 @@ export const ParentProfilePage = () => {
                 className="p-3 bg-gray-50 rounded-lg border border-gray-200 flex justify-between items-center"
               >
                 <div>
-                  <p className="font-semibold text-gray-900 text-xs">{student.studentName}</p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="font-semibold text-gray-900 text-[18px] md:text-[16px]">{student.studentName}</p>
+                  <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
                     {student.grade} · {student.schoolName || 'School'}
                   </p>
                 </div>
@@ -401,17 +401,17 @@ export const ParentProfilePage = () => {
             ))}
           </div>
         ) : (
-          <p className="text-xs text-gray-400 italic">No linked children found.</p>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] italic">No linked children found.</p>
         )}
       </Card>
 
       {/* Change PIN Card */}
       <Card className="border-gray-200" padding="md">
-        <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+        <h2 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider mb-1">
           {t('changePin')}
         </h2>
-        <p className="text-xs text-gray-500 mb-4">
-          Update your login PIN for securing your parent account
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-4">
+          Update your login PIN
         </p>
 
         <form onSubmit={handleChangePinSubmit} className="space-y-4">
@@ -452,11 +452,11 @@ export const ParentProfilePage = () => {
 
       {/* SMS Preferences Card */}
       <Card className="border-gray-200" padding="md">
-        <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+        <h2 className="text-[18px] md:text-[16px] font-bold text-gray-800 uppercase tracking-wider mb-1">
           {t('smsPreferences')}
         </h2>
-        <p className="text-xs text-gray-500 mb-4">
-          Choose which SMS notifications you receive on your phone
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-4">
+          Choose which SMS notifications you receive
         </p>
 
         <div className="space-y-3">
@@ -506,8 +506,8 @@ export const ParentProfilePage = () => {
       <Card className="border-gray-200" padding="md">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold text-gray-900">Sign Out</p>
-            <p className="text-[11px] text-gray-500">Log out of this device</p>
+            <p className="text-[18px] md:text-[16px] font-bold text-gray-900">Sign Out</p>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53]">Log out of this device</p>
           </div>
           <Button variant="danger" size="sm" onClick={handleLogout}>
             {t('logout')}

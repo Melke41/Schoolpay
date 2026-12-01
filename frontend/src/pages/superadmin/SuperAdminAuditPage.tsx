@@ -36,21 +36,21 @@ export const SuperAdminAuditPage = () => {
 
   const getBadgeStyle = (action: string, resourceType: string | null, success: boolean) => {
     if (!success) {
-      return 'bg-rose-50 text-rose-700 border-rose-200';
+      return 'bg-[#FFF0EB] text-[#9A3412] border-[#C2410C]/30';
     }
     if (resourceType === 'PAYMENT' || action.startsWith('PAYMENT')) {
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      return 'bg-[#F3F2F9] text-[#46319B] border-[#E1E7EC]';
     }
     if (resourceType === 'STUDENT' || action.startsWith('STUDENT')) {
-      return 'bg-purple-50 text-purple-700 border-purple-200';
+      return 'bg-[#F3F2F9] text-[#2A1B66] border-[#E1E7EC]';
     }
     if (resourceType === 'ADMIN' || resourceType === 'SCHOOL' || action.startsWith('ADMIN') || action.startsWith('SCHOOL')) {
-      return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-[#FFF0EB] text-[#9A3412] border-[#C2410C]/30';
     }
     if (resourceType === 'AUTH' || action.startsWith('LOGIN') || action.startsWith('LOGOUT')) {
-      return 'bg-blue-50 text-blue-700 border-blue-200';
+      return 'bg-[#F4F6F8] text-[#15151B] border-[#E1E7EC]';
     }
-    return 'bg-gray-50 text-gray-700 border-gray-200';
+    return 'bg-[#F4F6F8] text-[#4B4B53] border-[#E1E7EC]';
   };
 
   return (
@@ -58,17 +58,17 @@ export const SuperAdminAuditPage = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">System Audit Log</h1>
-          <p className="text-sm text-gray-500 mt-1">Immutable system-wide actions across all schools — global audit trail</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">System Audit Log</h1>
+          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Global audit trail across all schools</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg shadow-2xs hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2 text-[18px] md:text-[16px] font-medium text-[#15151B] bg-white border border-[#E1E7EC] rounded-lg shadow-2xs hover:bg-[#F4F6F8] focus:outline-none focus:ring-2 focus:ring-[#46319B] disabled:opacity-50"
           >
             <svg
-              className={`w-4 h-4 text-gray-500 ${isFetching ? 'animate-spin' : ''}`}
+              className={`w-4 h-4 text-[#4B4B53] ${isFetching ? 'animate-spin' : ''}`}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -83,14 +83,14 @@ export const SuperAdminAuditPage = () => {
       {/* Filter and Search Bar */}
       <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs flex flex-col md:flex-row gap-3 md:items-center justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="superadmin-resource-filter" className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+          <label htmlFor="superadmin-resource-filter" className="text-[18px] md:text-[16px] font-semibold text-[#4B4B53] uppercase tracking-wider">
             Resource:
           </label>
           <select
             id="superadmin-resource-filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="bg-gray-50 border border-gray-300 text-gray-800 text-xs rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium"
+            className="bg-[#F4F6F8] border border-[#E1E7EC] text-[#15151B] text-[18px] md:text-[16px] rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-[#46319B] focus:outline-none font-medium"
           >
             <option value="ALL">All Resources</option>
             <option value="PAYMENT">Payments</option>
@@ -105,13 +105,13 @@ export const SuperAdminAuditPage = () => {
         <div className="relative w-full md:w-80">
           <input
             type="text"
-            placeholder="Search action, phone, school ID, description..."
+            placeholder="Search action, phone, school ID..."
             value={searchPhone}
             onChange={(e) => setSearchPhone(e.target.value)}
-            className="w-full bg-gray-50 border border-gray-300 text-gray-800 text-xs rounded-lg pl-9 pr-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            className="w-full bg-[#F4F6F8] border border-[#E1E7EC] text-[#15151B] text-[18px] md:text-[16px] rounded-lg pl-9 pr-3 py-1.5 focus:ring-2 focus:ring-[#46319B] focus:outline-none"
           />
           <svg
-            className="w-4 h-4 text-gray-400 absolute left-3 top-2.5"
+            className="w-4 h-4 text-[#4B4B53] absolute left-3 top-3"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -123,12 +123,12 @@ export const SuperAdminAuditPage = () => {
 
       {/* Count & isFetching display */}
       {pagedData && (
-        <p className="text-sm text-gray-500 mb-2">
+        <p className="text-[18px] md:text-[16px] text-[#4B4B53] mb-2">
           {pagedData.totalElements} system audit logs total
         </p>
       )}
       {isFetching && !isLoading && (
-        <div className="text-xs text-gray-400 text-right mb-1">
+        <div className="text-[18px] md:text-[16px] text-[#4B4B53] text-right mb-1">
           Updating...
         </div>
       )}
@@ -137,16 +137,16 @@ export const SuperAdminAuditPage = () => {
       <div className="bg-white rounded-xl border border-gray-200 shadow-2xs overflow-hidden">
         {isLoading ? (
           <div className="p-12 text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent" />
-            <p className="mt-2 text-sm text-gray-500">Loading system audit records...</p>
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#46319B] border-t-transparent" />
+            <p className="mt-2 text-[18px] md:text-[16px] text-[#4B4B53]">Loading system audit records...</p>
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="p-12 text-center text-gray-500">
-            <svg className="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="p-12 text-center text-[#4B4B53]">
+            <svg className="w-12 h-12 mx-auto text-[#4B4B53] mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <p className="text-base font-medium text-gray-700">No system audit logs found</p>
-            <p className="text-xs text-gray-400 mt-1">Actions across all schools and admins will appear here</p>
+            <p className="text-xl font-medium text-gray-800">No system audit logs found</p>
+            <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Actions across all schools and admins will appear here</p>
           </div>
         ) : (
           <div>
@@ -154,21 +154,21 @@ export const SuperAdminAuditPage = () => {
               {filteredLogs.map((log) => {
                 const badgeClass = getBadgeStyle(log.action, log.resourceType, log.success);
                 return (
-                  <li key={log.id} className="p-4 sm:px-6 hover:bg-gray-50/70 transition-colors">
+                  <li key={log.id} className="p-4 sm:px-6 hover:bg-gray-50 transition-colors">
                     <div className="flex items-start justify-between gap-4">
                       {/* Left: Status indicator & Action details */}
                       <div className="flex items-start gap-3">
                         <div className="mt-0.5 shrink-0">
                           {log.success ? (
                             <span
-                              className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 font-bold text-xs"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#F3F2F9] text-[#46319B] font-bold text-[18px] md:text-[16px]"
                               title="Success"
                             >
                               ✓
                             </span>
                           ) : (
                             <span
-                              className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-100 text-rose-600 font-bold text-xs"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#FFF0EB] text-[#C2410C] font-bold text-[18px] md:text-[16px]"
                               title="Failed"
                             >
                               ✕
@@ -178,51 +178,51 @@ export const SuperAdminAuditPage = () => {
 
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-sm text-gray-900 tracking-tight">
+                            <span className="font-semibold text-[18px] md:text-[16px] text-[#15151B] tracking-tight">
                               {log.action}
                             </span>
-                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeClass}`}>
+                            <span className={`text-[18px] md:text-[16px] font-semibold px-2.5 py-0.5 rounded-full border ${badgeClass}`}>
                               {log.resourceType || 'SYSTEM'}
                             </span>
                             {log.schoolId ? (
-                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                              <span className="text-[18px] md:text-[16px] font-medium px-2.5 py-0.5 rounded-full bg-[#F3F2F9] text-[#46319B] border border-[#E1E7EC]">
                                 School #{log.schoolId}
                               </span>
                             ) : (
-                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                              <span className="text-[18px] md:text-[16px] font-medium px-2.5 py-0.5 rounded-full bg-[#F4F6F8] text-[#15151B] border border-[#E1E7EC]">
                                 Global / Platform
                               </span>
                             )}
                             {!log.success && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white uppercase tracking-wider">
+                              <span className="text-[18px] md:text-[16px] font-bold px-2 py-0.5 rounded bg-[#C2410C] text-white uppercase tracking-wider">
                                 Failed
                               </span>
                             )}
                           </div>
 
                           {log.description && (
-                            <p className="text-xs text-gray-700">{log.description}</p>
+                            <p className="text-[18px] md:text-[16px] text-[#15151B]">{log.description}</p>
                           )}
 
                           {log.errorMessage && (
-                            <p className="text-xs text-rose-600 font-medium">Error: {log.errorMessage}</p>
+                            <p className="text-[18px] md:text-[16px] text-[#9A3412] font-medium">Error: {log.errorMessage}</p>
                           )}
 
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-400 font-mono">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[18px] md:text-[16px] text-[#4B4B53] font-mono">
                             <span>
-                              Actor: <strong className="text-gray-600 font-normal">{log.actorPhone || 'System'}</strong>
+                              Actor: <strong className="text-gray-800 font-normal">{log.actorPhone || 'System'}</strong>
                             </span>
                             {log.actorRole && (
                               <span>
-                                Role: <strong className="text-gray-600 font-normal">{log.actorRole}</strong>
+                                Role: <strong className="text-gray-800 font-normal">{log.actorRole}</strong>
                               </span>
                             )}
                             <span>
-                              IP: <strong className="text-gray-600 font-normal">{log.ipAddress || 'unknown'}</strong>
+                              IP: <strong className="text-gray-800 font-normal">{log.ipAddress || 'unknown'}</strong>
                             </span>
                             {log.resourceId && (
                               <span>
-                                Resource ID: <strong className="text-gray-600 font-normal">#{log.resourceId}</strong>
+                                Resource ID: <strong className="text-gray-800 font-normal">#{log.resourceId}</strong>
                               </span>
                             )}
                           </div>
@@ -231,10 +231,10 @@ export const SuperAdminAuditPage = () => {
 
                       {/* Right: Timestamp */}
                       <div className="text-right shrink-0">
-                        <span className="text-xs font-semibold text-gray-600 block">
+                        <span className="text-[18px] md:text-[16px] font-semibold text-gray-800 block">
                           {log.timeAgo}
                         </span>
-                        <span className="text-[10px] text-gray-400 block mt-0.5">
+                        <span className="text-[18px] md:text-[16px] text-[#4B4B53] block mt-0.5">
                           {log.loggedAt ? new Date(log.loggedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                         </span>
                       </div>

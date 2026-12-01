@@ -63,7 +63,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
             'ያልተከፈሉ ተማሪዎች ዝርዝር እና አውቶማቲክ ማሳሰቢያ',
           ]
         : [
-            'Multi-bank settlement overview (Telebirr, CBE Birr, Awash)',
+            'Multi-bank settlement overview',
             '100% cryptographic tenant isolation with row-level security',
             'National Bank of Ethiopia digital payment directive compliance',
             'Real-time outstanding balance tracking & automated SMS reminders',
@@ -131,7 +131,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
             'ህጋዊ ዲጂታል የክፍያ ደረሰኞችን በስልክ ማውረድና ማየት',
           ]
         : [
-            'Instant 1-tap Telebirr and CBE Birr in-app checkout',
+            'Instant 1-tap mobile & bank checkout',
             'Full bilingual support for Amharic (አማርኛ) and English',
             'Secure 4-digit PIN authentication with zero App Store download',
             'Instant downloadable official digital PDF tax receipts',
@@ -166,12 +166,12 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
         {/* Section Header: Title on Left, Circular Arrow Buttons on Right (Exact Payoneer bl-scroll-icp) */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16">
           <div className="max-w-3xl space-y-3">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-[#15151B]">
+            <h2 className="text-[32px] sm:text-[44px] font-medium font-['AvenirNextWorld-Medium',sans-serif] leading-[1.3] tracking-[-0.02em] text-[#15151B]">
               {isAmharic
                 ? 'የኢትዮጵያን ተማሪዎች ለሚቀርጹ ትምህርት ቤቶች የተገነባ'
                 : 'Built for every school that shapes tomorrow'}
             </h2>
-            <p className="text-base sm:text-lg text-[#606067] leading-relaxed">
+            <p className="text-[18px] md:text-[16px] sm:text-lg text-[#4B4B53] leading-relaxed">
               {isAmharic
                 ? 'ክፍያዎችን በፈጣን መንገድ ለመሰብሰብ፣ የእጅ በእጅ ስህተትን ለማስቀረት እና ግልጽ የሂሳብ አሰራር ለመዘርጋት የተነደፈ ቴክኖሎጂ።'
                 : 'The infrastructure to reach more families, collect tuition efficiently, and run transparent finances with less friction.'}
@@ -183,7 +183,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
             <button
               type="button"
               onClick={handlePrev}
-              className="w-12 h-12 rounded-full border border-[#CBD5E1] [@media(hover:hover)]:hover:border-[#15151B] bg-white [@media(hover:hover)]:hover:bg-[#F3F2F9] text-[#15151B] flex items-center justify-center transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out focus:outline-none shadow-xs enabled:active:scale-[0.96] motion-reduce:transform-none"
+              className="w-12 h-12 rounded-full border border-[#E1E7EC] [@media(hover:hover)]:hover:border-[#15151B] bg-white [@media(hover:hover)]:hover:bg-[#F3F2F9] text-[#15151B] flex items-center justify-center transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out focus:outline-none shadow-xs enabled:active:scale-[0.96] motion-reduce:transform-none"
               aria-label="Previous feature slide"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -194,7 +194,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
             <button
               type="button"
               onClick={handleNext}
-              className="w-12 h-12 rounded-full border border-[#CBD5E1] [@media(hover:hover)]:hover:border-[#15151B] bg-white [@media(hover:hover)]:hover:bg-[#F3F2F9] text-[#15151B] flex items-center justify-center transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out focus:outline-none shadow-xs enabled:active:scale-[0.96] motion-reduce:transform-none"
+              className="w-12 h-12 rounded-full border border-[#E1E7EC] [@media(hover:hover)]:hover:border-[#15151B] bg-white [@media(hover:hover)]:hover:bg-[#F3F2F9] text-[#15151B] flex items-center justify-center transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out focus:outline-none shadow-xs enabled:active:scale-[0.96] motion-reduce:transform-none"
               aria-label="Next feature slide"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -213,7 +213,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
             className="hidden md:block w-72 lg:w-80 shrink-0 opacity-40 hover:opacity-70 transition-[opacity,transform] duration-300 ease-out cursor-pointer rounded-3xl overflow-hidden border border-[#E1E7EC] shadow-sm select-none motion-reduce:transform-none"
             style={{ transform: 'scale(0.92)' }}
           >
-            <div className="relative h-64 bg-[#1E2538] overflow-hidden">
+            <div className="relative h-64 bg-[#15151B] overflow-hidden">
               <img
                 src={slides[prevSlideIdx].image}
                 alt=""
@@ -221,15 +221,15 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#15151B] via-[#15151B]/40 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center text-sm">
+                <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center text-[18px] md:text-[16px]">
                   {slides[prevSlideIdx].icon}
                 </div>
-                <p className="text-white font-bold text-sm leading-tight">
+                <p className="text-white font-bold text-[18px] md:text-[16px] leading-tight">
                   {slides[prevSlideIdx].title}
                 </p>
               </div>
             </div>
-            <div className="bg-[#2D235C] p-4 text-xs text-white/70">
+            <div className="bg-[#2A1B66] p-4 text-[18px] md:text-[16px] text-[#F3F2F9]">
               <p className="line-clamp-1">{slides[prevSlideIdx].roleSubtitle}</p>
             </div>
           </div>
@@ -237,7 +237,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
           {/* Active Center Card (Full Payoneer Visual Showcase + Violet Banner) */}
           <div className="w-full max-w-3xl shrink-0 rounded-3xl border border-[#E1E7EC] overflow-hidden shadow-[0_24px_64px_rgba(21,21,27,0.14)] transition-[opacity,box-shadow] duration-300 ease-out">
             {/* Top Media Section with High-Resolution Photography & Floating Glass Badges */}
-            <div className="relative h-80 sm:h-96 w-full overflow-hidden bg-[#1E2538]">
+            <div className="relative h-80 sm:h-96 w-full overflow-hidden bg-[#15151B]">
               <img
                 src={current.image}
                 alt={current.title}
@@ -257,19 +257,16 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
               </div>
 
               {/* Floating Glassmorphic Metric Badge (Left Side - Payoneer Style) */}
-              <div className="absolute top-8 left-6 sm:left-8 z-20 max-w-[240px] bg-black/40 backdrop-blur-xl border border-white/20 rounded-2xl p-3.5 shadow-2xl text-white">
+              <div className="absolute top-8 left-6 sm:left-8 z-20 max-w-[280px] bg-[#15151B]/85 backdrop-blur-xl border border-white/20 rounded-2xl p-4 shadow-2xl text-white">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="w-6 h-6 rounded-lg bg-white/20 flex items-center justify-center text-xs">
-                    💳
-                  </span>
-                  <span className="text-[10px] text-white/80 font-bold uppercase tracking-wider">
+                  <span className="text-[18px] md:text-[16px] text-white font-bold">
                     {current.badgeLeft.label}
                   </span>
                 </div>
                 <p className="text-xl sm:text-2xl font-extrabold text-white fintech-num">
                   {current.badgeLeft.value}
                 </p>
-                <p className="text-[11px] text-[#20DC86] font-semibold mt-0.5">
+                <p className="text-[18px] md:text-[16px] text-[#FFF0EB] font-semibold mt-0.5">
                   {current.badgeLeft.sub}
                 </p>
               </div>
@@ -279,9 +276,9 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
                 {current.badgesRight.map((b, i) => (
                   <div
                     key={i}
-                    className="flex items-center gap-2 bg-black/40 backdrop-blur-xl border border-white/20 rounded-full px-4 py-2 text-white shadow-xl text-xs font-semibold"
+                    className="flex items-center gap-2 bg-[#15151B]/85 backdrop-blur-xl border border-white/20 rounded-full px-4 py-2 text-white shadow-xl text-[18px] md:text-[16px] font-semibold"
                   >
-                    <span className="w-4 h-4 rounded-full bg-[#20DC86] text-[#0B132B] flex items-center justify-center text-[10px] font-bold">
+                    <span className="w-5 h-5 rounded-full bg-[#FFF0EB] text-[#9A3412] flex items-center justify-center text-[18px] md:text-[16px] font-bold">
                       ✓
                     </span>
                     <span>{b.text}</span>
@@ -295,10 +292,10 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 {/* Left Column: Persona Title & Description */}
                 <div className="lg:col-span-5 space-y-2">
-                  <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+                  <h3 className="text-2xl sm:text-3xl font-medium font-['AvenirNextWorld-Medium',sans-serif] tracking-tight text-white leading-tight">
                     {current.title}
                   </h3>
-                  <p className="text-sm sm:text-base text-[#D4CDFF] leading-relaxed">
+                  <p className="text-[18px] md:text-[16px] text-[#F3F2F9] leading-relaxed">
                     {current.roleSubtitle}
                   </p>
                 </div>
@@ -308,9 +305,9 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
                   {current.features.map((feat, fIdx) => (
                     <div
                       key={fIdx}
-                      className="flex items-start gap-2.5 text-xs sm:text-sm text-[#F3F2F9] leading-relaxed"
+                      className="flex items-start gap-2.5 text-[18px] md:text-[16px] text-[#F3F2F9] leading-relaxed"
                     >
-                      <span className="w-5 h-5 rounded-full bg-white/15 text-[#20DC86] flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">
+                      <span className="w-6 h-6 rounded-full bg-white/15 text-[#FFF0EB] flex items-center justify-center shrink-0 mt-0.5 text-[18px] md:text-[16px] font-bold">
                         ✓
                       </span>
                       <span>{feat}</span>
@@ -327,7 +324,7 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
             className="hidden md:block w-72 lg:w-80 shrink-0 opacity-40 hover:opacity-70 transition-all duration-500 cursor-pointer rounded-3xl overflow-hidden border border-[#E1E7EC] shadow-sm select-none"
             style={{ transform: 'scale(0.92)' }}
           >
-            <div className="relative h-64 bg-[#1E2538] overflow-hidden">
+            <div className="relative h-64 bg-[#15151B] overflow-hidden">
               <img
                 src={slides[nextSlideIdx].image}
                 alt=""
@@ -335,15 +332,15 @@ export const PayoneerFeatureCarousel: React.FC<PayoneerFeatureCarouselProps> = (
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#15151B] via-[#15151B]/40 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center text-sm">
+                <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center text-[18px] md:text-[16px]">
                   {slides[nextSlideIdx].icon}
                 </div>
-                <p className="text-white font-bold text-sm leading-tight">
+                <p className="text-white font-bold text-[18px] md:text-[16px] leading-tight">
                   {slides[nextSlideIdx].title}
                 </p>
               </div>
             </div>
-            <div className="bg-[#2D235C] p-4 text-xs text-white/70">
+            <div className="bg-[#2A1B66] p-4 text-[18px] md:text-[16px] text-[#F3F2F9]">
               <p className="line-clamp-1">{slides[nextSlideIdx].roleSubtitle}</p>
             </div>
           </div>

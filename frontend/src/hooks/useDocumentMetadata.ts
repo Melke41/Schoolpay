@@ -62,6 +62,30 @@ export const ROUTE_METADATA_MAP: Record<string, RouteDictionary> = {
         'የትምህርት ክፍያዎችን በዘመናዊ መንገድ ለመሰብሰብ እና ለማስተዳደር ትምህርት ቤትዎን በስኩልፔይ ይመዝግቡ።',
     },
   },
+  '/plans': {
+    en: {
+      title: 'Payment Plans & Pricing — SchoolPay',
+      description:
+        'Transparent SchoolPay subscription plans, ETB pricing, 30-day free trial terms, and supported Telebirr, CBE Birr, Chapa, and bank payment methods.',
+    },
+    am: {
+      title: 'የክፍያ ዕቅዶችና ዋጋ — ስኩልፔይ',
+      description:
+        'የስኩልፔይ የትምህርት ቤት የደንበኝነት ዕቅዶችን፣ ግልጽ የብር ዋጋን፣ የ30 ቀን ነጻ ሙከራን እና የሚደገፉ የክፍያ ዘዴዎችን ይመልከቱ።',
+    },
+  },
+  '/pricing': {
+    en: {
+      title: 'Payment Plans & Pricing — SchoolPay',
+      description:
+        'Transparent SchoolPay subscription plans, ETB pricing, 30-day free trial terms, and supported Telebirr, CBE Birr, Chapa, and bank payment methods.',
+    },
+    am: {
+      title: 'የክፍያ ዕቅዶችና ዋጋ — ስኩልፔይ',
+      description:
+        'የስኩልፔይ የትምህርት ቤት የደንበኝነት ዕቅዶችን፣ ግልጽ የብር ዋጋን፣ የ30 ቀን ነጻ ሙከራን እና የሚደገፉ የክፍያ ዘዴዎችን ይመልከቱ።',
+    },
+  },
   '/unauthorized': {
     en: {
       title: 'Access Denied — SchoolPay',

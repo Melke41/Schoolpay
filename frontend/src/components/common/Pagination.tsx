@@ -22,22 +22,23 @@ const Pagination = ({
   const end = Math.min((page + 1) * size, totalElements);
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-100">
       
       {/* Count */}
-      <p className="text-sm text-gray-500">
+      <p className="text-[18px] md:text-[16px] text-gray-600">
         Showing {start}–{end} of {totalElements}
       </p>
 
       {/* Controls */}
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {/* First page */}
         <button
           type="button"
           onClick={() => onPageChange(0)}
           disabled={page === 0 || isLoading}
-          className="p-1.5 rounded-lg text-gray-500 [@media(hover:hover)]:hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
+          className="px-2.5 py-1.5 min-h-[40px] rounded-lg text-gray-600 [@media(hover:hover)]:hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed text-[18px] md:text-[16px] transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
           title="First page"
+          aria-label="First page"
         >
           ««
         </button>
@@ -47,7 +48,7 @@ const Pagination = ({
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page === 0 || isLoading}
-          className="px-3 py-1.5 rounded-lg text-sm text-gray-600 [@media(hover:hover)]:hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
+          className="px-3 py-1.5 min-h-[40px] rounded-lg text-[18px] md:text-[16px] text-gray-700 [@media(hover:hover)]:hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
         >
           ‹ Prev
         </button>
@@ -55,7 +56,7 @@ const Pagination = ({
         {/* Page numbers */}
         {getPageNumbers(page, totalPages).map((pageNum, index) => (
           pageNum === -1 ? (
-            <span key={`ellipsis-${index}`} className="px-2 text-gray-400">
+            <span key={`ellipsis-${index}`} className="px-2 text-[18px] md:text-[16px] text-gray-600">
               …
             </span>
           ) : (
@@ -64,10 +65,10 @@ const Pagination = ({
               key={pageNum}
               onClick={() => onPageChange(pageNum)}
               disabled={isLoading}
-              className={`w-8 h-8 rounded-lg text-sm font-medium disabled:cursor-not-allowed transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
+              className={`min-w-[40px] h-10 px-2 rounded-lg text-[18px] md:text-[16px] font-medium disabled:cursor-not-allowed transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer ${
                 pageNum === page
                   ? 'bg-[#46319B] text-white shadow-xs'
-                  : 'text-gray-600 [@media(hover:hover)]:hover:bg-gray-100'
+                  : 'text-gray-700 [@media(hover:hover)]:hover:bg-gray-100'
               }`}
             >
               {pageNum + 1}
@@ -80,7 +81,7 @@ const Pagination = ({
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages - 1 || isLoading}
-          className="px-3 py-1.5 rounded-lg text-sm text-gray-600 [@media(hover:hover)]:hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
+          className="px-3 py-1.5 min-h-[40px] rounded-lg text-[18px] md:text-[16px] text-gray-700 [@media(hover:hover)]:hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
         >
           Next ›
         </button>
@@ -90,8 +91,9 @@ const Pagination = ({
           type="button"
           onClick={() => onPageChange(totalPages - 1)}
           disabled={page >= totalPages - 1 || isLoading}
-          className="p-1.5 rounded-lg text-gray-500 [@media(hover:hover)]:hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
+          className="px-2.5 py-1.5 min-h-[40px] rounded-lg text-gray-600 [@media(hover:hover)]:hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed text-[18px] md:text-[16px] transition-[background-color,color,transform] duration-150 ease-out enabled:active:scale-[0.96] motion-reduce:transform-none cursor-pointer"
           title="Last page"
+          aria-label="Last page"
         >
           »»
         </button>

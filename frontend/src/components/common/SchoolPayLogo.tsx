@@ -21,9 +21,9 @@ export const SchoolPayLogo: React.FC<SchoolPayLogoProps> = ({
 
   // Dimensions based on size
   const iconSizeMap = {
-    sm: { w: 26, h: 26, text: 'text-lg', subtext: 'text-[9px]' },
-    md: { w: 34, h: 34, text: 'text-xl', subtext: 'text-[10px]' },
-    lg: { w: 42, h: 42, text: 'text-2xl', subtext: 'text-[11px]' },
+    sm: { w: 26, h: 26, text: 'text-lg', subtext: 'text-[18px] md:text-[16px]' },
+    md: { w: 34, h: 34, text: 'text-xl', subtext: 'text-[18px] md:text-[16px]' },
+    lg: { w: 42, h: 42, text: 'text-2xl', subtext: 'text-[18px] md:text-[16px]' },
   };
 
   const { w, h, text: textSize, subtext: subtextSize } = iconSizeMap[size];
@@ -45,20 +45,19 @@ export const SchoolPayLogo: React.FC<SchoolPayLogoProps> = ({
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#0075E1" />
-            <stop offset="52%" stopColor="#10B981" />
-            <stop offset="100%" stopColor="#F59E0B" />
+            <stop offset="0%" stopColor="#46319B" />
+            <stop offset="100%" stopColor="#C2410C" />
           </linearGradient>
           <linearGradient id={accentGradId} x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#0075E1" />
-            <stop offset="100%" stopColor="#38BDF8" />
+            <stop offset="0%" stopColor="#46319B" />
+            <stop offset="100%" stopColor="#C2410C" />
           </linearGradient>
         </defs>
 
         {/* Outer Shield Backing */}
         <path
           d="M20 3L6 8.5V20.2C6 28.8 12 36.3 20 38.5C28 36.3 34 28.8 34 20.2V8.5L20 3Z"
-          fill={isLight ? '#1C2541' : '#F1F5F9'}
+          fill={isLight ? '#2A1B66' : '#F3F2F9'}
         />
 
         {/* Graduation Crest Geometry (Top Diamond Cap) */}
@@ -92,22 +91,22 @@ export const SchoolPayLogo: React.FC<SchoolPayLogoProps> = ({
         <div className="flex flex-col justify-center leading-none">
           <div className="flex items-center gap-1.5">
             <span
-              className={`font-display font-extrabold tracking-tight ${textSize} ${
-                isLight ? 'text-white' : 'text-navy-900'
+              className={`font-['AvenirNextWorld-Medium',sans-serif] font-bold tracking-tight ${textSize} ${
+                isLight ? 'text-white' : 'text-[#15151B]'
               }`}
             >
               School
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-electric-500 via-emerald-500 to-amber-500">
+              <span className={isLight ? 'text-[#F3F2F9]' : 'text-[#46319B]'}>
                 Pay
               </span>
             </span>
 
             {showBadge && (
               <span
-                className={`ml-1 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${subtextSize} ${
+                className={`ml-1.5 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${subtextSize} ${
                   isLight
-                    ? 'bg-navy-800 text-electric-100 border border-navy-700'
-                    : 'bg-electric-50 text-electric-600 border border-electric-100'
+                    ? 'bg-[#2A1B66] text-white border border-white/25'
+                    : 'bg-[#F3F2F9] text-[#46319B] border border-[#E1E7EC]'
                 }`}
               >
                 {badgeText}
