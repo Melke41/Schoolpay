@@ -196,6 +196,12 @@ export function createMockApiRouter(options = {}) {
     }
 
     // ── Reference & Auth ───────────────────────────────────────────
+    if (cleanPath === '/admin/reports/daily-collections') {
+      return ok([
+        { method: 'CASH', receipts: 1, principal: 600, fees: 0, gross: 600 },
+        { method: 'CHAPA', receipts: 2, principal: 2200, fees: 55, gross: 2255 },
+      ]);
+    }
     if (cleanPath === '/reference/client-config') {
       return ok({
         telebirrEnabled: state.telebirrEnabled,

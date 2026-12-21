@@ -15,39 +15,40 @@ export const ParentPaymentResultPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { t, language } = useLanguage();
 
-  const urlStatus = searchParams.get('status');
-  const txRef = searchParams.get('txRef') || searchParams.get('trx_ref') || '';
+  const txRef = searchParams.get('txRef') || searchParams.get('trx_ref') || searchParams.get('tx_ref') || '';
 
   const [isDownloading, setIsDownloading] = useState(false);
   const [receiptViewerOpen, setReceiptViewerOpen] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
 
-  // Poll payment status until confirmed or failed
-  const { data: paymentResponse, isLoading } = useQuery({
+  const { data: paymentResponse, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['payment-result', txRef],
     queryFn: () => checkPaymentStatus(txRef),
     enabled: !!txRef,
-    refetchInterval: (query) => {
-      const st: string | undefined = query.state.data?.data?.status;
-      return st === 'PAID' || st === 'FAILED' || st === 'EXPIRED' || st === 'CANCELLED' ? false : 2000;
+    retry: false,
+    refetchInterval: ({ state }) => {
+      const record = state.data?.data;
+      if (state.error || !state.data?.success || record?.txRef !== txRef ||
+          record.status !== 'PENDING' || state.dataUpdateCount >= 15) return false;
+      return state.dataUpdateCount < 6 ? 2000 : 10000;
     },
   });
 
-  const payment = paymentResponse?.data;
-  const paymentStatus: string | undefined = payment?.status;
-  const isFailed =
-    paymentStatus === 'FAILED' ||
-    paymentStatus === 'EXPIRED' ||
-    paymentStatus === 'CANCELLED' ||
-    urlStatus === 'failed';
-  const isSuccess = paymentStatus === 'PAID' || (urlStatus === 'success' && !isFailed && !payment);
-  const isPendingVerification = !isFailed && !isSuccess;
+  const payment = paymentResponse?.success && paymentResponse.data?.txRef === txRef
+    ? paymentResponse.data : undefined;
+  const paymentStatus: string = payment?.status ?? '';
+  const isSuccess = paymentStatus === 'PAID';
+  const isPendingVerification = !isSuccess &&
+    !['FAILED', 'EXPIRED', 'CANCELLED', 'REFUNDED'].includes(paymentStatus);
+  const am = language === 'am';
 
   useEffect(() => {
     if (payment?.status === 'PAID') {
       queryClient.invalidateQueries({ queryKey: ['parent-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['parent-student-fee-status'] });
-      queryClient.invalidateQueries({ queryKey: ['parent-payments'] });
+      for (const key of ['parent-payments', 'parent-history', 'parent-payment-search', 'parent-yearly-summary']) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
     }
   }, [payment?.status, queryClient]);
 
@@ -71,11 +72,7 @@ export const ParentPaymentResultPage: React.FC = () => {
         minute: '2-digit',
         hour12: true,
       })
-    : new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      });
+    : '—';
 
   const handleDownload = async () => {
     if (!payment?.id) return;
@@ -137,28 +134,28 @@ export const ParentPaymentResultPage: React.FC = () => {
 
       {isPendingVerification ? (
         <Card className="border-[#E1E7EC] bg-white shadow-sm text-center py-8 px-4" padding="lg">
-          <div className="w-12 h-12 border-4 border-[#46319B] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <h1 className="text-xl font-extrabold text-gray-900 tracking-tight">
-            {language === 'am' ? 'ክፍያዎ እየተረጋገጠ ነው...' : 'Verifying Your Payment...'}
-          </h1>
-          <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1 max-w-xs mx-auto">
-            {language === 'am'
-              ? 'እባክዎ ትንሽ ይጠብቁ፣ የክፍያዎን ሁኔታ እያረጋገጥን ነው።'
-              : 'Please wait a moment while we confirm your payment with Chapa.'}
-          </p>
-          {txRef && (
-            <p className="mt-3 font-mono text-[18px] md:text-[16px] text-[#4B4B53]">Ref: {txRef}</p>
-          )}
-          <Button
-            variant="secondary"
-            size="sm"
-            className="mt-5"
-            onClick={() => navigate('/parent/home')}
-          >
-            ← {t('backToHome')}
-          </Button>
+          <div role="status">
+            <h1 className="text-xl font-bold">
+              {!txRef || !payment || isError
+                ? (am ? 'ክፍያው ገና አልተረጋገጠም' : 'Payment not yet verified')
+                : (am ? 'ክፍያዎ እየተረጋገጠ ነው...' : 'Verifying Your Payment...')}
+            </h1>
+            <p className="my-3 text-[#4B4B53]">
+              {am ? 'እባክዎ ድጋሚ አይክፈሉ። የክፍያ ታሪክዎን ይመልከቱ ወይም ትምህርት ቤቱን ያነጋግሩ።'
+                : 'Please do not pay again. Check your payment history or contact your school with the reference.'}
+            </p>
+            {txRef && <p className="mb-4 font-mono break-all">Ref: {txRef}</p>}
+          </div>
+          <div className="grid gap-3">
+            {txRef && <Button loading={isFetching} onClick={() => void refetch()}>
+              {am ? 'እንደገና ያረጋግጡ' : 'Check payment again'}
+            </Button>}
+            <Button variant="secondary" onClick={() => navigate('/parent/history')}>
+              {am ? 'የክፍያ ታሪክ' : 'Payment history'}
+            </Button>
+          </div>
         </Card>
-      ) : isSuccess && !isFailed ? (
+      ) : isSuccess ? (
         <Card className="border-[#46319B]/20 bg-white shadow-sm text-center py-6 px-4" padding="md">
           {/* Success Badge */}
           <div className="w-16 h-16 bg-[#F3F2F9] text-[#46319B] rounded-full flex items-center justify-center mx-auto mb-3 text-3xl font-extrabold shadow-xs">
@@ -207,7 +204,7 @@ export const ParentPaymentResultPage: React.FC = () => {
 
             <div className="flex justify-between items-center gap-2">
               <span className="text-[#4B4B53]">Status:</span>
-              <PaymentStatusBadge status={payment?.status || (isSuccess ? 'PAID' : isFailed ? 'FAILED' : 'PENDING')} size="sm" />
+              <PaymentStatusBadge status={paymentStatus} size="sm" />
             </div>
 
             {/* Principal Amount */}
@@ -262,12 +259,12 @@ export const ParentPaymentResultPage: React.FC = () => {
             </svg>
             <div>
               <p className="font-semibold text-[#15151B]">
-                {language === 'am' ? 'ዲጂታል ደረሰኝ በኢሜይል ተልኳል' : 'Digital Receipt Dispatched'}
+                {language === 'am' ? 'ዲጂታል ደረሰኝ' : 'Digital receipt'}
               </p>
               <p className="text-[#4B4B53] text-[18px] md:text-[16px] mt-0.5">
                 {language === 'am'
-                  ? 'ኦፊሴላዊ የክፍያ ደረሰኝ ወደ ኢሜይልዎ ተልኳል። ከታች ማየት፣ ማውረድ ወይም ማጋራት ይችላሉ።'
-                  : 'An official digital receipt has been sent to your email. You can also view, download, or share it below.'}
+                  ? 'ከታች ማየት፣ ማውረድ ወይም ማጋራት ይችላሉ።'
+                  : 'View, download or share your receipt below.'}
               </p>
             </div>
           </div>
@@ -335,16 +332,16 @@ export const ParentPaymentResultPage: React.FC = () => {
           </div>
 
           <h1 className="text-2xl font-extrabold text-gray-900 tracking-tight">
-            {t('paymentFailed')}
+            {paymentStatus === 'FAILED' ? t('paymentFailed') : paymentStatus}
           </h1>
           <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1 max-w-xs mx-auto">
-            Your payment could not be processed. No money was deducted from your account.
+            {am ? 'እባክዎ የክፍያ ታሪክዎን ያረጋግጡ።' : 'Check your payment history and wallet before making another payment.'}
           </p>
 
           <div className="my-5 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-[18px] md:text-[16px] text-left space-y-2">
             <div className="flex justify-between items-center">
               <span className="text-[#4B4B53]">Status:</span>
-              <PaymentStatusBadge status="FAILED" size="sm" />
+              <PaymentStatusBadge status={paymentStatus} size="sm" />
             </div>
             <div className="flex justify-between">
               <span className="text-[#4B4B53]">{t('reference')}:</span>
@@ -360,9 +357,9 @@ export const ParentPaymentResultPage: React.FC = () => {
               variant="primary"
               size="md"
               className="w-full justify-center"
-              onClick={() => navigate('/parent/pay')}
+              onClick={() => navigate('/parent/history')}
             >
-              ↺ {t('tryAgain')}
+              {am ? 'የክፍያ ታሪክ' : 'Payment history'}
             </Button>
 
             <Button

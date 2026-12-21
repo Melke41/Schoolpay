@@ -47,7 +47,7 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
     refetchInterval: 15000,
   });
 
-  const allRegistrations: SchoolRegistrationResponse[] = allResponse || [];
+  const allRegistrations = React.useMemo<SchoolRegistrationResponse[]>(() => allResponse ?? [], [allResponse]);
   const pendingCount = (pendingResponse || []).length;
 
   const filteredRegistrations = React.useMemo(() => {

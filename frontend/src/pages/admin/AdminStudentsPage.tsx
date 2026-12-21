@@ -577,7 +577,7 @@ export const AdminStudentsPage = () => {
                   onClick={async () => {
                     try {
                       await downloadImportTemplate();
-                    } catch (e: unknown) {
+                    } catch {
                       showError('Failed to download template. Please try again.');
                     }
                   }}

@@ -172,9 +172,9 @@ class PaginationTest {
         Page<Payment> page = new PageImpl<>(List.of(payment), PageRequest.of(0, 10), 1);
 
         when(parentRepository.findById(5L)).thenReturn(Optional.of(parent));
-        when(paymentRepository.findParentPaymentHistory(eq(List.of(20L)), any(Pageable.class))).thenReturn(page);
+        when(paymentRepository.findParentPaymentHistory(eq(List.of(20L)), isNull(), isNull(), isNull(), eq(false), any(Pageable.class))).thenReturn(page);
 
-        PagedResponse<PaymentResponse> result = parentService.getPaymentHistory(5L, 0, 10);
+        PagedResponse<PaymentResponse> result = parentService.getPaymentHistory(5L, 0, 10, null, null, null, false);
 
         assertNotNull(result);
         assertEquals(1, result.getContent().size());
@@ -188,7 +188,7 @@ class PaginationTest {
         when(parentRepository.findById(5L)).thenReturn(Optional.of(parent));
         when(studentRepository.findByParentId(5L)).thenReturn(Collections.emptyList());
 
-        PagedResponse<PaymentResponse> result = parentService.getPaymentHistory(5L, 0, 10);
+        PagedResponse<PaymentResponse> result = parentService.getPaymentHistory(5L, 0, 10, null, null, null, false);
 
         assertNotNull(result);
         assertTrue(result.getContent().isEmpty());

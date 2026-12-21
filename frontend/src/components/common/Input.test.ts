@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateEmail, validateEthiopianPhone, validateName } from './Input';
+import { validateEmail, validateEthiopianPhone, validateName } from './validation';
 
 describe('Input Validation Helpers', () => {
   describe('validateEmail', () => {

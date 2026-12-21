@@ -254,6 +254,8 @@ describe('ParentPayPage', () => {
       expect(paymentsParentApi.initiatePayment).toHaveBeenCalledWith(
         expect.objectContaining({
           studentId: 10,
+          expectedPrincipalAmount: 2000,
+          expectedGrossAmount: 2050,
           feeTypeId: 5,
           month: 11,
           year: 2026,
@@ -296,5 +298,39 @@ describe('ParentPayPage', () => {
     await user.click(payBtn);
 
     expect(await screen.findByText(/SP-SBX-1/)).toBeInTheDocument();
+  });
+  it('keeps payment disabled while a quote is unavailable', async () => {
+    vi.mocked(paymentsParentApi.getPaymentQuote).mockImplementation(() => new Promise(() => {}));
+    renderParentPayPage();
+    expect(await screen.findByRole('button', { name: 'Awaiting confirmed total' })).toBeDisabled();
+    expect(screen.queryByText('Total Payable:')).not.toBeInTheDocument();
+  });
+
+  it('rejects inconsistent totals and lets the parent request a fresh quote', async () => {
+    vi.mocked(paymentsParentApi.getPaymentQuote).mockResolvedValueOnce({
+      success: true,
+      data: { paymentMethod: 'CHAPA', feeMode: 'ADDED_TO_PARENT', principalAmount: 2000, platformFeeAmount: 50,
+        grossAmount: 2010, currency: 'ETB' },
+    } as never);
+    renderParentPayPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Check total again' }));
+    expect(await screen.findByRole('button', { name: /Pay with Chapa .*2,050/ })).toBeEnabled();
+  });
+  it('does not add a school-paid fee to the family total', async () => {
+    vi.mocked(paymentsParentApi.getPaymentQuote).mockResolvedValueOnce({
+      success: true,
+      data: { paymentMethod: 'CHAPA', feeMode: 'DEDUCTED_FROM_SCHOOL',
+        principalAmount: 2000, platformFeeAmount: 50, grossAmount: 2000, currency: 'ETB' },
+    } as never);
+    renderParentPayPage();
+    expect(await screen.findByRole('button', { name: /Pay with Chapa .*2,000/ })).toBeEnabled();
+    expect(screen.queryByText('+ETB 50.00')).not.toBeInTheDocument();
+  });
+
+  it('does not label a failed balance request as fully paid', async () => {
+    vi.mocked(parentApi.getParentStudentFeeStatus).mockRejectedValueOnce(new Error('Offline'));
+    renderParentPayPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Payment details are unavailable');
+    expect(screen.queryByText('allPaid')).not.toBeInTheDocument();
   });
 });

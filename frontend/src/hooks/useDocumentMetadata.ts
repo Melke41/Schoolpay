@@ -15,12 +15,12 @@ const DEFAULT_META: RouteDictionary = {
   en: {
     title: 'SchoolPay — Modern School Payment Platform for Ethiopia',
     description:
-      'SchoolPay enables Ethiopian private schools and parents to manage, track, and pay tuition fees effortlessly via Telebirr, CBE Birr, and digital receipts.',
+        'Track tuition, transport, balances and receipts in one place.',
   },
   am: {
     title: 'ስኩልፔይ — ዘመናዊ የትምህርት ቤት ክፍያ መድረክ',
     description:
-      'ስኩልፔይ የኢትዮጵያ የግል ትምህርት ቤቶችና ወላጆች የትምህርት ክፍያዎችን በቴሌብር፣ በሲቢኢ ብርና በዲጂታል ደረሰኞች በቀላሉ እንዲያስተዳድሩና እንዲከፍሉ ያስችላል።',
+        'የትምህርትና የትራንስፖርት ክፍያዎችን ይከታተሉ።',
   },
 };
 
@@ -30,12 +30,12 @@ export const ROUTE_METADATA_MAP: Record<string, RouteDictionary> = {
     en: {
       title: 'SchoolPay — Modern School Payment Platform for Ethiopia',
       description:
-        'Automate tuition collection, 13-month Ethiopian calendar reconciliation, and instant Telebirr & CBE Birr settlement for private schools & parents.',
+        'Track tuition, transport, balances and receipts in one place.',
     },
     am: {
       title: 'ስኩልፔይ — ዘመናዊ የትምህርት ቤት ክፍያ መድረክ',
       description:
-        'የትምህርት ቤት ክፍያዎችን በቴሌብር እና በሲቢኢ ብር በቅጽበት ይቀበሉ፤ የ13ቱን ወራት የኢትዮጵያ ካላንደር በቀላሉ ያስተዳድሩ።',
+        'የትምህርትና የትራንስፖርት ክፍያዎችን ይከታተሉ።',
     },
   },
   '/login': {
@@ -54,7 +54,7 @@ export const ROUTE_METADATA_MAP: Record<string, RouteDictionary> = {
     en: {
       title: 'School Registration — SchoolPay',
       description:
-        'Register your educational institution with SchoolPay Ethiopia for seamless tuition tracking and automated bank reconciliations.',
+        'Register your educational institution with SchoolPay Ethiopia for tuition tracking and digital receipts.',
     },
     am: {
       title: 'የትምህርት ቤት ምዝገባ — ስኩልፔይ',
@@ -66,7 +66,7 @@ export const ROUTE_METADATA_MAP: Record<string, RouteDictionary> = {
     en: {
       title: 'Payment Plans & Pricing — SchoolPay',
       description:
-        'Transparent SchoolPay subscription plans, ETB pricing, 30-day free trial terms, and supported Telebirr, CBE Birr, Chapa, and bank payment methods.',
+        'School subscription costs in ETB, trial terms and how family payments are calculated.',
     },
     am: {
       title: 'የክፍያ ዕቅዶችና ዋጋ — ስኩልፔይ',
@@ -78,7 +78,7 @@ export const ROUTE_METADATA_MAP: Record<string, RouteDictionary> = {
     en: {
       title: 'Payment Plans & Pricing — SchoolPay',
       description:
-        'Transparent SchoolPay subscription plans, ETB pricing, 30-day free trial terms, and supported Telebirr, CBE Birr, Chapa, and bank payment methods.',
+        'School subscription costs in ETB, trial terms and how family payments are calculated.',
     },
     am: {
       title: 'የክፍያ ዕቅዶችና ዋጋ — ስኩልፔይ',
@@ -315,7 +315,7 @@ export const ROUTE_METADATA_MAP: Record<string, RouteDictionary> = {
   '/parent/pay': {
     en: {
       title: 'Pay Tuition Fees — SchoolPay',
-      description: 'Pay school fees instantly and securely using Telebirr or CBE Birr with immediate digital receipt.',
+      description: 'Review your fees and available payment methods.',
     },
     am: {
       title: 'ክፍያ ፈጽም — ስኩልፔይ',

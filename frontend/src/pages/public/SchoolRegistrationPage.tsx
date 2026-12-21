@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { submitSchoolRegistration, getEthiopianRegions, getCitiesForRegion } from '../../api';
 import type { SchoolRegistrationRequest, SchoolRegistrationResponse } from '../../api';
 import { Button, Input, SchoolPayLogo, Card, FileTextIcon, SchoolIcon, BriefcaseIcon } from '../../components/common';
-import { validateEthiopianPhone, validateName, validateEmail } from '../../components/common/Input';
+import { validateEthiopianPhone, validateName, validateEmail } from '../../components/common/validation';
 
 export const SchoolRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
@@ -230,10 +230,10 @@ export const SchoolRegistrationPage: React.FC = () => {
               SCHOOL ONBOARDING
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-              Launch Digital Fee Collection at Your School in Minutes.
+              Register your school
             </h1>
             <p className="text-[#F3F2F9] text-[18px] md:text-[16px] leading-relaxed">
-              Join leading private schools across Ethiopia eliminating physical bank lines with automated fee tracking and instant SMS receipts.
+              Apply to track school fees, record payments and manage receipts.
             </p>
           </div>
 
@@ -282,8 +282,8 @@ export const SchoolRegistrationPage: React.FC = () => {
 
         {/* Bottom Trust Indicators */}
         <div className="relative z-10 pt-10 border-t border-white/20 flex items-center justify-between text-[18px] md:text-[16px] text-white">
-          <span>Supported in all 13 Ethiopian regions</span>
-          <span>100% Tenant Isolation</span>
+          <span>SchoolPay Ethiopia</span>
+
         </div>
       </div>
 

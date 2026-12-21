@@ -1,13 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { getParentDashboard, getParentStudentFeeStatus } from '../../api/parent';
 import {
   initiatePayment,
   sandboxConfirm,
   sandboxConfirmCbe,
   sandboxConfirmChapa,
-  checkPaymentStatus,
   getPaymentRails,
   getPaymentQuote,
   type PaymentMethod,
@@ -21,7 +20,7 @@ import { formatBillingPeriod } from '../../utils/calendar';
 import { showError, getErrorMessage } from '../../utils/toast';
 
 const DEFAULT_PAYMENT_RAILS: PaymentRailsResponse = {
-  chapaEnabled: true,
+  chapaEnabled: false,
   telebirrEnabled: false,
   cbeEnabled: false,
   chapaSandboxMode: true,
@@ -32,22 +31,21 @@ const DEFAULT_PAYMENT_RAILS: PaymentRailsResponse = {
 export const ParentPayPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const queryClient = useQueryClient();
   const { t, language } = useLanguage();
 
   const paramStudentId = searchParams.get('studentId') ? Number(searchParams.get('studentId')) : null;
   const paramFeeTypeId = searchParams.get('feeTypeId') ? Number(searchParams.get('feeTypeId')) : null;
 
   // Query parent dashboard to know linked students
-  const { data: dashboardResponse, isLoading: isDashboardLoading } = useQuery({
+  const { data: dashboardResponse, isLoading: isDashboardLoading, isError: dashboardError, refetch: reloadDashboard } = useQuery({
     queryKey: ['parent-dashboard'],
     queryFn: getParentDashboard,
   });
 
-  const students = dashboardResponse?.data?.students || [];
+  const students = useMemo(() => dashboardResponse?.data?.students ?? [], [dashboardResponse]);
 
   // Selected student state
-  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(paramStudentId);
+  const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!selectedStudentId && students.length > 0) {
@@ -60,7 +58,7 @@ export const ParentPayPage: React.FC = () => {
   }, [students, paramStudentId, selectedStudentId]);
 
   // Query selected student's fee status
-  const { data: feeStatusResponse, isLoading: isFeeStatusLoading } = useQuery({
+  const { data: feeStatusResponse, isLoading: isFeeStatusLoading, isError: feeError, refetch: reloadFees } = useQuery({
     queryKey: ['parent-student-fee-status', selectedStudentId],
     queryFn: () => getParentStudentFeeStatus(selectedStudentId!),
     enabled: selectedStudentId !== null,
@@ -70,11 +68,11 @@ export const ParentPayPage: React.FC = () => {
   const unpaidFees = (feeStatus?.currentMonthFees || []).filter((f: FeeStatusItem) => f.status !== 'PAID');
 
   // Selected fee type state
-  const [selectedFeeTypeId, setSelectedFeeTypeId] = useState<number | null>(paramFeeTypeId);
+  const [selectedFeeTypeId, setSelectedFeeTypeId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!unpaidFees.length) return;
-    if (paramFeeTypeId && unpaidFees.some((f) => f.feeTypeId === paramFeeTypeId)) {
+    if (!selectedFeeTypeId && paramFeeTypeId && unpaidFees.some((f) => f.feeTypeId === paramFeeTypeId)) {
       setSelectedFeeTypeId(paramFeeTypeId);
     } else if (!selectedFeeTypeId || !unpaidFees.some((f) => f.feeTypeId === selectedFeeTypeId)) {
       setSelectedFeeTypeId(unpaidFees[0].feeTypeId);
@@ -93,7 +91,7 @@ export const ParentPayPage: React.FC = () => {
   });
 
   // Query active payment rails & Chapa convenience fee defaults
-  const { data: paymentRailsResponse } = useQuery({
+  const { data: paymentRailsResponse, isError: railsError, refetch: reloadRails } = useQuery({
     queryKey: ['payment-rails'],
     queryFn: getPaymentRails,
     staleTime: 60_000,
@@ -161,9 +159,6 @@ export const ParentPayPage: React.FC = () => {
   const [payPartMode, setPayPartMode] = useState(false);
   const [customAmount, setCustomAmount] = useState<string>('');
 
-  const pollingIntervalRef = useRef<number | null>(null);
-  const pollingTimeoutRef = useRef<number | null>(null);
-
   const selectedFee = unpaidFees.find((f) => f.feeTypeId === selectedFeeTypeId);
   const selectedStudent = students.find((s) => s.studentId === selectedStudentId);
 
@@ -178,7 +173,7 @@ export const ParentPayPage: React.FC = () => {
   const allowPartial = Boolean(feeStatus?.allowPartialPayments);
   const minPartial = feeStatus?.minPartialAmount || 1;
 
-  const parsedCustomAmount = payPartMode && customAmount ? parseFloat(customAmount) : undefined;
+  const parsedCustomAmount = payPartMode && customAmount ? Number(customAmount) : undefined;
   const effectiveAmountToPay =
     parsedCustomAmount !== undefined && !isNaN(parsedCustomAmount)
       ? parsedCustomAmount
@@ -187,12 +182,13 @@ export const ParentPayPage: React.FC = () => {
   const isQuoteAmountValid =
     !payPartMode ||
     (parsedCustomAmount !== undefined &&
-      !isNaN(parsedCustomAmount) &&
+      Number.isFinite(parsedCustomAmount) &&
+      /^\d+(?:\.\d{1,2})?$/.test(customAmount) &&
       parsedCustomAmount >= minPartial &&
       parsedCustomAmount <= remainingBalance);
 
   // Authoritative backend fee quote (principal + Chapa convenience fee + total payable)
-  const { data: quoteResponse, isFetching: isQuoteFetching } = useQuery({
+  const { data: quoteResponse, isFetching: isQuoteFetching, isError: quoteError, refetch: refreshQuote } = useQuery({
     queryKey: [
       'payment-quote',
       selectedStudentId,
@@ -215,6 +211,7 @@ export const ParentPayPage: React.FC = () => {
       selectedStudentId !== null &&
       selectedFeeTypeId !== null &&
       !!feeStatus &&
+      isSelectedRailEnabled &&
       !!selectedFee &&
       isQuoteAmountValid &&
       effectiveAmountToPay > 0,
@@ -222,18 +219,16 @@ export const ParentPayPage: React.FC = () => {
     retry: 1,
   });
 
-  const quote = quoteResponse?.data;
-  const fallbackConvenienceFee =
-    paymentMethod === 'CHAPA'
-      ? Math.round(
-          (paymentRails.chapaDefaultFeeFlat +
-            (effectiveAmountToPay * paymentRails.chapaDefaultFeePercent) / 100) *
-            100
-        ) / 100
-      : 0;
-  const tuitionPrincipalAmount = quote?.principalAmount ?? effectiveAmountToPay;
-  const convenienceFeeAmount = quote?.platformFeeAmount ?? fallbackConvenienceFee;
-  const totalPayableAmount = quote?.grossAmount ?? tuitionPrincipalAmount + convenienceFeeAmount;
+  const quote = quoteResponse?.success ? quoteResponse.data : undefined;
+  const convenienceFeeAmount = quote?.feeMode === 'ADDED_TO_PARENT' ? quote.platformFeeAmount : 0;
+  const quoteReady = !!quote && !quoteError && !isQuoteFetching && isQuoteAmountValid &&
+    ['ADDED_TO_PARENT', 'DEDUCTED_FROM_SCHOOL', 'NONE'].includes(quote.feeMode) &&
+    quote.currency === 'ETB' && quote.paymentMethod === paymentMethod &&
+    quote.principalAmount > 0 && quote.platformFeeAmount >= 0 &&
+    Number.isFinite(quote.grossAmount) &&
+    Math.abs(quote.principalAmount + convenienceFeeAmount - quote.grossAmount) < 0.001;
+  const tuitionPrincipalAmount = quote?.principalAmount;
+  const totalPayableAmount = quote?.grossAmount;
 
   const formatCurrency = (val: number | undefined | null) => {
     return Number(val || 0).toLocaleString(undefined, {
@@ -250,12 +245,22 @@ export const ParentPayPage: React.FC = () => {
 
   const initiateMutation = useMutation({
     mutationFn: initiatePayment,
-    onSuccess: (resp) => {
+    onSuccess: (resp, accepted) => {
       const data = resp.data;
+      if (!resp.success || !data?.txRef) {
+        showError(language === 'am' ? 'የክፍያ ታሪክዎን ያረጋግጡ።' : 'Check payment history before trying again.');
+        return;
+      }
+      if (data.amount !== accepted.expectedPrincipalAmount ||
+          (data.grossAmount ?? data.amount) !== accepted.expectedGrossAmount) {
+        showError(language === 'am' ? 'መጠኑ ተቀይሯል።' : 'The checkout amount changed. Check payment history before paying.');
+        void refreshQuote();
+        return;
+      }
       if (data.sandboxMode && !import.meta.env.PROD) {
         setActiveTxRef(data.txRef);
         setActivePrincipalAmount(data.amount);
-        setActivePlatformFeeAmount(data.platformFeeAmount ?? 0);
+        setActivePlatformFeeAmount((data.grossAmount ?? data.amount) - data.amount);
         setActiveAmount(data.grossAmount != null ? data.grossAmount : data.amount);
         setSandboxModalOpen(true);
       } else {
@@ -264,6 +269,7 @@ export const ParentPayPage: React.FC = () => {
       }
     },
     onError: (err: unknown) => {
+      void refreshQuote();
       showError(getErrorMessage(err));
     },
   });
@@ -284,7 +290,7 @@ export const ParentPayPage: React.FC = () => {
     }
 
     if (payPartMode) {
-      const parsed = parseFloat(customAmount);
+      const parsed = Number(customAmount);
       if (isNaN(parsed) || parsed < minPartial) {
         showError(`${t('minPartialAmountError')} (min ETB ${formatCurrency(minPartial)})`);
         return;
@@ -295,32 +301,18 @@ export const ParentPayPage: React.FC = () => {
       }
     }
 
+    if (!quoteReady || !isOnline || initiateMutation.isPending) return;
     initiateMutation.mutate({
+      expectedPrincipalAmount: quote.principalAmount,
+      expectedGrossAmount: quote.grossAmount,
       studentId: selectedStudentId,
       feeTypeId: selectedFeeTypeId,
       month: feeStatus.currentMonth,
       year: feeStatus.currentYear,
       paymentMethod: paymentMethod,
-      amount: payPartMode && customAmount ? parseFloat(customAmount) : undefined,
+      amount: payPartMode && customAmount ? Number(customAmount) : undefined,
     });
   };
-
-  const stopPolling = () => {
-    if (pollingIntervalRef.current) {
-      clearInterval(pollingIntervalRef.current);
-      pollingIntervalRef.current = null;
-    }
-    if (pollingTimeoutRef.current) {
-      clearTimeout(pollingTimeoutRef.current);
-      pollingTimeoutRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      stopPolling();
-    };
-  }, []);
 
   const handleConfirmSandbox = async () => {
     if (!activeTxRef) return;
@@ -336,47 +328,7 @@ export const ParentPayPage: React.FC = () => {
       } else {
         await sandboxConfirmCbe(activeTxRef);
       }
-      setPollingStatusText('Payment confirmed! Verifying transaction status...');
-
-      let attempts = 0;
-      const maxAttempts = 15; // 30 seconds max (15 * 2s)
-
-      pollingIntervalRef.current = window.setInterval(async () => {
-        attempts++;
-        try {
-          const statusResp = await checkPaymentStatus(activeTxRef);
-          const payment = statusResp.data;
-
-          if (payment.status === 'PAID') {
-            stopPolling();
-            setIsConfirmingSandbox(false);
-            setSandboxModalOpen(false);
-            queryClient.invalidateQueries({ queryKey: ['parent-dashboard'] });
-            queryClient.invalidateQueries({ queryKey: ['parent-student-fee-status'] });
-            queryClient.invalidateQueries({ queryKey: ['parent-payments'] });
-
-            navigate(
-              `/parent/payment/result?status=success&txRef=${activeTxRef}&studentName=${encodeURIComponent(
-                selectedStudent?.studentName || ''
-              )}&feeTypeName=${encodeURIComponent(selectedFee?.feeTypeName || '')}&amount=${activeAmount}`
-            );
-          } else if (payment.status === 'FAILED') {
-            stopPolling();
-            setIsConfirmingSandbox(false);
-            setSandboxModalOpen(false);
-            navigate(`/parent/payment/result?status=failed&txRef=${activeTxRef}`);
-          }
-        } catch {
-          // Retry on next polling interval
-        }
-
-        if (attempts >= maxAttempts) {
-          stopPolling();
-          setIsConfirmingSandbox(false);
-          showError('Payment verification timed out. Please check your payment history.');
-          setSandboxModalOpen(false);
-        }
-      }, 2000);
+      navigate('/parent/payment/result?txRef=' + encodeURIComponent(activeTxRef), { replace: true });
     } catch (err: unknown) {
       setIsConfirmingSandbox(false);
       showError(getErrorMessage(err));
@@ -384,7 +336,25 @@ export const ParentPayPage: React.FC = () => {
     }
   };
 
-  if (isDashboardLoading || (isFeeStatusLoading && !feeStatus)) {
+  if (dashboardError || feeError || railsError) {
+    return (
+      <Card className="max-w-lg mx-auto space-y-4">
+        <p role="alert">{language === 'am' ? 'የክፍያ መረጃ አልተገኘም።' : 'Payment details are unavailable. Please check again.'}</p>
+        <Button onClick={() => {
+          if (dashboardError) void reloadDashboard();
+          if (feeError) void reloadFees();
+          if (railsError) void reloadRails();
+        }}>{t('tryAgain')}</Button>
+      </Card>
+    );
+  }
+
+  if (!isDashboardLoading && !students.length) {
+    return <p role="status">{language === 'am' ? 'ተማሪ አልተገኘም። ትምህርት ቤቱን ያነጋግሩ።' :
+      'No linked students found. Contact your school to check your account.'}</p>;
+  }
+
+  if (isDashboardLoading || !selectedStudent || (isFeeStatusLoading && !feeStatus)) {
     return (
       <div className="p-4 space-y-4 max-w-lg mx-auto">
         {/* Page title */}
@@ -459,6 +429,9 @@ export const ParentPayPage: React.FC = () => {
                 key={student.studentId}
                 type="button"
                 onClick={() => {
+                  setPayPartMode(false);
+                  setCustomAmount('');
+                  setSelectedFeeTypeId(null);
                   setSelectedStudentId(student.studentId);
                 }}
                 className={`px-3.5 py-2.5 rounded-xl text-[18px] md:text-[16px] font-medium whitespace-nowrap transition cursor-pointer text-left border ${
@@ -529,6 +502,8 @@ export const ParentPayPage: React.FC = () => {
                       name="feeSelection"
                       checked={selectedFeeTypeId === fee.feeTypeId}
                       onChange={() => {
+                        setPayPartMode(false);
+                        setCustomAmount('');
                         setSelectedFeeTypeId(fee.feeTypeId);
                       }}
                       className="w-4 h-4 text-[#46319B] focus:ring-[#46319B]"
@@ -715,7 +690,7 @@ export const ParentPayPage: React.FC = () => {
             {/* Base Fee */}
             {selectedFee.baseAmount != null && selectedFee.baseAmount > 0 && (
               <div className="flex justify-between text-[#4B4B53]">
-                <span>Fee (Base):</span>
+                <span>{language === 'am' ? 'መሠረታዊ ክፍያ' : 'Base fee'}:</span>
                 <span className="font-semibold text-gray-900">
                   ETB {formatCurrency(selectedFee.baseAmount)}
                 </span>
@@ -724,8 +699,8 @@ export const ParentPayPage: React.FC = () => {
 
             {/* Sibling / Student Discount */}
             {selectedFee.discountAmount != null && selectedFee.discountAmount > 0 && (
-              <div className="flex justify-between items-center text-[#46319B] text-[22px] md:text-[20px] font-bold">
-                <span>Discount:</span>
+              <div className="flex justify-between items-center flex-wrap gap-x-2 text-[#46319B] text-[22px] md:text-[20px] font-bold [&>span:last-child]:whitespace-nowrap">
+                <span>{language === 'am' ? 'ቅናሽ' : 'Discount'}:</span>
                 <span>
                   -ETB {formatCurrency(selectedFee.discountAmount)}
                 </span>
@@ -742,9 +717,15 @@ export const ParentPayPage: React.FC = () => {
               </div>
             )}
 
+            <div className="flex justify-between text-[#4B4B53]">
+              <span>{t('remainingBalance')}:</span>
+              <span className="font-bold text-gray-900">
+                ETB {formatCurrency(remainingBalance)}
+              </span>
+            </div>
             {/* Early Payment Discount */}
             {!payPartMode && selectedFee.earlyDiscountAmount != null && selectedFee.earlyDiscountAmount > 0 && (
-              <div className="flex justify-between items-center text-[#46319B] text-[22px] md:text-[20px] font-bold">
+              <div className="flex justify-between items-center flex-wrap gap-x-2 text-[#46319B] text-[22px] md:text-[20px] font-bold [&>span:last-child]:whitespace-nowrap">
                 <span>{t('earlyDiscount')}:</span>
                 <span>
                   -ETB {formatCurrency(selectedFee.earlyDiscountAmount)}
@@ -753,19 +734,13 @@ export const ParentPayPage: React.FC = () => {
             )}
 
             <div className="flex justify-between text-[#4B4B53]">
-              <span>{t('remainingBalance')}:</span>
-              <span className="font-bold text-gray-900">
-                ETB {formatCurrency(remainingBalance)}
-              </span>
-            </div>
-            <div className="flex justify-between text-[#4B4B53]">
-              <span>Method:</span>
+              <span>{language === 'am' ? 'የክፍያ ዘዴ' : 'Method'}:</span>
               <span className="font-semibold text-gray-900">
                 {getMethodDisplayName(paymentMethod)}
               </span>
             </div>
 
-            {/* Transparent Checkout Breakdown: Tuition + Convenience Fee + Total Payable */}
+            {quoteReady && (
             <div className="pt-2.5 mt-2 border-t border-gray-200 space-y-1.5">
               <div className="flex justify-between text-gray-800">
                 <span>{language === 'am' ? 'የትምህርት ክፍያ (Tuition Amount):' : 'Tuition Amount:'}</span>
@@ -790,6 +765,8 @@ export const ParentPayPage: React.FC = () => {
                 <span>ETB {formatCurrency(totalPayableAmount)}</span>
               </div>
             </div>
+
+            )}
 
             {/* Partial Payment Options if enabled */}
             {allowPartial && (
@@ -827,11 +804,12 @@ export const ParentPayPage: React.FC = () => {
 
                 {payPartMode && (
                   <div className="p-3 bg-[#F3F2F9] rounded-xl border border-[#E1E7EC] space-y-1.5">
-                    <label className="text-[18px] md:text-[16px] font-bold text-[#46319B] block">
-                      Custom Amount (ETB)
+                    <label htmlFor="partial-etb" className="text-[18px] md:text-[16px] font-bold text-[#46319B] block">
+                      {language === 'am' ? 'የክፍያ መጠን (ብር)' : 'Custom amount (ETB)'}
                     </label>
                     <input
                       type="number"
+                      id="partial-etb"
                       step="0.01"
                       min={minPartial}
                       max={remainingBalance}
@@ -863,10 +841,22 @@ export const ParentPayPage: React.FC = () => {
                       : 'text-telebirr'
                 }`}
               >
-                ETB {formatCurrency(totalPayableAmount)}
+                {quoteReady ? 'ETB ' + formatCurrency(totalPayableAmount) : '—'}
               </span>
+              {!quoteReady && !isQuoteFetching && isSelectedRailEnabled && (
+                <div role="status" className="mt-2 text-base text-[#9A3412]">
+                  {!isQuoteAmountValid
+                    ? (language === 'am' ? 'ትክክለኛ መጠን ያስገቡ' : 'Enter a valid amount with up to two decimal places.')
+                    : <>
+                        {language === 'am' ? 'ጠቅላላ ክፍያው አልተረጋገጠም።' : 'We could not confirm the total.'}
+                        <button type="button" className="underline px-2 py-3" onClick={() => void refreshQuote()}>
+                          {language === 'am' ? 'እንደገና ይሞክሩ' : 'Check total again'}
+                        </button>
+                      </>}
+                </div>
+              )}
               {isQuoteFetching && (
-                <span className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Updating fee breakdown...</span>
+                <span className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">{language === 'am' ? 'ክፍያውን በማረጋገጥ ላይ…' : 'Checking total…'}</span>
               )}
             </div>
 
@@ -877,8 +867,8 @@ export const ParentPayPage: React.FC = () => {
               </svg>
               <span>
                 {language === 'am'
-                  ? 'ክፍያው እንደተጠናቀቀ ዲጂታል ደረሰኝ በኢሜይል እና በኤስኤምኤስ ይላካል።'
-                  : 'Digital receipt sent on completion.'}
+                  ? 'ክፍያው ሲረጋገጥ ደረሰኙን ይመልከቱ።'
+                  : 'Review your receipt after payment is confirmed.'}
               </span>
             </div>
           </div>
@@ -897,7 +887,7 @@ export const ParentPayPage: React.FC = () => {
                 <p className="text-[#9A3412] text-[18px] md:text-[16px] text-center font-medium">
                   {language === 'am'
                     ? 'የተመረጠው የክፍያ ዘዴ ለጊዜው አይገኝም። እባክዎ ቻፓን ይምረጡ።'
-                    : 'Selected payment rail is currently unavailable. Please choose Chapa Checkout.'}
+                    : 'This payment method is unavailable. Check with your school before paying.'}
                 </p>
               </div>
             )}
@@ -915,6 +905,7 @@ export const ParentPayPage: React.FC = () => {
               onClick={handlePay}
               loading={initiateMutation.isPending}
               disabled={
+                !quoteReady ||
                 !isOnline ||
                 !isSelectedRailEnabled ||
                 initiateMutation.isPending ||
@@ -925,7 +916,9 @@ export const ParentPayPage: React.FC = () => {
               {!isOnline
                 ? t('paymentRequiresInternet')
                 : !isSelectedRailEnabled
-                  ? (language === 'am' ? 'የክፍያ ዘዴው ለጊዜው አይገኝም' : 'Payment Rail Unavailable')
+                  ? (language === 'am' ? 'የክፍያ ዘዴው ለጊዜው አይገኝም' : 'Payment method unavailable')
+                  : !quoteReady
+                    ? (language === 'am' ? 'ጠቅላላ ክፍያ' : 'Awaiting confirmed total')
                   : initiateMutation.isPending
                     ? t('processingPayment')
                     : `${t('payWith')} ${getMethodDisplayName(paymentMethod)} (ETB ${formatCurrency(totalPayableAmount)})`}

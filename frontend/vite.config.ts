@@ -55,17 +55,9 @@ export default defineConfig({
         // Cache strategies:
         runtimeCaching: [
           {
-            // Cache API responses for parent dashboard & history
-            urlPattern: /\/api\/parent\/.*/,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'parent-api-cache',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60, // 1 hour
-              },
-              networkTimeoutSeconds: 5,
-            },
+            // Account and payment records must never be served from a shared offline cache.
+            urlPattern: /\/api\//,
+            handler: 'NetworkOnly',
           },
           {
             // Cache static assets

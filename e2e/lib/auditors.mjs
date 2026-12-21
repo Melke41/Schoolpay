@@ -334,178 +334,34 @@ export async function auditNoHorizontalProgressBars(browser) {
   });
 }
 
-export async function auditHeroCheckoutCard(browser) {
-  return browser.evaluate(() => {
-    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, div'));
-    const titleNode = headings.find(
-      (el) => el.children.length === 0 && /student fee checkout/i.test(el.textContent || '')
-    );
-    if (!titleNode) {
-      return { found: false, reason: 'No element with text "Student Fee Checkout" found' };
-    }
-
-    // Walk up to the card container (rounded-3xl / border / p-6)
-    let card = titleNode;
-    for (let i = 0; i < 6 && card.parentElement; i++) {
-      card = card.parentElement;
-      const cls = typeof card.className === 'string' ? card.className : '';
-      if (/rounded-3xl|rounded-2xl/.test(cls) && /border/.test(cls) && /Abebe Kebede/i.test(card.textContent || '')) {
-        break;
-      }
-    }
-
-    const text = (card.textContent || '').replace(/\s+/g, ' ').trim();
-    const headerRow = titleNode.parentElement?.parentElement || titleNode.parentElement;
-    const headerHasSubtitle = Boolean(
-      headerRow &&
-      Array.from(headerRow.querySelectorAll('p, span')).some(
-        (el) => el !== titleNode && (el.textContent || '').trim().length > 0 && !el.closest('button')
-      )
-    );
-    const hasArrowBtn = Boolean(
-      headerRow &&
-      headerRow.querySelector('button svg')
-    );
-    const ctaButton = Array.from(card.querySelectorAll('button, a')).find((b) =>
-      /proceed to payment/i.test(b.textContent || '')
-    );
-
-    const prohibited = [];
-    if (/accepted payment methods/i.test(text)) prohibited.push('Accepted payment methods');
-    if (/order summary/i.test(text)) prohibited.push('ORDER SUMMARY');
-    if (/2017 e\.c\. active/i.test(text)) prohibited.push('2017 E.C. Active');
-    if (/\(zone a\)/i.test(text)) prohibited.push('(Zone A)');
-    if (/cash desk/i.test(text)) prohibited.push('Cash Desk');
-    if (/bank slip/i.test(text)) prohibited.push('Bank Slip');
-
+export async function checkClassExample(ctx) {
+  const { browser, assert } = ctx;
+  const before = await browser.evaluate(() => {
+    const menu = document.querySelector('#menu-trigger')?.getBoundingClientRect();
     return {
-      found: true,
-      text,
-      hasStudentName: /abebe kebede/i.test(text),
-      hasConciseDescription: /grade 8 tuition\s*&\s*bus/i.test(text),
-      hasAmount: /ETB\s*1,200\.00/i.test(text),
-      hasCtaButton: Boolean(ctaButton),
-      ctaText: ctaButton ? (ctaButton.textContent || '').replace(/\s+/g, ' ').trim() : null,
-      hasArrowBtn,
-      headerHasSubtitle,
-      prohibitedFound: prohibited,
+      fits: document.documentElement.scrollWidth <= innerWidth &&
+        (innerWidth >= 768 || (menu?.width >= 44 && menu.right <= innerWidth)),
+      total: document.querySelector('#example')?.innerText,
+      family: !!document.querySelector('main a[href="/login?tab=parent"]'),
+      school: !!document.querySelector('main a[href="/register"]'),
     };
   });
+  assert(before.fits && before.family && before.school, 'Menu or audience links missing');
+  assert(before.total?.includes('ETB 2,000') && before.total.includes('ETB 2,200'), 'Incorrect initial totals');
+  await browser.clickSelector('#example button');
+  const after = await browser.evaluate(() => document.querySelector('#example').innerText);
+  assert(after.includes('ETB 2,800') && after.includes('ETB 1,400'), 'Incorrect partial payment');
+  await browser.clickSelector('#example button');
+  assert(await browser.evaluate(() => document.querySelector('#example').innerText) === before.total,
+    'Reset did not restore the original figures');
 }
 
-export async function auditRoiCalculatorCard(browser) {
-  const contrastReport = await auditContrast(browser, 4.5, '#roi-calculator');
-  const cardInspect = await browser.evaluate(() => {
-    const section = document.getElementById('roi-calculator');
-    if (!section) return { found: false, reason: '#roi-calculator section missing' };
-
-    const labelEl = Array.from(section.querySelectorAll('*')).find(
-      (el) => el.children.length === 0 && /monthly managed fee volume/i.test(el.textContent || '')
-    );
-    if (!labelEl) return { found: false, reason: 'ROI output card label missing' };
-
-    let card = labelEl;
-    for (let i = 0; i < 5 && card.parentElement; i++) {
-      card = card.parentElement;
-      const cs = getComputedStyle(card);
-      const hasBg =
-        (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
-        (cs.backgroundImage && cs.backgroundImage !== 'none');
-      if (hasBg && /admin hours saved/i.test(card.textContent || '')) break;
-    }
-
-    const cs = getComputedStyle(card);
-    const bgColor = cs.backgroundColor;
-    const bgImage = cs.backgroundImage;
-
-    function parseRgb(str) {
-      const m = str?.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
-      if (m) return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) };
-      const h = str?.match(/^#([0-9a-f]{6})$/i);
-      if (h) {
-        return {
-          r: parseInt(h[1].slice(0, 2), 16),
-          g: parseInt(h[1].slice(2, 4), 16),
-          b: parseInt(h[1].slice(4, 6), 16),
-        };
-      }
-      return null;
-    }
-
-    function rgbToHue({ r, g, b }) {
-      const rn = r / 255, gn = g / 255, bn = b / 255;
-      const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
-      const d = max - min;
-      if (d === 0) return 0;
-      let h = 0;
-      if (max === rn) h = ((gn - bn) / d) % 6;
-      else if (max === gn) h = (bn - rn) / d + 2;
-      else h = (rn - gn) / d + 4;
-      h = Math.round(h * 60);
-      return h < 0 ? h + 360 : h;
-    }
-
-    const colorCandidates = [];
-    if (bgImage && bgImage.includes('gradient')) {
-      const stops = bgImage.match(/rgba?\([^)]+\)|#[0-9a-f]{6}/gi) || [];
-      for (const s of stops) {
-        const rgb = parseRgb(s);
-        if (rgb) colorCandidates.push(rgb);
-      }
-    }
-    const solid = parseRgb(bgColor);
-    if (solid && !(solid.r === 0 && solid.g === 0 && solid.b === 0 && bgColor.includes('0)'))) {
-      colorCandidates.push(solid);
-    }
-
-    const isBlackOrDarkNeutral = colorCandidates.some(
-      (c) => c.r < 55 && c.g < 55 && c.b < 60
-    );
-    const isOrangeVariation = colorCandidates.length > 0 && colorCandidates.every((c) => {
-      const hue = rgbToHue(c);
-      return c.r > c.b + 15 && c.r >= c.g && hue >= 4 && hue <= 45;
-    });
-
-    // Also inspect all text nodes strictly inside this card
-    return {
-      found: true,
-      bgColor,
-      bgImage,
-      colorCandidates,
-      isBlackOrDarkNeutral,
-      isOrangeVariation,
-      text: (card.textContent || '').replace(/\s+/g, ' ').trim(),
-    };
-  });
-
-  // Also check contrast specifically inside the ROI card container if possible
-  const roiCardContrast = await browser.evaluate(() => {
-    const section = document.getElementById('roi-calculator');
-    const labelEl = section && Array.from(section.querySelectorAll('*')).find(
-      (el) => el.children.length === 0 && /monthly managed fee volume/i.test(el.textContent || '')
-    );
-    if (!labelEl) return null;
-    let card = labelEl;
-    for (let i = 0; i < 5 && card.parentElement; i++) {
-      card = card.parentElement;
-      const cs = getComputedStyle(card);
-      const hasBg =
-        (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') ||
-        (cs.backgroundImage && cs.backgroundImage !== 'none');
-      if (hasBg && /admin hours saved/i.test(card.textContent || '')) break;
-    }
-    card.setAttribute('data-e2e-roi-card', 'true');
-    return true;
-  });
-
-  const cardContrast = roiCardContrast
-    ? await auditContrast(browser, 4.5, '[data-e2e-roi-card="true"]')
-    : contrastReport;
-
-  return {
-    ...cardInspect,
-    contrast: cardContrast,
-  };
+export async function checkSubscriptionEstimate(ctx, enrollment) {
+  await ctx.browser.setInputValue('#enrollment', enrollment);
+  const value = await ctx.browser.evaluate(() => document.querySelector('output').innerText);
+  ctx.assert(value.includes('ETB ' + (1500 / enrollment).toFixed(2)), 'Incorrect cost per pupil: ' + value);
+  const contrast = await auditContrast(ctx.browser, 4.5);
+  ctx.assert(!contrast.violationsCount, JSON.stringify(contrast.violations.slice(0, 3)));
 }
 
 export async function auditDiscountsReadability(browser, minDesktopPx = 20, minMobilePx = 20) {
@@ -554,9 +410,8 @@ export async function auditRegistrationAndPlansSeparation(browser) {
     const hasPricingSection = Boolean(document.getElementById('pricing'));
     const hasMultiplePlans = (bodyText.match(/\bETB\s*[\d,]+\s*\/\s*(?:month|mo|year)\b/gi) || []).length > 1;
     const hasPaymentBreakdown =
-      /telebirr/i.test(bodyText) &&
-      /cbe birr/i.test(bodyText) &&
-      (/chapa/i.test(bodyText) || /bank transfer/i.test(bodyText));
+      /subscription/i.test(bodyText) && /processing fee/i.test(bodyText) &&
+      /total before/i.test(bodyText) && /30 days/i.test(bodyText) && !/90 days/i.test(bodyText);
 
     const linksToPlans = Array.from(document.querySelectorAll('a[href]')).some((a) =>
       /\/(plans|pricing)\b/i.test(a.getAttribute('href') || '')

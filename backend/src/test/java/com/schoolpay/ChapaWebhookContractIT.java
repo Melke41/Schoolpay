@@ -146,7 +146,7 @@ public class ChapaWebhookContractIT extends AbstractPostgresIT {
     private String initiateChapaPayment(int month) throws Exception {
         paymentConfig.setChapaSandboxMode(true);
         String body = String.format(
-                "{\"studentId\":%d,\"feeTypeId\":%d,\"month\":%d,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
+                "{\"studentId\":%d,\"feeTypeId\":%d,\"expectedPrincipalAmount\":1000,\"expectedGrossAmount\":1025,\"month\":%d,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
                 student.getId(), feeType.getId(), month);
         MvcResult res = mockMvc.perform(post("/api/payments/initiate")
                         .header("Authorization", "Bearer " + parentToken)

@@ -5,8 +5,8 @@ import {
   auditTypography,
   auditContrast,
   auditNoHorizontalProgressBars,
-  auditHeroCheckoutCard,
-  auditRoiCalculatorCard,
+  checkClassExample,
+  checkSubscriptionEstimate,
   auditDiscountsReadability,
   auditRegistrationAndPlansSeparation,
 } from '../lib/auditors.mjs';
@@ -287,72 +287,20 @@ export const tier1Tests = [
     },
   },
 
-  // ── F5: Minimal Checkout Card (Reference Match) ────────────────────────────
-  {
-    id: 'T1-F5-1',
-    tier: 1,
-    feature: 'F5',
-    name: 'Hero checkout card shows "Student Fee Checkout" + circular arrow button with no subtitle',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const card = await auditHeroCheckoutCard(ctx.browser);
-      ctx.assert(card.found, card.reason || 'Checkout card not found');
-      ctx.assert(card.hasArrowBtn, 'Checkout card missing circular top-right arrow button');
-      ctx.assert(!card.headerHasSubtitle, 'Checkout card header must not show verbose subtitle');
-    },
-  },
-  {
-    id: 'T1-F5-2',
-    tier: 1,
-    feature: 'F5',
-    name: 'Hero checkout card inner box shows Abebe Kebede, Grade 8 tuition & bus, ETB 1,200.00',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const card = await auditHeroCheckoutCard(ctx.browser);
-      ctx.assert(card.found, 'Checkout card not found');
-      ctx.assert(card.hasStudentName, 'Missing "Abebe Kebede"');
-      ctx.assert(card.hasConciseDescription, 'Missing concise "Grade 8 tuition & bus" text');
-      ctx.assert(card.hasAmount, 'Missing "ETB 1,200.00"');
-    },
-  },
-  {
-    id: 'T1-F5-3',
-    tier: 1,
-    feature: 'F5',
-    name: 'Hero checkout card shows "Proceed to payment" CTA button',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const card = await auditHeroCheckoutCard(ctx.browser);
-      ctx.assert(card.found && card.hasCtaButton, 'Checkout card missing "Proceed to payment" CTA button');
-    },
-  },
-  {
-    id: 'T1-F5-4',
-    tier: 1,
-    feature: 'F5',
-    name: 'Hero checkout card omits Accepted payment methods grid, ORDER SUMMARY, 2017 E.C. Active, (Zone A)',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const card = await auditHeroCheckoutCard(ctx.browser);
-      ctx.assert(card.found, 'Checkout card not found');
-      ctx.assert(
-        card.prohibitedFound.length === 0,
-        `Checkout card still contains non-minimal clutter: ${card.prohibitedFound.join(', ')}`
-      );
-    },
-  },
-  {
-    id: 'T1-F5-5',
-    tier: 1,
-    feature: 'F5',
-    name: 'Hero checkout card renders cleanly on mobile 390x844 with >=18px text',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 390, 844);
-      const card = await auditHeroCheckoutCard(ctx.browser);
-      ctx.assert(card.found && card.hasStudentName && card.hasAmount, 'Checkout card broken on mobile 390x844');
-    },
-  },
-
+  // F5 Class example
+  ...[[1440, 'en', 650], [390, 'en', 100], [768, 'en', 1500], [412, 'am', 850], [390, 'am', 2000]].map(
+    ([width, language, enrollment], index) => ({
+      id: `T1-F5-${index + 1}`,
+      tier: 1,
+      feature: 'F5',
+      name: `Class example at ${width}px in ${language}`,
+      run: async (ctx) => {
+        await openAs(ctx, 'ANON', '/', width, 844, { language });
+        await checkClassExample(ctx);
+        const typography = await auditTypography(ctx.browser, width < 768 ? 18 : 16);
+        ctx.assert(!typography.violationsCount, JSON.stringify(typography.violations.slice(0, 3)));
+      },
+    })),
   // ── F6: Remove Horizontal Percentage Progress Bars ─────────────────────────
   {
     id: 'T1-F6-1',
@@ -467,7 +415,7 @@ export const tier1Tests = [
     run: async (ctx) => {
       await openAs(ctx, 'ANON', '/plans', 1280, 800);
       const info = await auditRegistrationAndPlansSeparation(ctx.browser);
-      ctx.assert(info.hasPaymentBreakdown, '/plans must contain full payment descriptions & method breakdowns (Telebirr, CBE Birr, Chapa/Bank Transfer)');
+      ctx.assert(info.hasPaymentBreakdown, '/plans must contain the trial, subscription, fee and total disclosures');
     },
   },
   {
@@ -552,85 +500,20 @@ export const tier1Tests = [
     },
   },
 
-  // ── F9: ROI Calculator Orange Card ─────────────────────────────────────────
-  {
-    id: 'T1-F9-1',
-    tier: 1,
-    feature: 'F9',
-    name: '#roi-calculator output card does not use black/dark-neutral background',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found, roi.reason || 'ROI card not found');
-      ctx.assert(!roi.isBlackOrDarkNeutral, `ROI card still uses black/dark background: bgColor=${roi.bgColor}, bgImage=${roi.bgImage}`);
-    },
-  },
-  {
-    id: 'T1-F9-2',
-    tier: 1,
-    feature: 'F9',
-    name: '#roi-calculator output card uses an energetic orange variation background',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found && roi.isOrangeVariation, `ROI card background is not an orange variation: bgColor=${roi.bgColor}, bgImage=${roi.bgImage}, candidates=${JSON.stringify(roi.colorCandidates)}`);
-    },
-  },
-  {
-    id: 'T1-F9-3',
-    tier: 1,
-    feature: 'F9',
-    name: 'All text inside #roi-calculator output card passes >=4.5:1 WCAG AA contrast',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found, 'ROI card not found');
-      ctx.assert(
-        roi.contrast.violationsCount === 0,
-        `ROI card has ${roi.contrast.violationsCount} contrast violations (min=${roi.contrast.minRatioFound}:1): ${JSON.stringify(roi.contrast.violations)}`
-      );
-    },
-  },
-  {
-    id: 'T1-F9-4',
-    tier: 1,
-    feature: 'F9',
-    name: '#roi-calculator satisfies >=16px desktop and >=18px mobile font sizes',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const dt = await auditTypography(ctx.browser, 16);
-      ctx.assert(dt.violationsCount === 0, `ROI/Landing desktop sub-16px: ${JSON.stringify(dt.violations.slice(0, 4))}`);
-    },
-  },
-  {
-    id: 'T1-F9-5',
-    tier: 1,
-    feature: 'F9',
-    name: 'ROI calculator sliders dynamically recalculate volume, cash boost, and hours saved',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const before = await ctx.browser.evaluate(() => document.getElementById('roi-calculator')?.innerText || '');
-      const sliders = await ctx.browser.evaluate(() => {
-        const inputs = Array.from(document.querySelectorAll('#roi-calculator input[type="range"]'));
-        return inputs.length;
-      });
-      ctx.assert(sliders >= 2, 'Expected 2 range sliders in #roi-calculator');
-      await ctx.browser.evaluate(() => {
-        const inputs = Array.from(document.querySelectorAll('#roi-calculator input[type="range"]'));
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-        setter.call(inputs[0], '2000');
-        inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
-        inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
-        setter.call(inputs[1], '3000');
-        inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
-        inputs[1].dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      await sleep(200);
-      const after = await ctx.browser.evaluate(() => document.getElementById('roi-calculator')?.innerText || '');
-      ctx.assert(before !== after && /6,000,000/.test(after), `ROI calculator did not recalculate to 6,000,000. Text: ${after.slice(0, 220)}`);
-    },
-  },
-
+  // F9 Subscription calculator
+  ...[[1440, 'en', 650], [390, 'en', 100], [768, 'en', 1500], [412, 'am', 850], [390, 'am', 2000]].map(
+    ([width, language, enrollment], index) => ({
+      id: `T1-F9-${index + 1}`,
+      tier: 1,
+      feature: 'F9',
+      name: `Subscription calculator at ${width}px in ${language}`,
+      run: async (ctx) => {
+        await openAs(ctx, 'ANON', '/plans', width, 844, { language });
+        await checkSubscriptionEstimate(ctx, enrollment);
+        const typography = await auditTypography(ctx.browser, width < 768 ? 18 : 16);
+        ctx.assert(!typography.violationsCount, JSON.stringify(typography.violations.slice(0, 3)));
+      },
+    })),
   // ── F10: Prominent Discount Readability ────────────────────────────────────
   {
     id: 'T1-F10-1',

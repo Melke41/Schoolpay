@@ -4,7 +4,8 @@ import {
   auditTypography,
   auditContrast,
   auditNoHorizontalProgressBars,
-  auditRoiCalculatorCard,
+  checkClassExample,
+  checkSubscriptionEstimate,
   auditDiscountsReadability,
   auditRegistrationAndPlansSeparation,
 } from '../lib/auditors.mjs';
@@ -267,79 +268,20 @@ export const tier2Tests = [
     },
   },
 
-  // ── F5 Checkout Card Boundaries ────────────────────────────────────────────
-  {
-    id: 'T2-F5-1',
-    tier: 2,
-    feature: 'F5',
-    name: 'Hero carousel header arrow advances through all 4 cards and wraps back to Student Fee Checkout',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      for (let i = 0; i < 4; i++) {
-        await ctx.browser.clickSelector('button[aria-label="Next use case"]');
-        await sleep(250);
-      }
-      const hasCheckout = await ctx.browser.evaluate(() => /Student Fee Checkout/i.test(document.body.innerText));
-      ctx.assert(hasCheckout, 'Carousel did not wrap back to Student Fee Checkout');
-    },
-  },
-  {
-    id: 'T2-F5-2',
-    tier: 2,
-    feature: 'F5',
-    name: 'Hero checkout card "Proceed to payment" CTA responds to user click',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      await ctx.browser.clickByText('button, a', 'Proceed to payment');
-      await sleep(300);
-      const stateChanged = await ctx.browser.evaluate(() =>
-        window.location.pathname !== '/' || Boolean(document.getElementById('demo'))
-      );
-      ctx.assert(stateChanged, 'Proceed to payment CTA produced no navigation/scroll response');
-    },
-  },
-  {
-    id: 'T2-F5-3',
-    tier: 2,
-    feature: 'F5',
-    name: 'Hero checkout card on 390x844 mobile fits within viewport width',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 390, 844);
-      const fits = await ctx.browser.evaluate(() => {
-        const el = Array.from(document.querySelectorAll('h3')).find((h) => /Student Fee Checkout/i.test(h.textContent || ''));
-        const rect = el?.closest('.rounded-3xl')?.getBoundingClientRect();
-        return rect ? rect.width <= 390 : false;
-      });
-      ctx.assert(fits, 'Hero checkout card overflows 390px mobile viewport');
-    },
-  },
-  {
-    id: 'T2-F5-4',
-    tier: 2,
-    feature: 'F5',
-    name: 'Hero checkout card dot indicator 1 restores minimal card cleanly',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      await ctx.browser.clickSelector('button[aria-label="Jump to card 2"]');
-      await sleep(200);
-      await ctx.browser.clickSelector('button[aria-label="Jump to card 1"]');
-      await sleep(200);
-      const ok = await ctx.browser.evaluate(() => /Abebe Kebede/.test(document.body.innerText));
-      ctx.assert(ok, 'Jumping back to card 1 failed to show Abebe Kebede');
-    },
-  },
-  {
-    id: 'T2-F5-5',
-    tier: 2,
-    feature: 'F5',
-    name: 'Hero checkout card in Amharic (am) remains concise with no payment-method grid',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800, { language: 'am' });
-      const hasGrid = await ctx.browser.evaluate(() => /Cash Desk|Bank Slip|Accepted payment methods/i.test(document.body.innerText));
-      ctx.assert(!hasGrid, 'Amharic hero checkout card still contains payment grid clutter');
-    },
-  },
-
+  // F5 Class example
+  ...[[320, 'en', 50], [360, 'am', 3000], [375, 'en', 250], [767, 'am', 500], [1024, 'am', 2550]].map(
+    ([width, language, enrollment], index) => ({
+      id: `T2-F5-${index + 1}`,
+      tier: 2,
+      feature: 'F5',
+      name: `Class example at ${width}px in ${language}`,
+      run: async (ctx) => {
+        await openAs(ctx, 'ANON', '/', width, 844, { language });
+        await checkClassExample(ctx);
+        const typography = await auditTypography(ctx.browser, width < 768 ? 18 : 16);
+        ctx.assert(!typography.violationsCount, JSON.stringify(typography.violations.slice(0, 3)));
+      },
+    })),
   // ── F6 Progress Bar Boundaries ─────────────────────────────────────────────
   {
     id: 'T2-F6-1',
@@ -584,95 +526,20 @@ export const tier2Tests = [
     },
   },
 
-  // ── F9 ROI Calculator Boundaries ───────────────────────────────────────────
-  {
-    id: 'T2-F9-1',
-    tier: 2,
-    feature: 'F9',
-    name: 'ROI slider minimum boundary (100 students × ETB 500 = 500,000) preserves orange card & contrast',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      await ctx.browser.evaluate(() => {
-        const inputs = Array.from(document.querySelectorAll('#roi-calculator input[type="range"]'));
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-        setter.call(inputs[0], '100');
-        inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
-        inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
-        setter.call(inputs[1], '500');
-        inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
-        inputs[1].dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      await sleep(200);
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found && /500,000/.test(roi.text), `Min ROI value not shown: ${roi.text}`);
-      ctx.assert(roi.isOrangeVariation && roi.contrast.violationsCount === 0, 'Min ROI failed orange/contrast audit');
-    },
-  },
-  {
-    id: 'T2-F9-2',
-    tier: 2,
-    feature: 'F9',
-    name: 'ROI slider maximum boundary (2500 students × ETB 5000 = 12,500,000) preserves orange card & contrast',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      await ctx.browser.evaluate(() => {
-        const inputs = Array.from(document.querySelectorAll('#roi-calculator input[type="range"]'));
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-        setter.call(inputs[0], '2500');
-        inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
-        inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
-        setter.call(inputs[1], '5000');
-        inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
-        inputs[1].dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      await sleep(200);
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found && /12,500,000/.test(roi.text), `Max ROI value not shown: ${roi.text}`);
-      ctx.assert(roi.isOrangeVariation && roi.contrast.violationsCount === 0, 'Max ROI failed orange/contrast audit');
-    },
-  },
-  {
-    id: 'T2-F9-3',
-    tier: 2,
-    feature: 'F9',
-    name: 'ROI card on mobile 390x844 passes >=18px typography and >=4.5:1 contrast',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 390, 844);
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found && roi.isOrangeVariation && !roi.isBlackOrDarkNeutral, 'ROI card not orange on mobile');
-      ctx.assert(roi.contrast.violationsCount === 0, `ROI mobile contrast violations: ${JSON.stringify(roi.contrast.violations)}`);
-    },
-  },
-  {
-    id: 'T2-F9-4',
-    tier: 2,
-    feature: 'F9',
-    name: 'ROI card inner sub-boxes do not retain dark #252526 / #111116 backgrounds',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800);
-      const hasDarkBox = await ctx.browser.evaluate(() => {
-        const sec = document.getElementById('roi-calculator');
-        if (!sec) return true;
-        return Array.from(sec.querySelectorAll('div')).some((d) => {
-          const bg = getComputedStyle(d).backgroundColor;
-          return bg === 'rgb(21, 21, 27)' || bg === 'rgb(37, 37, 38)' || bg === 'rgb(17, 17, 22)';
-        });
-      });
-      ctx.assert(!hasDarkBox, 'Found leftover black/dark-charcoal background box inside #roi-calculator');
-    },
-  },
-  {
-    id: 'T2-F9-5',
-    tier: 2,
-    feature: 'F9',
-    name: 'ROI card preserves orange styling and >=4.5:1 contrast in Amharic (am)',
-    run: async (ctx) => {
-      await openAs(ctx, 'ANON', '/', 1280, 800, { language: 'am' });
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found && roi.isOrangeVariation && roi.contrast.violationsCount === 0, 'ROI card failed in Amharic mode');
-    },
-  },
-
+  // F9 Subscription calculator
+  ...[[320, 'en', 50], [360, 'am', 3000], [375, 'en', 250], [767, 'am', 500], [1024, 'am', 2550]].map(
+    ([width, language, enrollment], index) => ({
+      id: `T2-F9-${index + 1}`,
+      tier: 2,
+      feature: 'F9',
+      name: `Subscription calculator at ${width}px in ${language}`,
+      run: async (ctx) => {
+        await openAs(ctx, 'ANON', '/plans', width, 844, { language });
+        await checkSubscriptionEstimate(ctx, enrollment);
+        const typography = await auditTypography(ctx.browser, width < 768 ? 18 : 16);
+        ctx.assert(!typography.violationsCount, JSON.stringify(typography.violations.slice(0, 3)));
+      },
+    })),
   // ── F10 Discount Readability Boundaries ────────────────────────────────────
   {
     id: 'T2-F10-1',

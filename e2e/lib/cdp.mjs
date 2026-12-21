@@ -163,9 +163,14 @@ export class HeadlessBrowser {
     const parsed = new URL(wsEndpoint);
     this.debugPort = parsed.port;
 
-    const listRes = await fetch(`http://127.0.0.1:${this.debugPort}/json/list`);
-    const targets = await listRes.json();
-    const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
+    // Chromium can announce DevTools before the initial page is ready.
+    let pageTarget;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const listRes = await fetch(`http://127.0.0.1:${this.debugPort}/json/list`);
+      pageTarget = (await listRes.json()).find(t => t.type === 'page');
+      if (pageTarget?.webSocketDebuggerUrl) break;
+      await sleep(100);
+    }
     if (!pageTarget?.webSocketDebuggerUrl) {
       throw new Error('Could not find Chrome page target webSocketDebuggerUrl');
     }
@@ -179,6 +184,7 @@ export class HeadlessBrowser {
     await this.cdp.send('Network.enable');
     await this.cdp.send('Fetch.enable', {
       patterns: [
+        { urlPattern: 'https://api.schoolpay.et/api/*', requestStage: 'Request' },
         { urlPattern: 'http://localhost:8080/*', requestStage: 'Request' },
         { urlPattern: 'http://127.0.0.1:8080/*', requestStage: 'Request' },
       ],
@@ -325,6 +331,11 @@ export class HeadlessBrowser {
     const loadPromise = this.cdp.once('Page.loadEventFired', 15000).catch(() => null);
     await this.cdp.send('Page.navigate', { url: targetUrl });
     await loadPromise;
+    // Seed the first navigation only. Preserve subsequent login and language choices.
+    if (this.initScriptId) {
+      await this.cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: this.initScriptId });
+      this.initScriptId = null;
+    }
     await this.waitForAppReady(waitMs);
   }
 

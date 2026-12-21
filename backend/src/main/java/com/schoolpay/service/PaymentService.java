@@ -468,4 +468,14 @@ public class PaymentService {
                     throw new ResourceNotFoundException("Fee type not found");
                 });
     }
+
+    @Transactional(readOnly = true)
+    public List<com.schoolpay.dto.DailyCollection> dailyCollections(Long schoolId, java.time.LocalDate day) {
+        // paidAt is stored as JVM-local wall time by PaymentStateMachine.
+        var addis = java.time.ZoneId.of("Africa/Addis_Ababa");
+        var storage = java.time.ZoneId.systemDefault();
+        var start = day.atStartOfDay(addis).withZoneSameInstant(storage).toLocalDateTime();
+        var end = day.plusDays(1).atStartOfDay(addis).withZoneSameInstant(storage).toLocalDateTime();
+        return paymentRepository.dailyCollections(Objects.requireNonNull(schoolId), start, end);
+    }
 }

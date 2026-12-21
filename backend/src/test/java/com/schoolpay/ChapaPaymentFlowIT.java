@@ -243,10 +243,80 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
     }
 
     @Test
+    void dailyCollectionsUseAddisMidnightAndOnlyPaidRecords() throws Exception {
+        var midnight = java.time.LocalDate.of(2026, 10, 1)
+                .atStartOfDay(java.time.ZoneId.of("Africa/Addis_Ababa"))
+                .withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDateTime();
+        for (int i = 0; i < 5; i++) {
+            LocalDateTime paid = switch (i) {
+                case 0 -> midnight.minusSeconds(1);
+                case 1 -> midnight;
+                case 2 -> midnight.plusDays(1).minusSeconds(1);
+                case 3 -> midnight.plusDays(1);
+                default -> null;
+            };
+            paymentRepository.save(Payment.builder().school(school).student(student).feeType(feeType)
+                    .month(i + 1).year(2026).status(paid == null ? "PENDING" : "PAID")
+                    .paymentMethod("CHAPA").paidAt(paid).txRef("SP-DAY-" + UUID.randomUUID())
+                    .amount(new BigDecimal("800.00")).platformFeeAmount(new BigDecimal("20.00"))
+                    .grossAmount(new BigDecimal("820.00")).build());
+        }
+        String token = jwtUtil.generateToken("0911000001", school.getId(), "SCHOOL_ADMIN", 1L);
+        mockMvc.perform(get("/api/admin/reports/daily-collections").param("day", "2026-10-01")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].receipts").value(2))
+                .andExpect(jsonPath("$.data[0].principal").value(1600.0))
+                .andExpect(jsonPath("$.data[0].fees").value(40.0))
+                .andExpect(jsonPath("$.data[0].gross").value(1640.0));
+        assertTrue(paymentRepository.dailyCollections(-1L, midnight, midnight.plusDays(1)).isEmpty());
+    }
+
+    @Test
+    void paymentHistoryFiltersBeforePaginationAndIncludesPendingOnlyOnRequest() throws Exception {
+        String ref = "SP-HISTORY-" + UUID.randomUUID();
+        paymentRepository.save(Payment.builder().school(school).student(student).feeType(feeType)
+                .month(11).year(2026).status("PENDING").paymentMethod("CHAPA").txRef(ref)
+                .amount(new BigDecimal("800.00")).build());
+        for (boolean pending : new boolean[]{false, true}) {
+            mockMvc.perform(get("/api/parent/payments/history")
+                            .header("Authorization", "Bearer " + parentToken)
+                            .param("includePending", Boolean.toString(pending))
+                            .param("month", "11").param("year", "2026")
+                            .param("studentId", student.getId().toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.totalElements").value(pending ? 1 : 0));
+        }
+        mockMvc.perform(get("/api/parent/payments/history")
+                        .header("Authorization", "Bearer " + parentToken)
+                        .param("includePending", "true").param("month", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(0));
+    }
+
+    @Test
+    void requiresCurrentConsentBeforeOpeningCheckout() throws Exception {
+        String body = """
+                {"studentId":%d,"feeTypeId":%d,"month":11,"year":2026%s}
+                """;
+        long initialCount = paymentRepository.count();
+        for (String fields : java.util.List.of("",
+                ",\"expectedPrincipalAmount\":2000,\"expectedGrossAmount\":2049.99",
+                ",\"expectedPrincipalAmount\":1999,\"expectedGrossAmount\":2050")) {
+            mockMvc.perform(post("/api/payments/initiate")
+                            .header("Authorization", "Bearer " + parentToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body.formatted(student.getId(), feeType.getId(), fields)))
+                    .andExpect(fields.isEmpty() ? status().isBadRequest() : status().isConflict());
+            assertEquals(initialCount, paymentRepository.count());
+        }
+    }
+
+    @Test
     @DisplayName("POST /api/payments/initiate defaults to CHAPA, stores principal+fee+gross, and rejects disabled TELEBIRR/CBE")
     void initiate_defaultsToChapaAndRejectsDisabledRails() throws Exception {
         String chapaBody = String.format(
-                "{\"studentId\":%d,\"feeTypeId\":%d,\"month\":11,\"year\":2026}",
+                "{\"studentId\":%d,\"feeTypeId\":%d,\"expectedPrincipalAmount\":2000,\"expectedGrossAmount\":2050,\"month\":11,\"year\":2026}",
                 student.getId(), feeType.getId());
 
         MvcResult result = mockMvc.perform(post("/api/payments/initiate")
@@ -272,7 +342,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
         assertEquals("ADDED_TO_PARENT", saved.getFeeModeSnapshot());
 
         String telebirrBody = String.format(
-                "{\"studentId\":%d,\"feeTypeId\":%d,\"month\":12,\"year\":2026,\"paymentMethod\":\"TELEBIRR\"}",
+                "{\"studentId\":%d,\"feeTypeId\":%d,\"expectedPrincipalAmount\":2000,\"expectedGrossAmount\":2050,\"month\":12,\"year\":2026,\"paymentMethod\":\"TELEBIRR\"}",
                 student.getId(), feeType.getId());
         mockMvc.perform(post("/api/payments/initiate")
                         .header("Authorization", "Bearer " + parentToken)
@@ -282,7 +352,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
                 .andExpect(jsonPath("$.message", containsString("disabled")));
 
         String cbeBody = String.format(
-                "{\"studentId\":%d,\"feeTypeId\":%d,\"month\":12,\"year\":2026,\"paymentMethod\":\"CBE\"}",
+                "{\"studentId\":%d,\"feeTypeId\":%d,\"expectedPrincipalAmount\":2000,\"expectedGrossAmount\":2050,\"month\":12,\"year\":2026,\"paymentMethod\":\"CBE\"}",
                 student.getId(), feeType.getId());
         mockMvc.perform(post("/api/payments/initiate")
                         .header("Authorization", "Bearer " + parentToken)
@@ -296,7 +366,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
     @DisplayName("POST /api/payments/webhook/chapa enforces signature in live mode, transitions to PAID, and is idempotent on replay")
     void webhook_enforcesSignatureTransitionsToPaidAndIsIdempotent() throws Exception {
         String initBody = String.format(
-                "{\"studentId\":%d,\"feeTypeId\":%d,\"month\":11,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
+                "{\"studentId\":%d,\"feeTypeId\":%d,\"expectedPrincipalAmount\":2000,\"expectedGrossAmount\":2050,\"month\":11,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
                 student.getId(), feeType.getId());
 
         MvcResult initRes = mockMvc.perform(post("/api/payments/initiate")
@@ -359,7 +429,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
     @DisplayName("POST /api/payments/webhook/chapa quarantines payment when webhook amount != grossAmount")
     void webhook_amountMismatch_quarantinesToReviewQueue() throws Exception {
         String initBody = String.format(
-                "{\"studentId\":%d,\"feeTypeId\":%d,\"month\":10,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
+                "{\"studentId\":%d,\"feeTypeId\":%d,\"expectedPrincipalAmount\":2000,\"expectedGrossAmount\":2050,\"month\":10,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
                 student.getId(), feeType.getId());
 
         MvcResult initRes = mockMvc.perform(post("/api/payments/initiate")
@@ -404,7 +474,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
     @DisplayName("POST /api/payments/webhook/chapa leaves payment PENDING when Chapa verify fails (500)")
     void webhook_verifyFailure_leavesPaymentPending() throws Exception {
         String initBody = String.format(
-                "{\"studentId\":%d,\"feeTypeId\":%d,\"month\":9,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
+                "{\"studentId\":%d,\"feeTypeId\":%d,\"expectedPrincipalAmount\":2000,\"expectedGrossAmount\":2050,\"month\":9,\"year\":2026,\"paymentMethod\":\"CHAPA\"}",
                 student.getId(), feeType.getId());
 
         MvcResult initRes = mockMvc.perform(post("/api/payments/initiate")

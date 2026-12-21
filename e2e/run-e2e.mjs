@@ -24,6 +24,7 @@ function parseArgs(argv) {
     if (arg.startsWith('--tier=')) opts.tier = arg.slice(7);
     else if (arg === '--skip-build-gate') opts.skipBuildGate = true;
     else if (arg.startsWith('--filter=')) opts.filter = arg.slice(9).toLowerCase();
+    else if (arg.startsWith('--ids=')) opts.ids = arg.slice(6).split(',');
     else if (arg === '--json') opts.json = true;
     else if (arg.startsWith('--report=')) opts.reportPath = arg.slice(9);
   }
@@ -97,6 +98,10 @@ async function main() {
   if (opts.tier !== 'all') {
     const tierNum = Number(opts.tier);
     tests = tests.filter((t) => t.tier === tierNum);
+  }
+  if (opts.ids) {
+    tests = tests.filter(t => opts.ids.includes(t.id));
+    if (tests.length !== opts.ids.length) throw new Error('Unknown or repeated test ID');
   }
   if (opts.filter) {
     tests = tests.filter(

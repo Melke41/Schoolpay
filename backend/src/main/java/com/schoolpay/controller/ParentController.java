@@ -67,17 +67,16 @@ public class ParentController {
     @GetMapping("/payments/history")
     public ResponseEntity<ApiResponse<PagedResponse<PaymentResponse>>>
             getPaymentHistory(
-                @RequestParam(defaultValue = "0") 
-                    int page,
-                @RequestParam(defaultValue = "20") 
-                    int size) {
-
-        size = Math.min(size, 50);
+                @RequestParam(defaultValue = "0") int page,
+                @RequestParam(defaultValue = "20") int size,
+                @RequestParam(required = false) Long studentId,
+                @RequestParam(required = false) Integer month,
+                @RequestParam(required = false) Integer year,
+                @RequestParam(defaultValue = "false") boolean includePending) {
 
         Long parentId = securityUtil.getCurrentParentId();
-        PagedResponse<PaymentResponse> response = 
-            parentService.getPaymentHistory(
-                parentId, page, size);
+        PagedResponse<PaymentResponse> response = parentService.getPaymentHistory(
+                parentId, page, Math.min(size, 50), studentId, month, year, includePending);
 
         return ResponseEntity.ok(ApiResponse.success(
             response, "Payment history retrieved"));

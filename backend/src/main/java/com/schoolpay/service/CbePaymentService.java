@@ -134,6 +134,8 @@ public class CbePaymentService {
             grossAmount = paymentAmount;
         }
 
+        CheckoutConsent.requireMatch(request, paymentAmount, grossAmount);
+
         // 7. Check for existing PENDING payment: return existing without creating duplicate
         Optional<Payment> existingPending = paymentRepository.findFirstByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
                 student.getId(), feeType.getId(), request.getMonth(), request.getYear(), "PENDING"
@@ -141,6 +143,10 @@ public class CbePaymentService {
         if (existingPending.isPresent()) {
             Payment p = existingPending.get();
             BigDecimal effectiveGross = p.getGrossAmount() != null ? p.getGrossAmount() : p.getAmount();
+            if (!"CBE".equalsIgnoreCase(p.getPaymentMethod())) {
+                throw CheckoutConsent.pendingConflict();
+            }
+            CheckoutConsent.requireMatch(request, p.getAmount(), effectiveGross);
             String checkoutUrl = paymentConfig.isCbeSandboxMode()
                     ? String.format("http://localhost:5173/parent/payment/sandbox?txRef=%s&amount=%s&method=CBE", p.getTxRef(), effectiveGross)
                     : (paymentConfig.getCbeReturnUrl() + "?txRef=" + p.getTxRef());

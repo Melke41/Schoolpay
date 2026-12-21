@@ -2,6 +2,7 @@ export * from './Button';
 export * from './Badge';
 export * from './Card';
 export * from './Input';
+export * from './validation';
 export * from './Modal';
 export * from './Skeleton';
 export * from './EmptyState';

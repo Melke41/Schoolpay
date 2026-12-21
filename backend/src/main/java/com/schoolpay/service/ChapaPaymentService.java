@@ -137,6 +137,7 @@ public class ChapaPaymentService {
         ResolvedAmounts resolved = resolveAmounts(
                 ctx, request.getMonth(), request.getYear(), request.getAmount(), METHOD_CHAPA);
 
+        CheckoutConsent.requireMatch(request, resolved.principalAmount(), resolved.grossAmount());
         Optional<Payment> existingPending = paymentRepository.findFirstByStudentIdAndFeeTypeIdAndMonthAndYearAndStatus(
                 ctx.student().getId(), ctx.feeType().getId(), request.getMonth(), request.getYear(), "PENDING");
 
@@ -147,6 +148,8 @@ public class ChapaPaymentService {
                     && pending.getAmount().compareTo(resolved.principalAmount()) == 0;
 
             if (sameMethod && sameAmount) {
+                CheckoutConsent.requireMatch(request, pending.getAmount(),
+                        pending.getGrossAmount() != null ? pending.getGrossAmount() : pending.getAmount());
                 if (paymentConfig.isChapaSandboxMode()) {
                     BigDecimal effectiveGross = pending.getGrossAmount() != null
                             ? pending.getGrossAmount()
@@ -166,11 +169,8 @@ public class ChapaPaymentService {
                 }
             }
 
-            // Supersede stale/mismatched PENDING payment before generating a fresh Chapa tx_ref
-            if (paymentStateMachine != null) {
-                paymentStateMachine.transition(pending, PaymentStatus.CANCELLED,
-                        PaymentTransitionSource.SYSTEM, "Superseded by new Chapa checkout session");
-            }
+            // The previous checkout may still settle even when its cached URL is gone.
+            throw CheckoutConsent.pendingConflict();
         }
 
         String txRef = txRefGenerator.generate(

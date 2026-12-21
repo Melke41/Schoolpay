@@ -330,6 +330,13 @@ public class AdminController {
                 .body(pdf);
     }
 
+    @GetMapping("/reports/daily-collections")
+    public ResponseEntity<ApiResponse<List<com.schoolpay.dto.DailyCollection>>> dailyCollections(
+            @RequestParam LocalDate day) {
+        var rows = paymentService.dailyCollections(securityUtil.getCurrentSchoolId(), day);
+        return ResponseEntity.ok(ApiResponse.success(rows, "Confirmed collections by payment method"));
+    }
+
     @GetMapping("/reports/monthly")
     public ResponseEntity<byte[]> downloadMonthlyReport(
             @RequestParam Integer month,

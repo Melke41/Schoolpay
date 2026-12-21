@@ -10,6 +10,8 @@ export interface InitiatePaymentRequest {
   year: number;
   paymentMethod: PaymentMethod;
   amount?: number;
+  expectedPrincipalAmount: number;
+  expectedGrossAmount: number;
 }
 
 export interface PaymentInitResponse {
@@ -72,7 +74,7 @@ export const initiatePayment = async (data: InitiatePaymentRequest): Promise<Api
 };
 
 export const checkPaymentStatus = async (txRef: string): Promise<ApiResponse<PaymentResponse>> => {
-  const resp = await apiClient.get<ApiResponse<PaymentResponse>>(`/payments/status/${txRef}`);
+  const resp = await apiClient.get<ApiResponse<PaymentResponse>>(`/payments/status/${encodeURIComponent(txRef)}`);
   return resp.data;
 };
 

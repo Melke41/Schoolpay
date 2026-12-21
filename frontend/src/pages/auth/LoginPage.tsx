@@ -3,7 +3,7 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { loginAdmin, loginParent, registerParent } from '../../api/auth';
 import { Button, Input, SchoolPayLogo, AnimatedCounter, InteractiveTiltCard, FileTextIcon } from '../../components/common';
-import { validateEthiopianPhone, validateName } from '../../components/common/Input';
+import { validateEthiopianPhone, validateName } from '../../components/common/validation';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LanguageToggle } from '../../components/parent/LanguageToggle';
 
@@ -334,7 +334,7 @@ export const LoginPage: React.FC = () => {
         {/* Top Bar with Logo & Language Toggle */}
         <div className="flex items-center justify-between pb-8">
           <Link to="/" className="focus:outline-none">
-            <SchoolPayLogo variant="dark" size="md" showBadge badgeText="ETHIOPIA" />
+            <SchoolPayLogo variant="dark" size="sm" />
           </Link>
           <LanguageToggle />
         </div>
@@ -583,7 +583,7 @@ export const LoginPage: React.FC = () => {
           <Link to="/" className="hover:text-[#15151B]">
             ← {isAmharic ? 'ወደ መነሻ ገጽ ተመለስ' : 'Back to Home'}
           </Link>
-          <span>100% Tenant Isolated</span>
+
         </div>
       </div>
 
@@ -597,7 +597,7 @@ export const LoginPage: React.FC = () => {
         <div className="flex justify-end relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#2A1B66] border border-white/25 text-[18px] md:text-[16px] font-semibold text-white">
             <span className="w-2.5 h-2.5 rounded-full bg-[#FFF0EB] animate-pulse"></span>
-            <span>256-Bit JWT & HttpOnly Cookie Protection</span>
+            <span>Sample data</span>
           </div>
         </div>
 
@@ -646,7 +646,7 @@ export const LoginPage: React.FC = () => {
                       <p className="text-[18px] md:text-[16px] text-white">Automated match via webhook</p>
                     </div>
                     <span className="text-[18px] md:text-[16px] font-bold text-[#FFF0EB] fintech-num">
-                      100% Verified
+                      Example
                     </span>
                   </div>
                 </InteractiveTiltCard>
@@ -659,7 +659,7 @@ export const LoginPage: React.FC = () => {
                   FRICTIONLESS PARENT EXPERIENCE
                 </span>
                 <h2 className="text-3xl xl:text-4xl font-medium font-['AvenirNextWorld-Medium',sans-serif] text-white tracking-tight leading-tight">
-                  Instant School Payments for Ethiopian Parents.
+                  School fees for Ethiopian families.
                 </h2>
                 <p className="text-[#F3F2F9] text-[18px] md:text-[16px] leading-relaxed">
                   Pay your children's tuition and transport fees directly from your phone and download official digital receipts anytime.
@@ -670,7 +670,7 @@ export const LoginPage: React.FC = () => {
               <div className="space-y-4">
                 <InteractiveTiltCard maxTilt={4}>
                   <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white space-y-3">
-                    <p className="text-[18px] md:text-[16px] font-bold text-white">1-Tap Digital Fee Checkout</p>
+                    <p className="text-[18px] md:text-[16px] font-bold text-white">Digital fee checkout</p>
                     <div className="bg-[#15151B]/40 p-3.5 rounded-xl border border-white/20 flex items-center justify-between text-[18px] md:text-[16px]">
                       <span className="text-white font-medium">Abebe Kebede • Grade 5</span>
                       <span className="font-bold text-[#FFF0EB] fintech-num">PAID ✓</span>
@@ -685,7 +685,7 @@ export const LoginPage: React.FC = () => {
                         <FileTextIcon className="w-5 h-5 text-white" />
                       </div>
                       <div>
-                        <p className="text-[18px] md:text-[16px] font-bold text-white">Instant Official Receipt</p>
+                        <p className="text-[18px] md:text-[16px] font-bold text-white">Digital receipt</p>
                         <p className="text-[18px] md:text-[16px] text-white">Valid proof of payment</p>
                       </div>
                     </div>
@@ -701,7 +701,7 @@ export const LoginPage: React.FC = () => {
 
         {/* Bottom Micro Trust Indicators */}
         <div className="relative z-10 pt-8 border-t border-white/20 flex items-center justify-between text-[18px] md:text-[16px] text-white">
-          <span>Supported across all 13 Ethiopian regions</span>
+          <span>School fees and receipts</span>
           <span>© {new Date().getFullYear()} SchoolPay</span>
         </div>
       </div>

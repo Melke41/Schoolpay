@@ -7,14 +7,22 @@ const ADMIN_PHONE = process.env.E2E_ADMIN_PHONE || '0911000002';
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'Admin@123!';
 
 test.describe('SchoolPay Critical E2E Flows (R1–R4 Aligned)', () => {
-  test('Public landing hero checkout card + ROI orange card + /plans vs /register separation', async ({ page }) => {
+  test('Public collection example, mobile routes and school pricing', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('Student Fee Checkout')).toBeVisible();
-    await expect(page.getByText('Abebe Kebede')).toBeVisible();
-    await expect(page.getByText(/Grade 8 tuition & bus/i)).toBeVisible();
-    await expect(page.getByText('ETB 1,200.00')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Proceed to payment/i })).toBeVisible();
-    await expect(page.getByText(/Accepted payment methods/i)).toHaveCount(0);
+    for (const width of [320, 360, 390, 412]) {
+      await page.setViewportSize({ width, height: 844 });
+      const menu = page.getByRole('button', { name: 'Toggle menu' });
+      await expect(menu).toBeInViewport({ ratio: 1 });
+      await menu.click();
+      await expect(page.getByText('School sign in')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    }
+    await page.getByRole('button', {name: /partial payment/}).click();
+    await expect(page.getByText('ETB 2,800', {exact: true})).toBeVisible();
+    await expect(page.getByText('ETB 1,400 still due')).toBeVisible();
+    await page.getByText('Reset example').click();
+    await expect(page.getByText('ETB 2,200 still due')).toBeVisible();
 
     await page.goto('/plans');
     await expect(page.getByText(/ETB\s*1,500/i)).toBeVisible();

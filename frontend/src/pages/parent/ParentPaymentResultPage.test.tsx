@@ -37,6 +37,7 @@ function renderResultPage(initialEntry: string) {
 describe('ParentPaymentResultPage', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.clearAllMocks();
   });
 
   it('renders pending verification state when payment status is PENDING', async () => {
@@ -99,8 +100,8 @@ describe('ParentPaymentResultPage', () => {
     expect(screen.getByText('ETB 2,000.00')).toBeInTheDocument();
     expect(screen.getByText('+ETB 50.00')).toBeInTheDocument();
     expect(screen.getByText('ETB 2,050.00')).toBeInTheDocument();
-    expect(screen.getByText('Digital Receipt Dispatched')).toBeInTheDocument();
-    expect(screen.getByText(/An official digital receipt has been sent to your email/i)).toBeInTheDocument();
+    expect(screen.getByText('Digital receipt')).toBeInTheDocument();
+    expect(screen.getByText(/View, download or share your receipt/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /View Receipt/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Download/i })).toBeEnabled();
   });
@@ -128,5 +129,28 @@ describe('ParentPaymentResultPage', () => {
     await waitFor(() => {
       expect(screen.getByText('Payment Failed')).toBeInTheDocument();
     });
+  });
+  it('keeps an unreferenced return unverified', () => {
+    renderResultPage('/parent/payment/result?status=success');
+    expect(screen.getByText('Payment not yet verified')).toBeInTheDocument();
+    expect(checkPaymentStatus).not.toHaveBeenCalled();
+  });
+
+  it('does not confirm an unavailable payment and recovers on a manual check', async () => {
+    vi.mocked(checkPaymentStatus).mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({
+      success: true, data: { txRef: 'R1', status: 'PAID', amount: 100, month: 11, year: 2026 },
+    } as never);
+    renderResultPage('/parent/payment/result?status=success&tx_ref=R1');
+    expect(await screen.findByText('Payment not yet verified')).toBeInTheDocument();
+    screen.getByRole('button', { name: 'Check payment again' }).click();
+    expect(await screen.findByText(/Payment Successful/i)).toBeInTheDocument();
+  });
+
+  it('does not use an unrelated record as confirmation', async () => {
+    vi.mocked(checkPaymentStatus).mockResolvedValue({
+      success: true, data: { txRef: 'R2', status: 'PAID' },
+    } as never);
+    renderResultPage('/parent/payment/result?txRef=R1&status=success');
+    expect(await screen.findByText('Payment not yet verified')).toBeInTheDocument();
   });
 });

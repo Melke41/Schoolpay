@@ -2,8 +2,8 @@ import {
   auditTypography,
   auditContrast,
   auditNoHorizontalProgressBars,
-  auditHeroCheckoutCard,
-  auditRoiCalculatorCard,
+  checkClassExample,
+  checkSubscriptionEstimate,
   auditDiscountsReadability,
   auditRegistrationAndPlansSeparation,
 } from '../lib/auditors.mjs';
@@ -28,10 +28,9 @@ export const tier3Tests = [
     name: 'Pairwise: ANON × 1280x800 × en × / (checkout card + typography + contrast)',
     run: async (ctx) => {
       await openCombo(ctx, { role: 'ANON', route: '/', width: 1280, height: 800, language: 'en' });
-      const card = await auditHeroCheckoutCard(ctx.browser);
+      await checkClassExample(ctx);
       const typo = await auditTypography(ctx.browser, 16);
       const contrast = await auditContrast(ctx.browser, 4.5);
-      ctx.assert(card.found && card.prohibitedFound.length === 0, `Hero card issue: ${JSON.stringify(card)}`);
       ctx.assert(typo.violationsCount === 0, `Desktop sub-16px: ${JSON.stringify(typo.violations.slice(0, 4))}`);
       ctx.assert(contrast.violationsCount === 0, `Desktop contrast: ${JSON.stringify(contrast.violations.slice(0, 4))}`);
     },
@@ -217,39 +216,14 @@ export const tier3Tests = [
       ctx.assert(r.priceMatches.length === 0, `/register mobile leaked prices: ${JSON.stringify(r.priceMatches)}`);
     },
   },
-  {
-    id: 'T3-15',
-    tier: 3,
-    feature: 'F9,F2',
-    name: 'Pairwise: ROI card × 1280x800 × en × slider mid-range (1000 students, ETB 2000)',
+  ...[[1280, 'en', 1000], [390, 'am', 650]].map(([width, language, count], index) => ({
+    id: 'T3-' + (15 + index), tier: 3, feature: 'F9,F2',
+    name: `Subscription estimate at ${width}px in ${language}`,
     run: async (ctx) => {
-      await openCombo(ctx, { role: 'ANON', route: '/', width: 1280, height: 800, language: 'en' });
-      await ctx.browser.evaluate(() => {
-        const inputs = Array.from(document.querySelectorAll('#roi-calculator input[type="range"]'));
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-        setter.call(inputs[0], '1000');
-        inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
-        inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
-        setter.call(inputs[1], '2000');
-        inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
-        inputs[1].dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      await sleep(150);
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found && roi.isOrangeVariation && roi.contrast.violationsCount === 0, `ROI mid-range failed: ${JSON.stringify(roi)}`);
+      await openCombo(ctx, {role: 'ANON', route: '/plans', width, height: 844, language});
+      await checkSubscriptionEstimate(ctx, count);
     },
-  },
-  {
-    id: 'T3-16',
-    tier: 3,
-    feature: 'F9,F2',
-    name: 'Pairwise: ROI card × 390x844 × am × orange background & contrast',
-    run: async (ctx) => {
-      await openCombo(ctx, { role: 'ANON', route: '/', width: 390, height: 844, language: 'am' });
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found && roi.isOrangeVariation && roi.contrast.violationsCount === 0, `ROI mobile Amharic failed: ${JSON.stringify(roi)}`);
-    },
-  },
+  })),
   {
     id: 'T3-17',
     tier: 3,

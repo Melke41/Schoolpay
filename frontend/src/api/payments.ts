@@ -46,10 +46,17 @@ export const getAdminPayments = (params?: {
   }});
 
 export const getParentPaymentHistory = (params?: {
+  studentId?: number | null;
+  month?: number | null;
+  year?: number | null;
   page?: number;
   size?: number;
 }) => apiClient.get<ApiResponse<PagedResponse<PaymentResponse>>>(
   '/parent/payments/history', { params: {
+    studentId: params?.studentId,
+    month: params?.month,
+    year: params?.year,
+    includePending: true,
     page: params?.page ?? 0,
     size: params?.size ?? 20,
   }});
@@ -242,3 +249,19 @@ export const downloadSchoolsPerformance = async (
 
 
 
+
+export interface DailyCollection {
+  method: string;
+  receipts: number;
+  principal: number;
+  fees: number;
+  gross: number;
+}
+
+export async function getDailyCollections(day: string) {
+  const { data } = await apiClient.get<ApiResponse<DailyCollection[]>>(
+    '/admin/reports/daily-collections', { params: { day } }
+  );
+  if (!data.success || !Array.isArray(data.data)) throw new Error('Missing collection summary');
+  return data.data;
+}

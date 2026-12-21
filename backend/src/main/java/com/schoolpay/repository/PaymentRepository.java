@@ -15,6 +15,19 @@ import java.util.Optional;
 
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
+    @Query("""
+            select new com.schoolpay.dto.DailyCollection(
+                p.paymentMethod, count(p), sum(p.amount),
+                sum(coalesce(p.platformFeeAmount, 0)), sum(coalesce(p.grossAmount, p.amount)))
+            from Payment p
+            where p.school.id = :schoolId and p.status = 'PAID'
+              and p.paidAt >= :start and p.paidAt < :end
+            group by p.paymentMethod order by p.paymentMethod
+            """)
+    List<com.schoolpay.dto.DailyCollection> dailyCollections(
+            @Param("schoolId") Long schoolId, @Param("start") java.time.LocalDateTime start,
+            @Param("end") java.time.LocalDateTime end);
+
     List<Payment> findBySchoolId(Long schoolId);
     List<Payment> findByStudentId(Long studentId);
     List<Payment> findByStudentIdAndSchoolId(Long studentId, Long schoolId);
@@ -56,13 +69,22 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Page<Payment> findByStudentIdOrderByPaidAtDesc(
         Long studentId, Pageable pageable);
 
-    // Parent payment history — paginated
-    @Query("SELECT p FROM Payment p WHERE " +
-           "p.student.id IN :studentIds AND " +
-           "p.status = 'PAID' " +
-           "ORDER BY p.paidAt DESC")
+    // Filter before pagination, keeping the parent's linked students as the outer scope.
+    @Query("""
+            SELECT p FROM Payment p
+            WHERE p.student.id IN :studentIds
+              AND (:studentId IS NULL OR p.student.id = :studentId)
+              AND (:month IS NULL OR p.month = :month)
+              AND (:year IS NULL OR p.year = :year)
+              AND (p.status = 'PAID' OR (:includePending = true AND p.status = 'PENDING'))
+            ORDER BY coalesce(p.paidAt, p.createdAt) DESC, p.id DESC
+            """)
     Page<Payment> findParentPaymentHistory(
         @Param("studentIds") List<Long> studentIds,
+        @Param("studentId") Long studentId,
+        @Param("month") Integer month,
+        @Param("year") Integer year,
+        @Param("includePending") boolean includePending,
         Pageable pageable);
 
     // Get ALL payments for a school in a year - ONE query instead of N

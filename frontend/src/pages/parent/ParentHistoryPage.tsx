@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuthStore } from '../../store/authStore';
 import {
@@ -86,32 +86,18 @@ export const ParentHistoryPage = () => {
     isError: historyError,
     refetch: refetchHistory,
   } = useQuery({
-    queryKey: ['parent-history', page],
-    queryFn: () => getParentPaymentHistory({ page, size: 20 }),
+    queryKey: ['parent-history', page, selectedStudentId, selectedMonth, filterYear],
+    queryFn: () => getParentPaymentHistory({ page, size: 20, studentId: selectedStudentId, month: selectedMonth, year: filterYear }),
     enabled: !isSearching,
-    placeholderData: keepPreviousData,
+    staleTime: 0,
   });
 
   const pagedData = historyData?.data?.data;
   const rawHistoryList: PaymentResponse[] = useMemo(() => pagedData?.content || [], [pagedData]);
   const searchResults: PaymentResponse[] = useMemo(() => searchData?.data?.data || [], [searchData]);
 
-  // Filter history client-side for immediate responsive filtering
-  const filteredHistoryList = useMemo(() => {
-    return rawHistoryList.filter((p: PaymentResponse) => {
-      if (selectedMonth !== null) {
-        const pMonth = p.month || (p.paidAt ? new Date(p.paidAt).getMonth() + 1 : null);
-        if (pMonth !== selectedMonth) return false;
-      }
-      if (filterYear !== null) {
-        const pYear = p.year || (p.paidAt ? new Date(p.paidAt).getFullYear() : null);
-        if (pYear !== filterYear) return false;
-      }
-      return true;
-    });
-  }, [rawHistoryList, selectedMonth, filterYear]);
-
-  const payments = isSearching ? searchResults : filteredHistoryList;
+  const hasFilters = !!(selectedStudentId || selectedMonth || filterYear);
+  const payments = isSearching ? searchResults : rawHistoryList;
   const isLoading = isSearching ? searchLoading : historyLoading;
   const isError = isSearching ? searchError : historyError;
 
@@ -136,7 +122,7 @@ export const ParentHistoryPage = () => {
       if (a.year !== b.year) return b.year - a.year;
       return b.month - a.month;
     });
-  }, [payments]);
+  }, [payments, language]);
 
   const formatCurrency = (val: number | undefined | null) => {
     return Number(val || 0).toLocaleString(undefined, {
@@ -388,7 +374,7 @@ export const ParentHistoryPage = () => {
           title={t('noResults')}
           description={`No results for "${debouncedQuery.trim()}"`}
         />
-      ) : !isSearching && rawHistoryList.length === 0 ? (
+      ) : !isSearching && !hasFilters && rawHistoryList.length === 0 ? (
         /* Empty State when no payments exist at all (Step 7H) */
         <EmptyState
           icon="📋"
@@ -399,12 +385,12 @@ export const ParentHistoryPage = () => {
             onClick: () => navigate('/parent/pay'),
           }}
         />
-      ) : !isSearching && filteredHistoryList.length === 0 ? (
+      ) : !isSearching && rawHistoryList.length === 0 ? (
         /* Empty State when filter returns no results for period (Step 7H) */
         <EmptyState
           icon="📅"
-          title="No payments for this period"
-          description="No payments were recorded for the selected month and year"
+          title="No matching payments"
+          description="Try another student or billing period."
         />
       ) : (
         <div className="space-y-5">
@@ -448,7 +434,7 @@ export const ParentHistoryPage = () => {
                                   month: 'short',
                                   year: 'numeric',
                                 })
-                              : 'Paid'}
+                              : '—'}
                           </span>
                           <span>·</span>
                           <PaymentMethodBadge method={payment.paymentMethod} />
@@ -457,19 +443,20 @@ export const ParentHistoryPage = () => {
 
                       <div className="text-right">
                         <p className="text-[18px] md:text-[16px] font-extrabold text-gray-900">
-                          ETB {formatCurrency(payment.amount)}
+                          ETB {formatCurrency(payment.grossAmount ?? payment.amount)}
                         </p>
                         <div className="mt-1 flex justify-end">
-                          <PaymentStatusBadge status={payment.status || 'PAID'} size="sm" />
+                          <PaymentStatusBadge status={payment.status || 'PENDING'} size="sm" />
                         </div>
                       </div>
                     </div>
 
                     {/* Receipt Actions */}
                     <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-[18px] md:text-[16px] text-[#4B4B53] font-mono">
-                        Ref: SP-{payment.year}-{String(payment.id).padStart(6, '0')}
+                      <span className="text-[18px] md:text-[16px] text-[#4B4B53] font-mono min-w-0 max-w-full break-all">
+                        Ref: {payment.txRef || payment.id}
                       </span>
+                      {payment.status === 'PAID' ? (
                       <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
@@ -507,6 +494,12 @@ export const ParentHistoryPage = () => {
                           PDF
                         </Button>
                       </div>
+                      ) : payment.txRef && (
+                        <Button variant="secondary" size="sm" onClick={() =>
+                          navigate('/parent/payment/result?txRef=' + encodeURIComponent(payment.txRef!))}>
+                          {language === 'am' ? 'ክፍያውን ያረጋግጡ' : 'Check payment'}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

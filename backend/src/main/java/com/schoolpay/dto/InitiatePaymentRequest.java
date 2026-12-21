@@ -32,5 +32,11 @@ public class InitiatePaymentRequest {
 
     private BigDecimal amount;
 
+    @NotNull(message = "Review the payment quote first")
+    private BigDecimal expectedPrincipalAmount;
+
+    @NotNull(message = "Review the payment quote first")
+    private BigDecimal expectedGrossAmount;
+
     private String paymentMethod; // "CHAPA", "TELEBIRR", or "CBE"
 }

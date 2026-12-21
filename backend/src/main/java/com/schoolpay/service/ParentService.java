@@ -410,7 +410,8 @@ public class ParentService {
     public PagedResponse<PaymentResponse> getPaymentHistory(
             Long parentId,
             int page,
-            int size) {
+            int size,
+            Long studentId, Integer month, Integer year, boolean includePending) {
 
         Parent parent = parentRepository
             .findById(parentId)
@@ -430,7 +431,7 @@ public class ParentService {
 
         Page<Payment> paymentPage = paymentRepository
             .findParentPaymentHistory(
-                studentIds, pageable);
+                studentIds, studentId, month, year, includePending, pageable);
 
         Page<PaymentResponse> responsePage = 
             paymentPage.map(this::toPaymentResponse);

@@ -4,8 +4,8 @@ import {
   auditTypography,
   auditContrast,
   auditNoHorizontalProgressBars,
-  auditHeroCheckoutCard,
-  auditRoiCalculatorCard,
+  checkClassExample,
+  checkSubscriptionEstimate,
   auditDiscountsReadability,
   auditRegistrationAndPlansSeparation,
 } from '../lib/auditors.mjs';
@@ -62,16 +62,12 @@ export const tier4Tests = [
     id: 'T4-01',
     tier: 4,
     feature: 'F5,F7,F8,F9',
-    name: 'E2E Journey 1: Landing Hero Checkout -> ROI Orange Card -> /plans -> /register submission -> REG-777',
+    name: 'E2E Journey 1: Class collections -> subscription estimate -> /plans -> /register submission -> REG-777',
     run: async (ctx) => {
       await openAs(ctx, 'ANON', '/', 1280, 800);
-      const hero = await auditHeroCheckoutCard(ctx.browser);
-      ctx.assert(hero.found && hero.hasStudentName && hero.hasAmount && hero.prohibitedFound.length === 0, `Hero checkout card failed: ${JSON.stringify(hero)}`);
-
-      const roi = await auditRoiCalculatorCard(ctx.browser);
-      ctx.assert(roi.found && roi.isOrangeVariation && !roi.isBlackOrDarkNeutral && roi.contrast.violationsCount === 0, `ROI card failed: ${JSON.stringify(roi)}`);
-
+      await checkClassExample(ctx);
       await ctx.browser.goto('/plans');
+      await checkSubscriptionEstimate(ctx, 650);
       const plansInfo = await auditRegistrationAndPlansSeparation(ctx.browser);
       ctx.assert(plansInfo.priceMatches.length > 0 && plansInfo.hasPaymentBreakdown, '/plans missing pricing/method breakdown');
 
@@ -134,7 +130,7 @@ export const tier4Tests = [
       const discPay = await auditDiscountsReadability(ctx.browser, 20, 20);
       ctx.assert(discPay.foundCount > 0 && discPay.violations.length === 0, `Parent pay discount readability failed: ${JSON.stringify(discPay)}`);
 
-      await ctx.browser.clickByText('button', 'Pay\\s+ETB|Proceed|Pay\\s+Now|Pay');
+      await ctx.browser.clickByText('button', '^Pay with Chapa');
       await sleep(350);
       const hasConfirm = await ctx.browser.evaluate(() =>
         Array.from(document.querySelectorAll('button')).some((b) => /confirm.*payment|simulate.*success/i.test(b.textContent || ''))
@@ -143,6 +139,7 @@ export const tier4Tests = [
         await ctx.browser.clickByText('button', 'confirm.*payment|simulate.*success');
       }
       await ctx.browser.waitFor(() => /\/parent\/payment\/result/.test(window.location.pathname), [], 8000);
+      await ctx.browser.waitFor(() => /Payment Successful/i.test(document.body.innerText), [], 8000);
       const resultDisc = await auditDiscountsReadability(ctx.browser, 20, 20);
       ctx.assert(resultDisc.foundCount > 0 && resultDisc.violations.length === 0, `Result discount readability failed: ${JSON.stringify(resultDisc)}`);
     },
@@ -167,7 +164,7 @@ export const tier4Tests = [
     id: 'T4-04',
     tier: 4,
     feature: 'F6,F10,F12',
-    name: 'E2E Journey 4: School Admin Dashboard -> Students -> Payments Cash Preview -> Analytics',
+    name: 'E2E Journey 4: School Admin Dashboard -> Students -> Daily collections -> Analytics',
     run: async (ctx) => {
       await openAs(ctx, 'SCHOOL_ADMIN', '/admin/dashboard', 1280, 800);
       const barsDash = await auditNoHorizontalProgressBars(ctx.browser);
@@ -176,6 +173,11 @@ export const tier4Tests = [
       await ctx.browser.goto('/admin/students');
       const hasStudent = await ctx.browser.evaluate(() => /Abebe Kebede/.test(document.body.innerText));
       ctx.assert(hasStudent, 'Student missing on /admin/students');
+
+      await ctx.browser.goto('/admin/reports');
+      await ctx.browser.waitFor(() => document.body.innerText.includes('ETB 2,855.00'));
+      await ctx.browser.setInputValue('input[inputmode="decimal"]', '599.99');
+      await ctx.browser.waitFor(() => document.body.innerText.includes('Short by ETB 0.01'));
 
       await ctx.browser.goto('/admin/analytics');
       const barsAnalytics = await auditNoHorizontalProgressBars(ctx.browser);

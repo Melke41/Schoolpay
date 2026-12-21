@@ -339,6 +339,7 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                 "/api/admin/payments/student/{studentId}",
                 "/api/admin/payments/summary",
                 "/api/admin/payments/{paymentId}/receipt",
+                "/api/admin/reports/daily-collections",
                 "/api/admin/reports/monthly",
                 "/api/admin/reports/annual",
                 "/api/admin/reports/student/{studentId}",

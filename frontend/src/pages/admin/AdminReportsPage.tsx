@@ -1,3 +1,4 @@
+import { DailyCollections } from '../../components/admin/DailyCollections';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getActiveStudents } from '../../api/students';
@@ -71,6 +72,7 @@ export const AdminReportsPage = () => {
       </div>
 
 
+      <DailyCollections />
       {/* SECTION 1: ANNUAL REPORTS */}
       <div className="bg-white rounded-2xl border border-[#E1E7EC] shadow-xs overflow-hidden">
         <div className="bg-gradient-to-r from-[#46319B] to-[#2A1B66] px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
