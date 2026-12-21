@@ -4,6 +4,7 @@ import {
   getPaymentSettings,
   updatePaymentSettings,
   getSchoolFeeSettings,
+  chooseFeePayer,
   exportFeeStatement,
   type PaymentSettingsDto,
 } from '../../api/payment-settings';
@@ -56,7 +57,13 @@ export const AdminPaymentSettingsPage: React.FC = () => {
     },
   });
 
-  const { data: feeSettingsData, isLoading: isFeeSettingsLoading } = useQuery({
+  const payerMutation = useMutation({
+    mutationFn: ({mode, version}: {mode: 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL'; version: number}) => chooseFeePayer(mode,version),
+    onSuccess: () => showSuccess('Fee payer updated for new quotes.'),
+    onError: (error: unknown) => showError(getErrorMessage(error)),
+    onSettled: () => queryClient.invalidateQueries({queryKey:['admin','school-fee-settings']}),
+  });
+  const { data: feeSettingsData, isLoading: isFeeSettingsLoading, isError: feeSettingsError } = useQuery({
     queryKey: ['admin', 'school-fee-settings'],
     queryFn: async () => {
       const res = await getSchoolFeeSettings();
@@ -771,41 +778,49 @@ export const AdminPaymentSettingsPage: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-semibold text-[#15151B]">Platform Transaction Fee Policy</h2>
                   <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
-                    Configured by Super Admin for digital payments.
+                    The approved rate applies to digital payments only. Existing receipts stay unchanged.
                   </p>
                 </div>
-                {feeSettingsData?.platformFeeMode && (
+                {feeSettingsData?.feeMode && (
                   <span className={`px-3 py-1 text-[18px] md:text-[16px] font-bold rounded-full ${
-                    feeSettingsData.platformFeeMode === 'ADDED_TO_PARENT'
+                    feeSettingsData.feeMode === 'ADDED_TO_PARENT'
                       ? 'bg-[#F3F2F9] text-[#46319B]'
-                      : feeSettingsData.platformFeeMode === 'DEDUCTED_FROM_SCHOOL'
+                      : feeSettingsData.feeMode === 'DEDUCTED_FROM_SCHOOL'
                       ? 'bg-[#FFF0EB] text-[#9A3412]'
                       : 'bg-white text-[#15151B]'
                   }`}>
-                    {feeSettingsData.platformFeeMode === 'ADDED_TO_PARENT'
+                    {feeSettingsData.feeMode === 'ADDED_TO_PARENT'
                       ? 'Parent Pays Fee'
-                      : feeSettingsData.platformFeeMode === 'DEDUCTED_FROM_SCHOOL'
+                      : feeSettingsData.feeMode === 'DEDUCTED_FROM_SCHOOL'
                       ? 'School Absorbs Fee'
                       : 'No Fee'}
                   </span>
                 )}
               </div>
 
-              {isFeeSettingsLoading ? (
+              {feeSettingsData?.payerChoiceAllowed && feeSettingsData.policyVersion != null && (
+                <Button type="button" variant="secondary" disabled={payerMutation.isPending} onClick={()=>{
+                  const mode = feeSettingsData.feeMode === 'ADDED_TO_PARENT' ? 'DEDUCTED_FROM_SCHOOL' : 'ADDED_TO_PARENT';
+                  if (feeSettingsData.policyVersion == null) return;
+                  if (window.confirm(mode === 'ADDED_TO_PARENT' ? 'Add this fee to new family payments?' : 'Have the school cover this fee on new payments?'))
+                    payerMutation.mutate({mode, version:feeSettingsData.policyVersion});
+                }}>{feeSettingsData.feeMode === 'ADDED_TO_PARENT' ? 'Have school absorb fee' : 'Pass fee to families'}</Button>
+              )}
+              {feeSettingsError ? <p role="alert">Fee policy unavailable. Refresh to retry.</p> : isFeeSettingsLoading ? (
                 <Skeleton variant="line" height="h-6" />
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-white rounded-lg border border-gray-200 text-[18px] md:text-[16px]">
                   <div>
                     <span className="text-[#4B4B53] block text-[18px] md:text-[16px] uppercase font-bold">Fee Rate</span>
                     <span className="font-semibold text-gray-900">
-                      {feeSettingsData?.feePercent || 0}% + ETB {feeSettingsData?.feeFlatAmount || '0.00'}
+                      {feeSettingsData?.feePercent || 0}% + ETB {feeSettingsData?.feeFlat || '0.00'}
                     </span>
                   </div>
                   <div>
                     <span className="text-[#4B4B53] block text-[18px] md:text-[16px] uppercase font-bold">Min / Max Cap</span>
                     <span className="font-semibold text-gray-900">
-                      {feeSettingsData?.feeMinAmount ? `Min: ETB ${feeSettingsData.feeMinAmount}` : 'No min'} ·{' '}
-                      {feeSettingsData?.feeMaxAmount ? `Max: ETB ${feeSettingsData.feeMaxAmount}` : 'No cap'}
+                      {feeSettingsData?.minFee ? `Min: ETB ${feeSettingsData.minFee}` : 'No min'} ·{' '}
+                      {feeSettingsData?.maxFee != null ? `Max: ETB ${feeSettingsData.maxFee}` : 'No cap'}
                     </span>
                   </div>
                   <div className="flex items-center justify-end">

@@ -454,9 +454,9 @@ export const AdminDashboardPage = () => {
                 size="md"
                 dot
               >
-                {subscription.status}
+                {subscription.status === 'NOT_ISSUED' ? 'No invoice issued' : subscription.status}
               </Badge>
-              {subscription.status !== 'PAID' && (
+              {subscription.id && ['UNPAID','OVERDUE'].includes(subscription.status) && (
                 <Button
                   variant="orange"
                   size="sm"

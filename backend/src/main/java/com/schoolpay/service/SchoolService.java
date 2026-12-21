@@ -89,7 +89,8 @@ public class SchoolService {
                 .logoUrl(request.getLogoUrl())
                 .calendarType(request.getCalendarType() != null ? request.getCalendarType() : CalendarType.ETHIOPIAN)
                 .subscriptionStatus("TRIAL")
-                .subscriptionEndDate(LocalDate.now().plusDays(30))
+                .trialThrough(com.schoolpay.fee.DueDateCalculator.getTodayInAddis().plusDays(29))
+                .subscriptionEndDate(com.schoolpay.fee.DueDateCalculator.getTodayInAddis().plusDays(29))
                 .settlementMethod(request.getSettlementMethod() != null ? request.getSettlementMethod() : "VIA_SCHOOLPAY")
                 .merchantAccountRef(request.getMerchantAccountRef())
                 .build();

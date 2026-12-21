@@ -387,10 +387,10 @@ export const AdminProfilePage: React.FC = () => {
                       {currentSub.status === 'PAID' && (
                         <Badge variant="success">✓ Active</Badge>
                       )}
-                      {currentSub.status === 'UNPAID' && profile.subscriptionStatus === 'TRIAL' && (
+                      {currentSub.status === 'TRIAL' && (
                         <Badge variant="info">TRIAL</Badge>
                       )}
-                      {currentSub.status === 'UNPAID' && profile.subscriptionStatus !== 'TRIAL' && (
+                      {currentSub.status === 'UNPAID' && (
                         <Badge variant="warning">UNPAID</Badge>
                       )}
                       {currentSub.status === 'OVERDUE' && (
@@ -407,7 +407,7 @@ export const AdminProfilePage: React.FC = () => {
                       <div className="text-[18px] md:text-[16px] space-y-1.5 text-[#4B4B53]">
                         {currentSub.dueDate && (
                           <div className="flex justify-between">
-                            <span>Valid until:</span>
+                            <span>Payment due:</span>
                             <span className="font-semibold text-[#15151B]">
                               {formatDate(currentSub.dueDate)}
                             </span>
@@ -422,7 +422,7 @@ export const AdminProfilePage: React.FC = () => {
                         <div className="flex justify-between items-center pt-1 border-t border-[#46319B]/15">
                           <span>Status:</span>
                           <span className={`font-semibold ${currentSub.status === 'PAID' ? 'text-[#46319B]' : 'text-[#9A3412]'}`}>
-                            {currentSub.status === 'PAID' ? 'PAID ✓' : currentSub.status}
+                            {currentSub.status === 'PAID' ? 'PAID ✓' : currentSub.status === 'NOT_ISSUED' ? 'No invoice issued' : currentSub.status}
                           </span>
                         </div>
                       </div>

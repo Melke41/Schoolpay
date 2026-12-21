@@ -39,6 +39,12 @@ public class School extends BaseEntity {
     @Column(name = "subscription_end_date")
     private LocalDate subscriptionEndDate;
 
+    @Column(name = "trial_through")
+    private LocalDate trialThrough;
+
+    @Column(name = "fixed_monthly_rate", precision = 14, scale = 2)
+    private java.math.BigDecimal fixedMonthlyRate;
+
     @Column(name = "tagline")
     private String tagline;
 

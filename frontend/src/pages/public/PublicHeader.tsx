@@ -25,10 +25,12 @@ export function PublicHeader() {
         </button>
         <button type="button" id="menu-trigger" aria-label={am ? 'ምናሌ' : 'Toggle menu'}
           aria-expanded={open} aria-controls="public-menu" onClick={() => setOpen(!open)}
-          className="md:hidden rounded-xl h-11 w-11 border border-slate-200 text-xl">
+          className="lg:hidden rounded-xl h-11 w-11 border border-slate-200 text-xl">
           {open ? '×' : '☰'}
         </button>
-        <nav id="public-menu" className={`${open ? 'flex' : 'hidden'} md:flex items-stretch md:items-center gap-1 basis-full md:basis-auto flex-col md:flex-row font-semibold`}>
+        <nav id="public-menu" className={`${open ? 'flex' : 'hidden'} lg:flex items-stretch lg:items-center gap-1 basis-full lg:basis-auto flex-col lg:flex-row font-semibold`}>
+          <a className="px-3 py-3 hover:underline" href="/#demo" onClick={()=>setOpen(false)}>{am ? "ማሳያ" : "Demo school"}</a>
+          <Link className="px-3 py-3 hover:underline" to="/trust">{am ? "ደህንነት" : "Trust"}</Link>
           <Link className="px-4 py-3 hover:underline" to="/plans">{am ? 'ዋጋ' : 'Pricing'}</Link>
           <Link className="px-4 py-3 hover:underline" to="/register">{am ? 'ትምህርት ቤት ይመዝግቡ' : 'Register school'}</Link>
           <Link className="rounded-xl px-4 py-3 bg-[#30236C] text-white" to={user ? dashboard : '/login?tab=admin'}>

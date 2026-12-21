@@ -386,7 +386,7 @@ public class AdminController {
     @GetMapping("/subscription/current")
     public ResponseEntity<ApiResponse<SubscriptionResponse>> getCurrentSubscription() {
         Long schoolId = securityUtil.getCurrentSchoolId();
-        LocalDate now = LocalDate.now();
+        LocalDate now = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
         SubscriptionResponse sub = subscriptionService.getCurrentSubscription(
                 schoolId, now.getMonthValue(), now.getYear());
         return ResponseEntity.ok(ApiResponse.success(
@@ -687,7 +687,14 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(charge, "Late fee waived successfully"));
     }
 
-    // ── Platform Fee Settings (Read-Only for School Admin) ────────────────────────
+    @PutMapping("/fee-settings/payer")
+    public ResponseEntity<ApiResponse<com.schoolpay.dto.SchoolFeeSettingsDto>> choosePayer(
+            @Valid @RequestBody com.schoolpay.dto.FeePayerRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(platformFeeLedgerService.choosePayer(
+                securityUtil.getCurrentSchoolId(), securityUtil.getCurrentAdminId(),
+                securityUtil.getCurrentPhone(), request), "Fee payer updated"));
+    }
+
 
     @GetMapping("/fee-settings")
     public ResponseEntity<ApiResponse<com.schoolpay.dto.SchoolFeeSettingsDto>> getSchoolFeeSettings() {

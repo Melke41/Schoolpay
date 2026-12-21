@@ -37,7 +37,6 @@ public class SchoolRegistrationService {
     private final AdminRepository adminRepository;
     private final NotificationService notificationService;
     private final NotificationCenterService notificationCenterService;
-    private final SubscriptionService subscriptionService;
     private final AuditLogService auditLogService;
     private final InputSanitizer inputSanitizer;
     private final PasswordEncoder passwordEncoder;
@@ -167,9 +166,8 @@ public class SchoolRegistrationService {
             int trialDays = (request.getTrialDays() != null && request.getTrialDays() > 0)
                     ? request.getTrialDays()
                     : 30;
-            BigDecimal subscriptionAmount = (request.getSubscriptionAmount() != null && request.getSubscriptionAmount().compareTo(BigDecimal.ZERO) > 0)
-                    ? request.getSubscriptionAmount()
-                    : BigDecimal.valueOf(1500);
+            BigDecimal subscriptionAmount = request.getSubscriptionAmount();
+            LocalDate trialEnd = com.schoolpay.fee.DueDateCalculator.getTodayInAddis().plusDays(trialDays - 1L);
 
             // 1. Create new School entity
             School school = School.builder()
@@ -179,7 +177,9 @@ public class SchoolRegistrationService {
                     .city(reg.getCity())
                     .region(reg.getRegion())
                     .subscriptionStatus("TRIAL")
-                    .subscriptionEndDate(LocalDate.now().plusDays(trialDays))
+                    .trialThrough(trialEnd)
+                    .fixedMonthlyRate(subscriptionAmount)
+                    .subscriptionEndDate(trialEnd)
                     .build();
             school = schoolRepository.save(school);
 
@@ -201,19 +201,6 @@ public class SchoolRegistrationService {
             reg.setApprovedByPhone(reviewerPhone);
             reg.setCreatedSchoolId(school.getId());
             reg = schoolRegistrationRepository.save(reg);
-
-            // 4. Generate subscription for current month
-            try {
-                LocalDate today = LocalDate.now();
-                subscriptionService.createMonthlySubscription(
-                        school.getId(),
-                        today.getMonthValue(),
-                        today.getYear(),
-                        subscriptionAmount
-                );
-            } catch (Exception e) {
-                log.warn("Notice: could not auto-generate first month subscription: {}", e.getMessage());
-            }
 
             // 5. Send approval notification to contact person (Email + SMS based on channel)
             boolean emailSent = false;

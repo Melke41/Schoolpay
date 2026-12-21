@@ -52,7 +52,7 @@
 
 ### Payments (Chapa Temporary Gateway)
 - [x] `ChapaGatewayAdapter` (`POST /v1/transaction/initialize`, `GET /v1/transaction/verify/{tx_ref}`, HMAC-SHA256 `x-chapa-signature` / `Chapa-Signature`)
-- [x] Parent bears commission (`ADDED_TO_PARENT`, `2.50%` default configurable via `CHAPA_DEFAULT_FEE_PERCENT`)
+- [ ] Verify school fee policy, payer permission and any legacy environment overrides. The default Chapa surcharge is zero.
 - [x] Single platform Chapa merchant account (no `subaccounts` split)
 - [x] Telebirr/CBE direct initiation disabled by default (`TELEBIRR_ENABLED=false`, `CBE_ENABLED=false`, code preserved)
 - [x] Backend unit & integration tests (`ChapaGatewayAdapterTest`, `ChapaPaymentFlowIT`)

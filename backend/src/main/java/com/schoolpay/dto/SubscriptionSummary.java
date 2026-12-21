@@ -17,6 +17,7 @@ public class SubscriptionSummary {
     private Integer trialSchools;       // TRIAL status
     private Integer inactiveSchools;    // INACTIVE status
     private Integer paidThisMonth;
+    private BigDecimal unpaidAmountThisMonth;
     private Integer unpaidThisMonth;
     private Integer overdueCount;
     private BigDecimal totalRevenueThisMonth;

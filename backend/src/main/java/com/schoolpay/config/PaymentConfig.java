@@ -87,8 +87,8 @@ public class PaymentConfig {
     private int chapaReconcileMinAgeMinutes = 15;
 
     // Configurable default Chapa convenience fee (ADDED_TO_PARENT: parent pays fee on top of tuition)
-    @Value("${payment.chapa.default-fee-percent:2.50}")
-    private BigDecimal chapaDefaultFeePercent = new BigDecimal("2.50");
+    @Value("${payment.chapa.default-fee-percent:0.00}")
+    private BigDecimal chapaDefaultFeePercent = new BigDecimal("0.00");
 
     @Value("${payment.chapa.default-fee-flat:0.00}")
     private BigDecimal chapaDefaultFeeFlat = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);

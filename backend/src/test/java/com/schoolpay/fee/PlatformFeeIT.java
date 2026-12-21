@@ -198,6 +198,11 @@ public class PlatformFeeIT extends AbstractPostgresIT {
         PaymentAmountQuote quote = paymentAmountResolver.resolveQuote(
                 charge, new BigDecimal("1000.00"), school.getId(), "CBE", LocalDate.now());
 
+        var chapa = paymentAmountResolver.resolveQuote(charge, new BigDecimal("1000.00"), school.getId(), "CHAPA", LocalDate.now());
+        assertEquals("DEDUCTED_FROM_SCHOOL", chapa.getFeeModeSnapshot());
+        assertEquals(new BigDecimal("1000.00"), chapa.getGrossAmount());
+        assertEquals(new BigDecimal("15.00"), chapa.getPlatformFeeAmount());
+
         // 1.5% of 1000 = 15 ETB fee. Parent pays 1000. Gross = 1000.
         assertEquals(0, new BigDecimal("1000.00").compareTo(quote.getPrincipalAmount()));
         assertEquals(0, new BigDecimal("15.00").compareTo(quote.getPlatformFeeAmount()));

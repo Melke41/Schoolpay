@@ -24,7 +24,6 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class PaymentAmountResolver {
 
-    private static final BigDecimal DEFAULT_CHAPA_FEE_PERCENT = new BigDecimal("2.50");
 
     private final SchoolPaymentSettingsRepository schoolPaymentSettingsRepository;
     private final SchoolFeeSettingsRepository schoolFeeSettingsRepository;
@@ -151,40 +150,16 @@ public class PaymentAmountResolver {
         BigDecimal effectiveFeePercent = BigDecimal.ZERO;
         BigDecimal effectiveFeeFlat = BigDecimal.ZERO;
 
-        if ("CHAPA".equalsIgnoreCase(paymentMethod)) {
-            // Stakeholder Decision (a): Parent bears Chapa commission (ADDED_TO_PARENT) so school receives 100% tuition.
-            boolean hasSchoolParentPassThrough = feeSettings != null
-                    && feeSettings.getPlatformFeeMode() == PlatformFeeMode.ADDED_TO_PARENT
-                    && ((feeSettings.getFeePercent() != null && feeSettings.getFeePercent().compareTo(BigDecimal.ZERO) > 0)
-                        || (feeSettings.getFeeFlatAmount() != null && feeSettings.getFeeFlatAmount().compareTo(BigDecimal.ZERO) > 0));
-
-            BigDecimal minFee;
-            BigDecimal maxFee;
-            if (hasSchoolParentPassThrough) {
-                effectiveFeePercent = feeSettings.getFeePercent() != null ? feeSettings.getFeePercent() : BigDecimal.ZERO;
-                effectiveFeeFlat = feeSettings.getFeeFlatAmount() != null ? feeSettings.getFeeFlatAmount() : BigDecimal.ZERO;
-                minFee = feeSettings.getFeeMinAmount();
-                maxFee = feeSettings.getFeeMaxAmount();
-            } else {
-                effectiveFeePercent = (paymentConfig != null && paymentConfig.getChapaDefaultFeePercent() != null)
-                        ? paymentConfig.getChapaDefaultFeePercent()
-                        : DEFAULT_CHAPA_FEE_PERCENT;
-                effectiveFeeFlat = (paymentConfig != null && paymentConfig.getChapaDefaultFeeFlat() != null)
-                        ? paymentConfig.getChapaDefaultFeeFlat()
-                        : BigDecimal.ZERO;
-                minFee = paymentConfig != null ? paymentConfig.getChapaDefaultFeeMin() : BigDecimal.ZERO;
-                maxFee = paymentConfig != null ? paymentConfig.getChapaDefaultFeeMax() : null;
-            }
-
-            feeResult = PlatformFeeCalculator.calculate(
-                    principalAmount,
-                    PlatformFeeMode.ADDED_TO_PARENT,
-                    effectiveFeePercent,
-                    effectiveFeeFlat,
-                    minFee,
-                    maxFee,
-                    paymentMethod
-            );
+        // Explicit school terms take precedence, including NONE and school-paid fees.
+        if ("CHAPA".equalsIgnoreCase(paymentMethod) && feeSettings == null && paymentConfig != null) {
+            effectiveFeePercent = paymentConfig.getChapaDefaultFeePercent();
+            effectiveFeeFlat = paymentConfig.getChapaDefaultFeeFlat();
+            var mode = (effectiveFeePercent != null && effectiveFeePercent.signum() > 0)
+                    || (effectiveFeeFlat != null && effectiveFeeFlat.signum() > 0)
+                    ? PlatformFeeMode.ADDED_TO_PARENT : PlatformFeeMode.NONE;
+            feeResult = PlatformFeeCalculator.calculate(principalAmount, mode, effectiveFeePercent,
+                    effectiveFeeFlat, paymentConfig.getChapaDefaultFeeMin(),
+                    paymentConfig.getChapaDefaultFeeMax(), paymentMethod);
         } else if (feeSettings != null) {
             effectiveFeePercent = feeSettings.getFeePercent() != null ? feeSettings.getFeePercent() : BigDecimal.ZERO;
             effectiveFeeFlat = feeSettings.getFeeFlatAmount() != null ? feeSettings.getFeeFlatAmount() : BigDecimal.ZERO;

@@ -71,6 +71,9 @@ public class SubscriptionPaymentService {
             throw new TenantAccessException("Unauthorized access to subscription");
         }
 
+        if (EnrollmentPricing.free(subscription.getSchool(), com.schoolpay.fee.DueDateCalculator.getTodayInAddis())) {
+            throw new IllegalArgumentException("Trial active. No payment required.");
+        }
         if ("PAID".equalsIgnoreCase(subscription.getStatus())) {
             throw new RuntimeException("This subscription is already paid");
         }

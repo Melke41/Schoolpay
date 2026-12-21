@@ -38,6 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @AutoConfigureMockMvc
+@org.springframework.test.context.TestPropertySource(properties = "payment.chapa.default-fee-percent=2.50")
 public class ChapaPaymentFlowIT extends AbstractPostgresIT {
 
     private static final String TEST_WEBHOOK_SECRET = "chapa_it_webhook_secret_key";

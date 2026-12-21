@@ -18,6 +18,9 @@ public class SubscriptionResponse {
     private Long schoolId;
     private String schoolName;
     private BigDecimal amount;
+    private Long activeStudents;
+    private BigDecimal monthlyRate;
+    private LocalDate serviceFrom;
     private String status; // PAID, UNPAID, OVERDUE
     private Integer billingMonth;
     private Integer billingYear;

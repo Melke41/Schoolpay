@@ -359,7 +359,7 @@ export async function checkClassExample(ctx) {
 export async function checkSubscriptionEstimate(ctx, enrollment) {
   await ctx.browser.setInputValue('#enrollment', enrollment);
   const value = await ctx.browser.evaluate(() => document.querySelector('output').innerText);
-  ctx.assert(value.includes('ETB ' + (1500 / enrollment).toFixed(2)), 'Incorrect cost per pupil: ' + value);
+  ctx.assert(value.includes('ETB ' + ((1500 + 5 * Math.max(0, enrollment - 250)) / enrollment).toFixed(2)), 'Incorrect cost per pupil: ' + value);
   const contrast = await auditContrast(ctx.browser, 4.5);
   ctx.assert(!contrast.violationsCount, JSON.stringify(contrast.violations.slice(0, 3)));
 }

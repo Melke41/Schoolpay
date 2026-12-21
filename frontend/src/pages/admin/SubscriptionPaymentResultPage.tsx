@@ -16,7 +16,7 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
     enabled: !!txRef,
     refetchInterval: (query) => {
       const currentStatus = String(query.state.data?.data?.data?.status || '').toUpperCase();
-      return currentStatus === 'PENDING' || currentStatus === 'UNPAID' ? 2500 : false;
+      return query.state.dataUpdateCount < 12 && ['PENDING','UNPAID'].includes(currentStatus) ? 2500 : false;
     },
   });
 
@@ -172,7 +172,7 @@ export const SubscriptionPaymentResultPage: React.FC = () => {
           <div className="flex justify-between">
             <span className="text-[#4B4B53]">Amount Paid:</span>
             <span className="font-extrabold text-[#46319B]">
-              ETB {formatCurrency(subscription?.amount || 1500)}
+              {subscription?.amount != null ? 'ETB ' + formatCurrency(subscription.amount) : '—'}
             </span>
           </div>
 

@@ -18,7 +18,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -137,18 +136,14 @@ public class ScheduledTasks {
         log.info("Updated {} subscriptions to OVERDUE", updated);
     }
 
-    // Run on 1st of every month at 8:00 AM Ethiopia time (UTC+3 -> 5:00 AM UTC)
-    @Scheduled(cron = "0 0 5 1 * *", zone = "UTC")
+    // Issue missing invoices daily after trials at 8:00 AM Ethiopia time (UTC+3 -> 5:00 AM UTC)
+    @Scheduled(cron = "0 0 5 * * *", zone = "UTC")
     @Transactional
     public void generateMonthlySubscriptions() {
         if (!acquireXactLockOrSkip(AdvisoryLockService.MONTHLY_SUBS_LOCK_ID, "generateMonthlySubscriptions")) return;
-        LocalDate now = LocalDate.now();
-        log.info("Generating subscriptions for {}/{}", now.getMonthValue(), now.getYear());
+        LocalDate now = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
         int generated = subscriptionService.generateMonthlySubscriptionsForAllSchools(
-                now.getMonthValue(),
-                now.getYear(),
-                new BigDecimal("1500.00") // default ETB 1500/month
-        );
+                now.getMonthValue(), now.getYear());
         log.info("Generated {} subscription records", generated);
     }
 

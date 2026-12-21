@@ -193,6 +193,8 @@ school_fee_settings | fee_min_amount | numeric | YES | null
 school_fee_settings | fee_max_amount | numeric | YES | null
 school_fee_settings | updated_by_admin_id | bigint | YES | null
 school_fee_settings | updated_at | timestamp without time zone | NO | now()
+school_fee_settings | payer_choice_allowed | boolean | NO | false
+school_fee_settings | policy_version | bigint | NO | 0
 school_payment_settings | id | bigint | NO | nextval('school_payment_settings_id_seq'::regclass)
 school_payment_settings | school_id | bigint | NO | null
 school_payment_settings | allow_partial_payments | boolean | NO | false
@@ -255,6 +257,8 @@ schools | updated_at | timestamp without time zone | NO | null
 schools | settlement_method | character varying | YES | 'VIA_SCHOOLPAY'::character varying
 schools | merchant_account_ref | character varying | YES | null
 schools | calendar_type | character varying | NO | 'ETHIOPIAN'::character varying
+schools | trial_through | date | YES | null
+schools | fixed_monthly_rate | numeric | YES | null
 student_charges | id | bigint | NO | nextval('student_charges_id_seq'::regclass)
 student_charges | school_id | bigint | NO | null
 student_charges | student_id | bigint | NO | null
@@ -312,6 +316,9 @@ subscriptions | notes | character varying | YES | null
 subscriptions | subscription_tx_ref | character varying | YES | null
 subscriptions | created_at | timestamp without time zone | NO | null
 subscriptions | updated_at | timestamp without time zone | NO | null
+subscriptions | active_students | bigint | YES | null
+subscriptions | monthly_rate | numeric | YES | null
+subscriptions | service_from | date | YES | null
 webhook_events | id | bigint | NO | null
 webhook_events | gateway | character varying | NO | null
 webhook_events | event_id | character varying | YES | null
@@ -351,6 +358,8 @@ parents | parents_phone_key | u | UNIQUE (phone)
 parents | parents_pkey | p | PRIMARY KEY (id)
 payment_review_queue | payment_review_queue_payment_id_fkey | f | FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE SET NULL
 payment_review_queue | payment_review_queue_pkey | p | PRIMARY KEY (id)
+payment_status_history | payment_status_history_payment_id_fkey | f | FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE CASCADE
+payment_status_history | payment_status_history_pkey | p | PRIMARY KEY (id)
 payments | chk_payments_amount_positive | c | CHECK ((amount > (0)::numeric))
 payments | chk_payments_early_discount_amount | c | CHECK ((early_discount_amount >= (0)::numeric))
 payments | chk_payments_gross_amount | c | CHECK ((gross_amount >= (0)::numeric))
@@ -363,8 +372,6 @@ payments | payments_recorded_by_fkey | f | FOREIGN KEY (recorded_by) REFERENCES 
 payments | payments_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
 payments | payments_student_id_fkey | f | FOREIGN KEY (student_id) REFERENCES students(id)
 payments | payments_tx_ref_key | u | UNIQUE (tx_ref)
-payment_status_history | payment_status_history_payment_id_fkey | f | FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE CASCADE
-payment_status_history | payment_status_history_pkey | p | PRIMARY KEY (id)
 platform_fee_ledger | chk_platform_fee_ledger_amount | c | CHECK ((fee_amount >= (0)::numeric))
 platform_fee_ledger | chk_platform_fee_ledger_mode | c | CHECK (((mode)::text = ANY ((ARRAY['NONE'::character varying, 'ADDED_TO_PARENT'::character varying, 'DEDUCTED_FROM_SCHOOL'::character varying])::text[])))
 platform_fee_ledger | chk_platform_fee_ledger_status | c | CHECK (((status)::text = ANY ((ARRAY['ACCRUED'::character varying, 'VOIDED'::character varying])::text[])))
@@ -417,6 +424,7 @@ school_payment_settings | school_payment_settings_school_id_fkey | f | FOREIGN K
 school_payment_settings | school_payment_settings_school_id_key | u | UNIQUE (school_id)
 school_registrations | school_registrations_pkey | p | PRIMARY KEY (id)
 schools | chk_schools_calendar_type | c | CHECK (((calendar_type)::text = ANY ((ARRAY['ETHIOPIAN'::character varying, 'GREGORIAN'::character varying])::text[])))
+schools | schools_fixed_monthly_rate_check | c | CHECK ((fixed_monthly_rate > (0)::numeric))
 schools | schools_pkey | p | PRIMARY KEY (id)
 student_charges | chk_student_charges_amount_due_math | c | CHECK ((amount_due = ((base_amount - discount_amount) + late_fee_amount)))
 student_charges | chk_student_charges_amount_due_positive | c | CHECK ((amount_due >= (0)::numeric))
@@ -448,6 +456,8 @@ students | students_pkey | p | PRIMARY KEY (id)
 students | students_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
 subscriptions | chk_subscriptions_amount_positive | c | CHECK ((amount >= (0)::numeric))
 subscriptions | chk_subscriptions_month_valid | c | CHECK (((billing_month >= 1) AND (billing_month <= 12)))
+subscriptions | subscriptions_active_students_check | c | CHECK ((active_students >= 0))
+subscriptions | subscriptions_monthly_rate_check | c | CHECK ((monthly_rate > (0)::numeric))
 subscriptions | subscriptions_pkey | p | PRIMARY KEY (id)
 subscriptions | subscriptions_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
 subscriptions | subscriptions_subscription_tx_ref_key | u | UNIQUE (subscription_tx_ref)

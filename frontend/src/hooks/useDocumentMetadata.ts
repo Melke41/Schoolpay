@@ -62,6 +62,10 @@ export const ROUTE_METADATA_MAP: Record<string, RouteDictionary> = {
         'የትምህርት ክፍያዎችን በዘመናዊ መንገድ ለመሰብሰብ እና ለማስተዳደር ትምህርት ቤትዎን በስኩልፔይ ይመዝግቡ።',
     },
   },
+  '/trust': {
+    en: { title: 'Payment safety and privacy — SchoolPay', description: 'Check payment status and learn about demo availability.' },
+    am: { title: 'ደህንነትና ክፍያዎች — ስኩልፔይ', description: 'የክፍያ ሁኔታና የግል መረጃ ጥበቃ።' },
+  },
   '/plans': {
     en: {
       title: 'Payment Plans & Pricing — SchoolPay',

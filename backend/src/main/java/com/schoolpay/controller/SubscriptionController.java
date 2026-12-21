@@ -13,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -55,24 +54,15 @@ public class SubscriptionController {
     @PostMapping("/generate")
     public ResponseEntity<ApiResponse<Integer>> generateSubscriptions(
             @RequestBody(required = false) Map<String, Object> body) {
-        LocalDate now = LocalDate.now();
-        Integer month = now.getMonthValue();
-        Integer year = now.getYear();
-        BigDecimal amount = new BigDecimal("1500.00");
-
-        if (body != null) {
-            if (body.get("month") != null) {
-                month = Integer.parseInt(body.get("month").toString());
-            }
-            if (body.get("year") != null) {
-                year = Integer.parseInt(body.get("year").toString());
-            }
-            if (body.get("amount") != null) {
-                amount = new BigDecimal(body.get("amount").toString());
-            }
+        LocalDate now = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
+        int month = now.getMonthValue();
+        int year = now.getYear();
+        if (body != null && (body.containsKey("amount")
+                || (body.containsKey("month") && !String.valueOf(month).equals(String.valueOf(body.get("month"))))
+                || (body.containsKey("year") && !String.valueOf(year).equals(String.valueOf(body.get("year")))))) {
+            throw new IllegalArgumentException("Use current period and school pricing");
         }
-
-        int count = subscriptionService.generateMonthlySubscriptionsForAllSchools(month, year, amount);
+        int count = subscriptionService.generateMonthlySubscriptionsForAllSchools(month, year);
         return ResponseEntity.ok(ApiResponse.success(count, String.format("Generated %d subscriptions for %d/%d", count, month, year)));
     }
 

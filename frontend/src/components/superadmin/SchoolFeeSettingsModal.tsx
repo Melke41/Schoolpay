@@ -23,13 +23,14 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
 }) => {
   const queryClient = useQueryClient();
 
-  const [platformFeeMode, setPlatformFeeMode] = useState<'NONE' | 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL'>('NONE');
+  const [feeMode, setPlatformFeeMode] = useState<'NONE' | 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL'>('NONE');
   const [feePercent, setFeePercent] = useState<number>(0);
-  const [feeFlatAmount, setFeeFlatAmount] = useState<string>('0.00');
-  const [feeMinAmount, setFeeMinAmount] = useState<string>('');
-  const [feeMaxAmount, setFeeMaxAmount] = useState<string>('');
+  const [feeFlat, setFeeFlatAmount] = useState<string>('0.00');
+  const [minFee, setFeeMinAmount] = useState<string>('');
+  const [maxFee, setFeeMaxAmount] = useState<string>('');
 
-  const { data: settingsData, isLoading } = useQuery({
+  const [allowChoice,setAllowChoice] = useState(false);
+  const { data: settingsData, isLoading, isError } = useQuery({
     queryKey: ['superadmin', 'school-fee-settings', schoolId],
     queryFn: async () => {
       const res = await getSuperAdminSchoolFeeSettings(schoolId);
@@ -40,11 +41,12 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
 
   useEffect(() => {
     if (settingsData) {
-      setPlatformFeeMode(settingsData.platformFeeMode || 'NONE');
+      setAllowChoice(!!settingsData.payerChoiceAllowed);
+      setPlatformFeeMode(settingsData.feeMode || 'NONE');
       setFeePercent(settingsData.feePercent ?? 0);
-      setFeeFlatAmount(settingsData.feeFlatAmount != null ? String(settingsData.feeFlatAmount) : '0.00');
-      setFeeMinAmount(settingsData.feeMinAmount != null ? String(settingsData.feeMinAmount) : '');
-      setFeeMaxAmount(settingsData.feeMaxAmount != null ? String(settingsData.feeMaxAmount) : '');
+      setFeeFlatAmount(settingsData.feeFlat != null ? String(settingsData.feeFlat) : '0.00');
+      setFeeMinAmount(settingsData.minFee != null ? String(settingsData.minFee) : '');
+      setFeeMaxAmount(settingsData.maxFee != null ? String(settingsData.maxFee) : '');
     }
   }, [settingsData]);
 
@@ -65,28 +67,30 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (platformFeeMode !== 'NONE') {
+    if (feeMode !== 'NONE') {
       if (feePercent < 0 || feePercent > 100) {
         showError('Fee percentage must be between 0% and 100%');
         return;
       }
-      const flat = parseFloat(feeFlatAmount) || 0;
+      const flat = parseFloat(feeFlat) || 0;
       if (flat < 0) {
         showError('Flat fee amount cannot be negative');
         return;
       }
-      if (feeMinAmount && feeMaxAmount && parseFloat(feeMinAmount) > parseFloat(feeMaxAmount)) {
+      if (minFee && maxFee && parseFloat(minFee) > parseFloat(maxFee)) {
         showError('Minimum fee cap cannot exceed maximum fee cap');
         return;
       }
     }
 
     const payload: SchoolFeeSettingsDto = {
-      platformFeeMode,
-      feePercent,
-      feeFlatAmount: parseFloat(feeFlatAmount) || 0,
-      feeMinAmount: feeMinAmount ? parseFloat(feeMinAmount) : null,
-      feeMaxAmount: feeMaxAmount ? parseFloat(feeMaxAmount) : null,
+      feeMode,
+      policyVersion: settingsData?.policyVersion,
+      payerChoiceAllowed: feeMode !== 'NONE' && allowChoice,
+      feePercent: feeMode === 'NONE' ? 0 : feePercent,
+      feeFlat: feeMode === 'NONE' ? 0 : parseFloat(feeFlat) || 0,
+      minFee: feeMode !== 'NONE' && minFee ? parseFloat(minFee) : null,
+      maxFee: feeMode !== 'NONE' && maxFee ? parseFloat(maxFee) : null,
     };
 
     updateMutation.mutate(payload);
@@ -99,7 +103,7 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
       title={`⚙️ Platform Fee Policy — ${schoolName}`}
       size="md"
     >
-      {isLoading ? (
+      {isError ? <p role="alert">Unable to load the fee agreement. Reopen to retry.</p> : isLoading ? (
         <div className="space-y-3 py-4">
           <Skeleton variant="card" height="h-16" />
           <Skeleton variant="card" height="h-24" />
@@ -109,7 +113,7 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
           <div className="p-3.5 bg-[#F3F2F9] border border-[#E1E7EC] rounded-xl text-[#15151B] text-[18px] md:text-[16px] leading-relaxed">
             <p className="font-semibold text-[#2A1B66] mb-1">Super Admin Fee Control</p>
             <p className="text-[#4B4B53]">
-              Applies only to digital parent payments (Telebirr, CBE Birr). Cash and subscriptions are excluded.
+              Apply only agreed digital payment terms. Cash and subscriptions are excluded. Actual settlement must be verified with the provider.
             </p>
           </div>
 
@@ -122,14 +126,14 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
               {[
                 { id: 'NONE', label: 'No Fee (0%)', desc: 'No platform fee' },
                 { id: 'ADDED_TO_PARENT', label: 'Parent Pays', desc: 'Added to bill' },
-                { id: 'DEDUCTED_FROM_SCHOOL', label: 'School Absorbs', desc: 'Deducted on payout' },
+                { id: 'DEDUCTED_FROM_SCHOOL', label: 'School Absorbs', desc: 'School bears cost' },
               ].map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setPlatformFeeMode(opt.id as 'NONE' | 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL')}
                   className={`p-3 rounded-xl border text-left transition ${
-                    platformFeeMode === opt.id
+                    feeMode === opt.id
                       ? 'border-[#46319B] bg-[#F3F2F9] font-bold text-[#2A1B66] ring-2 ring-[#46319B]/20'
                       : 'border-[#E1E7EC] bg-white text-[#15151B] hover:bg-[#F4F6F8]'
                   }`}
@@ -141,7 +145,7 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
             </div>
           </div>
 
-          {platformFeeMode !== 'NONE' && (
+          {feeMode !== 'NONE' && (
             <div className="space-y-3 p-3.5 bg-[#F4F6F8] rounded-xl border border-[#E1E7EC]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[18px] md:text-[16px]">
                 <div>
@@ -166,7 +170,7 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
                     type="number"
                     step="0.01"
                     min="0"
-                    value={feeFlatAmount}
+                    value={feeFlat}
                     onChange={(e) => setFeeFlatAmount(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] text-[#15151B] focus:ring-2 focus:ring-[#46319B] font-semibold"
                   />
@@ -183,7 +187,7 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
                     step="0.01"
                     min="0"
                     placeholder="None"
-                    value={feeMinAmount}
+                    value={minFee}
                     onChange={(e) => setFeeMinAmount(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] text-[#15151B] focus:ring-2 focus:ring-[#46319B]"
                   />
@@ -197,7 +201,7 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
                     step="0.01"
                     min="0"
                     placeholder="None"
-                    value={feeMaxAmount}
+                    value={maxFee}
                     onChange={(e) => setFeeMaxAmount(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] text-[#15151B] focus:ring-2 focus:ring-[#46319B]"
                   />
@@ -206,6 +210,10 @@ export const SchoolFeeSettingsModal: React.FC<SchoolFeeSettingsModalProps> = ({
             </div>
           )}
 
+          {feeMode !== 'NONE' && <div className="space-y-3">
+            <label className="block"><input type="checkbox" checked={allowChoice} onChange={e=>setAllowChoice(e.target.checked)} /> Allow the school to switch between parent and school payment of this fee.</label>
+            <label className="block"><input type="checkbox" required /> I confirmed the selected terms with the school and provider.</label>
+          </div>}
           {settingsData?.updatedByAdminName && (
             <p className="text-[18px] md:text-[16px] text-[#4B4B53]">
               Last updated by: <strong className="text-[#15151B]">{settingsData.updatedByAdminName}</strong>

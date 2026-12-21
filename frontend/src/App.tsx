@@ -26,6 +26,7 @@ const SchoolRegistrationPage = lazy(() =>
 const UnauthorizedPage = lazy(() =>
   import('./pages/UnauthorizedPage').then((m) => ({ default: m.UnauthorizedPage }))
 );
+const TrustPage = lazy(() => import("./pages/public/TrustPage").then(m => ({default: m.TrustPage})));
 const PaymentPlansPage = lazy(() =>
   import('./pages/public/PaymentPlansPage').then((m) => ({
     default: m.PaymentPlansPage,
@@ -224,6 +225,7 @@ function App() {
             </ErrorBoundary>
           }
         />
+        <Route path="/trust" element={<ErrorBoundary><TrustPage /></ErrorBoundary>} />
         <Route path="/pricing" element={<Navigate to="/plans" replace />} />
         <Route
           path="/unauthorized"

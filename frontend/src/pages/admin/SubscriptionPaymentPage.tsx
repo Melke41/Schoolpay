@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getCurrentSubscription } from '../../api/subscriptions';
 import {
+  getSubscriptionHistory,
   initiateSubscriptionPayment,
   getSubscriptionPaymentStatus,
   sandboxConfirmSubscription,
@@ -26,8 +27,15 @@ export const SubscriptionPaymentPage: React.FC = () => {
     queryFn: getCurrentSubscription,
   });
 
-  const subscription = subResponse?.data?.data;
-  const targetSubId = paramSubId || subscription?.id;
+  const current = subResponse?.data?.data;
+  const differentInvoice = paramSubId != null && current?.id !== paramSubId;
+  const history = useQuery({
+    queryKey: ['subscription-history'], queryFn: getSubscriptionHistory,
+    enabled: differentInvoice && !!current && current.status !== 'TRIAL',
+  });
+  const subscription = differentInvoice && current?.status !== 'TRIAL'
+    ? history.data?.data.data?.find(item => item.id === paramSubId) : current;
+  const targetSubId = subscription?.id;
 
   // Payment method (Chapa Hosted Checkout is the primary active rail)
   const [paymentMethod, setPaymentMethod] = useState<'CHAPA' | 'TELEBIRR' | 'CBE'>('CHAPA');
@@ -100,7 +108,7 @@ export const SubscriptionPaymentPage: React.FC = () => {
             queryClient.invalidateQueries({ queryKey: ['trial-status'] });
 
             navigate(
-              `/admin/subscription/payment/result?txRef=${activeTxRef}&status=success`
+              `/admin/subscription/payment/result?txRef=${encodeURIComponent(activeTxRef)}`
             );
           }
         } catch {
@@ -109,9 +117,9 @@ export const SubscriptionPaymentPage: React.FC = () => {
 
         if (attempts >= 15) {
           if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current);
-          setPollingStatusText('Payment processed. Redirecting...');
+          setPollingStatusText('Checking payment status…');
           navigate(
-            `/admin/subscription/payment/result?txRef=${activeTxRef}&status=success`
+            `/admin/subscription/payment/result?txRef=${encodeURIComponent(activeTxRef)}`
           );
         }
       }, 1500);
@@ -119,7 +127,7 @@ export const SubscriptionPaymentPage: React.FC = () => {
       pollingTimeoutRef.current = window.setTimeout(() => {
         if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current);
         navigate(
-          `/admin/subscription/payment/result?txRef=${activeTxRef}&status=success`
+          `/admin/subscription/payment/result?txRef=${encodeURIComponent(activeTxRef)}`
         );
       }, 25000);
     } catch (err: unknown) {
@@ -150,7 +158,7 @@ export const SubscriptionPaymentPage: React.FC = () => {
     }
   };
 
-  if (isSubLoading) {
+  if (isSubLoading || (differentInvoice && history.isLoading)) {
     return (
       <div className="max-w-xl mx-auto space-y-4 py-6">
         <Skeleton variant="card" height="h-20" />
@@ -177,6 +185,11 @@ export const SubscriptionPaymentPage: React.FC = () => {
     );
   }
 
+  if (!subscription.id || subscription.status === 'TRIAL' || subscription.status === 'NOT_ISSUED') {
+    return <Card><h2 className="font-bold">{subscription.status === 'TRIAL' ? 'Free trial in progress' : 'No invoice issued'}</h2>
+      <p>There is no payment due for this period.</p>
+      <Button onClick={() => navigate('/admin/profile')}>Back to profile</Button></Card>;
+  }
   const isAlreadyPaid = subscription.status === 'PAID';
   const methodLabel =
     paymentMethod === 'CHAPA' ? 'Chapa' : paymentMethod === 'TELEBIRR' ? 'Telebirr' : 'CBE Birr';
@@ -203,7 +216,7 @@ export const SubscriptionPaymentPage: React.FC = () => {
         <div className="border-b border-gray-100 pb-3 mb-4 flex items-center justify-between">
           <div>
             <span className="text-[18px] md:text-[16px] font-bold tracking-wider text-[#46319B] uppercase">
-              Official Invoice
+              Subscription invoice
             </span>
             <h2 className="text-lg font-bold text-gray-900">
               SchoolPay Monthly Subscription
@@ -218,6 +231,9 @@ export const SubscriptionPaymentPage: React.FC = () => {
           )}
         </div>
 
+        {subscription.activeStudents != null && (
+          <p className="mb-3 text-slate-700">{subscription.activeStudents} active students at issue · ETB {subscription.monthlyRate?.toLocaleString()} per month · Service from {subscription.serviceFrom}</p>
+        )}
         <div className="space-y-2.5 text-[18px] md:text-[16px]">
           <div className="flex justify-between py-1 border-b border-gray-50">
             <span className="text-[#4B4B53]">Period</span>

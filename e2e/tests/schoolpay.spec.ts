@@ -25,7 +25,7 @@ test.describe('SchoolPay Critical E2E Flows (R1–R4 Aligned)', () => {
     await expect(page.getByText('ETB 2,200 still due')).toBeVisible();
 
     await page.goto('/plans');
-    await expect(page.getByText(/ETB\s*1,500/i)).toBeVisible();
+    await expect(page.getByText(/ETB\s*1,500 covers/i)).toBeVisible();
 
     await page.goto('/register');
     await expect(page.getByText(/ETB\s*1,500/i)).toHaveCount(0);

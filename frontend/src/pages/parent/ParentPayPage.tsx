@@ -24,7 +24,7 @@ const DEFAULT_PAYMENT_RAILS: PaymentRailsResponse = {
   telebirrEnabled: false,
   cbeEnabled: false,
   chapaSandboxMode: true,
-  chapaDefaultFeePercent: 2.5,
+  chapaDefaultFeePercent: 0,
   chapaDefaultFeeFlat: 0,
 };
 
@@ -748,6 +748,10 @@ export const ParentPayPage: React.FC = () => {
                   ETB {formatCurrency(tuitionPrincipalAmount)}
                 </span>
               </div>
+              {quote?.feeMode === 'DEDUCTED_FROM_SCHOOL' && quote.platformFeeAmount > 0 && (
+                <p className="text-emerald-900">{language === 'am' ? 'የአገልግሎት ወጪውን ትምህርት ቤቱ ይከፍላል።' :
+                  'Your school covers the processing fee. Nothing is added to your payment.'}</p>
+              )}
               {convenienceFeeAmount > 0 && (
                 <div className="flex justify-between text-[#4B4B53]">
                   <span>

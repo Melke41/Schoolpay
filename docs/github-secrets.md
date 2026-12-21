@@ -55,7 +55,7 @@ These secrets live **only** in `/opt/schoolpay/.env.production` on the droplet (
 - `CHAPA_BASE_URL=https://api.chapa.co/v1`
 - `CHAPA_CALLBACK_URL=https://api.schoolpay.et/api/payments/webhook/chapa`
 - `CHAPA_RETURN_URL=https://schoolpay.et/parent/payment/result`
-- `CHAPA_DEFAULT_FEE_PERCENT=2.50`
+- `CHAPA_DEFAULT_FEE_PERCENT=0.00`
 - `CHAPA_DEFAULT_FEE_FLAT=0.00`
 
 ### Database, Auth & Integrations

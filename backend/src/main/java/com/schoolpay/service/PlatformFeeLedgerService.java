@@ -87,6 +87,7 @@ public class PlatformFeeLedgerService {
         return schoolFeeSettingsRepository.findBySchoolId(schoolId)
                 .map(s -> SchoolFeeSettingsDto.builder()
                         .feeMode(s.getPlatformFeeMode())
+                        .policyVersion(s.getPolicyVersion()).payerChoiceAllowed(s.isPayerChoiceAllowed())
                         .feePercent(s.getFeePercent())
                         .feeFlat(s.getFeeFlatAmount())
                         .minFee(s.getFeeMinAmount())
@@ -104,6 +105,26 @@ public class PlatformFeeLedgerService {
     }
 
     @Transactional
+    public SchoolFeeSettingsDto choosePayer(Long schoolId, Long adminId, String phone,
+                                           com.schoolpay.dto.FeePayerRequest request) {
+        var settings = schoolFeeSettingsRepository.findBySchoolId(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("No processing policy configured"));
+        if (!settings.isPayerChoiceAllowed() || settings.getPlatformFeeMode() == PlatformFeeMode.NONE
+                || request.feeMode() == PlatformFeeMode.NONE || settings.getPolicyVersion() != request.policyVersion()) {
+            throw new com.schoolpay.exception.IllegalPaymentStateException("Choice unavailable or policy changed. Refresh your settings.");
+        }
+        var before = settings.getPlatformFeeMode();
+        if (before != request.feeMode()) {
+            settings.setPlatformFeeMode(request.feeMode());
+            schoolFeeSettingsRepository.saveAndFlush(settings);
+            auditLogService.log(phone, "SCHOOL_ADMIN", adminId, schoolId, "CHANGE_FEE_PAYER",
+                    "SCHOOL_FEE_SETTINGS", settings.getId(), Map.of("feeMode", before.name()),
+                    Map.of("feeMode", request.feeMode().name()), null, "School selected fee payer", true, null);
+        }
+        return getSchoolFeeSettings(schoolId);
+    }
+
+    @Transactional
     public SchoolFeeSettingsDto updateSchoolFeeSettings(Long schoolId, Long superAdminId, String superAdminPhone, SchoolFeeSettingsDto dto) {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found: " + schoolId));
@@ -116,7 +137,14 @@ public class PlatformFeeLedgerService {
                         .feeFlatAmount(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP))
                         .build());
 
+        if (dto.getPolicyVersion() != null && dto.getPolicyVersion() != settings.getPolicyVersion()) {
+            throw new com.schoolpay.exception.IllegalPaymentStateException("Policy changed. Refresh before saving.");
+        }
+        if (dto.getMinFee() != null && dto.getMaxFee() != null && dto.getMinFee().compareTo(dto.getMaxFee()) > 0) {
+            throw new com.schoolpay.exception.IllegalPaymentStateException("Minimum fee exceeds maximum fee.");
+        }
         Map<String, Object> beforeState = new LinkedHashMap<>();
+        beforeState.put("payerChoiceAllowed", settings.isPayerChoiceAllowed());
         beforeState.put("platformFeeMode", settings.getPlatformFeeMode());
         beforeState.put("feePercent", settings.getFeePercent());
         beforeState.put("feeFlatAmount", settings.getFeeFlatAmount());
@@ -124,15 +152,17 @@ public class PlatformFeeLedgerService {
         beforeState.put("feeMaxAmount", settings.getFeeMaxAmount());
 
         settings.setPlatformFeeMode(dto.getFeeMode() != null ? dto.getFeeMode() : PlatformFeeMode.NONE);
+        settings.setPayerChoiceAllowed(dto.isPayerChoiceAllowed() && settings.getPlatformFeeMode() != PlatformFeeMode.NONE);
         settings.setFeePercent(dto.getFeePercent() != null ? dto.getFeePercent().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         settings.setFeeFlatAmount(dto.getFeeFlat() != null ? dto.getFeeFlat().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
         settings.setFeeMinAmount(dto.getMinFee() != null ? dto.getMinFee().setScale(2, RoundingMode.HALF_UP) : null);
         settings.setFeeMaxAmount(dto.getMaxFee() != null ? dto.getMaxFee().setScale(2, RoundingMode.HALF_UP) : null);
         settings.setUpdatedAt(LocalDateTime.now());
 
-        SchoolFeeSettings saved = schoolFeeSettingsRepository.save(settings);
+        SchoolFeeSettings saved = schoolFeeSettingsRepository.saveAndFlush(settings);
 
         Map<String, Object> afterState = new LinkedHashMap<>();
+        afterState.put("payerChoiceAllowed", saved.isPayerChoiceAllowed());
         afterState.put("platformFeeMode", saved.getPlatformFeeMode());
         afterState.put("feePercent", saved.getFeePercent());
         afterState.put("feeFlatAmount", saved.getFeeFlatAmount());
@@ -149,6 +179,7 @@ public class PlatformFeeLedgerService {
 
         return SchoolFeeSettingsDto.builder()
                 .feeMode(saved.getPlatformFeeMode())
+                .policyVersion(saved.getPolicyVersion()).payerChoiceAllowed(saved.isPayerChoiceAllowed())
                 .feePercent(saved.getFeePercent())
                 .feeFlat(saved.getFeeFlatAmount())
                 .minFee(saved.getFeeMinAmount())

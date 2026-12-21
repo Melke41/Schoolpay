@@ -187,7 +187,8 @@ public class SchoolRegistrationServiceTest {
 
         verify(schoolRepository).save(argThat(s -> "TRIAL".equals(s.getSubscriptionStatus())));
         verify(adminRepository).save(argThat(a -> "0912000002".equals(a.getPhone()) && "SCHOOL_ADMIN".equals(a.getRole())));
-        verify(subscriptionService).createMonthlySubscription(eq(100L), anyInt(), anyInt(), eq(BigDecimal.valueOf(1500)));
+        org.mockito.Mockito.verifyNoInteractions(subscriptionService);
+        verify(schoolRepository).save(argThat(s -> s.getTrialThrough() != null && BigDecimal.valueOf(1500).equals(s.getFixedMonthlyRate())));
         verify(notificationService).sendSms(eq("0912000002"), contains("approved"), eq("registration_approved"));
         verify(emailService).sendRegistrationApprovedEmail(eq("director@bluenile.et"), eq("Birtukan Tadesse"), eq("Blue Nile Academy"), eq("0912000002"), anyString(), eq("https://schoolpay.et/login"));
         verify(auditLogService).log(eq("0900000000"), eq("SUPER_ADMIN"), isNull(), eq(100L), eq("SCHOOL_REGISTRATION_APPROVED"), anyString(), eq(1L), any(), any(), any(), anyString(), eq(true), any());

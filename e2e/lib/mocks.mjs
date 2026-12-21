@@ -928,13 +928,13 @@ export function createMockApiRouter(options = {}) {
       }
       return ok(state.paymentSettings);
     }
-    if (cleanPath === '/admin/settings/fees') {
+    if (cleanPath === '/admin/fee-settings') {
       return ok({
         schoolId: 1,
         schoolName: 'Bole Community School',
-        platformFeeMode: 'ADDED_TO_PARENT',
+        feeMode: 'ADDED_TO_PARENT',
         feePercent: 2.5,
-        feeFlatAmount: 0,
+        feeFlat: 0,
       });
     }
     if (cleanPath === '/admin/charges/recalculate/preview' && method === 'POST') {
@@ -1189,13 +1189,13 @@ export function createMockApiRouter(options = {}) {
     if (cleanPath === '/health/detailed' || cleanPath === '/api/health/detailed') {
       return ok({ status: 'UP', timestamp: '2026-11-30T08:00:00Z', database: 'UP', connectionPool: '10/20', schoolCount: 10, paymentsToday: 64 });
     }
-    if (cleanPath === '/super-admin/reports/platform-fees') {
+    if (cleanPath === '/superadmin/platform-fees/summary') {
       return ok([
-        { schoolId: 1, schoolName: 'Bole Community School', feeMode: 'ADDED_TO_PARENT', totalPaymentsCount: 372, grossVolume: 497330, netPrincipalVolume: 485200, platformFeeAccrued: 12130, platformFeeVoided: 0, netPlatformFee: 12130 },
+        { schoolId: 1, schoolName: 'Bole Community School', feeMode: 'ADDED_TO_PARENT', transactionCount: 372, totalFee: 12130 },
       ]);
     }
-    if (/^\/super-admin\/schools\/\d+\/fee-settings$/.test(cleanPath)) {
-      return ok({ schoolId: 1, schoolName: 'Bole Community School', platformFeeMode: 'ADDED_TO_PARENT', feePercent: 2.5, feeFlatAmount: 0 });
+    if (/^\/superadmin\/schools\/\d+\/fee-settings$/.test(cleanPath)) {
+      return ok({ schoolId: 1, schoolName: 'Bole Community School', feeMode: 'ADDED_TO_PARENT', feePercent: 2.5, feeFlat: 0 });
     }
 
     // Generic fallback for any other API endpoint

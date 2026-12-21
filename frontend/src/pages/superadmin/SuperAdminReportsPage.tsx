@@ -305,7 +305,7 @@ export const SuperAdminReportsPage = () => {
 };
 
 const PlatformFeeSummaryTable: React.FC<{ month: number; year: number }> = ({ month, year }) => {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['superadmin', 'platform-fee-summary', month, year],
     queryFn: async () => {
       const res = await getPlatformFeeSummary(month, year);
@@ -324,6 +324,7 @@ const PlatformFeeSummaryTable: React.FC<{ month: number; year: number }> = ({ mo
     return <div className="py-6 text-center text-[18px] md:text-[16px] text-[#4B4B53]">Loading platform fee ledger summary...</div>;
   }
 
+  if (isError) return <p role="alert">Unable to load fee records. Refresh to retry.</p>;
   const items: PlatformFeeSummaryDto[] = data || [];
 
   if (items.length === 0) {
@@ -334,11 +335,7 @@ const PlatformFeeSummaryTable: React.FC<{ month: number; year: number }> = ({ mo
     );
   }
 
-  const totalGross = items.reduce((acc, i) => acc + (i.grossVolume || 0), 0);
-  const totalPrincipal = items.reduce((acc, i) => acc + (i.netPrincipalVolume || 0), 0);
-  const totalAccrued = items.reduce((acc, i) => acc + (i.platformFeeAccrued || 0), 0);
-  const totalVoided = items.reduce((acc, i) => acc + (i.platformFeeVoided || 0), 0);
-  const totalNet = items.reduce((acc, i) => acc + (i.netPlatformFee || 0), 0);
+  const totalNet = items.reduce((acc, i) => acc + (i.totalFee || 0), 0);
 
   return (
     <div className="border border-gray-200 rounded-xl overflow-hidden overflow-x-auto">
@@ -348,16 +345,12 @@ const PlatformFeeSummaryTable: React.FC<{ month: number; year: number }> = ({ mo
             <th className="px-3.5 py-2.5">School</th>
             <th className="px-3.5 py-2.5">Fee Mode</th>
             <th className="px-3.5 py-2.5 text-center">Tx Count</th>
-            <th className="px-3.5 py-2.5 text-right">Gross Volume</th>
-            <th className="px-3.5 py-2.5 text-right">Net Principal</th>
-            <th className="px-3.5 py-2.5 text-right">Accrued</th>
-            <th className="px-3.5 py-2.5 text-right">Voided</th>
-            <th className="px-3.5 py-2.5 text-right font-extrabold text-[#46319B]">Net Fee Rev</th>
+            <th className="px-3.5 py-2.5 text-right font-extrabold text-[#46319B]">Accrued fees</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[#E1E7EC] bg-white">
           {items.map((row) => (
-            <tr key={row.schoolId} className="hover:bg-[#F4F6F8]">
+            <tr key={row.schoolId + row.feeMode} className="hover:bg-[#F4F6F8]">
               <td className="px-3.5 py-2.5 font-medium text-[#15151B]">{row.schoolName}</td>
               <td className="px-3.5 py-2.5">
                 <span className={`px-2 py-0.5 rounded text-[18px] md:text-[16px] font-bold ${
@@ -370,12 +363,8 @@ const PlatformFeeSummaryTable: React.FC<{ month: number; year: number }> = ({ mo
                   {row.feeMode}
                 </span>
               </td>
-              <td className="px-3.5 py-2.5 text-center text-[#4B4B53]">{row.totalPaymentsCount}</td>
-              <td className="px-3.5 py-2.5 text-right font-semibold text-[#15151B]">ETB {formatCurrency(row.grossVolume)}</td>
-              <td className="px-3.5 py-2.5 text-right text-[#4B4B53]">ETB {formatCurrency(row.netPrincipalVolume)}</td>
-              <td className="px-3.5 py-2.5 text-right text-[#46319B] font-medium">ETB {formatCurrency(row.platformFeeAccrued)}</td>
-              <td className="px-3.5 py-2.5 text-right text-[#9A3412] font-medium">{row.platformFeeVoided > 0 ? `-ETB ${formatCurrency(row.platformFeeVoided)}` : '0.00'}</td>
-              <td className="px-3.5 py-2.5 text-right font-extrabold text-[#46319B]">ETB {formatCurrency(row.netPlatformFee)}</td>
+              <td className="px-3.5 py-2.5 text-center text-[#4B4B53]">{row.transactionCount}</td>
+              <td className="px-3.5 py-2.5 text-right font-extrabold text-[#46319B]">ETB {formatCurrency(row.totalFee)}</td>
             </tr>
           ))}
         </tbody>
@@ -383,11 +372,7 @@ const PlatformFeeSummaryTable: React.FC<{ month: number; year: number }> = ({ mo
           <tr>
             <td className="px-3.5 py-2.5">Total Combined</td>
             <td className="px-3.5 py-2.5">—</td>
-            <td className="px-3.5 py-2.5 text-center">{items.reduce((acc, i) => acc + i.totalPaymentsCount, 0)}</td>
-            <td className="px-3.5 py-2.5 text-right">ETB {formatCurrency(totalGross)}</td>
-            <td className="px-3.5 py-2.5 text-right">ETB {formatCurrency(totalPrincipal)}</td>
-            <td className="px-3.5 py-2.5 text-right text-[#46319B]">ETB {formatCurrency(totalAccrued)}</td>
-            <td className="px-3.5 py-2.5 text-right text-[#9A3412]">{totalVoided > 0 ? `-ETB ${formatCurrency(totalVoided)}` : '0.00'}</td>
+            <td className="px-3.5 py-2.5 text-center">{items.reduce((acc, i) => acc + i.transactionCount, 0)}</td>
             <td className="px-3.5 py-2.5 text-right text-[#46319B] text-xl">ETB {formatCurrency(totalNet)}</td>
           </tr>
         </tfoot>

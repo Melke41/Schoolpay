@@ -30,7 +30,7 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
 
   // Approve / Reject Form State
   const [trialDays, setTrialDays] = useState<number>(30);
-  const [monthlyFee, setMonthlyFee] = useState<number>(1500);
+  const [monthlyFee, setMonthlyFee] = useState('');
   const [isRejecting, setIsRejecting] = useState<boolean>(false);
   const [rejectionReason, setRejectionReason] = useState<string>('');
 
@@ -84,7 +84,7 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
     setSelectedReg(reg);
     setModalMode('REVIEW');
     setTrialDays(30);
-    setMonthlyFee(1500);
+    setMonthlyFee('');
     setIsRejecting(false);
     setRejectionReason('');
   };
@@ -102,12 +102,15 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
 
   const handleApprove = () => {
     if (!selectedReg) return;
+    if (!Number.isInteger(trialDays) || trialDays < 1 || trialDays > 365) return showError('Choose 1 to 365 trial days.');
+    if (monthlyFee && (!/^\d{1,12}(?:\.\d{1,2})?$/.test(monthlyFee) || Number(monthlyFee) < 1))
+      return showError('Enter an agreed monthly rate of at least ETB 1, or leave blank.');
     reviewMutation.mutate({
       id: selectedReg.id,
       data: {
         action: 'APPROVE',
         trialDays,
-        subscriptionAmount: monthlyFee,
+        subscriptionAmount: monthlyFee ? Number(monthlyFee) : undefined,
       },
     });
   };
@@ -405,13 +408,13 @@ export const SuperAdminRegistrationsPage: React.FC = () => {
                     </div>
                     <div>
                       <Input
-                        label="Monthly Subscription Fee (ETB)"
+                        label="Agreed fixed monthly rate (optional, ETB)"
                         type="number"
-                        min="0"
-                        step="100"
+                        min="1"
+                        step="0.01"
                         value={monthlyFee}
-                        onChange={(e) => setMonthlyFee(parseFloat(e.target.value) || 1500)}
-                        hint="Initial billing rate"
+                        onChange={(e) => setMonthlyFee(e.target.value)}
+                        hint="Leave blank for ETB 1,500 through 250 active students, then ETB 5 each. A fixed rate replaces that formula after trial."
                       />
                     </div>
                   </div>

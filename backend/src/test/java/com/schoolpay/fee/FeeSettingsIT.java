@@ -172,4 +172,17 @@ public class FeeSettingsIT extends AbstractPostgresIT {
         assertEquals("UPDATE_SCHOOL_FEE_SETTINGS", latest.getAction());
         assertEquals("SCHOOL_FEE_SETTINGS", latest.getResourceType());
     }
+    @Test
+    void schoolChoiceRequiresPermissionAndPreservesRate() throws Exception {
+        var policy = schoolFeeSettingsRepository.findBySchoolId(school1.getId()).orElseThrow();
+        policy.setPayerChoiceAllowed(true);
+        long version = schoolFeeSettingsRepository.saveAndFlush(policy).getPolicyVersion();
+        String body = "{\"feeMode\":\"DEDUCTED_FROM_SCHOOL\",\"policyVersion\":" + version + "}";
+        mockMvc.perform(put("/api/admin/fee-settings/payer").header(HttpHeaders.AUTHORIZATION,"Bearer " + schoolAdminToken)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.feeMode").value("DEDUCTED_FROM_SCHOOL"))
+                .andExpect(jsonPath("$.data.feePercent").value(2.5));
+        mockMvc.perform(put("/api/admin/fee-settings/payer").header(HttpHeaders.AUTHORIZATION,"Bearer " + schoolAdminToken)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict());
+    }
 }

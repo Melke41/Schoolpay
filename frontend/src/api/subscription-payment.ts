@@ -27,12 +27,12 @@ export const initiateSubscriptionPayment = (data: {
 
 export const getSubscriptionPaymentStatus = (txRef: string) =>
   apiClient.get<ApiResponse<SubscriptionResponse>>(
-    `/admin/subscription/payment/status/${txRef}`
+    `/admin/subscription/payment/status/${encodeURIComponent(txRef)}`
   );
 
 export const sandboxConfirmSubscription = (txRef: string) =>
   apiClient.post<string>(
-    `/admin/subscription/payment/sandbox/confirm/${txRef}`
+    `/admin/subscription/payment/sandbox/confirm/${encodeURIComponent(txRef)}`
   );
 
 export interface MonthlyRevenueItem {

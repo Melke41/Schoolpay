@@ -267,7 +267,7 @@ SchoolPay uses **Chapa Hosted Standard Checkout** (`https://developer.chapa.co/`
 4. **Pending Chapa Reconciliation**:
    - `ReconciliationService.reconcilePendingChapaPayments()` runs every 10 minutes (via `ScheduledTasks`) to verify `PENDING` Chapa payments older than `CHAPA_RECONCILE_MIN_AGE_MINUTES` (default `15` minutes).
 5. **Fee Bearer & Settlement**:
-   - **Parent bears commission (`ADDED_TO_PARENT`)**: Convenience fee is computed from school `SchoolFeeSettings` or `CHAPA_DEFAULT_FEE_PERCENT` / `CHAPA_DEFAULT_FEE_FLAT` config (never hardcoded) and added on top of tuition principal.
+   - **Fee policy**. Digital fees default to zero. Explicit school terms determine who pays. An approved Chapa fallback applies only to schools without a fee policy.
    - **Single platform Chapa merchant account**: `subaccounts` is omitted from initialize requests; funds settle to SchoolPay's Chapa balance.
 6. **Production Startup Validation & Secret Scrubbing**:
    - `ProductionConfigValidator` fails startup in `prod` if `CHAPA_SANDBOX=true` or if `CHAPA_ENABLED=true` with missing/placeholder `CHAPA_SECRET_KEY` or `CHAPA_WEBHOOK_SECRET`.

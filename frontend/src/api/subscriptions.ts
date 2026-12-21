@@ -6,7 +6,10 @@ export interface SubscriptionResponse {
   schoolId: number;
   schoolName: string;
   amount: number;
-  status: 'PAID' | 'UNPAID' | 'OVERDUE';
+  activeStudents?: number | null;
+  monthlyRate?: number | null;
+  serviceFrom?: string | null;
+  status: 'PAID' | 'UNPAID' | 'OVERDUE' | 'TRIAL' | 'NOT_ISSUED';
   billingMonth: number;
   billingYear: number;
   billingPeriod: string;
@@ -23,6 +26,7 @@ export interface SubscriptionSummary {
   inactiveSchools: number;
   paidThisMonth: number;
   unpaidThisMonth: number;
+  unpaidAmountThisMonth: number;
   overdueCount: number;
   totalRevenueThisMonth: number;
   totalRevenueAllTime: number;
@@ -42,12 +46,8 @@ export const getAllSubscriptions = (params?: {
 }) => apiClient.get<ApiResponse<SubscriptionResponse[]>>(
   '/superadmin/subscriptions', { params });
 
-export const generateSubscriptions = (data: {
-  month: number;
-  year: number;
-  amount: number;
-}) => apiClient.post<ApiResponse<number>>(
-  '/superadmin/subscriptions/generate', data);
+export const generateSubscriptions = () => apiClient.post<ApiResponse<number>>(
+  '/superadmin/subscriptions/generate', {});
 
 export const markSubscriptionPaid = (
   id: number, 

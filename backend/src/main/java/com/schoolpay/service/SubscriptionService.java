@@ -58,33 +58,16 @@ public class SubscriptionService {
     @Autowired(required = false)
     private NotificationCenterService notificationCenterService;
 
-    @Transactional
-    public SubscriptionResponse createMonthlySubscription(
-            Long schoolId,
-            Integer month,
-            Integer year,
-            BigDecimal amount) {
+    @Autowired
+    private com.schoolpay.repository.StudentRepository students;
 
-        School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+    private EnrollmentPricing price(School school, YearMonth period) {
+        long count = students.countBySchoolIdAndIsActiveTrue(school.getId());
+        return EnrollmentPricing.quote(count, school.getFixedMonthlyRate(), period, EnrollmentPricing.trialThrough(school));
+    }
 
-        if (subscriptionRepository.findBySchoolIdAndBillingMonthAndBillingYear(schoolId, month, year).isPresent()) {
-            throw new RuntimeException("Subscription already exists for this period");
-        }
-
-        LocalDate dueDate = YearMonth.of(year, month).atEndOfMonth();
-
-        Subscription subscription = Subscription.builder()
-                .school(school)
-                .amount(amount != null ? amount : new BigDecimal("1500.00"))
-                .status("UNPAID")
-                .billingMonth(month)
-                .billingYear(year)
-                .dueDate(dueDate)
-                .build();
-
-        subscription = subscriptionRepository.save(subscription);
-        return toResponse(subscription);
+    private boolean inTrial(School school) {
+        return EnrollmentPricing.free(school, com.schoolpay.fee.DueDateCalculator.getTodayInAddis());
     }
 
     @Transactional
@@ -92,6 +75,7 @@ public class SubscriptionService {
         Subscription subscription = subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription not found"));
 
+        if (inTrial(subscription.getSchool())) throw new IllegalArgumentException("Trial active");
         subscription.setStatus("PAID");
         subscription.setPaidAt(LocalDateTime.now());
         if (notes != null && !notes.trim().isEmpty()) {
@@ -151,6 +135,9 @@ public class SubscriptionService {
         Subscription subscription = subscriptionRepository.findById(subscriptionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription not found"));
 
+        if (inTrial(subscription.getSchool()) || !"UNPAID".equals(subscription.getStatus())) {
+            throw new IllegalArgumentException("Only issued unpaid invoices outside a trial can become overdue");
+        }
         subscription.setStatus("OVERDUE");
 
         School school = subscription.getSchool();
@@ -225,7 +212,7 @@ public class SubscriptionService {
     }
 
     public List<SubscriptionResponse> getOverdueSubscriptions() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
         List<Subscription> overdueList = subscriptionRepository.findAll().stream()
                 .filter(s -> "OVERDUE".equalsIgnoreCase(s.getStatus()) ||
                         ("UNPAID".equalsIgnoreCase(s.getStatus()) && s.getDueDate() != null && s.getDueDate().isBefore(today)))
@@ -237,18 +224,19 @@ public class SubscriptionService {
     }
 
     @Transactional
-    public int generateMonthlySubscriptionsForAllSchools(Integer month, Integer year, BigDecimal defaultAmount) {
+    public int generateMonthlySubscriptionsForAllSchools(Integer month, Integer year) {
+        YearMonth period = YearMonth.of(year, month);
+        if (!period.equals(YearMonth.from(com.schoolpay.fee.DueDateCalculator.getTodayInAddis()))) {
+            throw new IllegalArgumentException("Only the current month can be billed using current enrollment");
+        }
         List<School> schools = schoolRepository.findAll();
-        BigDecimal amount = (defaultAmount != null && defaultAmount.compareTo(BigDecimal.ZERO) > 0)
-                ? defaultAmount
-                : new BigDecimal("1500.00");
-        LocalDate dueDate = YearMonth.of(year, month).atEndOfMonth();
+        LocalDate dueDate = period.atEndOfMonth();
 
         int generated = 0;
         for (School school : schools) {
             try {
                 com.schoolpay.util.TenantContext.setCurrentSchoolId(school.getId());
-                if ("TERMINATED".equalsIgnoreCase(school.getSubscriptionStatus())) {
+                if (inTrial(school) || "TERMINATED".equalsIgnoreCase(school.getSubscriptionStatus())) {
                     continue;
                 }
 
@@ -256,9 +244,13 @@ public class SubscriptionService {
                     continue;
                 }
 
+                EnrollmentPricing quote = price(school, period);
                 Subscription subscription = Subscription.builder()
                         .school(school)
-                        .amount(amount)
+                        .activeStudents(quote.students())
+                        .monthlyRate(quote.monthly())
+                        .serviceFrom(quote.from())
+                        .amount(quote.amount())
                         .status("UNPAID")
                         .billingMonth(month)
                         .billingYear(year)
@@ -277,7 +269,7 @@ public class SubscriptionService {
 
     @Transactional
     public int checkAndUpdateOverdue() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
         List<Subscription> unpaidOverdue = subscriptionRepository.findByStatusAndDueDateBefore("UNPAID", today);
 
         int count = 0;
@@ -286,6 +278,7 @@ public class SubscriptionService {
                 if (sub.getSchool() != null) {
                     com.schoolpay.util.TenantContext.setCurrentSchoolId(sub.getSchool().getId());
                 }
+                if (inTrial(sub.getSchool())) continue;
                 markSubscriptionOverdue(sub.getId());
                 count++;
             } catch (Exception e) {
@@ -298,21 +291,18 @@ public class SubscriptionService {
     }
 
     public SubscriptionResponse getCurrentSubscription(Long schoolId, Integer month, Integer year) {
-        return subscriptionRepository.findBySchoolIdAndBillingMonthAndBillingYear(schoolId, month, year)
-                .map(this::toResponse)
-                .orElseGet(() -> {
-                    School school = schoolRepository.findById(schoolId).orElse(null);
-                    return SubscriptionResponse.builder()
-                            .schoolId(schoolId)
-                            .schoolName(school != null ? school.getName() : "")
-                            .amount(new BigDecimal("1500.00"))
-                            .status("UNPAID")
-                            .billingMonth(month)
-                            .billingYear(year)
-                            .billingPeriod(getBillingPeriod(month, year))
-                            .dueDate(YearMonth.of(year, month).atEndOfMonth())
-                            .build();
-                });
+        School school = schoolRepository.findById(schoolId)
+                .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+        boolean trial = inTrial(school);
+        if (!trial) {
+            var invoice = subscriptionRepository.findBySchoolIdAndBillingMonthAndBillingYear(schoolId, month, year);
+            if (invoice.isPresent()) return toResponse(invoice.get());
+        }
+        return SubscriptionResponse.builder().schoolId(schoolId).schoolName(school.getName())
+                .amount(BigDecimal.ZERO).status(trial ? "TRIAL" : "NOT_ISSUED")
+                .billingMonth(month).billingYear(year)
+                .billingPeriod(Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH) + " " + year)
+                .build();
     }
 
     public SubscriptionSummary getSubscriptionSummary() {
@@ -333,7 +323,7 @@ public class SubscriptionService {
             }
         }
 
-        LocalDate now = LocalDate.now();
+        LocalDate now = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
         int curMonth = now.getMonthValue();
         int curYear = now.getYear();
 
@@ -341,6 +331,7 @@ public class SubscriptionService {
 
         int paidThisMonth = 0;
         int unpaidThisMonth = 0;
+        BigDecimal unpaidAmount = BigDecimal.ZERO;
         int overdueCount = 0;
         BigDecimal revenueThisMonth = BigDecimal.ZERO;
         BigDecimal revenueAllTime = BigDecimal.ZERO;
@@ -357,6 +348,7 @@ public class SubscriptionService {
             } else if ("UNPAID".equalsIgnoreCase(s.getStatus())) {
                 if (isCurrentMonth) {
                     unpaidThisMonth++;
+                    unpaidAmount = unpaidAmount.add(s.getAmount());
                 }
                 if (s.getDueDate() != null && s.getDueDate().isBefore(now)) {
                     overdueCount++;
@@ -373,6 +365,7 @@ public class SubscriptionService {
                 .inactiveSchools(inactiveSchools)
                 .paidThisMonth(paidThisMonth)
                 .unpaidThisMonth(unpaidThisMonth)
+                .unpaidAmountThisMonth(unpaidAmount)
                 .overdueCount(overdueCount)
                 .totalRevenueThisMonth(revenueThisMonth)
                 .totalRevenueAllTime(revenueAllTime)
@@ -388,7 +381,7 @@ public class SubscriptionService {
     }
 
     public List<MonthlyRevenueItem> getRevenueByMonth(Integer year) {
-        int targetYear = year != null ? year : LocalDate.now().getYear();
+        int targetYear = year != null ? year : com.schoolpay.fee.DueDateCalculator.getTodayInAddis().getYear();
         List<Subscription> yearSubs = subscriptionRepository.findByBillingYear(targetYear);
 
         List<MonthlyRevenueItem> result = new ArrayList<>();
@@ -435,6 +428,7 @@ public class SubscriptionService {
                 .schoolId(s.getSchool() != null ? s.getSchool().getId() : null)
                 .schoolName(s.getSchool() != null ? s.getSchool().getName() : "")
                 .amount(s.getAmount())
+                .monthlyRate(s.getMonthlyRate()).activeStudents(s.getActiveStudents()).serviceFrom(s.getServiceFrom())
                 .status(s.getStatus())
                 .billingMonth(s.getBillingMonth())
                 .billingYear(s.getBillingYear())
@@ -451,7 +445,8 @@ public class SubscriptionService {
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
 
-        LocalDate trialEnd = LocalDate.now().plusDays(30);
+        LocalDate trialEnd = com.schoolpay.fee.DueDateCalculator.getTodayInAddis().plusDays(29);
+        school.setTrialThrough(trialEnd);
         school.setSubscriptionEndDate(trialEnd);
         school.setSubscriptionStatus("TRIAL");
         school = schoolRepository.save(school);
@@ -496,7 +491,7 @@ public class SubscriptionService {
             return null;
         }
 
-        LocalDate now = LocalDate.now();
+        LocalDate now = com.schoolpay.fee.DueDateCalculator.getTodayInAddis();
         LocalDate endDate = school.getSubscriptionEndDate() != null ? school.getSubscriptionEndDate() : now;
         long daysBetween = ChronoUnit.DAYS.between(now, endDate);
         long daysRemaining = Math.max(0, daysBetween);

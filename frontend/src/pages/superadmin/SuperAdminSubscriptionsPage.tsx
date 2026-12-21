@@ -54,14 +54,7 @@ export const SuperAdminSubscriptionsPage = () => {
 
   // Mutations
   const generateMutation = useMutation({
-    mutationFn: () => {
-      const now = new Date();
-      return generateSubscriptions({
-        month: now.getMonth() + 1,
-        year: now.getFullYear(),
-        amount: 1500,
-      });
-    },
+    mutationFn: generateSubscriptions,
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['subscription-summary'] });
@@ -207,7 +200,7 @@ export const SuperAdminSubscriptionsPage = () => {
                   Pending Collections
                 </span>
                 <p className="text-2xl font-black text-[#C2410C] mt-1">
-                  ETB {((summary?.unpaidThisMonth ?? 0) * 1500).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ETB {(summary?.unpaidAmountThisMonth ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
                 <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">
                   {summary?.unpaidThisMonth ?? 0} {summary?.unpaidThisMonth === 1 ? 'school' : 'schools'} unpaid
@@ -412,7 +405,9 @@ export const SuperAdminSubscriptionsPage = () => {
                 {subscriptions.map((sub) => (
                   <tr key={sub.id} className="hover:bg-gray-50 transition">
                     <td className="py-3.5 px-4 font-medium text-gray-900">{sub.schoolName}</td>
-                    <td className="py-3.5 px-4 font-medium text-gray-800">{sub.billingPeriod}</td>
+                    <td className="py-3.5 px-4 font-medium text-gray-800">{sub.billingPeriod}
+                      {sub.activeStudents != null && <span className="block text-slate-600">{sub.activeStudents} active · from {sub.serviceFrom}</span>}
+                    </td>
                     <td className="py-3.5 px-4 font-semibold text-gray-900">
                       ETB {sub.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </td>

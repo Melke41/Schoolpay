@@ -107,11 +107,13 @@ export interface RecalculateApplyRequest {
 export interface SchoolFeeSettingsDto {
   schoolId?: number;
   schoolName?: string;
-  platformFeeMode: 'NONE' | 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL';
+  feeMode: 'NONE' | 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL';
   feePercent: number;
-  feeFlatAmount: number;
-  feeMinAmount?: number | null;
-  feeMaxAmount?: number | null;
+  feeFlat: number;
+  minFee?: number | null;
+  maxFee?: number | null;
+  payerChoiceAllowed?: boolean;
+  policyVersion?: number;
   updatedByAdminName?: string | null;
   updatedAt?: string | null;
 }
@@ -120,12 +122,8 @@ export interface PlatformFeeSummaryDto {
   schoolId: number;
   schoolName: string;
   feeMode: string;
-  totalPaymentsCount: number;
-  grossVolume: number;
-  netPrincipalVolume: number;
-  platformFeeAccrued: number;
-  platformFeeVoided: number;
-  netPlatformFee: number;
+  transactionCount: number;
+  totalFee: number;
 }
 
 export interface DueDatePreviewItem {
@@ -186,27 +184,30 @@ export const applySetDueDates = (data: SetDueDatesApplyRequest) =>
   apiClient.post<ApiResponse<DueDatePreviewResponse>>('/admin/charges/due-dates/apply', data);
 
 export const waiveLateFee = (chargeId: number, reason: string) =>
-  apiClient.post<ApiResponse<any>>(`/admin/charges/${chargeId}/waive-late-fee`, { reason });
+  apiClient.post<ApiResponse<any>>(`/admin/charges/${chargeId}/late-fee/waive`, { reason });
+
+export const chooseFeePayer = (feeMode: 'ADDED_TO_PARENT' | 'DEDUCTED_FROM_SCHOOL', policyVersion: number) =>
+  apiClient.put<ApiResponse<SchoolFeeSettingsDto>>('/admin/fee-settings/payer', {feeMode, policyVersion});
 
 export const getSchoolFeeSettings = () =>
-  apiClient.get<ApiResponse<SchoolFeeSettingsDto>>('/admin/settings/fees');
+  apiClient.get<ApiResponse<SchoolFeeSettingsDto>>('/admin/fee-settings');
 
 export const getSuperAdminSchoolFeeSettings = (schoolId: number) =>
-  apiClient.get<ApiResponse<SchoolFeeSettingsDto>>(`/super-admin/schools/${schoolId}/fee-settings`);
+  apiClient.get<ApiResponse<SchoolFeeSettingsDto>>(`/superadmin/schools/${schoolId}/fee-settings`);
 
 export const updateSuperAdminSchoolFeeSettings = (schoolId: number, data: SchoolFeeSettingsDto) =>
-  apiClient.put<ApiResponse<SchoolFeeSettingsDto>>(`/super-admin/schools/${schoolId}/fee-settings`, data);
+  apiClient.put<ApiResponse<SchoolFeeSettingsDto>>(`/superadmin/schools/${schoolId}/fee-settings`, data);
 
 export const getPlatformFeeSummary = (month: number, year: number) =>
-  apiClient.get<ApiResponse<PlatformFeeSummaryDto[]>>(`/super-admin/reports/platform-fees?month=${month}&year=${year}`);
+  apiClient.get<ApiResponse<PlatformFeeSummaryDto[]>>(`/superadmin/platform-fees/summary?month=${month}&year=${year}`);
 
 export const exportPlatformFeeSummary = (month: number, year: number) =>
-  apiClient.get(`/super-admin/reports/platform-fees/export?month=${month}&year=${year}`, {
+  apiClient.get(`/superadmin/platform-fees/export?month=${month}&year=${year}`, {
     responseType: 'blob',
   });
 
 export const exportFeeStatement = (month: number, year: number) =>
-  apiClient.get(`/admin/reports/fee-statement?month=${month}&year=${year}`, {
+  apiClient.get(`/admin/reports/fee-statement/export?month=${month}&year=${year}`, {
     responseType: 'blob',
   });
 

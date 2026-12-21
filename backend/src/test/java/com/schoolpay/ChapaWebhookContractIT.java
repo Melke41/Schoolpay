@@ -39,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * - Verify Payments: https://developer.chapa.co/integrations/verify-payments
  */
 @AutoConfigureMockMvc
+@org.springframework.test.context.TestPropertySource(properties = "payment.chapa.default-fee-percent=2.50")
 public class ChapaWebhookContractIT extends AbstractPostgresIT {
 
     private static final String WEBHOOK_SECRET = "chapa_contract_test_secret_key_2026";

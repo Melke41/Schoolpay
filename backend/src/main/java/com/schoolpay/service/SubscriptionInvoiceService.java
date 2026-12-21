@@ -229,7 +229,13 @@ public class SubscriptionInvoiceService {
         descCell.setBorderColor(BORDER_COLOR);
         descCell.setBorderWidth(0.5f);
         descCell.addElement(new Paragraph("SchoolPay Platform Subscription — " + periodName, tableItemBold));
-        Paragraph descSub = new Paragraph("Digital school fee payment management platform", tableItemSub);
+        String details = "Digital school fee payment management platform";
+        if (subscription.getActiveStudents() != null && subscription.getMonthlyRate() != null
+                && subscription.getServiceFrom() != null) {
+            details = subscription.getActiveStudents() + " active students at issue. Monthly rate ETB "
+                    + formatAmount(subscription.getMonthlyRate()) + ". Service from " + subscription.getServiceFrom();
+        }
+        Paragraph descSub = new Paragraph(details, tableItemSub);
         descSub.setSpacingBefore(2);
         descCell.addElement(descSub);
         itemsTable.addCell(descCell);

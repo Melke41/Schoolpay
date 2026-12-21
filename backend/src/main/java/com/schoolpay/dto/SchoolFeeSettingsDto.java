@@ -15,6 +15,8 @@ import java.time.LocalDateTime;
 @Builder
 public class SchoolFeeSettingsDto {
     private PlatformFeeMode feeMode;
+    private boolean payerChoiceAllowed;
+    private Long policyVersion;
 
     @DecimalMin(value = "0.00", message = "Fee percent must be at least 0.00")
     @DecimalMax(value = "100.00", message = "Fee percent cannot exceed 100.00")

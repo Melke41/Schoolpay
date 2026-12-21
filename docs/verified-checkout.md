@@ -13,7 +13,7 @@ This local branch starts at 44ccaf4. It is for internal demonstrations with synt
 
 ## Internal demo
 
-1. Open the home page in English and Amharic. Apply the example ETB 800 partial payment. The example total should reach ETB 2,800. Move the enrollment slider on Plans. It estimates cost per pupil while the monthly price stays fixed.
+1. Follow the [interactive demo and billing checks](enrollment-and-demo.md) in both languages. Confirm that 650 active students cost ETB 3,500 per full month on the standard plan.
 2. Use a test parent and review the child, fee period, principal and final amount. Interrupt confirmation. A pending payment should be available in History for another status check. Never instruct a parent to pay again solely because confirmation is delayed.
 3. With test school staff, open Reports and select the collection day. Compare the cash drawer with the cash row, then export the CSV. The cash entry is local and temporary. It does not create a signed daily close.
 

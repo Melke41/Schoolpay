@@ -26,6 +26,9 @@ public class Subscription extends BaseEntity {
 
     @Column(name = "amount", nullable = false)
     private BigDecimal amount;
+    private Long activeStudents;
+    private BigDecimal monthlyRate;
+    private LocalDate serviceFrom;
 
     @Column(name = "status", nullable = false)
     private String status; // PAID, UNPAID, OVERDUE

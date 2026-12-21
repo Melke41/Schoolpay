@@ -1,0 +1,24 @@
+.sp-public { min-height:100vh; color:#201b3e; font-size:1.125rem; line-height:1.55; overflow-wrap:anywhere }
+.sp-public :is(a,button,input,summary,select):focus-visible { outline:3px solid #2878cb; outline-offset:3px }
+.sp-public :is(a,button,summary,select) { min-height:44px }
+.sp-section { margin:auto; width:min(1160px,100%); padding:clamp(46px,6vw,86px) clamp(18px,4vw,40px) }
+.sp-kicker { font-weight:700; letter-spacing:.08em; color:#553aa2; text-transform:uppercase }
+.sp-title { font-size:clamp(1.9rem,4vw,3.15rem); letter-spacing:-.04em; line-height:1.14; font-weight:700; color:#201b3e; margin-top:12px; max-width:840px; text-wrap:balance }
+.sp-action,.sp-outline,.sp-board select { display:inline-flex; justify-content:center; align-items:center; text-align:center; border:1px solid transparent; border-radius:14px; padding:11px 16px; font-weight:700; transition:background .2s,transform .2s; max-width:100% }
+.sp-action { background:#4e32aa; color:white }
+.sp-outline,.sp-board select { color:#37296b; background:white; border-color:#d5cdec }
+.sp-board select { padding:9px; text-align:left }
+.sp-action:hover { background:#35237b }
+.sp-outline:hover { background:#f3efff }
+.sp-board { border-radius:32px; padding:clamp(12px,3vw,30px); background:linear-gradient(128deg,#eeeaff,#e0f4ed) }
+.sp-row { display:flex; flex-wrap:wrap; gap:6px 14px; justify-content:space-between; align-items:center; padding:10px 0 }
+.sp-hero { background:radial-gradient(ellipse at 90% 25%,#d6cdfc 0%,transparent 46%),linear-gradient(110deg,#fffdf8 10%,#f5f3ff 72%,#e6f8ef); position:relative; overflow:hidden }
+.sp-hero:before { content:''; position:absolute; inset:0; background:repeating-radial-gradient(circle at 88% 85%,transparent 0 39px,#5e45bb1c 40px 41px); mask-image:linear-gradient(100deg,transparent 43%,black); pointer-events:none }
+.sp-hero h1 { font-size:clamp(2.4rem,4.8vw,3.8rem); line-height:1.06; letter-spacing:-.055em; font-weight:700; color:#201b3e; text-wrap:balance }
+.sp-hero :lang(am) h1,.sp-public :lang(am) .sp-title { line-height:1.35; letter-spacing:0 }
+.sp-sample { position:relative; background:white; border:1px solid #e3dff4; border-radius:28px; padding:clamp(15px,2.4vw,28px); box-shadow:0 28px 64px -24px #30236c50 }
+.sp-sample:before { content:''; position:absolute; inset:12px -9px -10px 18px; border-radius:28px; z-index:-1; background:#b7eddc; transform:rotate(3deg) }
+.sp-sample .sp-ring { transition:stroke-dasharray .65s cubic-bezier(.2,.7,.2,1) }
+.sp-public details summary::marker { color:#5035ae }
+@media(min-width:768px){ .sp-public { font-size:1rem } }
+@media(prefers-reduced-motion:reduce){.sp-public * {transition:none!important; animation:none!important} }
