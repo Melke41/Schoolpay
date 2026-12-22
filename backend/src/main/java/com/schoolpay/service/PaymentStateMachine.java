@@ -31,6 +31,9 @@ public class PaymentStateMachine {
     @org.springframework.context.annotation.Lazy
     private PlatformFeeLedgerService platformFeeLedgerService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReceiptNoticeStore notices;
+
     private static final Map<PaymentStatus, Set<PaymentStatus>> ALLOWED_TRANSITIONS = new EnumMap<>(PaymentStatus.class);
 
     static {
@@ -158,6 +161,9 @@ public class PaymentStateMachine {
             }
         }
 
+        if (targetStatus == PaymentStatus.PAID && notices != null) {
+            notices.enqueue(updatedPayment);
+        }
         return updatedPayment;
     }
 

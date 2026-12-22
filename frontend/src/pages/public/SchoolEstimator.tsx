@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { estimate, money, base, additional, included } from './pricing';
 
-export function SchoolEstimator() {
+export function SchoolEstimator({ offline = false }: { offline?: boolean } = {}) {
   const { isAmharic: am } = useLanguage();
   const [count, setCount] = useState(800);
   const [tuition, setTuition] = useState(2500);
@@ -54,8 +54,8 @@ export function SchoolEstimator() {
           {item(Math.max(0, count - included) + ' × ETB ' + additional, money(result.monthly - base))}
           {item(am ? 'ለ12 ሙሉ ወራት' : '12 full months at this size', money(result.monthly*12))}
         </div>
-        <Link className="block bg-[#BAF4DB] text-[#231C4D] p-4 rounded-xl text-center font-bold hover:bg-white" to="/register">
-          {am ? 'ትምህርት ቤት ይመዝግቡ' : 'Apply for a school trial'} →</Link>
+        {!offline && <Link className="block bg-[#BAF4DB] text-[#231C4D] p-4 rounded-xl text-center font-bold hover:bg-white" to="/register">
+          {am ? 'ትምህርት ቤት ይመዝግቡ' : 'Apply for a school trial'} →</Link>}
       </section>
     </div>
     <details className="bg-white border border-[#DDD9F0] rounded-2xl p-5 sm:p-7">

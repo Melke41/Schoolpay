@@ -340,6 +340,11 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
                 "/api/admin/payments/summary",
                 "/api/admin/payments/{paymentId}/receipt",
                 "/api/admin/reports/daily-collections",
+                // CollectionCloseIT verifies school membership, isolated reads and review scope.
+                "/api/admin/reports/closes",
+                "/api/admin/reports/closes/{day}",
+                "/api/admin/reports/closes/{day}/preview",
+                "/api/admin/reports/closes/{day}/{id}/approve",
                 "/api/admin/reports/monthly",
                 "/api/admin/reports/annual",
                 "/api/admin/reports/student/{studentId}",

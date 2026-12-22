@@ -268,6 +268,19 @@ public class NotificationService {
             String phone, 
             String message, 
             String type) {
+        dispatchSms(phone, message, type, false);
+    }
+
+    public enum Dispatch { ACCEPTED, SANDBOX, REJECTED, UNCERTAIN }
+
+    public Dispatch receiptNotice(String phone, boolean amharic) {
+        String message = amharic
+                ? "SchoolPay: ደረሰኝዎ ዝግጁ ነው። በወላጅ መለያዎ የክፍያ ታሪክን ይመልከቱ።"
+                : "SchoolPay: Your receipt is ready. Sign in to your parent account and open payment history.";
+        return dispatchSms(phone, message, "payment_confirmation", true);
+    }
+
+    private Dispatch dispatchSms(String phone, String message, String type, boolean queued) {
         try {
             if (schoolPayMetrics != null) {
                 schoolPayMetrics.recordSmsSent(type);
@@ -287,7 +300,7 @@ public class NotificationService {
                     "SANDBOX",
                     logMasker.maskPhone(formattedPhone),
                     message.length());
-                return;
+                return Dispatch.SANDBOX;
             }
 
             // Production: actually send via Africa's Talking with bounded timeout, retries, and circuit breaker
@@ -306,27 +319,22 @@ public class NotificationService {
             };
 
             List<Recipient> recipients = (externalCallGuard != null)
-                    ? externalCallGuard.execute("africastalking-sms", atCall, 2, java.time.Duration.ofMillis(250))
+                    ? externalCallGuard.execute("africastalking-sms", atCall, queued ? 0 : 2, java.time.Duration.ofMillis(250))
                     : atCall.call();
 
-            for (Recipient recipient : recipients) {
-                if ("Success".equals(recipient.status)) {
-                    log.info("SMS [{}] {} — To: {} | Length: {} chars | messageId: {}",
-                        type,
-                        "SENT",
-                        logMasker.maskPhone(formattedPhone),
-                        message.length(),
-                        recipient.messageId);
-                } else {
-                    log.error("SMS [{}] failed to {} — status: {}",
-                        type, logMasker.maskPhone(formattedPhone), recipient.status);
-                }
+            if (recipients == null || recipients.size() != 1) return Dispatch.UNCERTAIN;
+            String status = recipients.get(0).status;
+            if ("Success".equals(status)) {
+                log.info("SMS [{}] accepted", type);
+                return Dispatch.ACCEPTED;
             }
-
+            log.warn("SMS [{}] was not accepted", type);
+            // Retry only definite rejection. A timeout may already have sent an SMS.
+            return "Failed".equalsIgnoreCase(status) || "Rejected".equalsIgnoreCase(status)
+                    ? Dispatch.REJECTED : Dispatch.UNCERTAIN;
         } catch (Exception e) {
-            // Never let SMS failure break the payment flow
-            log.error("SMS [{}] error for {} — {}",
-                type, logMasker.maskPhone(phone), e.getMessage());
+            log.error("SMS [{}] dispatch uncertain ({})", type, e.getClass().getSimpleName());
+            return Dispatch.UNCERTAIN;
         }
     }
 

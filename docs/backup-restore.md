@@ -2,6 +2,8 @@
 
 ## 1. Overview & Recovery Objectives
 
+The daily dump alone misses the five-minute data-loss target in the launch plan. Configure and test point-in-time recovery or equivalent continuous archiving before launch. The targets and provider details below are historical planning assumptions. Verify current service terms independently.
+
 | Metric | Target | Notes |
 |---|---|---|
 | **Recovery Point Objective (RPO)** | **24 hours** | Backups execute daily at 01:30 Africa/Addis_Ababa (22:30 UTC). Maximum data loss in a total catastrophic event is 24h. |
@@ -158,13 +160,19 @@ For storage backups (`scripts/backup/backup-storage.sh`):
 
 Testing backups is as important as creating them. SchoolPay provides `scripts/backup/restore-test.sh` to download the latest backup, decrypt it, restore it into a scratch database, and run automated integrity queries.
 
+### Current drill requirements
+
+For the V21 drill use a new, empty database named `schoolpay_restore_test` or `scratch_db` with the default public schema and the `schoolpay_app` role present. The runner also accepts an underscore followed by a unique alphanumeric suffix. A scheduled drill needs a newly provisioned empty target each time. It refuses to erase an existing schema. Use the same or newer client than the database and sufficient temporary space for the decrypted archive and expanded SQL. Set TMPDIR to a private encrypted scratch location. Use a disposable environment and a temporary key copy. The explicit `--i-understand-temporary-key` flag removes that copy even on failure. The `--allow-disk-key` flag alone now leaves key disposal to the operator.
+
+The restore omits grants and owners. Apply and verify production grants separately. Leave new payments paused and background workers stopped during recovery. Reconcile every paid and pending reference, charge balance, close revision, deposit and outstanding receipt job against the pre-incident evidence and provider records. Treat uncertain delivery as requiring operator review. A passing database drill alone cannot authorize reopening.
+
 ### Option A: Run Drill on a Separate Machine or Temporary Droplet (STRONGLY PREFERRED)
 The recommended approach is to run the drill completely off the production server:
 1. Spin up a temporary droplet on DigitalOcean (e.g., $4/mo basic droplet destroyed after drill) or use a local development PC.
 2. Mount a ramdisk on tmpfs (`/dev/shm` or `/run/user/<uid>/`) and copy the private key there.
 3. Run:
    ```bash
-   ./scripts/backup/restore-test.sh \
+   bash scripts/backup/restore-test.sh \
      --scratch-url "postgresql://postgres:password@localhost:5432/schoolpay_restore_test" \
      --key-file /dev/shm/schoolpay-backup-key.txt
    ```
@@ -175,13 +183,13 @@ The recommended approach is to run the drill completely off the production serve
 If testing on a staging droplet:
 1. Run an isolated scratch PostgreSQL container:
    ```bash
-   docker run --name restore-drill-pg -e POSTGRES_PASSWORD=scratch_pass -p 5433:5432 -d postgres:16-alpine
+   docker run --name restore-drill-pg -e POSTGRES_DB=schoolpay_restore_test -e POSTGRES_PASSWORD=scratch_pass -p 127.0.0.1:5433:5432 -d postgres:16-alpine
    ```
-2. Place your private key in `/dev/shm/temp-key.txt` (tmpfs RAM disk, never physical storage).
+2. Once ready, run `docker exec restore-drill-pg psql -U postgres -d schoolpay_restore_test -c "CREATE ROLE schoolpay_app NOLOGIN"`. Place your temporary private key copy in `/dev/shm/temp-key.txt` (tmpfs RAM disk, never physical storage).
 3. Execute the drill:
    ```bash
-   ./scripts/backup/restore-test.sh \
-     --scratch-url "postgresql://postgres:scratch_pass@localhost:5433/postgres" \
+   bash scripts/backup/restore-test.sh \
+     --scratch-url "postgresql://postgres:scratch_pass@localhost:5433/schoolpay_restore_test" \
      --key-file /dev/shm/temp-key.txt
    ```
 4. Stop and remove the scratch container:
@@ -246,7 +254,7 @@ When a school admin accidentally deletes or corrupts records (e.g. students or f
 
 1. **Restore into a local scratch database**:
    ```bash
-   ./scripts/backup/restore-test.sh \
+   bash scripts/backup/restore-test.sh \
      --scratch-url "postgresql://postgres:postgres@localhost:5432/scratch_db" \
      --key-file /path/to/key.txt
    ```

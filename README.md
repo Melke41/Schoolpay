@@ -1,8 +1,8 @@
 # SchoolPay
 
-SchoolPay is a multi-tenant SaaS school payment and fee management platform engineered for private schools in Ethiopia. It empowers parents to view student fee schedules and settle tuition or transport fees via Ethiopia's primary mobile money providers (Telebirr and CBE Birr). School administrators gain real-time visibility into collections, student ledgers, automated SMS reminders, and comprehensive PDF/Excel financial reports. Super administrators manage school subscriptions, trial conversions, platform analytics, and self-service onboarding.
+SchoolPay is a school fee management and payment pilot for Ethiopia. It includes bilingual family demos, school reporting, subscription billing and provider adapters. Use synthetic data only until the [launch gates](docs/pilot-status.md) are verified. Live collection and settlement have not been validated with a provider.
 
-All operations enforce strict multi-tenant isolation keyed by `school_id` derived directly from authenticated JWT tokens.
+Run `cd frontend && npm ci && npm run build:demo` to create `dist-demo/SchoolPay-demo.html`. Open it in a browser without a server. It contains fictional examples only. See [daily closing](docs/day-close.md) for the authenticated workflow.
 
 ---
 
@@ -11,13 +11,13 @@ All operations enforce strict multi-tenant isolation keyed by `school_id` derive
 ### Backend
 - **Framework:** Spring Boot 3.5.x (Java 17 target)
 - **Security:** Spring Security 6, JWT (jjwt 0.12.x), HttpOnly Secure cookies, Argon2/BCrypt
-- **Database:** PostgreSQL (Supabase) in production; Embedded PostgreSQL 16 binaries (`io.zonky.test`) for unit and integration testing (NO Docker required)
+- **Database:** PostgreSQL for deployment; Embedded PostgreSQL 16 binaries (`io.zonky.test`) for unit and integration testing (NO Docker required)
 - **Document & Export Generation:** OpenPDF (PDF receipts & financial statements), Apache POI (Excel reports)
 - **Integrations:** Telebirr Webhook/API, CBE Birr Webhook/API, Africa's Talking SMS API, Supabase Storage (school branding)
 - **Observability:** Spring Boot Actuator, Micrometer custom metrics, Caffeine caching
 
 ### Frontend
-- **Framework:** React 18 with TypeScript (strict mode, zero `any` types)
+- **Framework:** React 19 with TypeScript
 - **Bundler:** Vite 8 (Progressive Web App with offline service worker)
 - **Styling:** Vanilla CSS & Tailwind CSS, responsive mobile-first UI
 - **State Management:** Zustand (auth & session store), TanStack Query v5 (server state caching)

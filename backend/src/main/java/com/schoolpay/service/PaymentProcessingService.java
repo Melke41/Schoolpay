@@ -10,7 +10,6 @@ import com.schoolpay.model.*;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.PaymentReviewQueueRepository;
 import com.schoolpay.repository.WebhookEventRepository;
-import com.schoolpay.util.EthiopianCalendarUtil;
 import com.schoolpay.util.LogMasker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -297,29 +296,6 @@ public class PaymentProcessingService {
 
             if (schoolPayMetrics != null) {
                 schoolPayMetrics.recordPayment(payment.getPaymentMethod(), payment.getAmount());
-            }
-
-            if (payment.getStudent() != null) {
-                String parentPhone = payment.getStudent().getParentPhone();
-                if (parentPhone != null && !parentPhone.isBlank() && notificationService != null) {
-                    BigDecimal remainingBalance = null;
-                    if (payment.getCharge() != null) {
-                        remainingBalance = payment.getCharge().getAmountDue().subtract(payment.getCharge().getAmountPaid()).max(BigDecimal.ZERO);
-                    }
-                    CalendarType calType = payment.getSchool() != null && payment.getSchool().getCalendarType() != null
-                            ? payment.getSchool().getCalendarType()
-                            : CalendarType.ETHIOPIAN;
-                    String period = EthiopianCalendarUtil.formatPeriod(payment.getMonth(), payment.getYear(), calType, "en");
-                    notificationService.sendPaymentConfirmation(
-                            parentPhone,
-                            payment.getStudent().getFullName(),
-                            payment.getAmount(),
-                            payment.getFeeType() != null ? payment.getFeeType().getName() : "School Fee",
-                            period,
-                            payment.getTxRef(),
-                            remainingBalance
-                    );
-                }
             }
 
             if (notificationCenterService != null && payment.getSchool() != null) {

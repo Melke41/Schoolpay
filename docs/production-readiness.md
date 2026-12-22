@@ -1,4 +1,6 @@
-# SchoolPay Production Readiness & Launch Scorecard
+# Historical launch scorecard
+
+**Superseded.** For the current decision use [Pilot status](pilot-status.md). The scores, test counts and fee defaults below describe an earlier build.
 
 **Updated:** 2026-11-28 (Branch: `phase12-step1`)  
 **Rule:** No checkbox is marked `[x]` without verified code or command evidence in this repository.
@@ -9,7 +11,7 @@
 
 | Criterion | Prior Audit | Current Score | Evidence & Observed State |
 |---|---|---|---|
-| **Payments (Chapa Temporary Rail)** | 2/10 | **7.5/10** | `ChapaGatewayAdapter` implements real `POST /v1/transaction/initialize`, `GET /v1/transaction/verify/{tx_ref}`, and constant-time HMAC-SHA256 webhook verification (`x-chapa-signature` / `Chapa-Signature`). `ADDED_TO_PARENT` fee pass-through (`2.50%` default) & single-merchant settlement implemented. Telebirr/CBE active initiation disabled (`TELEBIRR_ENABLED=false`, `CBE_ENABLED=false`). Verified by 9 new Chapa unit/IT tests (`ChapaGatewayAdapterTest`, `ChapaPaymentFlowIT`). **Gap:** No live `CHASECK_TEST-*` / `CHAPA_SECRET_KEY` tested against `api.chapa.co` yet (`CHAPA_SANDBOX=true` default in dev). |
+| **Payments (Chapa Temporary Rail)** | 2/10 | **7.5/10** | `ChapaGatewayAdapter` implements real `POST /v1/transaction/initialize`, `GET /v1/transaction/verify/{tx_ref}`, and constant-time HMAC-SHA256 webhook verification (`x-chapa-signature` / `Chapa-Signature`). `ADDED_TO_PARENT` fee pass-through (historical default, now zero unless configured) & single-merchant settlement implemented. Telebirr/CBE active initiation disabled (`TELEBIRR_ENABLED=false`, `CBE_ENABLED=false`). Verified by 9 new Chapa unit/IT tests (`ChapaGatewayAdapterTest`, `ChapaPaymentFlowIT`). **Gap:** No live `CHASECK_TEST-*` / `CHAPA_SECRET_KEY` tested against `api.chapa.co` yet (`CHAPA_SANDBOX=true` default in dev). |
 | **Security & Access Control** | 7/10 | **8.0/10** | Removed `https://*.vercel.app` CORS wildcard (`CorsConfig.java`); replaced 4 unbounded `ConcurrentHashMap` buckets with Caffeine caches (`RateLimitService.java`); fixed `RateLimitFilter` broad `RuntimeException` -> `429` bug; tightened REST API CSP; added `ProductionConfigValidator` SameSite/CORS checks; resolved all 11 high npm advisories (`npm audit --audit-level=high` exits `0`). **Gaps:** CSRF disabled (relies on `SameSite=Lax` + CORS); RLS policies (`V5`) written but inactive (`app.rls.enabled=false`); no third-party pen test. |
 | **CI/CD & DevOps** | 4/10 | **7.5/10** | Removed `\|\| true` from OWASP dependency check (`.github/workflows/ci.yml`); added `frontend-security-scan` (`npm audit --audit-level=high`); gated CD strictly on CI success on `main`; replaced `:latest` deploy tags with immutable git SHA tags; added bounded health-check loop + automatic rollback (`cd.yml`). **Gap:** Single-droplet target; live DigitalOcean droplet & TLS certbot provisioning not yet executed. |
 | **QA & Test Coverage** | 5/10 | **8.0/10** | Backend suite verified at **359 tests, 0 failures, 0 errors, 0 skipped** across **71** Surefire suites (`./mvnw test -q`). Frontend Vitest + Testing Library wired (`happy-dom`) with **8/8 passing tests** (`LoginPage.test.tsx`, `ParentPayPage.test.tsx`), `0` TypeScript errors, `jacoco-maven-plugin` configured. **Gap:** No Playwright E2E run against a live staging environment yet. |

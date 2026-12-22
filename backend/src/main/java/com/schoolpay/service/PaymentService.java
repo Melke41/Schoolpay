@@ -7,7 +7,6 @@ import com.schoolpay.dto.RecordCashPaymentRequest;
 import com.schoolpay.exception.ResourceNotFoundException;
 import com.schoolpay.exception.TenantAccessException;
 import com.schoolpay.model.Admin;
-import com.schoolpay.model.CalendarType;
 import com.schoolpay.model.FeeType;
 import com.schoolpay.model.Payment;
 import com.schoolpay.model.Student;
@@ -15,7 +14,6 @@ import com.schoolpay.repository.AdminRepository;
 import com.schoolpay.repository.FeeTypeRepository;
 import com.schoolpay.repository.PaymentRepository;
 import com.schoolpay.repository.StudentRepository;
-import com.schoolpay.util.EthiopianCalendarUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -271,27 +269,6 @@ public class PaymentService {
 
         if (schoolPayMetrics != null) {
             schoolPayMetrics.recordPayment("CASH", payment.getAmount());
-        }
-
-        // Notify parent of cash payment recorded
-        if (student.getParent() != null && student.getParent().getPhone() != null) {
-            CalendarType calType = student.getSchool() != null && student.getSchool().getCalendarType() != null
-                    ? student.getSchool().getCalendarType()
-                    : CalendarType.ETHIOPIAN;
-            String period = EthiopianCalendarUtil.formatPeriod(request.getMonth(), request.getYear(), calType, "en");
-            BigDecimal remainingBalance = null;
-            if (saved.getCharge() != null) {
-                remainingBalance = saved.getCharge().getAmountDue().subtract(saved.getCharge().getAmountPaid()).max(BigDecimal.ZERO);
-            }
-            notificationService.sendPaymentConfirmation(
-                student.getParent().getPhone(),
-                student.getFullName(),
-                payment.getAmount(),
-                feeType.getName(),
-                period,
-                "CASH-" + saved.getId(),
-                remainingBalance
-            );
         }
 
         if (notificationCenterService != null) {

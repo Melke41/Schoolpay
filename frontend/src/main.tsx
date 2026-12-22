@@ -30,20 +30,12 @@ if (sentryDsn) {
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
     beforeSend(event) {
-      // Scrub sensitive query parameters from URLs
-      if (event.request?.url) {
-        event.request.url = event.request.url.replace(
-          /([?&])(token|refresh_token|pin|password|secret|key|txRef|trx_ref|contact|studentName|feeTypeName)=[^&#]*/gi,
-          '$1$2=[REDACTED]'
-        );
-      }
-
-      // Drop form input breadcrumbs
-      if (event.breadcrumbs) {
-        event.breadcrumbs = event.breadcrumbs.filter(
-          (b) => b.category !== 'ui.input' && !b.message?.toLowerCase().includes('password')
-        );
-      }
+      // A request, breadcrumb or serialized Axios error may contain family or bank data.
+      delete event.request;
+      delete event.user;
+      delete event.extra;
+      delete event.breadcrumbs;
+      if (event.contexts) delete event.contexts.response;
 
       // Tag ONLY user role, never personal details
       try {

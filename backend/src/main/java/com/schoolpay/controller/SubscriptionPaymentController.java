@@ -35,6 +35,10 @@ public class SubscriptionPaymentController {
     @PostMapping("/pay")
     public ResponseEntity<ApiResponse<SubscriptionPaymentInitResponse>> initiatePayment(
             @Valid @RequestBody SubscriptionPaymentRequest request) {
+        if (paymentConfig.isInitiationPaused()) {
+            return ResponseEntity.status(503).body(ApiResponse.error(
+                    "New online payments are paused. Check payment history before retrying."));
+        }
         Long schoolId = securityUtil.getCurrentSchoolId();
         SubscriptionPaymentInitResponse response =
                 subscriptionPaymentService.initiateSubscriptionPayment(request, schoolId);

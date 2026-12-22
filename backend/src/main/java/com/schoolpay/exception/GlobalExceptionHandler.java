@@ -98,6 +98,18 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiResponse<Void>> unreadableRequest(Exception ex) {
+        return ResponseEntity.badRequest().body(ApiResponse.error("Check the request fields and their formats."));
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+    public ResponseEntity<ApiResponse<Void>> storageFailure(Exception ex) {
+        log.error("Database operation failed [{}] ({})", getRequestId(), ex.getClass().getSimpleName());
+        return ResponseEntity.internalServerError().body(ApiResponse.error("Unable to complete the operation. Refresh before retrying."));
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<?> handleRuntimeException(RuntimeException ex) {
         String message = ex.getMessage();

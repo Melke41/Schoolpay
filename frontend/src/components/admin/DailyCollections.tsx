@@ -1,3 +1,4 @@
+import { DayClose } from './DayClose';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getDailyCollections } from '../../api/payments';
@@ -12,6 +13,7 @@ export function DailyCollections() {
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Addis_Ababa' }).format(new Date());
   const [day, setDay] = useState(today);
   const [counted, setCounted] = useState('');
+  const [openClose, setOpenClose] = useState(false);
   const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ['daily-collections', day],
     queryFn: () => getDailyCollections(day),
@@ -79,7 +81,7 @@ export function DailyCollections() {
             <input inputMode="decimal" className="block border rounded-lg p-2 max-w-full" value={counted}
               placeholder={format(cash)} onChange={event => setCounted(event.target.value)} />
           </label>
-          <p role="status" className="mr-auto font-semibold">{!counted ? 'Local comparison only'
+          <p role="status" className="mr-auto font-semibold">{!counted ? 'Enter a count to compare'
             : !valid ? 'Enter a valid cash amount.' : difference === 0 ? 'Cash matches'
             : (difference > 0 ? 'Over by ETB ' : 'Short by ETB ') + format(Math.abs(difference))}</p>
           <button className="underline p-2" disabled={isFetching} onClick={() => void refetch()}>
@@ -88,6 +90,7 @@ export function DailyCollections() {
           <button className="rounded-xl bg-[#46319B] px-4 py-3 text-white disabled:opacity-50"
             disabled={!rows.length || isFetching} onClick={exportCsv}>Export CSV</button>
         </div>
+        <DayClose key={day} open={openClose} setOpen={setOpenClose} day={day} today={today} counted={counted} chooseDay={value => {setDay(value); setCounted('');}}/>
       </>}
   </section>;
 }

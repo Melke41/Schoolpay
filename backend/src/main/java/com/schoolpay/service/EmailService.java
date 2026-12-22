@@ -93,12 +93,12 @@ public class EmailService {
      */
     public boolean sendGenericEmail(String toEmail, String subject, String htmlBody, String textBody) {
         if (toEmail == null || toEmail.trim().isEmpty()) {
-            log.warn("Email dispatch skipped: recipient email address is blank. Subject: {}", subject);
+            log.warn("Email skipped because the recipient is missing");
             return false;
         }
 
         if (!emailEnabled) {
-            log.info("Email dispatch skipped: app.email.enabled is false. Recipient: {}, Subject: {}", toEmail, subject);
+            log.info("Email delivery disabled");
             return false;
         }
 
@@ -109,7 +109,7 @@ public class EmailService {
         boolean isSandbox = sandboxMode || mailSender == null || smtpUsername == null || smtpUsername.trim().isEmpty();
 
         if (isSandbox) {
-            log.info("[EMAIL SANDBOX] Email to: {} | Subject: {}\nBody:\n{}\n", recipient, subject, plainText);
+            log.info("Email recorded in sandbox");
             recordSentEmail(recipient, subject, finalHtml, plainText, true);
             return true;
         }
@@ -139,11 +139,11 @@ public class EmailService {
             mimeMessage.setHeader("X-Auto-Response-Suppress", "All");
 
             mailSender.send(mimeMessage);
-            log.info("[EMAIL SENT] Successfully sent email to: {} | Subject: {}", recipient, subject);
+            log.info("Email accepted by mail service");
             recordSentEmail(recipient, subject, finalHtml, plainText, false);
             return true;
         } catch (Exception e) {
-            log.error("Failed to deliver email to: {} | Subject: {}. Error: {}", recipient, subject, e.getMessage(), e);
+            log.error("Email delivery failed ({})", e.getClass().getSimpleName());
             // Record in audit queue as attempted/fallback for resilience
             recordSentEmail(recipient, subject, finalHtml, plainText, true);
             return false;

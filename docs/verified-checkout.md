@@ -8,18 +8,18 @@ This local branch starts at 44ccaf4. It is for internal demonstrations with synt
 | 4 · Reliability | Keep pending attempts visible. Reject conflicting attempts. Verify the returned reference before showing a receipt. | Exercise timeouts, late confirmations and abandoned attempts in an authorized provider sandbox. Establish an operator resolution procedure. |
 | 5 · Family and school experience | Simplified entry paths, interactive payment example, mobile checkout, history filters and a finance report. | Observe a parent recover from a lost connection and a cashier close a day. Review Amharic wording with native speakers and test assistive technology on actual devices. |
 | 6 · Privacy | Retire the old offline parent API cache, clear in-memory queries on account changes and redact more URL fields in error reporting. | Verify upgrades on shared devices. Review data retention, support access, consent and logging with the school. |
-| 7 · Offer | Present a 30-day trial and ETB 1,500 monthly default with an enrollment calculator. Remove unsupported claims. | Approve terms, fees and branding. Keep the published defaults aligned with billing configuration. |
+| 7 · Offer | Present a 30-day trial and ETB 1,500 base through 250 active students plus ETB 5 per additional active student with an enrollment calculator. Remove unsupported claims. | Approve terms, fees and branding. Keep the published defaults aligned with billing configuration. |
 | 8 · Delivery | Add lint to CI and update functional browser checks. | Rehearse deployment, monitoring, rollback, database restore and peak traffic in staging. |
 
 ## Internal demo
 
 1. Follow the [interactive demo and billing checks](enrollment-and-demo.md) in both languages. Confirm that 650 active students cost ETB 3,500 per full month on the standard plan.
 2. Use a test parent and review the child, fee period, principal and final amount. Interrupt confirmation. A pending payment should be available in History for another status check. Never instruct a parent to pay again solely because confirmation is delayed.
-3. With test school staff, open Reports and select the collection day. Compare the cash drawer with the cash row, then export the CSV. The cash entry is local and temporary. It does not create a signed daily close.
+3. With test school staff, open Reports and select the collection day. Compare the cash drawer with the cash row, then export the CSV. The cash comparison stays local until staff [submit a revision for review](day-close.md).
 
 ## Release contract
 
-Deploy the web app and API together. Initiation requires both expectedPrincipalAmount and expectedGrossAmount in ETB. The server recalculates the figures for Chapa, CBE and Telebirr. Stale totals or an incompatible pending attempt produce a conflict. Refresh the quote or check History according to the message. Old clients without amounts must reload. Confirm old service workers have retired before enabling payments. If reverting, pause new initiations, preserve pending references and callback processing, and restore a matched frontend and API version. No new database migration is required.
+Deploy the web app and API together. Initiation requires both expectedPrincipalAmount and expectedGrossAmount in ETB. The server recalculates the figures for Chapa, CBE and Telebirr. Stale totals or an incompatible pending attempt produce a conflict. Refresh the quote or check History according to the message. Old clients without amounts must reload. Confirm old service workers have retired before enabling payments. If reverting, pause new initiations, preserve pending references and callback processing, and restore a matched frontend and API version. The original checkout change required no migration. The current branch also needs migrations V18 through V21.
 
 Parent history defaults to paid records. The new client opts into pending records and applies student and billing-period filters before pagination. Pending entries are excluded from daily collections.
 

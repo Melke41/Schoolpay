@@ -44,6 +44,9 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
     private static final String TEST_WEBHOOK_SECRET = "chapa_it_webhook_secret_key";
 
     @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate noticesDb;
+
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
@@ -296,6 +299,29 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
     }
 
     @Test
+    void pauseRejectsNewChargesButKeepsHistoryAvailable() throws Exception {
+        long before = paymentRepository.count();
+        paymentConfig.setInitiationPaused(true);
+        try {
+            mockMvc.perform(post("/api/payments/initiate").header("Authorization", "Bearer " + parentToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            {"studentId":%d,"feeTypeId":%d,"month":11,"year":2026,"expectedPrincipalAmount":2000,"expectedGrossAmount":2050}
+                            """.formatted(student.getId(),feeType.getId())))
+                    .andExpect(status().isServiceUnavailable());
+            mockMvc.perform(get("/api/parent/payments/history").header("Authorization", "Bearer " + parentToken))
+                    .andExpect(status().isOk());
+            mockMvc.perform(post("/api/admin/subscription/pay")
+                    .header("Authorization", "Bearer " + jwtUtil.generateToken("0911000001",school.getId(),"SCHOOL_ADMIN",1L))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""
+                            {"subscriptionId":1,"paymentMethod":"CHAPA"}
+                            """)).andExpect(status().isServiceUnavailable());
+            assertEquals(before,paymentRepository.count());
+        } finally { paymentConfig.setInitiationPaused(false); }
+    }
+
+    @Test
     void requiresCurrentConsentBeforeOpeningCheckout() throws Exception {
         String body = """
                 {"studentId":%d,"feeTypeId":%d,"month":11,"year":2026%s}
@@ -414,6 +440,8 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
 
         Payment paid = paymentRepository.findByTxRef(txRef).orElseThrow();
         assertEquals("PAID", paid.getStatus());
+        assertEquals(1, noticesDb.queryForObject("select count(*) from receipt_notices where payment_id=? and school_id=?",
+                Integer.class,paid.getId(),school.getId()));
 
         // Duplicate replay -> idempotent 200 & remains PAID
         mockMvc.perform(post("/api/payments/webhook/chapa")

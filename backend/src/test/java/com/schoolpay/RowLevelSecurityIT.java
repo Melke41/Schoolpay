@@ -223,7 +223,7 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
                     assertTrue(policyCount >= 1, "Table " + tableName + " must have at least one RLS policy defined");
                 }
 
-                // 3. Check schoolpay_app has SELECT, INSERT, UPDATE, DELETE privileges
+                // 3. Check exact per-table privileges, including append-only ledgers.
                 try (ResultSet rs = stmt.executeQuery(
                         "SELECT " +
                                 "has_table_privilege('schoolpay_app', '" + tableName + "', 'SELECT') AS can_select, " +
@@ -233,8 +233,11 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
                     assertTrue(rs.next());
                     assertTrue(rs.getBoolean("can_select"), "schoolpay_app must have SELECT on " + tableName);
                     assertTrue(rs.getBoolean("can_insert"), "schoolpay_app must have INSERT on " + tableName);
-                    assertTrue(rs.getBoolean("can_update"), "schoolpay_app must have UPDATE on " + tableName);
-                    assertTrue(rs.getBoolean("can_delete"), "schoolpay_app must have DELETE on " + tableName);
+                    boolean immutable = java.util.Set.of("collection_closes", "collection_approvals",
+                            "collection_deposits").contains(tableName);
+                    assertEquals(!immutable, rs.getBoolean("can_update"), "Unexpected UPDATE grant on " + tableName);
+                    assertEquals(!immutable && !"receipt_notices".equals(tableName), rs.getBoolean("can_delete"),
+                            "Unexpected DELETE grant on " + tableName);
                 }
             }
         }

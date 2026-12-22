@@ -42,6 +42,25 @@ charge_adjustments | reason_code | character varying | YES | null
 charge_adjustments | note | character varying | YES | null
 charge_adjustments | actor_admin_id | bigint | YES | null
 charge_adjustments | created_at | timestamp without time zone | NO | now()
+collection_approvals | school_id | bigint | NO | null
+collection_approvals | close_id | bigint | NO | null
+collection_approvals | approved_by | bigint | NO | null
+collection_approvals | approved_at | timestamp with time zone | NO | now()
+collection_closes | id | bigint | NO | null
+collection_closes | school_id | bigint | NO | null
+collection_closes | business_day | date | NO | null
+collection_closes | revision | integer | NO | null
+collection_closes | prepared_by | bigint | NO | null
+collection_closes | prepared_at | timestamp with time zone | NO | now()
+collection_closes | due_on | date | NO | null
+collection_closes | reason | character varying | NO | null
+collection_closes | snapshot | text | NO | null
+collection_closes | evidence | text | NO | null
+collection_closes | comparison | text | NO | null
+collection_closes | issue_count | integer | NO | null
+collection_deposits | school_id | bigint | NO | null
+collection_deposits | bank_reference | character varying | NO | null
+collection_deposits | business_day | date | NO | null
 fee_types | id | bigint | NO | null
 fee_types | school_id | bigint | NO | null
 fee_types | name | character varying | NO | null
@@ -154,6 +173,13 @@ platform_fee_ledger | mode | character varying | NO | null
 platform_fee_ledger | status | character varying | NO | 'ACCRUED'::character varying
 platform_fee_ledger | created_at | timestamp without time zone | NO | now()
 platform_fee_ledger | voided_at | timestamp without time zone | YES | null
+receipt_notices | payment_id | bigint | NO | null
+receipt_notices | school_id | bigint | NO | null
+receipt_notices | guardian_id | bigint | YES | null
+receipt_notices | state | character varying | NO | 'QUEUED'::character varying
+receipt_notices | attempts | integer | NO | 0
+receipt_notices | next_attempt | timestamp with time zone | NO | now()
+receipt_notices | updated_at | timestamp with time zone | NO | now()
 reconciliation_runs | id | bigint | NO | null
 reconciliation_runs | started_at | timestamp without time zone | NO | null
 reconciliation_runs | finished_at | timestamp without time zone | YES | null
@@ -342,6 +368,19 @@ charge_adjustments | charge_adjustments_school_id_fkey | f | FOREIGN KEY (school
 charge_adjustments | chk_charge_adjustments_amount | c | CHECK ((amount >= (0)::numeric))
 charge_adjustments | chk_charge_adjustments_source | c | CHECK (((source)::text = ANY ((ARRAY['SIBLING_RULE'::character varying, 'STUDENT_DISCOUNT'::character varying, 'ADMIN_MANUAL'::character varying, 'SYSTEM'::character varying, 'LATE_FEE_JOB'::character varying, 'EARLY_PAYMENT'::character varying, 'ADMIN_WAIVE'::character varying])::text[])))
 charge_adjustments | chk_charge_adjustments_type | c | CHECK (((type)::text = ANY ((ARRAY['DISCOUNT'::character varying, 'LATE_FEE'::character varying, 'WAIVER'::character varying, 'LATE_FEE_WAIVER'::character varying])::text[])))
+collection_approvals | collection_approvals_approved_by_fkey | f | FOREIGN KEY (approved_by) REFERENCES admins(id)
+collection_approvals | collection_approvals_pkey | p | PRIMARY KEY (close_id)
+collection_approvals | collection_approvals_school_id_close_id_fkey | f | FOREIGN KEY (school_id, close_id) REFERENCES collection_closes(school_id, id)
+collection_closes | collection_closes_issue_count_check | c | CHECK ((issue_count >= 0))
+collection_closes | collection_closes_pkey | p | PRIMARY KEY (id)
+collection_closes | collection_closes_prepared_by_fkey | f | FOREIGN KEY (prepared_by) REFERENCES admins(id)
+collection_closes | collection_closes_reason_check | c | CHECK ((length(TRIM(BOTH FROM reason)) >= 3))
+collection_closes | collection_closes_revision_check | c | CHECK ((revision > 0))
+collection_closes | collection_closes_school_id_business_day_revision_key | u | UNIQUE (school_id, business_day, revision)
+collection_closes | collection_closes_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+collection_closes | collection_closes_school_id_id_key | u | UNIQUE (school_id, id)
+collection_deposits | collection_deposits_pkey | p | PRIMARY KEY (school_id, bank_reference)
+collection_deposits | collection_deposits_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
 fee_types | chk_fee_types_amount_positive | c | CHECK ((amount > (0)::numeric))
 fee_types | fee_types_pkey | p | PRIMARY KEY (id)
 fee_types | fee_types_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
@@ -379,6 +418,12 @@ platform_fee_ledger | platform_fee_ledger_payment_id_fkey | f | FOREIGN KEY (pay
 platform_fee_ledger | platform_fee_ledger_payment_id_key | u | UNIQUE (payment_id)
 platform_fee_ledger | platform_fee_ledger_pkey | p | PRIMARY KEY (id)
 platform_fee_ledger | platform_fee_ledger_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE RESTRICT
+receipt_notices | receipt_notices_attempts_check | c | CHECK (((attempts >= 0) AND (attempts <= 3)))
+receipt_notices | receipt_notices_guardian_id_fkey | f | FOREIGN KEY (guardian_id) REFERENCES parents(id) ON DELETE SET NULL
+receipt_notices | receipt_notices_payment_id_fkey | f | FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE CASCADE
+receipt_notices | receipt_notices_pkey | p | PRIMARY KEY (payment_id)
+receipt_notices | receipt_notices_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE CASCADE
+receipt_notices | receipt_notices_state_check | c | CHECK (((state)::text = ANY ((ARRAY['QUEUED'::character varying, 'SENDING'::character varying, 'ACCEPTED'::character varying, 'SANDBOX'::character varying, 'SKIPPED'::character varying, 'RETRY'::character varying, 'FAILED'::character varying, 'UNCERTAIN'::character varying])::text[])))
 reconciliation_runs | reconciliation_runs_pkey | p | PRIMARY KEY (id)
 refresh_tokens | refresh_tokens_pkey | p | PRIMARY KEY (id)
 refresh_tokens | refresh_tokens_token_key | u | UNIQUE (token)
@@ -471,6 +516,9 @@ relname | relrowsecurity | policy_name | cmd | qual
 admins | relrowsecurity=false | policy=null | cmd=null | qual=null
 audit_logs | relrowsecurity=true | policy=tenant_isolation_audit_logs | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
 charge_adjustments | relrowsecurity=true | policy=tenant_isolation_charge_adjustments | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+collection_approvals | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
+collection_closes | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
+collection_deposits | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
 fee_types | relrowsecurity=true | policy=tenant_isolation_fee_types | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
 import_jobs | relrowsecurity=true | policy=tenant_isolation_import_jobs | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
 login_attempts | relrowsecurity=false | policy=null | cmd=null | qual=null
@@ -481,6 +529,7 @@ payment_review_queue | relrowsecurity=false | policy=null | cmd=null | qual=null
 payment_status_history | relrowsecurity=false | policy=null | cmd=null | qual=null
 payments | relrowsecurity=true | policy=tenant_isolation_payments | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
 platform_fee_ledger | relrowsecurity=true | policy=tenant_isolation_platform_fee_ledger | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+receipt_notices | relrowsecurity=true | policy=receipt_notice_school | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
 reconciliation_runs | relrowsecurity=false | policy=null | cmd=null | qual=null
 refresh_tokens | relrowsecurity=false | policy=null | cmd=null | qual=null
 reminder_logs | relrowsecurity=true | policy=tenant_isolation_reminder_logs | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
@@ -510,6 +559,12 @@ charge_adjustments | DELETE
 charge_adjustments | INSERT
 charge_adjustments | SELECT
 charge_adjustments | UPDATE
+collection_approvals | INSERT
+collection_approvals | SELECT
+collection_closes | INSERT
+collection_closes | SELECT
+collection_deposits | INSERT
+collection_deposits | SELECT
 fee_types | DELETE
 fee_types | INSERT
 fee_types | SELECT
@@ -554,6 +609,9 @@ platform_fee_ledger | DELETE
 platform_fee_ledger | INSERT
 platform_fee_ledger | SELECT
 platform_fee_ledger | UPDATE
+receipt_notices | INSERT
+receipt_notices | SELECT
+receipt_notices | UPDATE
 reconciliation_runs | DELETE
 reconciliation_runs | INSERT
 reconciliation_runs | SELECT

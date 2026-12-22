@@ -55,6 +55,10 @@ public class PaymentController {
     @PostMapping("/initiate")
     public ResponseEntity<ApiResponse<PaymentInitResponse>> initiatePayment(
             @Valid @RequestBody InitiatePaymentRequest request) {
+        if (paymentConfig.isInitiationPaused()) {
+            return ResponseEntity.status(503).body(ApiResponse.error(
+                    "New online payments are paused. Check payment history before retrying."));
+        }
         Long parentId = securityUtil.getCurrentParentId();
         String method = request.getPaymentMethod();
 

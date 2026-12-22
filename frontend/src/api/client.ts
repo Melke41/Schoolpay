@@ -124,7 +124,8 @@ apiClient.interceptors.response.use(
 
     if ((isNetworkError || isServerError) && import.meta.env.VITE_SENTRY_DSN) {
       import('@sentry/react').then((Sentry) => {
-        Sentry.captureException(error);
+        // Axios errors include the original request body and headers.
+        Sentry.captureException(new Error(isNetworkError ? 'API network error' : 'API HTTP ' + status));
       }).catch(() => {});
     }
 

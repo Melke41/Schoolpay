@@ -32,7 +32,7 @@ cleanup() {
         rm -rf "$TEMP_DIR"
     fi
     if [[ -n "${KEY_FILE:-}" && -f "$KEY_FILE" ]]; then
-        if [[ "$I_UNDERSTAND_TEMPORARY_KEY" == true || "$ALLOW_DISK_KEY" == true ]]; then
+        if [[ "$I_UNDERSTAND_TEMPORARY_KEY" == true ]]; then
             log "Securely shredding private key file at $KEY_FILE..."
             shred -u "$KEY_FILE" 2>/dev/null || rm -f "$KEY_FILE"
             log "Key file shredded and unlinked."
@@ -50,7 +50,9 @@ cleanup() {
         fi
     fi
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Parse arguments
 while [[ $# -gt 0 ]]; do
@@ -79,7 +81,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --scratch-url                 Connection URL for the scratch PostgreSQL database"
             echo "  --key-file                    Path to the age private key file"
             echo "  --allow-disk-key              Permit key file stored on disk rather than tmpfs (/dev/shm or /run/user/*)"
-            echo "  --i-understand-temporary-key  Deprecated alias for --allow-disk-key (shreds key on completion)"
+            echo "  --i-understand-temporary-key  Permit disk storage and delete the disposable key on completion"
             exit 0
             ;;
         *)
@@ -153,11 +155,25 @@ for bin in rclone age pg_restore psql; do
     fi
 done
 
-TEMP_DIR=$(mktemp -d /tmp/schoolpay_restore_XXXXXX)
+# Never erase an existing database. Use a new, isolated database for each attempt.
+RUN_QUERY() {
+    psql -X -v ON_ERROR_STOP=1 -t -A -d "$SCRATCH_DB_URL" -c "$1"
+}
+SCRATCH_NAME=$(RUN_QUERY "SELECT current_database()")
+if [[ ! "$SCRATCH_NAME" =~ ^(schoolpay_restore_test|scratch_db)(_[a-zA-Z0-9]+)?$ ]]; then
+    log_error "Use a dedicated database named schoolpay_restore_test or scratch_db."
+    exit 1
+fi
+EXISTING=$(RUN_QUERY "SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace")
+if [[ "$EXISTING" != 0 ]]; then
+    log_error "Scratch database must have an empty public schema. No objects were removed."
+    exit 1
+fi
+TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/schoolpay_restore_XXXXXX")
 chmod 700 "$TEMP_DIR"
 
 log "Finding latest backup in ${RCLONE_REMOTE}/daily/ ..."
-LATEST_BACKUP=$(rclone lsf "${RCLONE_REMOTE}/daily/" --files-only | sort | tail -n 1)
+LATEST_BACKUP=$(rclone lsf "${RCLONE_REMOTE}/daily/" --files-only | LC_ALL=C awk '/^schoolpay_prod_[0-9]{8}_[0-9]{6}Z[.]dump[.]age$/' | LC_ALL=C sort | tail -n 1)
 
 if [[ -z "$LATEST_BACKUP" ]]; then
     log_error "No backup files found in ${RCLONE_REMOTE}/daily/"
@@ -172,7 +188,7 @@ DECRYPTED_DUMP="${TEMP_DIR}/restore.dump"
 age -d -i "$KEY_FILE" -o "$DECRYPTED_DUMP" "${TEMP_DIR}/${LATEST_BACKUP}"
 
 # Immediately destroy temporary key once decrypted
-if [[ "$ALLOW_DISK_KEY" == true && -f "$KEY_FILE" ]]; then
+if [[ "$I_UNDERSTAND_TEMPORARY_KEY" == true && -f "$KEY_FILE" ]]; then
     log "Decryption successful. Shredding key file immediately..."
     shred -u "$KEY_FILE" 2>/dev/null || rm -f "$KEY_FILE"
     log "Key destroyed."
@@ -183,40 +199,42 @@ CATALOG_COUNT=$(pg_restore --list "$DECRYPTED_DUMP" | wc -l)
 log "Archive catalog verified: $CATALOG_COUNT objects found in archive."
 
 log "Restoring into scratch database..."
-# Drop and recreate public schema on scratch DB to ensure clean slate
-psql "$SCRATCH_DB_URL" -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;" >/dev/null
-
-# Restore schema and data
-pg_restore --clean --if-exists --no-owner --no-privileges -d "$SCRATCH_DB_URL" "$DECRYPTED_DUMP" 2>&1 | grep -v "already exists" || true
-
+# Restore to a pre-created empty public schema. Decode completely before executing any SQL.
+pg_restore --list "$DECRYPTED_DUMP" | awk '!/ SCHEMA - public / && !/ COMMENT - SCHEMA public /' > "$TEMP_DIR/catalog"
+pg_restore --exit-on-error --no-owner --no-privileges --use-list="$TEMP_DIR/catalog" \
+    --file="$TEMP_DIR/restore.sql" "$DECRYPTED_DUMP"
+# PostgreSQL 17 clients add this startup setting even for a PostgreSQL 16 archive.
+if [[ $(RUN_QUERY "SHOW server_version_num") -lt 170000 ]]; then
+    sed -i '1,20{/^SET transaction_timeout = 0;$/d;}' "$TEMP_DIR/restore.sql"
+fi
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$SCRATCH_DB_URL" -f "$TEMP_DIR/restore.sql" > /dev/null
 log "Restore completed. Running automated verification queries..."
 
-# ==============================================================================
-# Automated Sanity Checks
-# ==============================================================================
-RUN_QUERY() {
-    psql "$SCRATCH_DB_URL" -t -A -c "$1"
-}
-
-SCHOOLS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM schools;" || echo "0")
-ADMINS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM admins;" || echo "0")
-STUDENTS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM students;" || echo "0")
-FEES_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM fee_types;" || echo "0")
-PAYMENTS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM payments;" || echo "0")
-SUBS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM subscriptions;" || echo "0")
-FLYWAY_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM flyway_schema_history;" || echo "0")
-LATEST_PAYMENT=$(RUN_QUERY "SELECT COALESCE(MAX(created_at)::text, 'None') FROM payments;" || echo "Error")
+SCHOOLS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM schools;")
+ADMINS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM admins;")
+STUDENTS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM students;")
+FEES_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM fee_types;")
+PAYMENTS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM payments;")
+SUBS_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM subscriptions;")
+FLYWAY_COUNT=$(RUN_QUERY "SELECT COUNT(*) FROM flyway_schema_history;")
+LATEST_PAYMENT=$(RUN_QUERY "SELECT COALESCE(MAX(created_at)::text, 'None') FROM payments;")
 
 # Integrity checks
-ORPHAN_STUDENTS=$(RUN_QUERY "SELECT COUNT(*) FROM students WHERE school_id NOT IN (SELECT id FROM schools);" || echo "0")
-ORPHAN_PAYMENTS=$(RUN_QUERY "SELECT COUNT(*) FROM payments WHERE school_id NOT IN (SELECT id FROM schools);" || echo "0")
+ORPHAN_STUDENTS=$(RUN_QUERY "SELECT COUNT(*) FROM students WHERE school_id NOT IN (SELECT id FROM schools);")
+ORPHAN_PAYMENTS=$(RUN_QUERY "SELECT COUNT(*) FROM payments WHERE school_id NOT IN (SELECT id FROM schools);")
 
 echo ""
 echo "======================================================================"
 echo "                   SCHOOLPAY RESTORE DRILL REPORT                     "
 echo "======================================================================"
+FAILED_MIGRATIONS=$(RUN_QUERY "SELECT count(*) FROM flyway_schema_history WHERE NOT success;")
+PAID_TOTAL=$(RUN_QUERY "SELECT coalesce(sum(amount),0) FROM payments WHERE status='PAID';")
+PENDING_COUNT=$(RUN_QUERY "SELECT count(*) FROM payments WHERE status='PENDING';")
+UNLINKED=$(RUN_QUERY "SELECT count(*) FROM payments p WHERE status='PAID' AND (NOT p.applied_to_charge OR NOT EXISTS (SELECT 1 FROM student_charges sc WHERE sc.id=p.charge_id AND sc.school_id=p.school_id AND sc.student_id=p.student_id AND sc.fee_type_id=p.fee_type_id));")
+CLOSES=$(RUN_QUERY "SELECT count(*) FROM collection_closes;")
+NOTICE_COUNT=$(RUN_QUERY "SELECT count(*) FROM receipt_notices;")
 echo "Backup File Restored: $LATEST_BACKUP"
-echo "Target Scratch DB:    $SCRATCH_DB_URL"
+echo "Target Scratch DB:    $SCRATCH_NAME"
 echo "Catalog Items:        $CATALOG_COUNT"
 echo "----------------------------------------------------------------------"
 echo "Table Counts:"
@@ -227,6 +245,11 @@ echo "  - Fee Types:          $FEES_COUNT"
 echo "  - Payments:           $PAYMENTS_COUNT"
 echo "  - Subscriptions:      $SUBS_COUNT"
 echo "  - Flyway Migrations:  $FLYWAY_COUNT"
+echo "  - Paid principal ETB: $PAID_TOTAL"
+echo "  - Pending payments:   $PENDING_COUNT"
+echo "  - Day revisions:      $CLOSES"
+echo "  - Receipt jobs:       $NOTICE_COUNT"
+echo "  - Unallocated paid:   $UNLINKED"
 echo "Latest Payment Timestamp: $LATEST_PAYMENT"
 echo "----------------------------------------------------------------------"
 echo "Integrity Checks:"
@@ -235,6 +258,11 @@ echo "  - Orphaned Payments (FK violation): $ORPHAN_PAYMENTS"
 echo "======================================================================"
 
 FAILURES=0
+
+if [[ "$FAILED_MIGRATIONS" != 0 || "$UNLINKED" != 0 ]]; then
+    echo "[FAIL] Investigate migration or allocation differences."
+    FAILURES=$(( FAILURES + 1 ))
+fi
 
 if [[ "$FLYWAY_COUNT" -eq 0 ]]; then
     echo "[FAIL] flyway_schema_history table is missing or empty!"

@@ -18,6 +18,9 @@ import java.time.Duration;
 @Getter
 @Setter
 public class PaymentConfig {
+    @Value("${PAYMENT_INITIATION_PAUSED:false}")
+    private boolean initiationPaused;
+
     private String appId;
     private String appKey;
     private String shortCode;
