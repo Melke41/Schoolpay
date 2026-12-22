@@ -170,7 +170,7 @@ export const ParentHomePage = () => {
           <EmptyState
             icon={<SchoolIcon className="w-8 h-8 text-[#46319B]" />}
             title="No children linked yet"
-            description="No student accounts are currently linked to your phone number. Contact your school administrator to link your child."
+            description="Visit your school with proof of guardianship. A director must confirm your account before you can see student records."
           />
         ) : (
           students.map((student: StudentSummaryCard) => {

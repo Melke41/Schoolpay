@@ -87,6 +87,26 @@ describe('LoginPage', () => {
     expect(screen.getByText(/Invalid phone\. Use format:/i)).toBeInTheDocument();
   });
 
+  it('waits for setup confirmation and backup code acknowledgement before opening the dashboard', async () => {
+    const user=userEvent.setup();
+    vi.mocked(authApi.loginAdmin)
+      .mockResolvedValueOnce({success:true,data:{mfaStep:'SETUP',setupKey:'TEST-SETUP-KEY'}} as never)
+      .mockResolvedValueOnce({success:true,data:{token:'session',role:'SCHOOL_ADMIN',recoveryCodes:['CODE-ONE']}} as never);
+    renderLoginPage('/login?tab=admin');
+    await user.type(screen.getByPlaceholderText('09XXXXXXXX or 07XXXXXXXX'),'0911223344');
+    await user.type(screen.getByPlaceholderText('••••••••'),'password123');
+    await user.click(screen.getByRole('button',{name:/Sign In/i}));
+    expect(await screen.findByText('TEST-SETUP-KEY')).toBeInTheDocument();
+    expect(mockStoreLogin).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText('Authenticator code'),'123456');
+    await user.click(screen.getByRole('button',{name:/Sign In/i}));
+    expect(authApi.loginAdmin).toHaveBeenLastCalledWith('0911223344','password123','123456');
+    expect(await screen.findByText('CODE-ONE')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button',{name:'I saved my codes'}));
+    expect(mockNavigate).toHaveBeenCalledWith('/admin/dashboard');
+  });
+
   it('submits valid admin credentials and navigates to school admin dashboard', async () => {
     const user = userEvent.setup();
     vi.mocked(authApi.loginAdmin).mockResolvedValue({

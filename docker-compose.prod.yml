@@ -10,6 +10,7 @@ services:
       - DB_USERNAME=${DB_USERNAME}
       - DB_PASSWORD=${DB_PASSWORD}
       - JWT_SECRET=${JWT_SECRET}
+      - STAFF_MFA_KEY=${STAFF_MFA_KEY:?Provide a Base64-encoded 32-byte MFA key}
       - COOKIE_SECURE=${COOKIE_SECURE}
       - COOKIE_DOMAIN=${COOKIE_DOMAIN}
       - COOKIE_SAME_SITE=${COOKIE_SAME_SITE:-Lax}

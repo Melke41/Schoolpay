@@ -20,6 +20,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    private final com.schoolpay.service.SessionPolicy sessions;
     private final JwtUtil jwtUtil;
 
     @Override
@@ -40,6 +41,26 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             Long adminId = jwtUtil.extractAdminId(token);
 
             if (phone != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                String key = jwtUtil.getClaims(token).get("sid",String.class);
+                java.util.UUID sid = key==null ? null : java.util.UUID.fromString(key);
+                if (!sessions.active(sid,adminId,role,schoolId,phone,
+                        "SchoolPay-Active".equals(request.getHeader("X-Requested-With")))) {
+                    filterChain.doFilter(request,response);
+                    return;
+                }
+                request.setAttribute("schoolpay.sid",sid);
+                request.setAttribute("schoolpay.id",adminId);
+                request.setAttribute("schoolpay.role",role);
+                request.setAttribute("schoolpay.school",schoolId);
+                if ("SCHOOL_ADMIN".equals(role)) {
+                    String profile=sessions.profile(sid);
+                    request.setAttribute("schoolpay.profile",profile);
+                    String path=request.getRequestURI().substring(request.getContextPath().length());
+                    if (path.startsWith("/api/admin/") && !sessions.permits(profile,request.getMethod(),path)) {
+                        response.sendError(403,"Requires additional staff permissions");
+                        return;
+                    }
+                }
                 List<SimpleGrantedAuthority> authorities = java.util.Arrays.asList(
                         new SimpleGrantedAuthority("ROLE_" + role),
                         new SimpleGrantedAuthority(role)

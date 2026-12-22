@@ -2,27 +2,8 @@ import axios, { type AxiosInstance } from 'axios';
 
 // Use environment variable in production
 // Falls back to localhost for development
-export const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
-
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}> = [];
-
-const processQueue = (
-  error: unknown, 
-  token: string | null = null
-) => {
-  failedQueue.forEach(prom => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token!);
-    }
-  });
-  failedQueue = [];
-};
+import { access, base, currentSession, interactive, remember, renew } from './session';
+export const BASE_URL = base;
 
 const apiClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
@@ -36,7 +17,8 @@ const apiClient: AxiosInstance = axios.create({
 // Request interceptor — attach access token
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('schoolpay_token');
+    const token = access();
+    if (token && interactive()) config.headers['X-Requested-With']='SchoolPay-Active';
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -64,60 +46,22 @@ apiClient.interceptors.response.use(
 
     // If 401 and not already retrying and not 
     // the refresh/login endpoint itself
-    if (error.response?.status === 401 &&
-        !originalRequest._retry &&
-        !originalRequest.url?.includes('/auth/refresh') &&
-        !originalRequest.url?.includes('/auth/login') &&
-        !originalRequest.url?.includes('/auth/parent-login')) {
-      
-      if (isRefreshing) {
-        // Queue this request until refresh completes
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then(token => {
-          originalRequest.headers.Authorization = 
-            `Bearer ${token}`;
-          return apiClient(originalRequest);
-        }).catch(err => Promise.reject(err));
-      }
-
+    if (error.response?.status === 401 && currentSession() && originalRequest &&
+        !originalRequest._retry && !originalRequest.url?.includes('/auth/')) {
       originalRequest._retry = true;
-      isRefreshing = true;
-
+      const previous = currentSession();
       try {
-        // No refresh token in body needed — cookie is sent automatically by browser
-        const response = await axios.post(
-          `${BASE_URL}/auth/refresh`,
-          {},
-          { withCredentials: true }
-        );
-
-        const { token: newAccessToken } = response.data.data;
-
-        // Store ONLY the access token in localStorage
-        localStorage.setItem('schoolpay_token', newAccessToken);
-
-        // Update auth header
-        apiClient.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-        processQueue(null, newAccessToken);
+        await renew();
+        if (previous!==currentSession()) throw new Error('Session changed');
         return apiClient(originalRequest);
-
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        // Clear access token from storage
-        localStorage.removeItem('schoolpay_token');
-        localStorage.removeItem('schoolpay_user');
-        localStorage.removeItem('schoolpay_students');
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
+      } catch (failure) {
+        if (previous===currentSession()) {
+          remember();
+          window.location.href = '/login';
+        }
+        return Promise.reject(failure);
       }
     }
-
-    // Report only unexpected network / 5xx failures to Sentry, never 4xx business errors
     const status = error.response?.status;
     const isNetworkError = !error.response;
     const isServerError = status && status >= 500 && status <= 599;

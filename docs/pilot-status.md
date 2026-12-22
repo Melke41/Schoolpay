@@ -1,5 +1,7 @@
 # SchoolPay · Ten-phase delivery register
 
+See the [V23 security rollout](security-rollout.md) for current access changes, migration effects and deployment gates. The verification record below describes the earlier V21 pilot.
+
 **Decision — proceed with a synthetic demonstration. Keep live collection off.** The engineering checks below cover local software behavior. No merchant, school, legal or commercial acceptance has been inferred. This register supersedes earlier launch scores.
 
 ## Phase decisions

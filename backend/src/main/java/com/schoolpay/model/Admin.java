@@ -29,6 +29,10 @@ public class Admin extends BaseEntity {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
+    @Builder.Default
+    @Column(name = "staff_profile",nullable=false)
+    private String staffProfile = "DIRECTOR";
+
     @Column(nullable = false)
     private String role; // values: "SUPER_ADMIN", "SCHOOL_ADMIN"
 

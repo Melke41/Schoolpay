@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
+@org.springframework.transaction.annotation.EnableTransactionManagement(order=0)
 @EnableScheduling
 @EnableAsync
 @EnableCaching

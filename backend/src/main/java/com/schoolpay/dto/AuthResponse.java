@@ -1,6 +1,13 @@
 package com.schoolpay.dto;
 
 public class AuthResponse {
+    @lombok.Getter @lombok.Setter private String mfaStep;
+    @lombok.Getter @lombok.Setter private String setupKey;
+    @lombok.Getter @lombok.Setter private java.util.List<String> recoveryCodes;
+    @lombok.Getter @lombok.Setter private String staffProfile;
+    @lombok.Getter @lombok.Setter private Long parentId;
+    @lombok.Getter @lombok.Setter private java.util.List<LinkedStudentInfo> students;
+    @lombok.Getter @lombok.Setter private java.util.UUID sessionId;
     private String token;
     private String refreshToken;
     private String role;

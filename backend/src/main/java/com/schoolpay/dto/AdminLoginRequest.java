@@ -6,6 +6,10 @@ public class AdminLoginRequest {
     @NotBlank(message = "Phone is required")
     private String phone;
 
+    @lombok.Getter @lombok.Setter
+    @jakarta.validation.constraints.Size(max=40)
+    private String factorCode;
+
     @NotBlank(message = "Password is required")
     private String password;
 

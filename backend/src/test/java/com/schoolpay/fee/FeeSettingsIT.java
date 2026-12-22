@@ -109,8 +109,8 @@ public class FeeSettingsIT extends AbstractPostgresIT {
                 .feeMaxAmount(new BigDecimal("50.00"))
                 .build());
 
-        schoolAdminToken = jwtUtil.generateToken(schoolAdmin1.getPhone(), school1.getId(), "SCHOOL_ADMIN", schoolAdmin1.getId());
-        superAdminToken = jwtUtil.generateToken(superAdmin.getPhone(), 0L, "SUPER_ADMIN", superAdmin.getId());
+        schoolAdminToken = sessionToken(schoolAdmin1.getPhone(), school1.getId(), "SCHOOL_ADMIN", schoolAdmin1.getId());
+        superAdminToken = sessionToken(superAdmin.getPhone(), 0L, "SUPER_ADMIN", superAdmin.getId());
     }
 
     @Test

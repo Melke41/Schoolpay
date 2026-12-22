@@ -1,3 +1,4 @@
+import {access,remember} from "./session";
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import apiClient, { BASE_URL } from './client';
@@ -5,12 +6,13 @@ import apiClient, { BASE_URL } from './client';
 describe('apiClient interceptors & token refresh', () => {
   beforeEach(() => {
     localStorage.clear();
+    remember();
     delete apiClient.defaults.headers.common['Authorization'];
     vi.restoreAllMocks();
   });
 
-  it('attaches Bearer token from localStorage on outgoing requests', async () => {
-    localStorage.setItem('schoolpay_token', 'my-access-token');
+  it('attaches Bearer token from memory on outgoing requests', async () => {
+    remember({token:"my-access-token",sessionId:"device"});
 
     const adapter = vi.fn().mockResolvedValue({
       data: { success: true },
@@ -41,7 +43,7 @@ describe('apiClient interceptors & token refresh', () => {
   });
 
   it('refreshes token once on 401 and queues concurrent failing requests', async () => {
-    localStorage.setItem('schoolpay_token', 'expired-token');
+    remember({token:"expired-token",sessionId:"device"});
 
     let callCount = 0;
     apiClient.defaults.adapter = vi.fn().mockImplementation((config) => {
@@ -62,7 +64,7 @@ describe('apiClient interceptors & token refresh', () => {
     });
 
     const axiosPostSpy = vi.spyOn(axios, 'post').mockResolvedValueOnce({
-      data: { data: { token: 'fresh-access-token' } },
+      data: { data: { token: "fresh-access-token",sessionId:"device" } },
     });
 
     const [res1, res2] = await Promise.all([
@@ -73,16 +75,17 @@ describe('apiClient interceptors & token refresh', () => {
     expect(axiosPostSpy).toHaveBeenCalledTimes(1);
     expect(axiosPostSpy).toHaveBeenCalledWith(
       `${BASE_URL}/auth/refresh`,
-      {},
-      { withCredentials: true },
+      {sessionId:"device"},
+      { withCredentials: true,timeout:15000 },
     );
-    expect(localStorage.getItem('schoolpay_token')).toBe('fresh-access-token');
+    expect(access()).toBe("fresh-access-token");
+    expect(localStorage.getItem("schoolpay_token")).toBeNull();
     expect(res1.data.ok).toBe(true);
     expect(res2.data.ok).toBe(true);
   });
 
   it('clears storage and redirects to /login when refresh fails', async () => {
-    localStorage.setItem('schoolpay_token', 'expired-token');
+    remember({token:"expired-token",sessionId:"device"});
     localStorage.setItem('schoolpay_user', '{"id":1}');
     localStorage.setItem('schoolpay_students', '[]');
 

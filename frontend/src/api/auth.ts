@@ -1,10 +1,11 @@
 import apiClient from './client';
 import type { ApiResponse, AuthResponse, ParentAuthResponse } from '../types';
 
-export const loginAdmin = async (phone: string, password: string): Promise<ApiResponse<AuthResponse>> => {
+export const loginAdmin = async (phone: string, password: string, factorCode?: string): Promise<ApiResponse<AuthResponse>> => {
   const response = await apiClient.post<ApiResponse<AuthResponse>>('/auth/login', {
     phone,
     password,
+    factorCode,
   });
   return response.data;
 };

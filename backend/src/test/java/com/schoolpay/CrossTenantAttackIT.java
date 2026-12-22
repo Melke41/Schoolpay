@@ -308,10 +308,10 @@ public class CrossTenantAttackIT extends AbstractPostgresIT {
         importJobB = importJobRepository.save(jobB);
 
         // 3. Tokens
-        tokenA = jwtUtil.generateToken("0911000001", schoolA.getId(), "SCHOOL_ADMIN", adminA.getId());
-        tokenB = jwtUtil.generateToken("0911000002", schoolB.getId(), "SCHOOL_ADMIN", adminB.getId());
-        tokenParentA = jwtUtil.generateToken("0911000003", 0L, "PARENT", parentA.getId());
-        tokenParentB = jwtUtil.generateToken("0911000004", 0L, "PARENT", parentB.getId());
+        tokenA = sessionToken("0911000001", schoolA.getId(), "SCHOOL_ADMIN", adminA.getId());
+        tokenB = sessionToken("0911000002", schoolB.getId(), "SCHOOL_ADMIN", adminB.getId());
+        tokenParentA = sessionToken("0911000003", 0L, "PARENT", parentA.getId());
+        tokenParentB = sessionToken("0911000004", 0L, "PARENT", parentB.getId());
     }
 
     @Test

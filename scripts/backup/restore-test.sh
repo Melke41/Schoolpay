@@ -233,6 +233,13 @@ PENDING_COUNT=$(RUN_QUERY "SELECT count(*) FROM payments WHERE status='PENDING';
 UNLINKED=$(RUN_QUERY "SELECT count(*) FROM payments p WHERE status='PAID' AND (NOT p.applied_to_charge OR NOT EXISTS (SELECT 1 FROM student_charges sc WHERE sc.id=p.charge_id AND sc.school_id=p.school_id AND sc.student_id=p.student_id AND sc.fee_type_id=p.fee_type_id));")
 CLOSES=$(RUN_QUERY "SELECT count(*) FROM collection_closes;")
 NOTICE_COUNT=$(RUN_QUERY "SELECT count(*) FROM receipt_notices;")
+# A recovered database must never accept sessions from before the restore.
+RUN_QUERY "UPDATE refresh_tokens SET is_revoked=true WHERE NOT is_revoked;" >/dev/null
+LIVE_SESSIONS=$(RUN_QUERY "SELECT count(*) FROM refresh_tokens WHERE NOT is_revoked;")
+MFA_ENROLLED=$(RUN_QUERY "SELECT count(*) FROM staff_factors WHERE confirmed;")
+BAD_LINKS=$(RUN_QUERY "SELECT count(*) FROM students s LEFT JOIN parents p ON p.id=s.parent_id WHERE s.parent_id IS NOT NULL AND p.phone IS DISTINCT FROM s.parent_phone;")
+BAD_REVIEWS=$(RUN_QUERY "SELECT count(*) FROM correction_decisions d LEFT JOIN correction_requests r ON r.id=d.request_id AND r.school_id=d.school_id WHERE r.id IS NULL OR r.creator=d.reviewer OR r.creator<>d.creator;")
+MISSING_POLICIES=$(RUN_QUERY "SELECT count(*) FROM (VALUES ('security_events'),('guardian_rechecks'),('correction_requests'),('correction_decisions')) t(name) WHERE NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_policy p ON p.polrelid=c.oid WHERE c.relnamespace='public'::regnamespace AND c.relname=t.name AND c.relrowsecurity AND p.polname='tenant_isolation');")
 echo "Backup File Restored: $LATEST_BACKUP"
 echo "Target Scratch DB:    $SCRATCH_NAME"
 echo "Catalog Items:        $CATALOG_COUNT"
@@ -257,7 +264,13 @@ echo "  - Orphaned Students (FK violation): $ORPHAN_STUDENTS"
 echo "  - Orphaned Payments (FK violation): $ORPHAN_PAYMENTS"
 echo "======================================================================"
 
+echo "Enrolled staff: $MFA_ENROLLED. Verify MFA key recovery separately."
+echo "Live sessions: $LIVE_SESSIONS. Guardian mismatches: $BAD_LINKS. Invalid reviews: $BAD_REVIEWS. Missing policies: $MISSING_POLICIES."
 FAILURES=0
+if [[ "$LIVE_SESSIONS" != 0 || "$BAD_LINKS" != 0 || "$BAD_REVIEWS" != 0 || "$MISSING_POLICIES" != 0 ]]; then
+    echo "[FAIL] Resolve identity or review inconsistencies before resuming operations."
+    FAILURES=$(( FAILURES + 1 ))
+fi
 
 if [[ "$FAILED_MIGRATIONS" != 0 || "$UNLINKED" != 0 ]]; then
     echo "[FAIL] Investigate migration or allocation differences."

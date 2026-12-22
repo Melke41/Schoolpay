@@ -1,3 +1,4 @@
+import { useIdleTimeout } from '../../hooks/useIdleTimeout';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -12,10 +13,12 @@ export const ParentLayout = () => {
   const { user, logout } = useAuthStore();
   const { t } = useLanguage();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     window.location.href = '/login';
   };
+
+  useIdleTimeout({onTimeout:handleLogout, enabled:!!user});
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -47,9 +50,9 @@ export const ParentLayout = () => {
             <span className="min-w-0 flex-1 truncate">
               {t('welcomeBack')}, <strong className="text-[#15151B]">{user.name}</strong>
             </span>
-            <span className="text-[18px] md:text-[16px] bg-[#F3F2F9] text-[#46319B] border border-[#E1E7EC] px-2.5 py-0.5 rounded-full font-bold shrink-0 leading-snug">
-              Parent
-            </span>
+            <Link to="/parent/security" className="text-[18px] md:text-[16px] bg-[#F3F2F9] text-[#46319B] border border-[#E1E7EC] px-2.5 py-0.5 rounded-full font-bold shrink-0 leading-snug">
+              Security
+            </Link>
           </div>
         )}
       </header>

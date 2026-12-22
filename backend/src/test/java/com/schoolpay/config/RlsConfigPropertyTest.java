@@ -8,7 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(classes = com.schoolpay.SchoolpayApplication.class)
 public class RlsConfigPropertyTest extends com.schoolpay.AbstractPostgresIT {
@@ -20,10 +20,10 @@ public class RlsConfigPropertyTest extends com.schoolpay.AbstractPostgresIT {
     private boolean rlsEnabled;
 
     @Test
-    @DisplayName("app.rls.enabled must be explicitly configured and false by default")
-    void testRlsDisabledByDefault() {
-        assertEquals("false", environment.getProperty("app.rls.enabled"),
-                "app.rls.enabled must be configured as false in application.properties");
-        assertFalse(rlsEnabled, "app.rls.enabled must be false by default until activated according to docs/rls-activation.md");
+    @DisplayName("app.rls.enabled must be explicitly configured and true by default")
+    void testRlsEnabledByDefault() {
+        assertEquals("true", environment.getProperty("app.rls.enabled"),
+                "app.rls.enabled must be configured as true in application.properties");
+        assertTrue(rlsEnabled, "app.rls.enabled must be true by default");
     }
 }

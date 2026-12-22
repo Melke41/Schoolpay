@@ -17,6 +17,7 @@ class ProdProfileStartupTest {
             ConfigurableApplicationContext ctx = new SpringApplicationBuilder(SchoolpayApplication.class)
                     .profiles("prod")
                     .properties(
+                            "STAFF_MFA_KEY="+java.util.Base64.getEncoder().encodeToString(new byte[32]),
                             "spring.datasource.url=" + AbstractPostgresIT.getJdbcUrl(),
                             "spring.datasource.driver-class-name=org.postgresql.Driver",
                             "spring.datasource.username=" + AbstractPostgresIT.getUsername(),

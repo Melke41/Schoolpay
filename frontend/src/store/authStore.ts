@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { User, AuthResponse, ParentAuthResponse, LinkedStudentInfo } from '../types';
+import { remember, purgeLegacy, renew } from '../api/session';
 import apiClient from '../api/client';
 
 interface AuthState {
@@ -30,6 +31,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     const user: User = {
       id: parentResponse?.parentId || (adminResponse?.schoolId === 0 ? 0 : (adminResponse?.schoolId ?? 0)),
+      sessionId: authResponse.sessionId,
+      staffProfile: authResponse.staffProfile,
       name: authResponse.name,
       phone: authResponse.phone,
       role: authResponse.role,
@@ -37,23 +40,13 @@ export const useAuthStore = create<AuthState>((set) => ({
       parentId: parentResponse?.parentId,
     };
 
-    localStorage.setItem('schoolpay_token', authResponse.token);
-    localStorage.removeItem('schoolpay_refresh_token');
-    localStorage.setItem('schoolpay_user', JSON.stringify(user));
-
+    remember(authResponse);
     if ('preferredLanguage' in authResponse && authResponse.preferredLanguage) {
       localStorage.setItem('schoolpay_language', authResponse.preferredLanguage);
       document.documentElement.lang = authResponse.preferredLanguage === 'am' ? 'am' : 'en';
     }
 
-    let students: LinkedStudentInfo[] = [];
-    if (isParent && parentResponse?.students) {
-      students = parentResponse.students;
-      localStorage.setItem('schoolpay_students', JSON.stringify(students));
-    } else {
-      localStorage.removeItem('schoolpay_students');
-    }
-
+    const students = parentResponse?.students ?? [];
     set({
       user,
       token: authResponse.token,
@@ -71,11 +64,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       // Ignore errors — clear locally anyway
     }
 
-    localStorage.removeItem('schoolpay_token');
-    localStorage.removeItem('schoolpay_refresh_token');
-    localStorage.removeItem('schoolpay_user');
-    localStorage.removeItem('schoolpay_students');
-
+    remember();
     set({
       user: null,
       token: null,
@@ -85,55 +74,19 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
 
-  initializeFromStorage: () => {
-    const token = localStorage.getItem('schoolpay_token');
-    const userStr = localStorage.getItem('schoolpay_user');
-    const studentsStr = localStorage.getItem('schoolpay_students');
-
-    let linkedStudents: LinkedStudentInfo[] = [];
-    if (studentsStr) {
+  initializeFromStorage: async () => {
+    purgeLegacy();
+    if (sessionStorage.getItem('schoolpay_session')) {
       try {
-        linkedStudents = JSON.parse(studentsStr);
+        const identity=await renew();
+        useAuthStore.getState().login(identity);
+        return;
       } catch {
-        localStorage.removeItem('schoolpay_students');
+        remember();
       }
     }
-
-    if (token && userStr) {
-      try {
-        const user = JSON.parse(userStr) as User;
-        set({
-          token,
-          user,
-          linkedStudents,
-          isAuthenticated: true,
-          isInitialized: true,
-        });
-      } catch {
-        localStorage.removeItem('schoolpay_token');
-        localStorage.removeItem('schoolpay_refresh_token');
-        localStorage.removeItem('schoolpay_user');
-        localStorage.removeItem('schoolpay_students');
-        set({
-          user: null,
-          token: null,
-          linkedStudents: [],
-          isAuthenticated: false,
-          isInitialized: true,
-        });
-      }
-    } else {
-      set({ isInitialized: true });
-    }
+    set({isInitialized:true});
   },
-
-  setUser: (user: User) => {
-    localStorage.setItem('schoolpay_user', JSON.stringify(user));
-    set({ user });
-  },
-
-  setLinkedStudents: (students: LinkedStudentInfo[]) => {
-    localStorage.setItem('schoolpay_students', JSON.stringify(students));
-    set({ linkedStudents: students });
-  },
+  setUser: (user: User) => set({user}),
+  setLinkedStudents: (linkedStudents: LinkedStudentInfo[]) => set({linkedStudents}),
 }));

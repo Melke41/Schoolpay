@@ -207,6 +207,7 @@ public class StudentService {
         if (request.getParentPhone() != null && !request.getParentPhone().equals(student.getParentPhone())) {
             beforeMap.put("parentPhone", student.getParentPhone());
             afterMap.put("parentPhone", request.getParentPhone());
+            student.setParent(null);
             student.setParentPhone(request.getParentPhone());
         }
         if (request.getHasBus() != null && !Objects.equals(request.getHasBus(), student.getHasBus())) {

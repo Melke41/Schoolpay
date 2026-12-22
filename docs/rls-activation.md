@@ -1,109 +1,20 @@
-# Supabase PostgreSQL Row-Level Security (RLS) Activation & Rollback Guide
+# School isolation and database deployment
 
-> [!WARNING]
-> **DO NOT EXECUTE AUTOMATICALLY**.
-> This guide is an operator manual for activating database-level Row-Level Security (RLS) on production Supabase.
-> RLS is currently **inactive** by default (`app.rls.enabled=false`, connecting as `postgres`).
-> Follow these steps only when you decide to activate database-level tenant isolation.
+## Scope in V23
 
----
+SchoolPay enables `app.rls.enabled=true` by default. The transaction interceptor runs at order 0. Inside it, `TenantSessionAspect` reads the authenticated school from Spring Security and applies `SET LOCAL ROLE schoolpay_app`, a transaction-local school ID and a disabled bypass flag. A missing school ID, missing transaction or failed role switch stops the operation. The school security controller explicitly applies the same scope for reads and changes.
 
-## 1. Architectural Overview & Pooler Caveats
+This covers proxied transactional school service calls. Direct repository calls without that boundary, self-invocations that start no transaction, parents spanning schools, unauthenticated provider events, platform staff and scheduled jobs still need explicit scoping and separate runtime privilege design. Keep school predicates in application code. A role that owns the tables or has BYPASSRLS can see records outside the protected transactions. The platform Security page reports that condition.
 
-- **Why RLS is Inactive Today**: Flyway migration `V5__row_level_security.sql` and `V6__student_charges_ledger.sql` create policies applied to the `schoolpay_app` role. Because production connects as `postgres` (table owner/superuser) without `FORCE ROW LEVEL SECURITY`, the policies are 100% a no-op for existing production traffic.
-- **Protected School-Scoped Tables**:
-  - `students`, `fee_types`, `payments`, `subscriptions`, `notifications`, `reminder_logs`, `audit_logs`, `import_jobs`, `student_charges`.
-  - All protected tables are asserted by automated test `RowLevelSecurityIT.allSchoolScopedTablesHaveRlsPolicyAndGrants()`.
-- **Connection Pooler Mode (CRITICAL)**:
-  - Supabase offers two connection pooler ports:
-    - **Session Mode (Port 5432)**: Dedicated session per connection. Supports all session variables.
-    - **Transaction Mode (Port 6543)**: Reuses connections across requests.
-  - `TenantSessionAspect` issues `SELECT set_config('app.current_school_id', :schoolId, true)` with the 3rd parameter set to `true` (**transaction-local**). This ensures that the setting automatically resets at `COMMIT` or `ROLLBACK`, making it compatible with transaction poolers.
-  - **Pre-check**: Verify your Supabase pooler behavior before switching production traffic.
+## Staging procedure
 
----
+1. Use an isolated copy with synthetic data. Retain a verified pre-upgrade backup and keep collections paused.
+2. Have the migration operator apply Flyway through V23. Separate that identity from the runtime identity. Keep `schoolpay_app` as a restricted NOLOGIN role. The runtime must be able to switch to it inside a transaction. Verify the hosting provider and connection pool support transaction-local role changes.
+3. Confirm the restricted role is neither a superuser nor a table owner and lacks BYPASSRLS. Review effective grants, including inherited grants. The correction ledger and school security events allow select and insert only. The school role can read the staff factor confirmation flag and admin ID only.
+4. Exercise directors, accountants, cashiers, guardians with students at two schools, platform staff, reconciliation and receipt workers on the deployment pool. Include consecutive requests from different schools, rollback and failed writes. Check the selected school and restricted role expire at transaction end.
+5. Require successful evidence for every path before processing personal data. Do not switch the entire datasource to the school role. Parent and system contexts have different data needs.
+6. If the role switch or policies fail, pause collection, preserve evidence and repair the grants on staging. Roll back the application and database together from a tested snapshot where necessary. Keep credential and session invalidation in effect. Reconcile any provider activity since the snapshot before resuming.
 
-## 2. Activation Procedure (Step-by-Step)
+## Evidence
 
-### Step 2.1: Create Application Login Role in Supabase SQL Editor
-Run the following in the Supabase Dashboard SQL Editor:
-
-```sql
--- 1. Set a secure password for schoolpay_app
-ALTER ROLE schoolpay_app WITH LOGIN PASSWORD 'YOUR_STRONG_RANDOM_PASSWORD_HERE';
-
--- 2. Grant connect privileges
-GRANT CONNECT ON DATABASE postgres TO schoolpay_app;
-GRANT USAGE ON SCHEMA public TO schoolpay_app;
-
--- 3. Verify permissions
-SELECT rolname, rolcanlogin, rolsuper, rolbypassrls 
-FROM pg_roles 
-WHERE rolname = 'schoolpay_app';
--- Expected: rolcanlogin = true, rolsuper = false, rolbypassrls = false
-```
-
-### Step 2.2: Update Environment Variables on Hosting Platform (e.g. Render/Railway/Fly.io)
-Set the following environment variables on the backend service:
-
-```bash
-# 1. Switch DB user from postgres to restricted application role
-DB_USERNAME=schoolpay_app
-DB_PASSWORD=YOUR_STRONG_RANDOM_PASSWORD_HERE
-
-# 2. Enable Spring RLS session aspect
-APP_RLS_ENABLED=true
-```
-
-### Step 2.3: Restart Backend Service
-Redeploy or restart the backend container.
-
----
-
-## 3. Verification Steps
-
-1. **Verify Normal School Flow**:
-   - Log in as a School Admin on the frontend.
-   - Load Dashboard, Students list, Payments list, and Reports.
-   - Verify all records belonging to the school load normally.
-
-2. **Verify Cross-Tenant Attack Rejection at DB Layer**:
-   - Run a direct query using the database client as `schoolpay_app`:
-     ```sql
-     SET ROLE schoolpay_app;
-     -- With no setting:
-     SELECT COUNT(*) FROM students; -- MUST return 0 (fail closed)
-
-     -- With School 1 setting:
-     SELECT set_config('app.current_school_id', '1', true);
-     SELECT COUNT(*) FROM students; -- Returns only School 1 students
-     ```
-
-3. **Verify Super Admin Access**:
-   - Log in as Super Admin.
-   - Load `/api/superadmin/schools` and `/api/superadmin/subscriptions`.
-   - Verify Super Admin can view all schools (aspect sets `app.bypass_rls = 'on'`).
-
----
-
-## 4. Rollback Procedure (< 5 Minutes)
-
-If any unexpected query failures, pooler issues, or permission errors occur:
-
-### Step 4.1: Revert Environment Variables
-Revert the environment variables back to standard `postgres` connection:
-
-```bash
-DB_USERNAME=postgres
-DB_PASSWORD=YOUR_ORIGINAL_POSTGRES_PASSWORD
-APP_RLS_ENABLED=false
-```
-
-### Step 4.2: Restart Backend Service
-Restart the backend service. Since `postgres` automatically bypasses RLS and `app.rls.enabled` is false, database behavior returns immediately to pre-activation state in under 2 minutes.
-
-### Step 4.3 (Optional): Disable Login on `schoolpay_app`
-In Supabase SQL editor:
-```sql
-ALTER ROLE schoolpay_app WITH NOLOGIN;
-```
+The automated suite includes PostgreSQL policy and grant checks, school-boundary tests, staff access transitions, and a school-scoped correction workflow. It cannot certify the effective privileges of a hosted database. Record the deployed database role, pool mode, migration version and operator verification in the release record.

@@ -25,6 +25,7 @@ public class AdminService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AuditLogService auditLogService;
 
+    @org.springframework.transaction.annotation.Transactional
     public AdminResponse createAdmin(CreateAdminRequest request) {
         // Check if phone already exists
         if (adminRepository.findByPhone(request.getPhone()).isPresent()) {
@@ -41,6 +42,7 @@ public class AdminService {
                 .phone(request.getPhone())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .role("SCHOOL_ADMIN")
+                .staffProfile(adminRepository.findBySchoolId(school.getId()).isEmpty() ? "DIRECTOR" : "CASHIER")
                 .school(school)
                 .isActive(true)
                 .build();

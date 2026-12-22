@@ -1,4 +1,5 @@
 package com.schoolpay;
+import static com.schoolpay.service.StaffFactor.digest;
 
 import com.schoolpay.dto.TokenPair;
 import com.schoolpay.exception.UnauthorizedException;
@@ -35,10 +36,11 @@ public class RefreshTokenServiceTest {
         ReflectionTestUtils.setField(refreshTokenService, "refreshTokenRepository", refreshTokenRepository);
         ReflectionTestUtils.setField(refreshTokenService, "jwtUtil", jwtUtil);
         ReflectionTestUtils.setField(refreshTokenService, "refreshExpiration", 604800000L);
+        ReflectionTestUtils.setField(refreshTokenService,"db",org.mockito.Mockito.mock(org.springframework.jdbc.core.JdbcTemplate.class));
     }
 
     @Test
-    void createRefreshToken_revokesExistingTokensAndSavesNew() {
+    void createRefreshToken_createsIndependentDeviceSession() {
         RefreshToken oldToken = RefreshToken.builder()
                 .token("old-token")
                 .userPhone("0911000003")
@@ -46,15 +48,14 @@ public class RefreshTokenServiceTest {
                 .build();
         List<RefreshToken> existing = new ArrayList<>(List.of(oldToken));
 
-        when(refreshTokenRepository.findByUserPhoneAndIsRevokedFalse("0911000003")).thenReturn(existing);
         when(jwtUtil.generateRefreshToken()).thenReturn("new-random-token");
         when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         RefreshToken created = refreshTokenService.createRefreshToken("0911000003", "SCHOOL_ADMIN", 1L, 2L);
 
-        assertTrue(oldToken.getIsRevoked());
-        verify(refreshTokenRepository).saveAll(existing);
-        assertEquals("new-random-token", created.getToken());
+        assertFalse(oldToken.getIsRevoked());
+        assertEquals("new-random-token",created.getIssuedValue());
+        assertEquals(digest("new-random-token"),created.getToken());
         assertEquals("0911000003", created.getUserPhone());
         assertEquals("SCHOOL_ADMIN", created.getUserRole());
         assertEquals(1L, created.getSchoolId());
@@ -72,7 +73,7 @@ public class RefreshTokenServiceTest {
                 .isRevoked(false)
                 .build();
 
-        when(refreshTokenRepository.findByToken("valid-token")).thenReturn(Optional.of(token));
+        when(refreshTokenRepository.findByToken(digest("valid-token"))).thenReturn(Optional.of(token));
 
         RefreshToken result = refreshTokenService.validateRefreshToken("valid-token");
         assertSame(token, result);
@@ -80,13 +81,13 @@ public class RefreshTokenServiceTest {
 
     @Test
     void validateRefreshToken_whenNotFound_throwsUnauthorized() {
-        when(refreshTokenRepository.findByToken("unknown")).thenReturn(Optional.empty());
+        when(refreshTokenRepository.findByToken(digest("unknown"))).thenReturn(Optional.empty());
 
         assertThrows(UnauthorizedException.class, () -> refreshTokenService.validateRefreshToken("unknown"));
     }
 
     @Test
-    void validateRefreshToken_whenRevoked_detectsReuseAndRevokesAll() {
+    void validateRefreshToken_whenRevoked_detectsReuseAndPreservesOtherDevices() {
         RefreshToken reusedToken = RefreshToken.builder()
                 .token("reused-token")
                 .userPhone("0911000003")
@@ -103,15 +104,13 @@ public class RefreshTokenServiceTest {
 
         List<RefreshToken> activeList = new ArrayList<>(List.of(otherActive));
 
-        when(refreshTokenRepository.findByToken("reused-token")).thenReturn(Optional.of(reusedToken));
-        when(refreshTokenRepository.findByUserPhoneAndIsRevokedFalse("0911000003")).thenReturn(activeList);
+        when(refreshTokenRepository.findByToken(digest("reused-token"))).thenReturn(Optional.of(reusedToken));
 
         UnauthorizedException ex = assertThrows(UnauthorizedException.class,
                 () -> refreshTokenService.validateRefreshToken("reused-token"));
 
         assertTrue(ex.getMessage().contains("reuse detected"));
-        assertTrue(otherActive.getIsRevoked());
-        verify(refreshTokenRepository).saveAll(activeList);
+        assertFalse(otherActive.getIsRevoked());
     }
 
     @Test
@@ -123,7 +122,7 @@ public class RefreshTokenServiceTest {
                 .isRevoked(false)
                 .build();
 
-        when(refreshTokenRepository.findByToken("expired-token")).thenReturn(Optional.of(expired));
+        when(refreshTokenRepository.findByToken(digest("expired-token"))).thenReturn(Optional.of(expired));
 
         UnauthorizedException ex = assertThrows(UnauthorizedException.class,
                 () -> refreshTokenService.validateRefreshToken("expired-token"));
@@ -143,7 +142,7 @@ public class RefreshTokenServiceTest {
                 .isRevoked(false)
                 .build();
 
-        when(jwtUtil.generateToken("0911000003", 10L, "SCHOOL_ADMIN", 5L)).thenReturn("new-access-token");
+        when(jwtUtil.generateToken("0911000003", 10L, "SCHOOL_ADMIN", 5L,null)).thenReturn("new-access-token");
         when(jwtUtil.generateRefreshToken()).thenReturn("new-refresh-token");
         when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -152,7 +151,7 @@ public class RefreshTokenServiceTest {
         assertEquals("new-access-token", pair.getAccessToken());
         assertEquals("new-refresh-token", pair.getRefreshToken());
         assertTrue(oldToken.getIsRevoked());
-        assertEquals("new-refresh-token", oldToken.getReplacedByToken());
+        assertEquals(digest("new-refresh-token"), oldToken.getReplacedByToken());
 
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository, times(2)).save(captor.capture());
@@ -160,7 +159,7 @@ public class RefreshTokenServiceTest {
         List<RefreshToken> saved = captor.getAllValues();
         assertEquals(oldToken, saved.get(0));
         RefreshToken newSaved = saved.get(1);
-        assertEquals("new-refresh-token", newSaved.getToken());
+        assertEquals(digest("new-refresh-token"), newSaved.getToken());
         assertEquals("0911000003", newSaved.getUserPhone());
         assertFalse(newSaved.getIsRevoked());
     }

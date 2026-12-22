@@ -153,6 +153,9 @@ export const LoginPage: React.FC = () => {
   }, [tabParam]);
 
   // Admin form state
+  const [factor,setFactor] = useState('');
+  const [challenge,setChallenge] = useState<string>();
+  const [recovery,setRecovery] = useState<import('../../types').AuthResponse>();
   const [adminPhone, setAdminPhone] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
 
@@ -178,6 +181,18 @@ export const LoginPage: React.FC = () => {
     setConfirmPin('');
   };
 
+  if (recovery) return (
+    <main className="max-w-lg mx-auto my-16 p-6 space-y-5 bg-white rounded-2xl">
+      <h1 className="text-2xl font-bold">Save your recovery codes</h1>
+      <p>Keep these offline. Each works once with your password. You will only see them here.</p>
+      <pre className="text-sm whitespace-pre-wrap break-all">{recovery.recoveryCodes?.join('\n')}</pre>
+      <button className="px-5 py-3 rounded-full bg-orange-800 text-white" onClick={()=>{
+        login(recovery);
+        navigate(recovery.role==='SUPER_ADMIN'?'/superadmin/dashboard':'/admin/dashboard');
+      }}>I saved my codes</button>
+    </main>
+  );
+
   const handleAdminSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminPhone.trim() || !adminPassword.trim()) {
@@ -195,8 +210,20 @@ export const LoginPage: React.FC = () => {
     setError('');
 
     try {
-      const response = await loginAdmin(adminPhone, adminPassword);
+      const response = challenge ? await loginAdmin(adminPhone,adminPassword,factor) : await loginAdmin(adminPhone, adminPassword);
       if (response.success && response.data) {
+        if (response.data.mfaStep) {
+          setChallenge(response.data.setupKey || 'VERIFY');
+          setFactor('');
+          return;
+        }
+        if (response.data.recoveryCodes?.length) {
+          setRecovery(response.data);
+          setAdminPassword('');
+          setChallenge(undefined);
+          setFactor('');
+          return;
+        }
         login(response.data);
         if (response.data.role === 'SUPER_ADMIN') {
           navigate('/superadmin/dashboard');
@@ -379,6 +406,7 @@ export const LoginPage: React.FC = () => {
                   : 'text-[#4B4B53] [@media(hover:hover)]:hover:text-[#15151B]'
               }`}
               onClick={() => {
+                setChallenge(undefined); setFactor(''); setAdminPassword('');
                 setLoginType('parent');
                 setParentMode('login');
                 resetForms();
@@ -413,7 +441,7 @@ export const LoginPage: React.FC = () => {
                 label={isAmharic ? 'የስልክ ቁጥር' : 'Phone Number'}
                 type="text"
                 value={adminPhone}
-                onChange={(e) => setAdminPhone(e.target.value)}
+                onChange={(e) => { setChallenge(undefined); setFactor(""); setAdminPhone(e.target.value); }}
                 placeholder="09XXXXXXXX or 07XXXXXXXX"
                 disabled={isLoading}
                 required
@@ -424,12 +452,21 @@ export const LoginPage: React.FC = () => {
                 label={isAmharic ? 'የይለፍ ቃል' : 'Password'}
                 type="password"
                 value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
+                onChange={(e) => { setChallenge(undefined); setFactor(""); setAdminPassword(e.target.value); }}
                 placeholder="••••••••"
                 disabled={isLoading}
                 required
               />
 
+              {challenge && <section className="space-y-3 rounded-xl bg-slate-50 p-4">
+                {challenge!=='VERIFY' && <p>Add this key to your authenticator app using time-based codes within ten minutes.
+                  <code className="block break-all font-bold select-all">{challenge}</code></p>}
+                <label>Authenticator code{challenge==='VERIFY' && ' or recovery code'}
+                  <input required className="block w-full border rounded-lg p-3" autoComplete="one-time-code"
+                    value={factor} onChange={e=>setFactor(e.target.value)} maxLength={40} />
+                </label>
+                <button type="button" onClick={()=>{setChallenge(undefined); setFactor('');}}>Start over</button>
+              </section>}
               <div className="pt-2">
                 <Button
                   id="admin-submit-btn"

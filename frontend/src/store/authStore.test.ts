@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from './authStore';
+import axios from 'axios';
+import {remember} from '../api/session';
 import apiClient from '../api/client';
 
 vi.mock('../api/client', () => ({
@@ -11,6 +13,7 @@ vi.mock('../api/client', () => ({
 describe('useAuthStore', () => {
   beforeEach(() => {
     localStorage.clear();
+    remember();
     document.documentElement.lang = 'en';
     useAuthStore.setState({
       user: null,
@@ -21,7 +24,7 @@ describe('useAuthStore', () => {
     });
   });
 
-  it('logs in a school admin and persists token and user in localStorage', () => {
+  it('logs in a school admin and keeps the identity in memory', () => {
     useAuthStore.getState().login({
       token: 'admin-jwt-123',
       refreshToken: 'admin-refresh-123',
@@ -44,7 +47,7 @@ describe('useAuthStore', () => {
       parentId: undefined,
     });
     expect(state.linkedStudents).toEqual([]);
-    expect(localStorage.getItem('schoolpay_token')).toBe('admin-jwt-123');
+    expect(localStorage.getItem('schoolpay_token')).toBeNull();
     expect(localStorage.getItem('schoolpay_students')).toBeNull();
   });
 
@@ -130,7 +133,20 @@ describe('useAuthStore', () => {
     expect(localStorage.getItem('schoolpay_students')).toBeNull();
   });
 
-  it('initializes from valid localStorage and recovers from corrupted JSON', () => {
+  it('restores identity from a matching cookie session and ignores stored profile data', async () => {
+    sessionStorage.setItem('schoolpay_session','tab-1');
+    localStorage.setItem('schoolpay_user','{"role":"SUPER_ADMIN"}');
+    const spy=vi.spyOn(axios,'post').mockResolvedValueOnce({data:{data:{
+      sessionId:'tab-1',role:'SCHOOL_ADMIN',staffProfile:'CASHIER',schoolId:21,token:'new',phone:'09',name:'Staff'
+    }}});
+    await useAuthStore.getState().initializeFromStorage();
+    expect(useAuthStore.getState().user?.staffProfile).toBe('CASHIER');
+    expect(localStorage.getItem('schoolpay_user')).toBeNull();
+    expect(localStorage.getItem('schoolpay_token')).toBeNull();
+    spy.mockRestore();
+  });
+
+  it('rejects legacy localStorage and recovers from corrupted JSON', () => {
     localStorage.setItem('schoolpay_token', 'stored-token');
     localStorage.setItem(
       'schoolpay_user',
@@ -139,8 +155,8 @@ describe('useAuthStore', () => {
     localStorage.setItem('schoolpay_students', 'not-valid-json');
 
     useAuthStore.getState().initializeFromStorage();
-    expect(useAuthStore.getState().isAuthenticated).toBe(true);
-    expect(useAuthStore.getState().token).toBe('stored-token');
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(useAuthStore.getState().token).toBeNull();
     expect(useAuthStore.getState().linkedStudents).toEqual([]);
     expect(localStorage.getItem('schoolpay_students')).toBeNull();
 

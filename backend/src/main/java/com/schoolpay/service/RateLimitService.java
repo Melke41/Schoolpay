@@ -134,7 +134,7 @@ public class RateLimitService {
     }
 
     // Record login attempt
-    @Transactional
+    @Transactional(propagation=org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void recordLoginAttempt(
             String identifier,
             String type,
@@ -164,6 +164,10 @@ public class RateLimitService {
                 "too many failed attempts. " +
                 "Please try again in 15 minutes.");
         }
+    }
+
+    public void clearStepUpFailures(long actor) {
+        loginBuckets.invalidate("security-"+actor);
     }
 
     private Bucket createLoginBucket() {

@@ -1,4 +1,8 @@
-export function getAuthStorage(role, extra = {}) {
+export function getAuthStorage(role,extra={}) {
+  return {schoolpay_language:extra.language || 'en',schoolpay_session:role==='ANON'?null:'fixture-'+role};
+}
+
+function fixtureIdentity(role, extra = {}) {
   const lang = extra.language || 'en';
   if (role === 'ANON') {
     return lang !== 'en' ? { schoolpay_language: lang } : {};
@@ -238,7 +242,7 @@ export function createMockApiRouter(options = {}) {
       if (bodyJson.phone === '0900000000') {
         return ok({
           token: 'e2e-superadmin-jwt-token',
-          refreshToken: 'e2e-refresh',
+          sessionId: 'fixture-SUPER_ADMIN',
           role: 'SUPER_ADMIN',
           schoolId: 0,
           name: 'Hanna Mekonnen',
@@ -250,7 +254,7 @@ export function createMockApiRouter(options = {}) {
       }
       return ok({
         token: 'e2e-admin-jwt-token',
-        refreshToken: 'e2e-refresh',
+        sessionId: 'fixture-SCHOOL_ADMIN',
         role: 'SCHOOL_ADMIN',
         schoolId: 1,
         name: 'Dawit Bekele',
@@ -263,7 +267,7 @@ export function createMockApiRouter(options = {}) {
       }
       return ok({
         token: 'e2e-parent-jwt-token',
-        refreshToken: 'e2e-refresh',
+        sessionId: 'fixture-PARENT',
         role: 'PARENT',
         parentId: 501,
         name: 'Sara Tadesse',
@@ -283,7 +287,22 @@ export function createMockApiRouter(options = {}) {
       });
     }
     if (cleanPath === '/auth/refresh') {
+      const role=String(bodyJson.sessionId).replace(/^fixture-/,'');
+      if (!state.force401All && ['PARENT','SUPER_ADMIN','SCHOOL_ADMIN'].includes(role)) {
+        const fixture=fixtureIdentity(role,options);
+        return ok({...JSON.parse(fixture.schoolpay_user), token:fixture.schoolpay_token, sessionId:bodyJson.sessionId,
+          staffProfile:role==='SCHOOL_ADMIN'?'DIRECTOR':undefined, students:JSON.parse(fixture.schoolpay_students || '[]')});
+      }
       return { status: 401, body: { success: false, message: 'Refresh expired', data: null } };
+    }
+    if (cleanPath === '/security/sessions') {
+      return {status:200,body:[{id:'fixture-SCHOOL_ADMIN',device:'Linux',last_activity:'2026-01-02T03:00:00Z',factor_verified:true}]};
+    }
+    if (cleanPath === '/security/overview') {
+      return {status:200,body:{mfaRequired:true,issues:1,failedDay:2,members:[
+        {id:1,name:'Director',staff_profile:'DIRECTOR',mine:true,enrolled:true},
+        {id:2,name:'Reviewer',staff_profile:'ACCOUNTANT',mine:false,enrolled:true}
+      ],reviews:[{id:12,payment_id:5,principal:1200,kind:'REFUND',evidence:'CASE-099',mine:false}],events:[]}};
     }
     if (cleanPath === '/auth/logout') {
       return ok(null);

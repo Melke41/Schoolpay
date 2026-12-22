@@ -8,6 +8,7 @@ import { LanguageProvider } from './i18n/LanguageContext';
 import { RouteMetadataUpdater } from './components/common/RouteMetadataUpdater';
 import { Toaster } from 'sonner';
 
+const SecurityPage = lazy(()=>import("./pages/SecurityPage"));
 const AdminLayout = lazy(() =>
   import('./components/layout/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
@@ -248,6 +249,7 @@ function App() {
             </ProtectedRoute>
           }
         >
+          <Route path="security" element={<SecurityPage />} />
           <Route
             path="dashboard"
             element={
@@ -374,6 +376,7 @@ function App() {
             </ProtectedRoute>
           }
         >
+          <Route path="security" element={<SecurityPage />} />
           <Route
             path="dashboard"
             element={
@@ -452,6 +455,7 @@ function App() {
             </ProtectedRoute>
           }
         >
+          <Route path="security" element={<SecurityPage />} />
           <Route
             path="home"
             element={

@@ -16,6 +16,13 @@ import java.io.IOException;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class AbstractPostgresIT {
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.jdbc.core.JdbcTemplate sessionDb;
+    @org.springframework.beans.factory.annotation.Autowired private com.schoolpay.util.JwtUtil sessionJwt;
+    protected String sessionToken(String phone,Long school,String role,Long id) {
+        var sid=java.util.UUID.randomUUID();
+        sessionDb.update("insert into refresh_tokens(token,user_phone,user_role,school_id,user_id,expires_at,created_at,updated_at,session_key,factor_verified,staff_profile,is_revoked) values(?,?,?,?,?,localtimestamp+interval '1 hour',localtimestamp,localtimestamp,?,true,'DIRECTOR',false)",java.util.UUID.randomUUID().toString(),phone,role,school,id,sid);
+        return sessionJwt.generateToken(phone,school,role,id,sid);
+    }
 
     private static final EmbeddedPostgres EMBEDDED_POSTGRES;
     private static final String JDBC_URL;

@@ -130,7 +130,7 @@ public class ChapaWebhookContractIT extends AbstractPostgresIT {
                 .isActive(true)
                 .build());
 
-        parentToken = jwtUtil.generateToken(parent.getPhone(), 0L, "PARENT", parent.getId());
+        parentToken = sessionToken(parent.getPhone(), 0L, "PARENT", parent.getId());
     }
 
     @AfterEach

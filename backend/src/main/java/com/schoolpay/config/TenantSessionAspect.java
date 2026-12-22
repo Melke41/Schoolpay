@@ -1,74 +1,40 @@
 package com.schoolpay.config;
 
-import com.schoolpay.util.TenantContext;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-/**
- * Intercepts transactional boundaries to configure transaction-local PostgreSQL
- * session variables for Row-Level Security (RLS) enforcement.
- *
- * <p>Only activated when {@code app.rls.enabled=true}. Transaction-local setting
- * (3rd argument = true in set_config) ensures compatibility with connection pools.</p>
- */
+/** Runs inside the transaction advice (order 0). Never carry a school across pooled connections. */
 @Aspect
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
-@ConditionalOnProperty(name = "app.rls.enabled", havingValue = "true")
-@Slf4j
+@Order(1)
+@RequiredArgsConstructor
+@ConditionalOnProperty(name="app.rls.enabled",havingValue="true")
 public class TenantSessionAspect {
+    private final JdbcTemplate db;
 
-    @PersistenceContext
-    private EntityManager entityManager;
-
-    @Around("@annotation(org.springframework.transaction.annotation.Transactional) || within(@org.springframework.transaction.annotation.Transactional *)")
-    public Object configureRlsSession(ProceedingJoinPoint joinPoint) throws Throwable {
-        Long schoolId = TenantContext.getCurrentSchoolId();
-        boolean isSuperAdmin = checkIsSuperAdmin();
-
-        try {
-            if (isSuperAdmin) {
-                // Set transaction-local bypass (true = transaction local)
-                entityManager.createNativeQuery("SELECT set_config('app.bypass_rls', 'on', true)").getSingleResult();
-                log.trace("RLS transaction configured with bypass_rls=on for SUPER_ADMIN");
-            } else if (schoolId != null) {
-                // Set transaction-local current_school_id
-                entityManager.createNativeQuery("SELECT set_config('app.current_school_id', :schoolId, true)")
-                        .setParameter("schoolId", schoolId.toString())
-                        .getSingleResult();
-                log.trace("RLS transaction configured with current_school_id={}", schoolId);
-            } else {
-                // Clear setting or ensure fail-closed
-                entityManager.createNativeQuery("SELECT set_config('app.current_school_id', '', true)").getSingleResult();
-                entityManager.createNativeQuery("SELECT set_config('app.bypass_rls', 'off', true)").getSingleResult();
-                log.trace("RLS transaction configured with empty school_id (fail-closed)");
-            }
-        } catch (Exception e) {
-            log.warn("Could not set RLS session config: {}", e.getMessage());
+    @Around("within(com.schoolpay.service..*) && (@annotation(org.springframework.transaction.annotation.Transactional) || @within(org.springframework.transaction.annotation.Transactional))")
+    public Object configureRlsSession(ProceedingJoinPoint call) throws Throwable {
+        var auth=SecurityContextHolder.getContext().getAuthentication();
+        if (auth!=null && auth.getDetails() instanceof JwtAuthenticationDetails details
+                && "SCHOOL_ADMIN".equals(details.getRole())) {
+            restrict(db,details.getSchoolId());
         }
-
-        return joinPoint.proceed();
+        return call.proceed();
     }
 
-    private boolean checkIsSuperAdmin() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null) return false;
-        for (GrantedAuthority authority : auth.getAuthorities()) {
-            if ("ROLE_SUPER_ADMIN".equals(authority.getAuthority())) {
-                return true;
-            }
-        }
-        return false;
+    public static void restrict(JdbcTemplate db,Long school) {
+        if (school==null || school<=0 || !TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Missing school transaction");
+        db.execute("SET LOCAL ROLE schoolpay_app");
+        db.queryForObject("select set_config('app.current_school_id',?,true)",String.class,school.toString());
+        db.queryForObject("select set_config('app.bypass_rls','off',true)",String.class);
     }
 }

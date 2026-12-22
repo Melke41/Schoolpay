@@ -12,6 +12,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class ParentAuthResponse {
+    private java.util.UUID sessionId;
     private String token;
     private String refreshToken;
     private String role; // always "PARENT"

@@ -39,9 +39,9 @@ public class SecurityBoundariesIT extends AbstractPostgresIT {
 
     @BeforeEach
     void setUpTokens() {
-        parentToken = jwtUtil.generateToken("0911990001", 0L, "PARENT", 9001L);
-        schoolAdminToken = jwtUtil.generateToken("0911990002", 9001L, "SCHOOL_ADMIN", 9002L);
-        superAdminToken = jwtUtil.generateToken("0911990003", 0L, "SUPER_ADMIN", 9003L);
+        parentToken = sessionToken("0911990001", 0L, "PARENT", 9001L);
+        schoolAdminToken = sessionToken("0911990002", 9001L, "SCHOOL_ADMIN", 9002L);
+        superAdminToken = sessionToken("0911990003", 0L, "SUPER_ADMIN", 9003L);
     }
 
     @Test

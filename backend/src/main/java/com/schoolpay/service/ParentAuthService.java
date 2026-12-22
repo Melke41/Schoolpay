@@ -77,15 +77,7 @@ public class ParentAuthService {
 
         parent = parentRepository.save(parent);
 
-        // Find students where parentPhone = sanitized phone and link them
-        List<Student> matchingStudents = studentRepository.findByParentPhone(phone);
-        for (Student student : matchingStudents) {
-            student.setParent(parent);
-        }
-        if (!matchingStudents.isEmpty()) {
-            studentRepository.saveAll(matchingStudents);
-        }
-
+        List<Student> matchingStudents = List.of();
         // Send welcome SMS
         notificationService.sendRegistrationWelcome(
             parent.getPhone(),
@@ -94,7 +86,7 @@ public class ParentAuthService {
         );
 
         // Generate JWT token (schoolId = 0L for parents)
-        String token = jwtUtil.generateToken(parent.getPhone(), 0L, "PARENT", parent.getId());
+
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(
                 parent.getPhone(),
                 "PARENT",
@@ -107,8 +99,9 @@ public class ParentAuthService {
                 .collect(Collectors.toList());
 
         return ParentAuthResponse.builder()
-                .token(token)
-                .refreshToken(refreshToken.getToken())
+                .token(jwtUtil.generateToken(parent.getPhone(),0L,"PARENT",parent.getId(),refreshToken.getSessionKey()))
+                .sessionId(refreshToken.getSessionKey())
+                .refreshToken(refreshToken.getIssuedValue())
                 .role("PARENT")
                 .parentId(parent.getId())
                 .name(parent.getName())
@@ -194,27 +187,14 @@ public class ParentAuthService {
                 ipAddress, true, null);
         }
 
-        // Link any matching students by phone that might not be linked yet
-        List<Student> matchingStudents = studentRepository.findByParentPhone(parent.getPhone());
-        boolean hasNewLinks = false;
-        for (Student student : matchingStudents) {
-            if (student.getParent() == null) {
-                student.setParent(parent);
-                hasNewLinks = true;
-            }
-        }
-        if (hasNewLinks) {
-            studentRepository.saveAll(matchingStudents);
-        }
-
         // Get all students linked to this parent
-        List<Student> linkedStudents = studentRepository.findByParentId(parent.getId());
+        List<Student> linkedStudents = studentRepository.findByParentIdAndIsActiveTrue(parent.getId());
         List<LinkedStudentInfo> studentInfos = linkedStudents.stream()
                 .map(this::mapToLinkedStudentInfo)
                 .collect(Collectors.toList());
 
         // Generate JWT token (schoolId = 0L for parents)
-        String token = jwtUtil.generateToken(parent.getPhone(), 0L, "PARENT", parent.getId());
+
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(
                 parent.getPhone(),
                 "PARENT",
@@ -223,8 +203,9 @@ public class ParentAuthService {
         );
 
         return ParentAuthResponse.builder()
-                .token(token)
-                .refreshToken(refreshToken.getToken())
+                .token(jwtUtil.generateToken(parent.getPhone(),0L,"PARENT",parent.getId(),refreshToken.getSessionKey()))
+                .sessionId(refreshToken.getSessionKey())
+                .refreshToken(refreshToken.getIssuedValue())
                 .role("PARENT")
                 .parentId(parent.getId())
                 .name(parent.getName())

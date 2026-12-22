@@ -9,7 +9,6 @@ import com.schoolpay.dto.ParentRegisterRequest;
 import com.schoolpay.dto.TokenPair;
 import com.schoolpay.exception.UnauthorizedException;
 import com.schoolpay.model.RefreshToken;
-import com.schoolpay.repository.RefreshTokenRepository;
 import com.schoolpay.service.AuthService;
 import com.schoolpay.service.ParentAuthService;
 import com.schoolpay.service.RateLimitService;
@@ -33,15 +32,15 @@ public class AuthController {
     private final AuthService authService;
     private final ParentAuthService parentAuthService;
     private final RefreshTokenService refreshTokenService;
-    private final RefreshTokenRepository refreshTokenRepository;
     private final RateLimitService rateLimitService;
     private final com.schoolpay.service.AuditLogService auditLogService;
     private final CookieUtil cookieUtil;
 
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate db;
+
     public AuthController(AuthService authService,
                           ParentAuthService parentAuthService,
                           RefreshTokenService refreshTokenService,
-                          RefreshTokenRepository refreshTokenRepository,
                           RateLimitService rateLimitService,
                           @Autowired(required = false)
                           com.schoolpay.service.AuditLogService auditLogService,
@@ -50,7 +49,6 @@ public class AuthController {
         this.authService = authService;
         this.parentAuthService = parentAuthService;
         this.refreshTokenService = refreshTokenService;
-        this.refreshTokenRepository = refreshTokenRepository;
         this.rateLimitService = rateLimitService;
         this.auditLogService = auditLogService;
         this.cookieUtil = cookieUtil;
@@ -73,7 +71,7 @@ public class AuthController {
         // Remove refresh token from response body (now stored in cookie)
         authResponse.setRefreshToken(null);
 
-        return ResponseEntity.ok(ApiResponse.success(authResponse, "Login successful"));
+        return ResponseEntity.ok(ApiResponse.success(authResponse, authResponse.getMfaStep()==null ? "Login successful" : "Verification required"));
     }
 
     @PostMapping("/parent-login")
@@ -125,18 +123,13 @@ public class AuthController {
         // Read refresh token from cookie first
         String refreshTokenValue = cookieUtil != null ? cookieUtil.extractFromRequest(httpRequest) : null;
 
-        // Fallback: check request body for backward compatibility
-        if (refreshTokenValue == null && body != null) {
-            refreshTokenValue = body.get("refreshToken");
-        }
-
         if (refreshTokenValue == null || refreshTokenValue.isBlank()) {
             throw new UnauthorizedException("Refresh token is required");
         }
 
-        // Validate and rotate
-        RefreshToken refreshToken = refreshTokenService.validateRefreshToken(refreshTokenValue);
-        TokenPair newPair = refreshTokenService.rotateRefreshToken(refreshToken);
+        var renewal=refreshTokenService.renew(refreshTokenValue,body==null?null:body.get("sessionId"));
+        RefreshToken refreshToken=renewal.previous();
+        TokenPair newPair=renewal.pair();
 
         // Set new refresh token as cookie
         if (cookieUtil != null) {
@@ -150,6 +143,16 @@ public class AuthController {
         response.setRole(refreshToken.getUserRole());
         response.setSchoolId(refreshToken.getSchoolId());
         response.setPhone(refreshToken.getUserPhone());
+        response.setSessionId(refreshToken.getSessionKey());
+        Long id=refreshToken.getUserId();
+        if ("PARENT".equals(refreshToken.getUserRole())) {
+            response.setParentId(id);
+            response.setStudents(parentAuthService.getLinkedStudents(id));
+            response.setName(db.queryForObject("select name from parents where id=?",String.class,id));
+        } else {
+            response.setStaffProfile(refreshToken.getStaffProfile());
+            response.setName(db.queryForObject("select name from admins where id=?",String.class,id));
+        }
 
         return ResponseEntity.ok(ApiResponse.success(response, "Token refreshed successfully"));
     }
@@ -159,27 +162,11 @@ public class AuthController {
             @RequestBody(required = false) Map<String, String> body,
             HttpServletRequest request,
             HttpServletResponse httpResponse) {
-        // Read from cookie first
-        String refreshTokenValue = cookieUtil != null ? cookieUtil.extractFromRequest(request) : null;
-
-        // Fallback to body
-        if (refreshTokenValue == null && body != null) {
-            refreshTokenValue = body.get("refreshToken");
-        }
-
-        if (refreshTokenValue != null && !refreshTokenValue.isBlank()) {
-            refreshTokenService.validateRefreshToken(refreshTokenValue);
-            refreshTokenRepository.findByToken(refreshTokenValue).ifPresent(t -> {
-                t.setIsRevoked(true);
-                refreshTokenRepository.save(t);
-                if (auditLogService != null) {
-                    auditLogService.logAuthEvent(
-                        t.getUserPhone(), t.getUserRole(),
-                        t.getUserId(), "LOGOUT",
-                        getClientIp(request), true, null);
-                }
-            });
-        }
+        db.update("update refresh_tokens set is_revoked=true where session_key=? and not is_revoked",
+                request.getAttribute("schoolpay.sid"));
+        if (auditLogService!=null) auditLogService.logAuthEvent(request.getRemoteUser(),
+                (String)request.getAttribute("schoolpay.role"),(Long)request.getAttribute("schoolpay.id"),
+                "LOGOUT",getClientIp(request),true,null);
 
         // Clear the cookie
         if (cookieUtil != null) {

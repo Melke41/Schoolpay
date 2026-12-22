@@ -313,11 +313,15 @@ export class HeadlessBrowser {
     const serialized = JSON.stringify(entries);
     const source = `(() => {
       try {
+        const fixture = '${crypto.randomUUID()}';
+        if (sessionStorage.getItem('fixture')===fixture) return;
+        sessionStorage.setItem('fixture',fixture);
         localStorage.clear();
+        sessionStorage.removeItem('schoolpay_session');
         const entries = ${serialized};
         for (const [k, v] of Object.entries(entries)) {
           if (v !== null && v !== undefined) {
-            localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+            (k==='schoolpay_session'?sessionStorage:localStorage).setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
           }
         }
       } catch (e) {}

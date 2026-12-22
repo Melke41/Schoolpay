@@ -196,7 +196,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
                 .isActive(true)
                 .build());
 
-        parentToken = jwtUtil.generateToken(parent.getPhone(), 0L, "PARENT", parent.getId());
+        parentToken = sessionToken(parent.getPhone(), 0L, "PARENT", parent.getId());
     }
 
     @AfterEach
@@ -265,7 +265,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
                     .amount(new BigDecimal("800.00")).platformFeeAmount(new BigDecimal("20.00"))
                     .grossAmount(new BigDecimal("820.00")).build());
         }
-        String token = jwtUtil.generateToken("0911000001", school.getId(), "SCHOOL_ADMIN", 1L);
+        String token = sessionToken("0911000001", school.getId(), "SCHOOL_ADMIN", 1L);
         mockMvc.perform(get("/api/admin/reports/daily-collections").param("day", "2026-10-01")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -312,7 +312,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
             mockMvc.perform(get("/api/parent/payments/history").header("Authorization", "Bearer " + parentToken))
                     .andExpect(status().isOk());
             mockMvc.perform(post("/api/admin/subscription/pay")
-                    .header("Authorization", "Bearer " + jwtUtil.generateToken("0911000001",school.getId(),"SCHOOL_ADMIN",1L))
+                    .header("Authorization", "Bearer " + sessionToken("0911000001",school.getId(),"SCHOOL_ADMIN",1L))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                             {"subscriptionId":1,"paymentMethod":"CHAPA"}
@@ -578,7 +578,7 @@ public class ChapaPaymentFlowIT extends AbstractPostgresIT {
                 .status("PENDING")
                 .build());
 
-        String adminToken = jwtUtil.generateToken("0911000001", school.getId(), "SCHOOL_ADMIN", 1L);
+        String adminToken = sessionToken("0911000001", school.getId(), "SCHOOL_ADMIN", 1L);
         paymentConfig.setChapaSandboxMode(false);
         paymentConfig.setChapaWebhookSecret(TEST_WEBHOOK_SECRET);
 

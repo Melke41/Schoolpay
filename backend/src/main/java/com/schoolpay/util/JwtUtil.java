@@ -37,6 +37,10 @@ public class JwtUtil {
     }
 
     public String generateToken(String phone, Long schoolId, String role, Long adminId) {
+        return generateToken(phone,schoolId,role,adminId,null);
+    }
+
+    public String generateToken(String phone, Long schoolId, String role, Long adminId, java.util.UUID session) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiration);
 
@@ -52,6 +56,7 @@ public class JwtUtil {
             builder.claim("parentId", adminId);
         }
 
+        if (session != null) builder.claim("sid",session.toString());
         return builder
                 .issuedAt(now)
                 .expiration(expiryDate)

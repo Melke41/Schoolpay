@@ -66,6 +66,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/**").hasAnyRole(SCHOOL_ADMIN, SUPER_ADMIN)
                 .requestMatchers("/api/parent/**").hasAnyAuthority(PARENT, "ROLE_" + PARENT, SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
                 .requestMatchers("/api/payments/**").hasAnyAuthority(PARENT, "ROLE_" + PARENT, SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
+                .requestMatchers("/api/security/**").authenticated()
                 .anyRequest().hasAnyAuthority(SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
             )
             .exceptionHandling(exceptions -> exceptions

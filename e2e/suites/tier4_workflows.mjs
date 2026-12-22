@@ -317,6 +317,23 @@ export const tier4Tests = [
     },
   },
   {
+    id: 'T4-11',
+    tier: 4,
+    feature: 'F10',
+    name: 'Director checks devices and opens a correction review without changing the payment',
+    run: async (ctx) => {
+      await openAs(ctx,'SCHOOL_ADMIN','/admin/security',1280,800);
+      await ctx.browser.waitFor(()=>document.body.innerText.includes('CASE-099'),[],6000);
+      const visible=await ctx.browser.evaluate(()=>document.body.innerText);
+      for (const label of ['This device','Reviewer','Guardian verification','Payment corrections']) {
+        ctx.assert(visible.includes(label),'Missing '+label);
+      }
+      await ctx.browser.clickByText('button','^APPROVE$');
+      await ctx.browser.waitFor(()=>document.querySelector('[role=dialog] input[type=password]')!==null,[],3000);
+      await ctx.browser.clickByText('button','^Cancel$');
+    },
+  },
+  {
     id: 'T4-10',
     tier: 4,
     feature: 'F1',

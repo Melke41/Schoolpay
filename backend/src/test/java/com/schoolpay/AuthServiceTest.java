@@ -41,6 +41,9 @@ class AuthServiceTest {
         refreshTokenService = Mockito.mock(RefreshTokenService.class);
         rateLimitService = Mockito.mock(RateLimitService.class);
         authService = new AuthService(adminRepository, jwtUtil, passwordEncoder, refreshTokenService, rateLimitService);
+        var factors = Mockito.mock(com.schoolpay.service.StaffFactor.class);
+        when(factors.check(1L,null)).thenReturn(new com.schoolpay.service.StaffFactor.Check(null,null,null));
+        org.springframework.test.util.ReflectionTestUtils.setField(authService,"factors",factors);
     }
 
     @Test
@@ -55,11 +58,11 @@ class AuthServiceTest {
                 .school(School.builder().id(99L).build())
                 .build();
 
-        RefreshToken refreshToken = RefreshToken.builder().token("refresh-token-value").build();
+        RefreshToken refreshToken = RefreshToken.builder().issuedValue("refresh-token-value").build();
 
         when(adminRepository.findByPhone(eq("5551234"))).thenReturn(Optional.of(admin));
-        when(jwtUtil.generateToken(eq("5551234"), eq(99L), eq("SUPER_ADMIN"), eq(1L))).thenReturn("token-value");
-        when(refreshTokenService.createRefreshToken(eq("5551234"), eq("SUPER_ADMIN"), eq(99L), eq(1L))).thenReturn(refreshToken);
+        when(jwtUtil.generateToken(eq("5551234"), eq(99L), eq("SUPER_ADMIN"), eq(1L),Mockito.isNull())).thenReturn("token-value");
+        when(refreshTokenService.issueStaff(admin,99L)).thenReturn(refreshToken);
 
         AuthResponse response = authService.loginAdmin(new AdminLoginRequest("5551234", "secret"));
 

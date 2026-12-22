@@ -53,7 +53,7 @@ public class SchoolRegistrationEmailIntegrationTest extends AbstractPostgresIT {
 
     @BeforeEach
     void setUp() {
-        superAdminToken = jwtUtil.generateToken("0911990003", 0L, "SUPER_ADMIN", 9003L);
+        superAdminToken = sessionToken("0911990003", 0L, "SUPER_ADMIN", 9003L);
         emailService.clearSentEmails();
     }
 

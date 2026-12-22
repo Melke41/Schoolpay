@@ -37,18 +37,6 @@ if (sentryDsn) {
       delete event.breadcrumbs;
       if (event.contexts) delete event.contexts.response;
 
-      // Tag ONLY user role, never personal details
-      try {
-        const storedUser = localStorage.getItem('schoolpay_user');
-        if (storedUser) {
-          const user = JSON.parse(storedUser);
-          if (user?.role) {
-            event.tags = { ...event.tags, role: user.role };
-          }
-        }
-      } catch {
-        // Ignore parsing errors
-      }
 
       return event;
     },

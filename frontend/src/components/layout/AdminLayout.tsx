@@ -21,8 +21,8 @@ export const AdminLayout = () => {
     setSidebarOpen(false);
   }, [location.pathname]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     window.location.href = '/login';
   };
 
@@ -354,7 +354,7 @@ export const AdminLayout = () => {
                     <span className="truncate">Students</span>
                   </Link>
                 </li>
-                <li>
+                {user?.staffProfile!=="CASHIER" && <li>
                   <Link
                     to="/admin/fees"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -373,7 +373,7 @@ export const AdminLayout = () => {
                     </svg>
                     <span className="truncate">Fees</span>
                   </Link>
-                </li>
+                </li>}
                 <li>
                   <Link
                     to="/admin/payments"
@@ -394,7 +394,7 @@ export const AdminLayout = () => {
                     <span className="truncate">Payments</span>
                   </Link>
                 </li>
-                <li>
+                {user?.staffProfile!=="CASHIER" && <li>
                   <Link
                     to="/admin/analytics"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -413,8 +413,8 @@ export const AdminLayout = () => {
                     </svg>
                     <span className="truncate">Analytics</span>
                   </Link>
-                </li>
-                <li>
+                </li>}
+                {user?.staffProfile!=="CASHIER" && <li>
                   <Link
                     to="/admin/reports"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -433,8 +433,8 @@ export const AdminLayout = () => {
                     </svg>
                     <span className="truncate">Reports</span>
                   </Link>
-                </li>
-                <li>
+                </li>}
+                {user?.staffProfile==="DIRECTOR" && <li>
                   <Link
                     to="/admin/subscription/history"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -453,8 +453,8 @@ export const AdminLayout = () => {
                     </svg>
                     <span className="truncate">Billing</span>
                   </Link>
-                </li>
-                <li>
+                </li>}
+                {user?.staffProfile==="DIRECTOR" && <li>
                   <Link
                     to="/admin/audit-logs"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -473,9 +473,10 @@ export const AdminLayout = () => {
                     </svg>
                     <span className="truncate">Audit Log</span>
                   </Link>
-                </li>
+                </li>}
               </>
             )}
+            <li><Link className="block px-3 py-3 font-semibold text-white" to={isSuperAdmin?'/superadmin/security':'/admin/security'}>Security</Link></li>
           </ul>
         </nav>
 
@@ -510,7 +511,7 @@ export const AdminLayout = () => {
           </div>
 
           <div className="flex gap-1.5 pt-1">
-            {!isSuperAdmin && (
+            {!isSuperAdmin && user?.staffProfile==="DIRECTOR" && (
               <Link
                 to="/admin/branding"
                 className="flex-1 py-2 px-2.5 rounded-lg text-[18px] md:text-[16px] font-semibold text-center bg-[#252526] hover:bg-[#333338] text-slate-200 hover:text-white transition"

@@ -16,6 +16,7 @@ admins | role | character varying | NO | null
 admins | is_active | boolean | NO | true
 admins | created_at | timestamp without time zone | NO | null
 admins | updated_at | timestamp without time zone | NO | null
+admins | staff_profile | character varying | NO | 'CASHIER'::character varying
 audit_logs | id | bigint | NO | null
 audit_logs | actor_phone | character varying | YES | null
 audit_logs | actor_role | character varying | YES | null
@@ -61,6 +62,21 @@ collection_closes | issue_count | integer | NO | null
 collection_deposits | school_id | bigint | NO | null
 collection_deposits | bank_reference | character varying | NO | null
 collection_deposits | business_day | date | NO | null
+correction_decisions | request_id | bigint | NO | null
+correction_decisions | school_id | bigint | NO | null
+correction_decisions | creator | bigint | NO | null
+correction_decisions | reviewer | bigint | NO | null
+correction_decisions | decision | text | NO | null
+correction_decisions | evidence | character varying | NO | null
+correction_decisions | decided_at | timestamp with time zone | NO | now()
+correction_requests | id | bigint | NO | nextval('correction_requests_id_seq'::regclass)
+correction_requests | school_id | bigint | NO | null
+correction_requests | payment_id | bigint | NO | null
+correction_requests | kind | text | NO | null
+correction_requests | principal | numeric | NO | null
+correction_requests | creator | bigint | NO | null
+correction_requests | evidence | character varying | NO | null
+correction_requests | created_at | timestamp with time zone | NO | now()
 fee_types | id | bigint | NO | null
 fee_types | school_id | bigint | NO | null
 fee_types | name | character varying | NO | null
@@ -70,6 +86,9 @@ fee_types | academic_year | character varying | NO | null
 fee_types | is_active | boolean | NO | true
 fee_types | created_at | timestamp without time zone | NO | null
 fee_types | updated_at | timestamp without time zone | NO | null
+guardian_rechecks | school_id | bigint | NO | null
+guardian_rechecks | student_id | bigint | NO | null
+guardian_rechecks | previous_parent | bigint | YES | null
 import_jobs | id | bigint | NO | null
 import_jobs | school_id | bigint | NO | null
 import_jobs | status | character varying | NO | null
@@ -200,6 +219,12 @@ refresh_tokens | is_revoked | boolean | YES | false
 refresh_tokens | replaced_by_token | character varying | YES | null
 refresh_tokens | created_at | timestamp without time zone | NO | null
 refresh_tokens | updated_at | timestamp without time zone | NO | null
+refresh_tokens | session_key | uuid | YES | null
+refresh_tokens | staff_profile | character varying | NO | 'CASHIER'::character varying
+refresh_tokens | session_started | timestamp with time zone | NO | now()
+refresh_tokens | last_activity | timestamp with time zone | NO | now()
+refresh_tokens | factor_verified | boolean | NO | false
+refresh_tokens | device | character varying | NO | 'Browser'::character varying
 reminder_logs | id | bigint | NO | null
 reminder_logs | school_id | bigint | NO | null
 reminder_logs | reminder_month | integer | YES | null
@@ -285,6 +310,20 @@ schools | merchant_account_ref | character varying | YES | null
 schools | calendar_type | character varying | NO | 'ETHIOPIAN'::character varying
 schools | trial_through | date | YES | null
 schools | fixed_monthly_rate | numeric | YES | null
+security_events | id | bigint | NO | nextval('security_events_id_seq'::regclass)
+security_events | school_id | bigint | NO | null
+security_events | actor | bigint | NO | null
+security_events | action | character varying | NO | null
+security_events | subject | bigint | NO | null
+security_events | evidence | character varying | NO | null
+security_events | occurred_at | timestamp with time zone | NO | now()
+staff_factors | admin_id | bigint | NO | null
+staff_factors | sealed_secret | text | NO | null
+staff_factors | confirmed | boolean | NO | false
+staff_factors | issued_at | timestamp with time zone | NO | now()
+staff_factors | last_step | bigint | NO | '-1'::integer
+staff_recovery | admin_id | bigint | NO | null
+staff_recovery | code_digest | character | NO | null
 student_charges | id | bigint | NO | nextval('student_charges_id_seq'::regclass)
 student_charges | school_id | bigint | NO | null
 student_charges | student_id | bigint | NO | null
@@ -360,6 +399,7 @@ table_name | constraint_name | constraint_type | definition
 admins | admins_phone_key | u | UNIQUE (phone)
 admins | admins_pkey | p | PRIMARY KEY (id)
 admins | admins_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+admins | admins_staff_profile_check | c | CHECK (((staff_profile)::text = ANY ((ARRAY['DIRECTOR'::character varying, 'ACCOUNTANT'::character varying, 'CASHIER'::character varying])::text[])))
 audit_logs | audit_logs_pkey | p | PRIMARY KEY (id)
 charge_adjustments | charge_adjustments_actor_admin_id_fkey | f | FOREIGN KEY (actor_admin_id) REFERENCES admins(id) ON DELETE SET NULL
 charge_adjustments | charge_adjustments_charge_id_fkey | f | FOREIGN KEY (charge_id) REFERENCES student_charges(id) ON DELETE RESTRICT
@@ -381,11 +421,26 @@ collection_closes | collection_closes_school_id_fkey | f | FOREIGN KEY (school_i
 collection_closes | collection_closes_school_id_id_key | u | UNIQUE (school_id, id)
 collection_deposits | collection_deposits_pkey | p | PRIMARY KEY (school_id, bank_reference)
 collection_deposits | collection_deposits_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+correction_decisions | correction_decisions_check | c | CHECK ((reviewer <> creator))
+correction_decisions | correction_decisions_decision_check | c | CHECK ((decision = ANY (ARRAY['APPROVE'::text, 'REJECT'::text])))
+correction_decisions | correction_decisions_pkey | p | PRIMARY KEY (request_id)
+correction_decisions | correction_decisions_reviewer_fkey | f | FOREIGN KEY (reviewer) REFERENCES admins(id)
+correction_decisions | correction_decisions_school_id_request_id_creator_fkey | f | FOREIGN KEY (school_id, request_id, creator) REFERENCES correction_requests(school_id, id, creator)
+correction_requests | correction_requests_creator_fkey | f | FOREIGN KEY (creator) REFERENCES admins(id)
+correction_requests | correction_requests_kind_check | c | CHECK ((kind = ANY (ARRAY['REFUND'::text, 'CASH_REVERSAL'::text])))
+correction_requests | correction_requests_pkey | p | PRIMARY KEY (id)
+correction_requests | correction_requests_principal_check | c | CHECK ((principal > (0)::numeric))
+correction_requests | correction_requests_school_id_id_creator_key | u | UNIQUE (school_id, id, creator)
+correction_requests | correction_requests_school_id_payment_id_fkey | f | FOREIGN KEY (school_id, payment_id) REFERENCES payments(school_id, id)
 fee_types | chk_fee_types_amount_positive | c | CHECK ((amount > (0)::numeric))
 fee_types | fee_types_pkey | p | PRIMARY KEY (id)
 fee_types | fee_types_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
 fee_types | uq_fee_types_school_id_id | u | UNIQUE (school_id, id)
 flyway_schema_history | flyway_schema_history_pk | p | PRIMARY KEY (installed_rank)
+guardian_rechecks | guardian_rechecks_pkey | p | PRIMARY KEY (student_id)
+guardian_rechecks | guardian_rechecks_previous_parent_fkey | f | FOREIGN KEY (previous_parent) REFERENCES parents(id) ON DELETE SET NULL
+guardian_rechecks | guardian_rechecks_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE CASCADE
+guardian_rechecks | guardian_rechecks_student_id_fkey | f | FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 import_jobs | import_jobs_pkey | p | PRIMARY KEY (id)
 login_attempts | login_attempts_pkey | p | PRIMARY KEY (id)
 notification_preferences | notification_preferences_admin_id_fkey | f | FOREIGN KEY (admin_id) REFERENCES admins(id)
@@ -471,6 +526,13 @@ school_registrations | school_registrations_pkey | p | PRIMARY KEY (id)
 schools | chk_schools_calendar_type | c | CHECK (((calendar_type)::text = ANY ((ARRAY['ETHIOPIAN'::character varying, 'GREGORIAN'::character varying])::text[])))
 schools | schools_fixed_monthly_rate_check | c | CHECK ((fixed_monthly_rate > (0)::numeric))
 schools | schools_pkey | p | PRIMARY KEY (id)
+security_events | security_events_actor_fkey | f | FOREIGN KEY (actor) REFERENCES admins(id)
+security_events | security_events_pkey | p | PRIMARY KEY (id)
+security_events | security_events_school_id_fkey | f | FOREIGN KEY (school_id) REFERENCES schools(id)
+staff_factors | staff_factors_admin_id_fkey | f | FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
+staff_factors | staff_factors_pkey | p | PRIMARY KEY (admin_id)
+staff_recovery | staff_recovery_admin_id_fkey | f | FOREIGN KEY (admin_id) REFERENCES staff_factors(admin_id) ON DELETE CASCADE
+staff_recovery | staff_recovery_pkey | p | PRIMARY KEY (admin_id, code_digest)
 student_charges | chk_student_charges_amount_due_math | c | CHECK ((amount_due = ((base_amount - discount_amount) + late_fee_amount)))
 student_charges | chk_student_charges_amount_due_positive | c | CHECK ((amount_due >= (0)::numeric))
 student_charges | chk_student_charges_amount_paid | c | CHECK (((amount_paid >= (0)::numeric) AND (amount_paid <= amount_due)))
@@ -519,7 +581,10 @@ charge_adjustments | relrowsecurity=true | policy=tenant_isolation_charge_adjust
 collection_approvals | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
 collection_closes | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
 collection_deposits | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
+correction_decisions | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
+correction_requests | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
 fee_types | relrowsecurity=true | policy=tenant_isolation_fee_types | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
+guardian_rechecks | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
 import_jobs | relrowsecurity=true | policy=tenant_isolation_import_jobs | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
 login_attempts | relrowsecurity=false | policy=null | cmd=null | qual=null
 notification_preferences | relrowsecurity=false | policy=null | cmd=null | qual=null
@@ -537,6 +602,9 @@ school_fee_settings | relrowsecurity=true | policy=tenant_isolation_school_fee_s
 school_payment_settings | relrowsecurity=true | policy=tenant_isolation_school_payment_settings | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
 school_registrations | relrowsecurity=false | policy=null | cmd=null | qual=null
 schools | relrowsecurity=false | policy=null | cmd=null | qual=null
+security_events | relrowsecurity=true | policy=tenant_isolation | cmd=* | qual=(school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)
+staff_factors | relrowsecurity=false | policy=null | cmd=null | qual=null
+staff_recovery | relrowsecurity=false | policy=null | cmd=null | qual=null
 student_charges | relrowsecurity=true | policy=tenant_isolation_student_charges | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
 student_discounts | relrowsecurity=true | policy=tenant_isolation_student_discounts | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
 students | relrowsecurity=true | policy=tenant_isolation_students | cmd=* | qual=((current_setting('app.bypass_rls'::text, true) = 'on'::text) OR ((NULLIF(current_setting('app.current_school_id'::text, true), ''::text) IS NOT NULL) AND (school_id = (NULLIF(current_setting('app.current_school_id'::text, true), ''::text))::bigint)))
@@ -565,6 +633,10 @@ collection_closes | INSERT
 collection_closes | SELECT
 collection_deposits | INSERT
 collection_deposits | SELECT
+correction_decisions | INSERT
+correction_decisions | SELECT
+correction_requests | INSERT
+correction_requests | SELECT
 fee_types | DELETE
 fee_types | INSERT
 fee_types | SELECT
@@ -573,6 +645,8 @@ flyway_schema_history | DELETE
 flyway_schema_history | INSERT
 flyway_schema_history | SELECT
 flyway_schema_history | UPDATE
+guardian_rechecks | INSERT
+guardian_rechecks | SELECT
 import_jobs | DELETE
 import_jobs | INSERT
 import_jobs | SELECT
@@ -640,6 +714,8 @@ schools | DELETE
 schools | INSERT
 schools | SELECT
 schools | UPDATE
+security_events | INSERT
+security_events | SELECT
 student_charges | DELETE
 student_charges | INSERT
 student_charges | SELECT

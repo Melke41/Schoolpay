@@ -18,6 +18,16 @@ public class RefreshToken extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private java.util.UUID sessionKey;
+    private java.time.Instant sessionStarted;
+    private java.time.Instant lastActivity;
+    private boolean factorVerified;
+    private String device;
+    private String staffProfile;
+
+    @Transient
+    private String issuedValue;
+
     @Column(name = "token", nullable = false, unique = true)
     private String token;
 

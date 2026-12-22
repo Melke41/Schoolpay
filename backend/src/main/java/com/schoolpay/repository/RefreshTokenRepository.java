@@ -15,6 +15,7 @@ import java.util.Optional;
 @Repository
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<RefreshToken> findByToken(String token);
 
     List<RefreshToken> findByUserPhoneAndIsRevokedFalse(String phone);

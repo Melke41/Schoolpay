@@ -20,6 +20,7 @@ public class AuthService {
     private final AdminRepository adminRepository;
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder;
+    @org.springframework.beans.factory.annotation.Autowired private StaffFactor factors;
     private final RefreshTokenService refreshTokenService;
     private final RateLimitService rateLimitService;
     private final AuditLogService auditLogService;
@@ -117,6 +118,21 @@ public class AuthService {
                 throw new UnauthorizedException("Invalid phone or password");
             }
 
+            StaffFactor.Check check;
+            try {
+                check = factors.check(admin.getId(),request.getFactorCode());
+            } catch (UnauthorizedException failure) {
+                if (rateLimitService!=null) rateLimitService.recordLoginAttempt(sanitizedPhone,"ADMIN",false,ipAddress);
+                if (auditLogService!=null) auditLogService.logAuthEvent(sanitizedPhone,admin.getRole(),admin.getId(),
+                        "LOGIN_FAILED",ipAddress,false,"Factor verification failed");
+                throw failure;
+            }
+            if (check.step()!=null) {
+                AuthResponse challenge = new AuthResponse();
+                challenge.setMfaStep(check.step());
+                challenge.setSetupKey(check.setup());
+                return challenge;
+            }
             // Record successful attempt
             if (rateLimitService != null) {
                 rateLimitService.recordLoginAttempt(request.getPhone(), "ADMIN", true, ipAddress);
@@ -129,20 +145,18 @@ public class AuthService {
             }
 
             Long schoolId = admin.getSchool() != null ? admin.getSchool().getId() : 0L;
-            String token = jwtUtil.generateToken(admin.getPhone(), schoolId, admin.getRole(), admin.getId());
-
-            RefreshToken refreshToken = refreshTokenService.createRefreshToken(
-                    admin.getPhone(),
-                    admin.getRole(),
-                    schoolId,
-                    admin.getId()
-            );
+            RefreshToken refreshToken = refreshTokenService.issueStaff(admin,schoolId);
+            String token = jwtUtil.generateToken(admin.getPhone(),schoolId,admin.getRole(),admin.getId(),refreshToken.getSessionKey());
 
             if (schoolPayMetrics != null) {
                 schoolPayMetrics.recordLoginSuccess(admin.getRole());
             }
 
-            return new AuthResponse(token, refreshToken.getToken(), admin.getRole(), schoolId, admin.getName(), admin.getPhone());
+            AuthResponse result = new AuthResponse(token,refreshToken.getIssuedValue(),admin.getRole(),schoolId,admin.getName(),admin.getPhone());
+            result.setStaffProfile(refreshToken.getStaffProfile());
+            result.setSessionId(refreshToken.getSessionKey());
+            result.setRecoveryCodes(check.recovery());
+            return result;
         } catch (UnauthorizedException e) {
             if (schoolPayMetrics != null) {
                 schoolPayMetrics.recordLoginFailure();
