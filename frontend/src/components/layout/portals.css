@@ -1,0 +1,85 @@
+.workspace,.family {
+  --ink:#172449;
+  --accent:#4338a6;
+  --sea:#107974;
+  --line:#dfe5ef;
+  background:#f5f7fb;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.workspace>aside {background:#172449;border:0;}
+.workspace>aside nav a {font-size:16px;font-weight:500;border-radius:10px;min-height:44px;}
+.workspace>aside nav a[class*="bg-[#46319B]"] {background:#4840ab;box-shadow:inset 3px 0 #64dfcd;}
+.workspace>aside nav ul {display:grid;gap:4px;}
+.workspace>aside nav li {margin:0;}
+.workspace-content>header,.family>header {background:white;box-shadow:none;}
+@media(min-width:768px){
+  .workspace.compact>aside {display:none;}
+  .workspace.compact>.workspace-content {margin-left:0;}
+}
+.overview h1 {color:var(--ink);font-size:clamp(25px,2.5vw,35px);letter-spacing:-.035em;}
+.overview h2 {color:var(--ink);}
+.overview>div:first-child {flex-wrap:wrap;}
+.overview>div:first-child button {border-radius:11px;box-shadow:none;}
+.overview>div:first-child button:last-child {background:var(--accent);color:white;}
+.overview>div:first-child button:last-child:hover {background:#312887;}
+.overview .shadow-card,.overview .shadow-floating,.child-record {box-shadow:0 3px 8px #263e6306;border-radius:18px;}
+.overview input,.overview select {padding:10px 12px;background:white;border:1px solid #cbd4e2;border-radius:10px;font-size:16px;max-width:100%;min-width:0;}
+.directory-tools {display:flex;gap:10px;padding:15px 20px;flex-wrap:wrap;}
+.directory-tools input {flex:1 1 220px;}
+.school-totals,.review-links {display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr));}
+.school-totals {grid-template-columns:1.5fr 1fr 1fr;}
+.school-totals a,.review-links a {
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;
+  gap:10px;padding:22px;background:white;border:1px solid var(--line);border-radius:18px;
+  font-size:16px;color:#465570;overflow-wrap:anywhere;
+  transition:box-shadow .18s,border-color .18s;
+}
+.school-totals strong {font-size:clamp(24px,2.1vw,34px);line-height:1.2;letter-spacing:-.035em;}
+.school-totals a:hover,.review-links a:hover,.child-record:hover {border-color:#928bd7;box-shadow:0 8px 22px #2024500d;}
+.school-totals a.balance,.family-balance {
+  background:radial-gradient(ellipse at 105% 130%,#117776,transparent 62%),linear-gradient(120deg,#25215d,#4338a6);
+  color:white;border:0;
+}
+.school-totals a:not(.balance) span:last-child,.review-links strong {color:var(--accent);font-weight:600;}
+.review-links a:first-child strong {color:var(--sea);}
+.review-links strong {font-size:19px;}
+.family>nav a span {font-size:16px;}
+.family-balance {padding:clamp(18px,5vw,32px);border-radius:22px;overflow-wrap:anywhere;}
+.family-balance h1 {color:white;font-size:17px;}
+.family-balance strong {display:block;font-size:clamp(26px,7vw,38px);letter-spacing:-.035em;margin:6px 0 14px;}
+.family-balance p,.family-balance>div,.child-actions,.child-fees>div {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.family-balance p {color:white;font-size:16px;border-top:1px solid #ffffff36;padding:14px 0;}
+.family-balance button,.child-actions button {min-height:46px;font-size:16px;font-weight:600;border-radius:11px;}
+.family-balance button {flex:1 1 100px;border:1px solid #ffffff70;padding:6px;color:white;}
+.family-balance button:first-child {background:white;color:var(--accent);}
+.child-fees {font-size:16px;border-block:1px solid var(--line);padding:10px 0;}
+.child-fees>div {padding:4px 0;color:#4b5670;}
+.child-fees>div:last-child {font-weight:700;color:var(--ink);}
+.child-record {position:relative;overflow-wrap:anywhere;}
+.child-record>div:first-child {flex-wrap:wrap;}
+.child-actions button {color:var(--accent);}
+.child-actions button:first-child::after {content:"";position:absolute;inset:0;}
+.child-actions button:nth-child(2) {position:relative;background:#e5f6f3;color:#08655f;padding:0 18px;}
+.child-actions button:hover {text-decoration:underline;}
+@media(max-width:1100px){
+  .school-totals {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .balance {grid-column:1/-1;}
+  .review-links {grid-template-columns:1fr;gap:8px;}
+  .review-links a {flex-direction:row;align-items:center;flex-wrap:wrap;padding:16px;}
+}
+@media(max-width:640px){
+  .school-totals a {padding:14px;}
+  .overview .flex.items-center.justify-between {flex-wrap:wrap;gap:8px;}
+}
+@media(max-width:767px){
+  .family>nav a span,.family-balance h1,.family-balance p,.family-balance button,
+  .child-actions button,.child-fees,.workspace>aside nav a,.school-totals a,
+  .review-links a,.overview input,.overview select {font-size:18px;}
+}
+/* Keep the development overlay clear of the family navigation on phones. */
+@media(max-width:767px) {
+  body:has(.family) agentation-toolbar {display:none;}
+}

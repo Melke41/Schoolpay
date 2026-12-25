@@ -1,3 +1,4 @@
+import './portals.css';
 import { useIdleTimeout } from '../../hooks/useIdleTimeout';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
@@ -23,7 +24,7 @@ export const ParentLayout = () => {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <div className="min-h-screen bg-pearl flex flex-col w-full max-w-[430px] mx-auto border-x border-[#E1E7EC] relative shadow-subtle overflow-x-clip">
+    <div className="family min-h-screen bg-pearl flex flex-col w-full max-w-[720px] mx-auto border-x border-[#E1E7EC] relative shadow-subtle overflow-x-clip">
       {/* Offline Banner */}
       <OfflineBanner message={t('offlineBanner')} />
 

@@ -1,0 +1,50 @@
+.signin {
+  display:grid;
+  min-height:100dvh;
+  background:white;
+  color:#172449;
+}
+.signin-body {
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:24px;
+  padding:clamp(20px,3vw,46px) clamp(20px,4vw,76px);
+  min-width:0;
+}
+.signin-form {width:min(100%,420px); margin:auto;}
+.signin-form h1 {font-size:clamp(29px,2.6vw,40px); color:#192347; line-height:1.15; font-weight:700;}
+.signin-form p {font-size:16px;color:#526078;}
+.signin-form > div:first-child {margin-bottom:24px;}
+.role-switch {display:flex;background:#f0f3f9;border-radius:13px;padding:5px;margin-bottom:24px;}
+.role-switch button {font-size:16px;border-radius:10px;min-height:44px;}
+.role-switch [aria-pressed=true] {color:#4137a2;box-shadow:0 2px 6px #14234a18;font-weight:700;}
+.signin-form label {font-size:16px;color:#223051;}
+.signin-form input {height:50px;border-radius:11px;border-color:#cdd5e2;font-size:16px;}
+.signin-form form > *+* {margin-top:17px;}
+.signin-form form .recovery-link {display:block;margin:8px 0 0 auto;font-size:16px;color:#4739ad;font-weight:600;}
+.recovery-link:hover {text-decoration:underline;}
+.signin-form button[type=submit] {background:#4338a6;border-radius:11px;min-height:50px;font-size:16px;box-shadow:0 4px 10px #4338a622;}
+.signin-form button[type=submit]:hover {background:#302681;}
+.signin-footer {font-size:16px;color:#51617c;}
+.signin-art {display:none;}
+@media(min-width:960px) {
+  .signin {grid-template-columns:1fr 1fr;}
+  .signin-art {display:block;position:sticky;top:18px;margin:18px 18px 18px 0;height:calc(100dvh - 36px);min-height:540px;border-radius:26px;overflow:hidden;background:linear-gradient(150deg,#192154,#453e97 62%,#6960b4);}
+  .campus {position:absolute;width:100%;height:auto;bottom:0;left:0;}
+  .signin-art>div {position:relative;padding:clamp(38px,5vw,90px);color:white;}
+  .signin-art h2 {color:white;font-size:clamp(42px,4.25vw,78px);font-weight:700;line-height:1.04;letter-spacing:-.045em;}
+  .signin-art p {color:#e3e3ff;margin-top:18px;font-size:clamp(16px,1.34vw,23px);}
+}
+@media(min-aspect-ratio: 8/5) {
+  .campus {bottom:-8vw;}
+  .signin-art>div {padding:3vw 4vw;}
+}
+@media(max-width:767px){
+  .signin-form p,.role-switch button,.signin-form label,.signin-form input,
+  .signin-form form .recovery-link,.signin-form button[type=submit],.signin-footer {font-size:18px;}
+}
+@media(max-height:760px) {
+  .signin-body {gap:16px;padding-block:18px;}
+  .signin-form > div:first-child,.role-switch {margin-bottom:16px;}
+}

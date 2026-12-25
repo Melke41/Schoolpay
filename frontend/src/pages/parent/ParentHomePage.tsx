@@ -105,57 +105,20 @@ export const ParentHomePage = () => {
   const hasTotalOutstanding = dashboard.totalOutstandingAllStudents > 0;
 
   return (
-    <div className="space-y-5 max-w-lg mx-auto pb-6">
-      {/* Payoneer Mobile Wallet Summary Banner (Royal Violet Gradient) */}
-      <div className="bg-gradient-to-br from-[#46319B] via-[#3E2A8B] to-[#312070] text-white rounded-3xl p-5 shadow-floating border border-white/20 relative overflow-hidden space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-white"></span>
-            <span className="text-[18px] md:text-[16px] font-semibold text-white">
-              {dashboard.currentMonthName} {dashboard.currentYear} Overview
-            </span>
-          </div>
-          <span className="text-[18px] md:text-[16px] font-bold px-3 py-0.5 rounded-full bg-[#2A1B66] text-white border border-white/30">
-            {dashboard.currentMonthName.slice(0, 3)} {dashboard.currentYear}
-          </span>
+    <div className="space-y-5 mx-auto pb-6">
+      <section className="family-balance">
+        <h1>{t('totalDue')}</h1>
+        <strong>ETB {formatCurrency(dashboard.totalOutstandingAllStudents)}</strong>
+        <p>{language === 'am' ? 'የተከፈለ' : 'Paid'} · {dashboard.currentMonthName} {dashboard.currentYear}
+          <b>ETB {formatCurrency(dashboard.totalPaidThisMonthAllStudents)}</b>
+        </p>
+        <div>
+          {hasTotalOutstanding && (
+            <button type="button" onClick={() => navigate('/parent/pay')}>{t('payNow')} →</button>
+          )}
+          <button type="button" onClick={() => navigate('/parent/history')}>{t('history')}</button>
         </div>
-
-        <div className="grid grid-cols-2 gap-4 border-y border-white/20 py-3.5">
-          <div>
-            <p className="text-[18px] md:text-[16px] font-semibold uppercase tracking-wider text-white">
-              {t('totalDue')}
-            </p>
-            <p
-              className={`text-2xl font-extrabold mt-1 fintech-num tracking-tight ${
-                hasTotalOutstanding ? 'text-[#FFD5C5]' : 'text-white'
-              }`}
-            >
-              ETB {formatCurrency(dashboard.totalOutstandingAllStudents)}
-            </p>
-          </div>
-
-          <div className="pl-3 border-l border-white/20">
-            <p className="text-[18px] md:text-[16px] font-semibold uppercase tracking-wider text-white">
-              {t('currentMonth')}
-            </p>
-            <p className="text-2xl font-extrabold text-white mt-1 fintech-num tracking-tight">
-              ETB {formatCurrency(dashboard.totalPaidThisMonthAllStudents)}
-            </p>
-          </div>
-        </div>
-
-        {hasTotalOutstanding && (
-          <Button
-            variant="orange"
-            size="md"
-            iconArrow
-            onClick={() => navigate('/parent/pay')}
-            className="w-full justify-center font-bold shadow-btn-orange rounded-full"
-          >
-            {t('payNow')}
-          </Button>
-        )}
-      </div>
+      </section>
 
       {/* Linked Children Section */}
       <div className="space-y-3 pt-1">
@@ -163,14 +126,13 @@ export const ParentHomePage = () => {
           <h2 className="text-[18px] md:text-[16px] font-bold text-[#15151B] uppercase tracking-wider">
             {t('myStudents')} ({students.length})
           </h2>
-          <span className="text-[18px] md:text-[16px] text-[#4B4B53] font-medium">Tap for details</span>
         </div>
 
         {students.length === 0 ? (
           <EmptyState
             icon={<SchoolIcon className="w-8 h-8 text-[#46319B]" />}
-            title="No children linked yet"
-            description="Visit your school with proof of guardianship. A director must confirm your account before you can see student records."
+            title={language === 'am' ? 'ምንም ተማሪ አልተገናኘም' : 'No children linked yet'}
+            description={language === 'am' ? 'የአሳዳጊነት ማስረጃ ይዘው ትምህርት ቤቱን ይጎብኙ። የተማሪውን መረጃ ለማየት ዳይሬክተሩ መለያዎን ማረጋገጥ አለባቸው።' : 'Visit your school with proof of guardianship. A director must confirm your account before you can see student records.'}
           />
         ) : (
           students.map((student: StudentSummaryCard) => {
@@ -178,8 +140,7 @@ export const ParentHomePage = () => {
             return (
               <div
                 key={student.studentId}
-                onClick={() => setSelectedStudentId(student.studentId)}
-                className="bg-white rounded-2xl border border-[#E1E7EC] p-4 shadow-card hover:shadow-card-hover hover:border-[#46319B]/30 transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out cursor-pointer active:scale-[0.98] motion-reduce:transform-none space-y-3"
+                className="child-record bg-white rounded-2xl border border-[#E1E7EC] p-4 shadow-card hover:shadow-card-hover hover:border-[#46319B]/30 transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out cursor-pointer active:scale-[0.98] motion-reduce:transform-none space-y-3"
               >
                 {/* Child Name & Badges */}
                 <div className="flex items-start justify-between gap-2">
@@ -200,33 +161,16 @@ export const ParentHomePage = () => {
                 </div>
 
                 {/* Monthly Fee Breakdown Summary */}
-                <div className="pt-2.5 border-t border-[#E1E7EC] grid grid-cols-1 sm:grid-cols-3 gap-2 text-center text-[18px] md:text-[16px]">
-                  <div className="p-2 rounded-xl bg-[#F4F6F8]">
-                    <span className="text-[18px] md:text-[16px] text-[#4B4B53] uppercase font-semibold">Owed</span>
-                    <p className="font-bold text-[#15151B] mt-0.5 fintech-num">
-                      ETB {formatCurrency(student.totalOwed)}
-                    </p>
-                  </div>
-                  <div className="p-2 rounded-xl bg-[#F3F2F9]">
-                    <span className="text-[18px] md:text-[16px] text-[#46319B] uppercase font-semibold">Paid</span>
-                    <p className="font-bold text-[#46319B] mt-0.5 fintech-num">
-                      ETB {formatCurrency(student.totalPaid)}
-                    </p>
-                  </div>
-                  <div className={`p-2 rounded-xl ${hasOutstanding ? 'bg-[#FFF0EB]' : 'bg-[#F4F6F8]'}`}>
-                    <span className={`text-[18px] md:text-[16px] uppercase font-semibold ${hasOutstanding ? 'text-[#9A3412]' : 'text-[#4B4B53]'}`}>
-                      Outstanding
-                    </span>
-                    <p className={`font-bold mt-0.5 fintech-num ${hasOutstanding ? 'text-[#9A3412]' : 'text-[#4B4B53]'}`}>
-                      ETB {formatCurrency(student.totalOutstanding)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Action hint row */}
-                <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between text-[18px] md:text-[16px] text-[#46319B] font-semibold">
-                  <span>{t('viewDetails')}</span>
-                  <span>→</span>
+                <dl className="child-fees">
+                  <div><dt>{language === 'am' ? 'ጠቅላላ ክፍያ' : 'Total fees'}</dt><dd>ETB {formatCurrency(student.totalOwed)}</dd></div>
+                  <div><dt>{language === 'am' ? 'የተከፈለ' : 'Paid'}</dt><dd>ETB {formatCurrency(student.totalPaid)}</dd></div>
+                  <div><dt>{t('totalDue')}</dt><dd className={hasOutstanding ? 'text-orange-800' : 'text-teal-700'}>ETB {formatCurrency(student.totalOutstanding)}</dd></div>
+                </dl>
+                <div className="child-actions">
+                  <button type="button" onClick={() => setSelectedStudentId(student.studentId)}
+                    aria-label={`${t('viewDetails')} · ${student.studentName}`}>{t('viewDetails')} →</button>
+                  {hasOutstanding && <button type="button" onClick={() => navigate(`/parent/pay?studentId=${student.studentId}`)}
+                    aria-label={`${t('payNow')} · ${student.studentName}`}>{t('payNow')}</button>}
                 </div>
               </div>
             );

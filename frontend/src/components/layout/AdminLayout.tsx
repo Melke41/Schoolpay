@@ -11,10 +11,13 @@ import { NotificationBell } from '../admin/NotificationBell';
 import { TrialBanner } from '../admin/TrialBanner';
 import { SchoolPayLogo } from '../common/SchoolPayLogo';
 
+import './portals.css';
+
 export const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
+  const [collapsed, setCollapsed] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Close on route change
@@ -74,7 +77,7 @@ export const AdminLayout = () => {
   });
 
   return (
-    <div className="min-h-screen bg-pearl flex flex-col relative font-sans">
+    <div className={`workspace min-h-screen flex flex-col relative font-sans ${collapsed ? "compact" : ""}`}>
       {/* Offline Banner */}
       <OfflineBanner />
 
@@ -86,7 +89,7 @@ export const AdminLayout = () => {
         />
       )}
 
-      {/* Sidebar: Payoneer Obsidian #15151B with #46319B Royal Violet active tabs */}
+
       <aside
         className={`fixed top-0 bottom-0 left-0 z-50 w-72 max-w-[85vw] md:w-64 lg:w-72 bg-[#15151B] border-r border-[#252526] text-white flex flex-col transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] md:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -478,7 +481,15 @@ export const AdminLayout = () => {
                 </li>}
               </>
             )}
-            <li><Link className="block px-3 py-3 font-semibold text-white" to={isSuperAdmin?'/superadmin/security':'/admin/security'}>Security</Link></li>
+            <li>
+              <Link to={isSuperAdmin ? '/superadmin/security' : '/admin/security'}
+                className={`flex items-center gap-3 py-2.5 px-3 rounded-xl ${isActive(isSuperAdmin ? '/superadmin/security' : '/admin/security') ? 'bg-[#46319B] text-white' : 'text-slate-300 hover:bg-white/5'}`}>
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="M12 2 3 6v6q1 6 9 10 8-4 9-10V6zM8 12l3 3 5-6"/>
+                </svg>
+                Security
+              </Link>
+            </li>
           </ul>
         </nav>
 
@@ -533,11 +544,17 @@ export const AdminLayout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 md:ml-64 lg:ml-72 flex flex-col min-h-screen min-w-0">
+      <div className="workspace-content flex-1 md:ml-64 lg:ml-72 flex flex-col min-h-screen min-w-0">
         {/* Top Bar Header: Sticky Glassmorphic Navbar */}
         <header className="glass-navbar border-b border-[#E1E7EC] sticky top-0 z-30 px-3 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            {/* Hamburger Button for Mobile */}
+            <button type="button" aria-label={collapsed ? "Show navigation" : "Hide navigation"}
+              aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}
+              className="hidden md:flex p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16"/>
+              </svg>
+            </button>
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
