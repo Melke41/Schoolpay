@@ -1,10 +1,9 @@
-import Campus from './Campus';
 import './login.css';
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { loginAdmin, loginParent, registerParent } from '../../api/auth';
-import { Button, Input, SchoolPayLogo } from '../../components/common';
+import { Button, Input, SchoolPayLogo, AnimatedCounter, InteractiveTiltCard, FileTextIcon } from '../../components/common';
 import { validateEthiopianPhone, validateName } from '../../components/common/validation';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { LanguageToggle } from '../../components/parent/LanguageToggle';
@@ -655,14 +654,123 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
 
+      <div className="hidden lg:flex bg-gradient-to-br from-[#46319B] via-[#382580] to-[#2A1B66] p-12 lg:p-16 text-white flex-col justify-between relative overflow-hidden">
+        {/* Living Drifting Aurora Glow Orbs */}
+        <div className="absolute top-1/4 right-1/4 w-[420px] h-[420px] bg-[#C2410C]/20 rounded-full blur-[90px] pointer-events-none animate-blob"></div>
+        <div className="absolute bottom-1/4 left-1/4 w-[420px] h-[420px] bg-[#F3F2F9]/15 rounded-full blur-[100px] pointer-events-none animate-blob-delayed"></div>
 
-      <aside className="signin-art">
-        <Campus />
-        <div>
-          <h2>{isAmharic ? 'የትምህርት ክፍያ በቀላሉ' : <>School fees,<br />made simpler.</>}</h2>
-          <p>{isAmharic ? 'ለኢትዮጵያ ቤተሰቦችና ትምህርት ቤቶች' : 'For Ethiopian families and schools'}</p>
+        {/* Top Header Badge */}
+        <div className="flex justify-end relative z-10">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#2A1B66] border border-white/25 text-[18px] md:text-[16px] font-semibold text-white">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#FFF0EB] animate-pulse"></span>
+            <span>Sample data</span>
+          </div>
         </div>
-      </aside>
+
+        {/* Dynamic Showcase Content */}
+        <div
+          key={loginType}
+          className="max-w-lg mx-auto relative z-10 my-auto space-y-8 animate-in fade-in slide-in-from-right-4 duration-300"
+        >
+          {loginType === 'admin' ? (
+            <>
+              <div className="space-y-4">
+                <span className="inline-block px-3.5 py-1 rounded-full bg-[#2A1B66] text-white font-bold text-[18px] md:text-[16px]">
+                  ENTERPRISE SCHOOL LEDGER
+                </span>
+                <h2 className="text-3xl xl:text-4xl font-medium font-['AvenirNextWorld-Medium',sans-serif] text-white tracking-tight leading-tight">
+                  Real-Time School Collections & Automated Reconciliation.
+                </h2>
+                <p className="text-[#F3F2F9] text-[18px] md:text-[16px] leading-relaxed">
+                  Track tuition and bus payments across every grade, send instant SMS reminders, and export official director reports.
+                </p>
+              </div>
+
+              {/* Showcase Cards with Interactive Tilt */}
+              <div className="space-y-4">
+                <InteractiveTiltCard maxTilt={4}>
+                  <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[18px] md:text-[16px] font-bold text-white">Monthly Collection Hub</span>
+                      <span className="text-[18px] md:text-[16px] font-bold text-[#FFF0EB]">
+                        <AnimatedCounter value={94.8} suffix="% Collected" decimals={1} />
+                      </span>
+                    </div>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-2xl font-bold fintech-num text-white">
+                        482 Active Students
+                      </span>
+                      <span className="text-[18px] md:text-[16px] text-white">Automated Ledger</span>
+                    </div>
+                  </div>
+                </InteractiveTiltCard>
+
+                <InteractiveTiltCard maxTilt={4}>
+                  <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white flex items-center justify-between">
+                    <div>
+                      <p className="text-[18px] md:text-[16px] font-bold text-white">Digital Settlement Reconciled</p>
+                      <p className="text-[18px] md:text-[16px] text-white">Automated match via webhook</p>
+                    </div>
+                    <span className="text-[18px] md:text-[16px] font-bold text-[#FFF0EB] fintech-num">
+                      Example
+                    </span>
+                  </div>
+                </InteractiveTiltCard>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="space-y-4">
+                <span className="inline-block px-3.5 py-1 rounded-full bg-[#2A1B66] text-white font-bold text-[18px] md:text-[16px]">
+                  FRICTIONLESS PARENT EXPERIENCE
+                </span>
+                <h2 className="text-3xl xl:text-4xl font-medium font-['AvenirNextWorld-Medium',sans-serif] text-white tracking-tight leading-tight">
+                  School fees for Ethiopian families.
+                </h2>
+                <p className="text-[#F3F2F9] text-[18px] md:text-[16px] leading-relaxed">
+                  Pay your children's tuition and transport fees directly from your phone and download official digital receipts anytime.
+                </p>
+              </div>
+
+              {/* Parent Showcase Cards with Interactive Tilt */}
+              <div className="space-y-4">
+                <InteractiveTiltCard maxTilt={4}>
+                  <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white space-y-3">
+                    <p className="text-[18px] md:text-[16px] font-bold text-white">Digital fee checkout</p>
+                    <div className="bg-[#15151B]/40 p-3.5 rounded-xl border border-white/20 flex items-center justify-between text-[18px] md:text-[16px]">
+                      <span className="text-white font-medium">Abebe Kebede • Grade 5</span>
+                      <span className="font-bold text-[#FFF0EB] fintech-num">PAID ✓</span>
+                    </div>
+                  </div>
+                </InteractiveTiltCard>
+
+                <InteractiveTiltCard maxTilt={4}>
+                  <div className="bg-[#2A1B66] border border-white/25 rounded-2xl p-5 shadow-floating text-white flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#382580] text-white flex items-center justify-center">
+                        <FileTextIcon className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-[18px] md:text-[16px] font-bold text-white">Digital receipt</p>
+                        <p className="text-[18px] md:text-[16px] text-white">Valid proof of payment</p>
+                      </div>
+                    </div>
+                    <span className="text-[18px] md:text-[16px] font-mono bg-black/30 px-3 py-1 rounded-md text-white font-semibold">
+                      SP-2017-004291
+                    </span>
+                  </div>
+                </InteractiveTiltCard>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Bottom Micro Trust Indicators */}
+        <div className="relative z-10 pt-8 border-t border-white/20 flex items-center justify-between text-[18px] md:text-[16px] text-white">
+          <span>School fees and receipts</span>
+          <span>© {new Date().getFullYear()} SchoolPay</span>
+        </div>
+      </div>
     </div>
   );
 };

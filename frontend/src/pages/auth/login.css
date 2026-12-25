@@ -27,18 +27,11 @@
 .signin-form button[type=submit] {background:#4338a6;border-radius:11px;min-height:50px;font-size:16px;box-shadow:0 4px 10px #4338a622;}
 .signin-form button[type=submit]:hover {background:#302681;}
 .signin-footer {font-size:16px;color:#51617c;}
-.signin-art {display:none;}
-@media(min-width:960px) {
+@media(min-width:1024px) {
   .signin {grid-template-columns:1fr 1fr;}
-  .signin-art {display:block;position:sticky;top:18px;margin:18px 18px 18px 0;height:calc(100dvh - 36px);min-height:540px;border-radius:26px;overflow:hidden;background:linear-gradient(150deg,#192154,#453e97 62%,#6960b4);}
-  .campus {position:absolute;width:100%;height:auto;bottom:0;left:0;}
-  .signin-art>div {position:relative;padding:clamp(38px,5vw,90px);color:white;}
-  .signin-art h2 {color:white;font-size:clamp(42px,4.25vw,78px);font-weight:700;line-height:1.04;letter-spacing:-.045em;}
-  .signin-art p {color:#e3e3ff;margin-top:18px;font-size:clamp(16px,1.34vw,23px);}
 }
-@media(min-aspect-ratio: 8/5) {
-  .campus {bottom:-8vw;}
-  .signin-art>div {padding:3vw 4vw;}
+@media(min-width:1280px) {
+  .signin {grid-template-columns:5fr 7fr;}
 }
 @media(max-width:767px){
   .signin-form p,.role-switch button,.signin-form label,.signin-form input,
