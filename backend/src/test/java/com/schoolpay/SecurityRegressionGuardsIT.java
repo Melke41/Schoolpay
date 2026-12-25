@@ -31,7 +31,7 @@ class SecurityRegressionGuardsIT {
             "HttpMethod.POST, \"/api/register/school\"",
             "\"/api/reference/**\"",
             "HttpMethod.POST, \"/api/payments/webhook/chapa\", \"/api/payments/webhook/telebirr\", \"/api/payments/webhook/cbe\", \"/api/payments/sandbox/confirm/**\", \"/api/payments/sandbox/confirm/chapa/**\", \"/api/payments/sandbox/confirm/cbe/**\", \"/api/admin/subscription/payment/webhook\", \"/api/admin/subscription/payment/sandbox/confirm/**\"",
-            "\"/actuator/health\"",
+            "HttpMethod.GET, \"/actuator/health\", \"/actuator/health/readiness\", \"/actuator/health/liveness\"",
             "HttpMethod.GET, \"/api/health\", \"/health\""
     );
 

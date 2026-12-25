@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.Arrays;
@@ -50,6 +49,9 @@ public class ScheduledTasks {
 
     @Autowired(required = false)
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate db;
 
     @Autowired(required = false)
     private RateLimitService rateLimitService;
@@ -109,9 +111,11 @@ public class ScheduledTasks {
         if (!acquireXactLockOrSkip(AdvisoryLockService.TOKEN_CLEANUP_LOCK_ID, "cleanupExpiredTokens")) return;
         log.info("Cleaning up expired refresh tokens...");
         if (refreshTokenRepository != null) {
-            refreshTokenRepository.deleteByExpiresAtBefore(LocalDateTime.now());
+            refreshTokenRepository.deleteExpiredSessions();
         }
-        log.info("Expired refresh tokens cleaned up");
+        db.update("delete from guardian_recovery where expires_at <= now()");
+        db.update("delete from factor_replacement where expires_at <= now()");
+        log.info("Expired sessions and recovery material cleaned up");
     }
 
     // Clean up old login attempts daily at 3 AM UTC

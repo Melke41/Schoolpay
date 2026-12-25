@@ -1,17 +1,20 @@
-version: '3.8'
-
 services:
   backend:
-    image: ${BACKEND_IMAGE:-melke41/schoolpay-backend:latest}
+    image: ${BACKEND_IMAGE:?Set the backend release image}
+    stop_grace_period: 60s
     container_name: schoolpay-backend
     restart: always
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=64m,mode=1777"]
     environment:
-      - DB_URL=${DB_URL}
-      - DB_USERNAME=${DB_USERNAME}
-      - DB_PASSWORD=${DB_PASSWORD}
-      - JWT_SECRET=${JWT_SECRET}
+      - DB_URL=${DB_URL:?Required in deployment environment}
+      - DB_USERNAME=${DB_USERNAME:?Required in deployment environment}
+      - DB_PASSWORD=${DB_PASSWORD:?Required in deployment environment}
+      - JWT_SECRET=${JWT_SECRET:?Required in deployment environment}
       - STAFF_MFA_KEY=${STAFF_MFA_KEY:?Provide a Base64-encoded 32-byte MFA key}
-      - COOKIE_SECURE=${COOKIE_SECURE}
+      - COOKIE_SECURE=true
       - COOKIE_DOMAIN=${COOKIE_DOMAIN}
       - COOKIE_SAME_SITE=${COOKIE_SAME_SITE:-Lax}
       - SUPABASE_URL=${SUPABASE_URL}
@@ -37,25 +40,25 @@ services:
       - CHAPA_SECRET_KEY=${CHAPA_SECRET_KEY}
       - CHAPA_WEBHOOK_SECRET=${CHAPA_WEBHOOK_SECRET}
       - CHAPA_BASE_URL=${CHAPA_BASE_URL:-https://api.chapa.co/v1}
-      - CHAPA_CALLBACK_URL=${CHAPA_CALLBACK_URL}
-      - CHAPA_RETURN_URL=${CHAPA_RETURN_URL}
+      - CHAPA_CALLBACK_URL=${CHAPA_CALLBACK_URL:-https://api.schoolpay.et/api/payments/webhook/chapa}
+      - CHAPA_RETURN_URL=${CHAPA_RETURN_URL:-https://schoolpay.et/parent/payment/result}
+      - CHAPA_SUBSCRIPTION_CALLBACK_URL=${CHAPA_SUBSCRIPTION_CALLBACK_URL:-https://api.schoolpay.et/api/admin/subscription/payment/webhook}
+      - CHAPA_SUBSCRIPTION_RETURN_URL=${CHAPA_SUBSCRIPTION_RETURN_URL:-https://schoolpay.et/admin/subscription/payment/result}
       - CHAPA_DEFAULT_FEE_PERCENT=${CHAPA_DEFAULT_FEE_PERCENT:-0.00}
       - CHAPA_DEFAULT_FEE_FLAT=${CHAPA_DEFAULT_FEE_FLAT:-0.00}
       - SCHOOLPAY_MERCHANT_PHONE=${SCHOOLPAY_MERCHANT_PHONE}
       - SCHOOLPAY_MERCHANT_ACCOUNT=${SCHOOLPAY_MERCHANT_ACCOUNT}
       - SCHOOLPAY_ACCOUNT_NAME=${SCHOOLPAY_ACCOUNT_NAME:-SchoolPay Ethiopia}
-      - APP_CORS_ALLOWED_ORIGINS=${APP_CORS_ALLOWED_ORIGINS}
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
-      - SEED_TEST_DATA=${SEED_TEST_DATA:-false}
+      - APP_CORS_ALLOWED_ORIGINS=${APP_CORS_ALLOWED_ORIGINS:?Required in deployment environment}
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:?Specify staging or prod}
+      - SEED_TEST_DATA=false
       - SENTRY_DSN=${SENTRY_DSN}
       - SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT:-production}
       - SENTRY_RELEASE=${SENTRY_RELEASE:-1.0.0}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose",
-             "--tries=1", "--spider",
-             "http://localhost:8080/api/health"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -77,17 +80,20 @@ services:
       - schoolpay-network
 
   frontend:
-    image: ${FRONTEND_IMAGE:-melke41/schoolpay-frontend:latest}
+    image: ${FRONTEND_IMAGE:?Set the frontend release image}
     container_name: schoolpay-frontend
     restart: always
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:rw,nosuid,nodev,size=64m,mode=1777"]
     ports:
-      - "3000:8080"
+      - "127.0.0.1:3000:8080"
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose",
-             "--tries=1", "--spider",
+      test: ["CMD", "wget", "-q", "-O", "/dev/null",
              "http://127.0.0.1:8080/health"]
       interval: 30s
       timeout: 5s

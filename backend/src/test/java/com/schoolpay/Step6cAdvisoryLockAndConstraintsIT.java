@@ -621,9 +621,9 @@ public class Step6cAdvisoryLockAndConstraintsIT extends AbstractPostgresIT {
                     assertTrue(rls, "RLS must be enabled on table " + tableName);
                     assertTrue(polCount > 0, "At least one RLS policy must exist on table " + tableName);
                     assertTrue(hasSel, "schoolpay_app must have SELECT on " + tableName);
-                    assertTrue(hasIns, "schoolpay_app must have INSERT on " + tableName);
+                    assertEquals(!"payment_journal".equals(tableName), hasIns, "Unexpected INSERT grant on " + tableName);
                     boolean immutable = java.util.Set.of("collection_closes", "collection_approvals", "guardian_rechecks", "security_events", "correction_requests", "correction_decisions",
-                            "collection_deposits").contains(tableName);
+                            "collection_deposits", "payment_journal").contains(tableName);
                     assertEquals(!immutable, hasUpd, "Unexpected UPDATE grant on " + tableName);
                     assertEquals(!immutable && !"receipt_notices".equals(tableName), hasDel,
                             "Unexpected DELETE grant on " + tableName);

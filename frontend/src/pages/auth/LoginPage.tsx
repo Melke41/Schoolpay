@@ -153,6 +153,9 @@ export const LoginPage: React.FC = () => {
   }, [tabParam]);
 
   // Admin form state
+  const [recovering,setRecovering] = useState(false);
+  const [backup,setBackup] = useState('');
+  const [replacement,setReplacement] = useState('');
   const [factor,setFactor] = useState('');
   const [challenge,setChallenge] = useState<string>();
   const [recovery,setRecovery] = useState<import('../../types').AuthResponse>();
@@ -170,6 +173,7 @@ export const LoginPage: React.FC = () => {
   const [confirmPin, setConfirmPin] = useState('');
 
   const resetForms = () => {
+    setRecovering(false); setBackup(''); setReplacement(''); setChallenge(undefined); setFactor('');
     setError('');
     setAdminPhone('');
     setAdminPassword('');
@@ -210,10 +214,12 @@ export const LoginPage: React.FC = () => {
     setError('');
 
     try {
-      const response = challenge ? await loginAdmin(adminPhone,adminPassword,factor) : await loginAdmin(adminPhone, adminPassword);
+      const response = recovering ? await loginAdmin(adminPhone,adminPassword,factor,undefined,backup.trim())
+        : challenge || replacement ? await loginAdmin(adminPhone,adminPassword,factor,replacement || undefined)
+        : await loginAdmin(adminPhone, adminPassword);
       if (response.success && response.data) {
         if (response.data.mfaStep) {
-          setChallenge(response.data.setupKey || 'VERIFY');
+          setChallenge(response.data.setupKey || response.data.mfaStep);
           setFactor('');
           return;
         }
@@ -274,6 +280,7 @@ export const LoginPage: React.FC = () => {
       const response = await loginParent({
         phone: parentPhone,
         pin: parentPin,
+        ...(recovering ? {recoveryCode:backup.trim()} : {}),
       });
 
       if (response.data && response.data.success) {
@@ -441,7 +448,7 @@ export const LoginPage: React.FC = () => {
                 label={isAmharic ? 'የስልክ ቁጥር' : 'Phone Number'}
                 type="text"
                 value={adminPhone}
-                onChange={(e) => { setChallenge(undefined); setFactor(""); setAdminPhone(e.target.value); }}
+                onChange={(e) => { setChallenge(undefined); setReplacement(''); setFactor(""); setAdminPhone(e.target.value); }}
                 placeholder="09XXXXXXXX or 07XXXXXXXX"
                 disabled={isLoading}
                 required
@@ -449,23 +456,35 @@ export const LoginPage: React.FC = () => {
 
               <Input
                 id="admin-password"
-                label={isAmharic ? 'የይለፍ ቃል' : 'Password'}
+                label={recovering ? 'New password (12+ characters)' : isAmharic ? 'የይለፍ ቃል' : 'Password'}
                 type="password"
                 value={adminPassword}
-                onChange={(e) => { setChallenge(undefined); setFactor(""); setAdminPassword(e.target.value); }}
+                onChange={(e) => { setChallenge(undefined); setReplacement(''); setFactor(""); setAdminPassword(e.target.value); }}
                 placeholder="••••••••"
                 disabled={isLoading}
                 required
               />
 
-              {challenge && <section className="space-y-3 rounded-xl bg-slate-50 p-4">
+              {(challenge==='PASSWORD' || replacement) && <label className="block">Replace your temporary password (12+ characters)
+                <input required minLength={12} autoComplete="new-password" type="password" value={replacement}
+                  onChange={e=>setReplacement(e.target.value)} className="w-full border rounded-lg p-3"/></label>}
+              {recovering && <>
+                <label className="block">Unused recovery code<input type="password" required autoComplete="off" value={backup}
+                  onChange={e=>setBackup(e.target.value)} className="w-full border rounded-lg p-3"/></label>
+                <label className="block">Authenticator code<input required autoComplete="one-time-code" pattern="[0-9]{6}" value={factor}
+                  onChange={e=>setFactor(e.target.value)} className="w-full border rounded-lg p-3"/></label>
+                <p>This will replace your password and recovery codes and end your other sessions.</p>
+              </>}
+              <button type="button" className="text-orange-800 font-semibold" onClick={()=>{resetForms();setRecovering(!recovering);}}>
+                {recovering?'Back to sign in':'Forgot password?'}</button>
+              {challenge && challenge!=='PASSWORD' && <section className="space-y-3 rounded-xl bg-slate-50 p-4">
                 {challenge!=='VERIFY' && <p>Add this key to your authenticator app using time-based codes within ten minutes.
                   <code className="block break-all font-bold select-all">{challenge}</code></p>}
                 <label>Authenticator code{challenge==='VERIFY' && ' or recovery code'}
                   <input required className="block w-full border rounded-lg p-3" autoComplete="one-time-code"
                     value={factor} onChange={e=>setFactor(e.target.value)} maxLength={40} />
                 </label>
-                <button type="button" onClick={()=>{setChallenge(undefined); setFactor('');}}>Start over</button>
+                <button type="button" onClick={()=>{setChallenge(undefined); setReplacement(''); setFactor('');}}>Start over</button>
               </section>}
               <div className="pt-2">
                 <Button
@@ -508,8 +527,12 @@ export const LoginPage: React.FC = () => {
                 required
               />
 
+              {recovering && <label className="block">Offline recovery code<input required type="password" autoComplete="off" value={backup}
+                onChange={e=>setBackup(e.target.value)} className="w-full border rounded-lg p-3"/></label>}
+              <button type="button" className="text-orange-800 font-semibold" onClick={()=>{resetForms();setRecovering(!recovering);}}>
+                {recovering?'Back to sign in':'Forgot PIN?'}</button>
               <PinInput
-                label={t('pin')}
+                label={recovering?'New PIN':t('pin')}
                 value={parentPin}
                 onChange={setParentPin}
                 disabled={isLoading}

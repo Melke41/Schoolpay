@@ -115,6 +115,28 @@ describe('apiClient interceptors & token refresh', () => {
     });
   });
 
+  it('allows refresh to retry after a temporary network failure', async () => {
+    remember({token:'old',sessionId:'device'});
+    apiClient.defaults.adapter = vi.fn().mockRejectedValue({
+      response:{status:401}, config:{url:'/parent/dashboard', headers:{}},
+    });
+    vi.spyOn(axios,'post').mockRejectedValueOnce(new axios.AxiosError('timeout'));
+    await expect(apiClient.get('/parent/dashboard')).rejects.toThrow('timeout');
+    expect(access()).toBe('old');
+    expect(sessionStorage.getItem('schoolpay_session')).toBe('device');
+  });
+
+  it('renews an expired bearer for server logout', async () => {
+    remember({token:'old',sessionId:'device'});
+    apiClient.defaults.adapter = vi.fn().mockImplementation(config =>
+      config.headers.Authorization==='Bearer old'
+        ? Promise.reject({response:{status:401},config})
+        : Promise.resolve({status:200,config}));
+    vi.spyOn(axios,'post').mockResolvedValueOnce({data:{data:{token:'fresh',sessionId:'device'}}});
+    const result=await apiClient.post('/auth/logout',{});
+    expect(result.config.headers.Authorization).toBe('Bearer fresh');
+  });
+
   it('does not attempt refresh on 401 from /auth/login or /auth/refresh', async () => {
     const axiosPostSpy = vi.spyOn(axios, 'post');
 

@@ -41,16 +41,19 @@ echo "Testing AGE_PUBLIC_KEY validation in backup-db.sh..."
 
 # Test 1: Empty AGE_PUBLIC_KEY in dry-run
 assert_fails "Refuse when AGE_PUBLIC_KEY is empty" \
-    env -i PATH="$PATH" bash "$BACKUP_SCRIPT" --dry-run
+    env -i PATH="$PATH" ENV_FILE=/dev/null bash "$BACKUP_SCRIPT" --dry-run
 
 # Test 2: Hardcoded example key in dry-run
 assert_fails "Refuse when AGE_PUBLIC_KEY is example documentation key" \
-    env -i PATH="$PATH" AGE_PUBLIC_KEY="$EXAMPLE_KEY" bash "$BACKUP_SCRIPT" --dry-run
+    env -i PATH="$PATH" ENV_FILE=/dev/null AGE_PUBLIC_KEY="$EXAMPLE_KEY" bash "$BACKUP_SCRIPT" --dry-run
 
 # Test 3: Valid key in dry-run
 VALID_MOCK_KEY="age1u76g2n85lww7t40v26lpx8n0z23g67m8872n7nflw55p0l295e8ssx9g0g"
 assert_succeeds "Accept valid custom AGE_PUBLIC_KEY in dry-run" \
-    env -i PATH="$PATH" AGE_PUBLIC_KEY="$VALID_MOCK_KEY" bash "$BACKUP_SCRIPT" --dry-run
+    env -i PATH="$PATH" ENV_FILE=/dev/null AGE_PUBLIC_KEY="$VALID_MOCK_KEY" bash "$BACKUP_SCRIPT" --dry-run
+
+assert_fails "Refuse misspelled dry run flag" \
+    env -i PATH="$PATH" ENV_FILE=/dev/null AGE_PUBLIC_KEY="$VALID_MOCK_KEY" bash "$BACKUP_SCRIPT" --dryrun --dry-run
 
 echo ""
 echo "Results: $TEST_PASS passed, $TEST_FAIL failed."

@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.springframework.test.context.jdbc.Sql(statements = "TRUNCATE TABLE payment_journal")
 public class StudentChargeServiceIT extends AbstractPostgresIT {
 
     @Autowired

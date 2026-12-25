@@ -80,3 +80,34 @@
   1. `cd e2e && npm ci && npx playwright install --with-deps chromium`
   2. `CHAPA_MOCK_PORT=4010 node e2e/chapa-mock-server.mjs &`
   3. `cd e2e && npm run test:e2e`
+
+## Local security and infrastructure review from dd529d3
+
+The owner requested inspection before commits or pushes. All changes remain local drafts, including integration checks. Independent engineering review and owner acceptance are separate gates. No deployment or real transactions.
+
+### Shared file reservations
+
+| Phase | Assigned responsibility | Flyway slot if needed |
+|---|---|---|
+| 01 | Identity and recovery | V24 |
+| 02 | Permissions and staff lifecycle | V25 |
+| 03 | Restricted database operations | V26 |
+| 04 | Payment integrity and correction review | V27 |
+| 05 | Financial journal and reconciliation | V28 |
+| 06 | Session lifecycle | V29 |
+| 07 | Privacy and guardian operations | V30 |
+| 08 | Monitoring and incidents | V31 |
+| 09 | Backup and recovery | V32 |
+| 10 | Production infrastructure | V33 |
+| 11 | Performance and reliability | V34 |
+| 12 | Release governance | V35 |
+
+Coordinator owns shared application defaults for disabling fixture accounts outside development, shared UI composition, regression execution and evidence. No package or dependency changes without coordination. Unused migration numbers remain vacant.
+
+### Handoff for owner inspection
+
+Twelve specialist assignments were run in batches. The lead's decision and scope are recorded in [LEAD-REVIEW.md](LEAD-REVIEW.md). Use [INSPECTION.md](INSPECTION.md) for the synthetic walkthrough. Migrations shipped in this working draft are V24–V28, V30, V31 and V34. Phases 06, 09, 10 and 12 needed no new schema version.
+
+The coordinator verified 457 backend tests with zero skips, a matching backend test inventory, 58 frontend tests, lint, a production frontend build, 10 selected browser workflows using mock APIs and two browser sign-ins against the development backend. Both readiness and liveness returned HTTP 200. The encrypted local drill used V31. The final V34 migration adds a receipt query index. Compose checks and simulated container failures passed. A live container rollout and off-site restore remain untested.
+
+No changes have been staged, committed or pushed for this review.

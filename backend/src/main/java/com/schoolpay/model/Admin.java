@@ -28,6 +28,7 @@ public class Admin extends BaseEntity {
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
+    private java.time.Instant temporaryPasswordExpires;
 
     @Builder.Default
     @Column(name = "staff_profile",nullable=false)

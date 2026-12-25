@@ -62,6 +62,63 @@ class StaffIdentityIT extends AbstractPostgresIT {
     private ResultActions devices(String token) throws Exception {
         return mvc.perform(get("/api/security/sessions").header("Authorization","Bearer "+token));
     }
+    private ResultActions partial(String token,long payment,String reference,String principal) throws Exception {
+        return mvc.perform(post("/api/security/changes").header("Authorization","Bearer "+token).contentType("application/json")
+                .content(mapper.writeValueAsBytes(Map.of("action","CASH_REVERSAL","subject",payment,"principal",principal,
+                        "evidence",reference,"password","Example-test-only-123"))));
+    }
+
+    @Test void partialCorrectionsRequireIndependentCurrentReviewWithinPrincipal() throws Exception {
+        var school=schools.save(School.builder().phone("0911888911").name("Correction fixture").subscriptionStatus("ACTIVE").build());
+        long sid=school.getId();
+        var hash=encoder.encode("Example-test-only-123");
+        try {
+            var maker=admins.save(Admin.builder().school(school).phone("0911888911").name("Requester")
+                    .role("SCHOOL_ADMIN").passwordHash(hash).build());
+            var reviewer=admins.save(Admin.builder().school(school).phone("0911888922").name("Reviewer")
+                    .role("SCHOOL_ADMIN").passwordHash(hash).build());
+            var recorder=admins.save(Admin.builder().school(school).phone("0911888933").name("Recorder")
+                    .role("SCHOOL_ADMIN").passwordHash(hash).build());
+            String first=sessionToken(maker.getPhone(),sid,"SCHOOL_ADMIN",maker.getId());
+            String second=sessionToken(reviewer.getPhone(),sid,"SCHOOL_ADMIN",reviewer.getId());
+            String third=sessionToken(recorder.getPhone(),sid,"SCHOOL_ADMIN",recorder.getId());
+            var student=students.save(Student.builder().school(school).grade("Grade 4").fullName("Test student")
+                    .parentPhone("0911888944").parentName("Guardian").isActive(true).hasBus(false).build());
+            var fee=fees.save(FeeType.builder().school(school).name("Fee").type("TUITION").amount(BigDecimal.TEN)
+                    .academicYear("2026").isActive(true).build());
+            long payment=payments.save(Payment.builder().school(school).student(student).feeType(fee).amount(BigDecimal.TEN)
+                    .status("PAID").paymentMethod("CASH").recordedBy(recorder).month(2).year(2026).build()).getId();
+            String latest="select max(id) from correction_requests where school_id=?";
+            partial(first,payment,"CASE-1","0.001").andExpect(status().isBadRequest());
+            partial(first,payment,"CASE-1","10.01").andExpect(status().isConflict());
+            change(first,"REFUND",payment).andExpect(status().isConflict());
+            partial(first,payment,"CASE-1","4.25").andExpect(status().isOk());
+            partial(first,payment,"CASE-2","1.00").andExpect(status().isConflict());
+            long review=db.queryForObject(latest,Long.class,sid);
+            change(third,"APPROVE",review).andExpect(status().isConflict());
+            change(second,"APPROVE",review).andExpect(status().isOk());
+            change(second,"APPROVE",review).andExpect(status().isConflict());
+            partial(first,payment,"CASE-1","4.25").andExpect(status().isConflict());
+            partial(first,payment,"CASE-2","5.76").andExpect(status().isConflict());
+            partial(first,payment,"CASE-2","5.75").andExpect(status().isOk());
+            long pending=db.queryForObject(latest,Long.class,sid);
+            db.update("update payments set payment_month=3 where id=?",payment);
+            change(second,"APPROVE",pending).andExpect(status().isConflict());
+            change(second,"REJECT",pending).andExpect(status().isOk());
+            assertEquals(0,new BigDecimal("4.25").compareTo(db.queryForObject("""
+                    select sum(r.principal) from correction_requests r join correction_decisions d on d.request_id=r.id
+                    where r.school_id=? and d.decision='APPROVE'
+                    """,BigDecimal.class,sid)));
+            assertEquals(0,BigDecimal.TEN.compareTo(payments.findById(payment).orElseThrow().getAmount()));
+        } finally {
+            db.execute("TRUNCATE TABLE payment_journal");
+            for(String table:java.util.List.of("security_events","correction_decisions","correction_requests","payments",
+                    "students","fee_types","admins","refresh_tokens"))
+                db.update("delete from "+table+" where school_id=?",sid);
+            db.update("delete from schools where id=?",sid);
+        }
+    }
+
     @Test void enrollmentRotationAndSchoolReview() throws Exception {
         var school=schools.save(School.builder().phone("0911888811").name("Security fixture").subscriptionStatus("ACTIVE").build());
         long sid=school.getId();
@@ -131,6 +188,7 @@ class StaffIdentityIT extends AbstractPostgresIT {
             db.update("update refresh_tokens set last_activity=now()-interval '16 minutes' where user_id=? and user_role='SCHOOL_ADMIN'",director.getId());
             devices(backup).andExpect(status().isUnauthorized());
         } finally {
+            db.execute("TRUNCATE TABLE payment_journal");
             for(String table:java.util.List.of("security_events","correction_decisions","correction_requests","payments",
                     "students","fee_types","admins","refresh_tokens"))
                 db.update("delete from "+table+" where school_id=?",sid);

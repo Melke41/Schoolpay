@@ -157,6 +157,10 @@ public class SecurityBoundariesIT extends AbstractPostgresIT {
                 .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
                 .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"));
 
+        for (String probe : new String[]{"readiness", "liveness"}) {
+            mockMvc.perform(get("/actuator/health/" + probe).with(isolatedIp()))
+                    .andExpect(status().isOk());
+        }
         mockMvc.perform(get("/actuator/health").with(isolatedIp()))
                 .andExpect(status().isOk());
 

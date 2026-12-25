@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ParentAuthService {
 
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.jdbc.core.JdbcTemplate identityDb;
     private final ParentRepository parentRepository;
     private final StudentRepository studentRepository;
     private final JwtUtil jwtUtil;
@@ -162,7 +163,21 @@ public class ParentAuthService {
         }
 
         // Verify PIN using BCrypt.matches
-        if (!passwordEncoder.matches(request.getPin(), parent.getPinHash())) {
+        if (request.getRecoveryCode()!=null) {
+            var locked=identityDb.queryForList("select id from parents where id=? and phone=? and is_active for update",
+                    Long.class,parent.getId(),parent.getPhone());
+            String digest=StaffFactor.digest(request.getRecoveryCode().trim().toUpperCase(java.util.Locale.ROOT));
+            if (locked.isEmpty() || identityDb.update("""
+                    delete from guardian_recovery where parent_id=? and code_digest=? and expires_at>now()
+                    """,parent.getId(),digest)!=1) {
+                if (rateLimitService!=null) rateLimitService.recordLoginAttempt(sanitizedPhone,"PARENT",false,ipAddress);
+                throw new UnauthorizedException("Recovery could not be verified.");
+            }
+            if (passwordEncoder.matches(request.getPin(),parent.getPinHash()))
+                throw new com.schoolpay.exception.ConflictException("Use a different PIN.");
+            parent.setPinHash(passwordEncoder.encode(request.getPin()));
+            parentRepository.saveAndFlush(parent);
+        } else if (!passwordEncoder.matches(request.getPin(), parent.getPinHash())) {
             if (rateLimitService != null) {
                 rateLimitService.recordLoginAttempt(sanitizedPhone, "PARENT", false, ipAddress);
             }

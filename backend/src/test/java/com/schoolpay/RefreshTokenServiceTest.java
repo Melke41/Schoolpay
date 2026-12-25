@@ -67,13 +67,13 @@ public class RefreshTokenServiceTest {
     @Test
     void validateRefreshToken_whenTokenValid_returnsToken() {
         RefreshToken token = RefreshToken.builder()
-                .token("valid-token")
+                .token(digest("valid-token"))
                 .userPhone("0911000003")
                 .expiresAt(LocalDateTime.now().plusDays(2))
                 .isRevoked(false)
                 .build();
 
-        when(refreshTokenRepository.findByToken(digest("valid-token"))).thenReturn(Optional.of(token));
+        when(refreshTokenRepository.lockByPresentedToken(digest("valid-token"))).thenReturn(Optional.of(token));
 
         RefreshToken result = refreshTokenService.validateRefreshToken("valid-token");
         assertSame(token, result);
@@ -81,7 +81,7 @@ public class RefreshTokenServiceTest {
 
     @Test
     void validateRefreshToken_whenNotFound_throwsUnauthorized() {
-        when(refreshTokenRepository.findByToken(digest("unknown"))).thenReturn(Optional.empty());
+        when(refreshTokenRepository.lockByPresentedToken(digest("unknown"))).thenReturn(Optional.empty());
 
         assertThrows(UnauthorizedException.class, () -> refreshTokenService.validateRefreshToken("unknown"));
     }
@@ -89,7 +89,7 @@ public class RefreshTokenServiceTest {
     @Test
     void validateRefreshToken_whenRevoked_detectsReuseAndPreservesOtherDevices() {
         RefreshToken reusedToken = RefreshToken.builder()
-                .token("reused-token")
+                .token(digest("reused-token"))
                 .userPhone("0911000003")
                 .userRole("SCHOOL_ADMIN")
                 .expiresAt(LocalDateTime.now().plusDays(2))
@@ -104,7 +104,7 @@ public class RefreshTokenServiceTest {
 
         List<RefreshToken> activeList = new ArrayList<>(List.of(otherActive));
 
-        when(refreshTokenRepository.findByToken(digest("reused-token"))).thenReturn(Optional.of(reusedToken));
+        when(refreshTokenRepository.lockByPresentedToken(digest("reused-token"))).thenReturn(Optional.of(reusedToken));
 
         UnauthorizedException ex = assertThrows(UnauthorizedException.class,
                 () -> refreshTokenService.validateRefreshToken("reused-token"));
@@ -116,13 +116,13 @@ public class RefreshTokenServiceTest {
     @Test
     void validateRefreshToken_whenExpired_throwsUnauthorized() {
         RefreshToken expired = RefreshToken.builder()
-                .token("expired-token")
+                .token(digest("expired-token"))
                 .userPhone("0911000003")
                 .expiresAt(LocalDateTime.now().minusMinutes(5))
                 .isRevoked(false)
                 .build();
 
-        when(refreshTokenRepository.findByToken(digest("expired-token"))).thenReturn(Optional.of(expired));
+        when(refreshTokenRepository.lockByPresentedToken(digest("expired-token"))).thenReturn(Optional.of(expired));
 
         UnauthorizedException ex = assertThrows(UnauthorizedException.class,
                 () -> refreshTokenService.validateRefreshToken("expired-token"));
@@ -150,17 +150,34 @@ public class RefreshTokenServiceTest {
 
         assertEquals("new-access-token", pair.getAccessToken());
         assertEquals("new-refresh-token", pair.getRefreshToken());
-        assertTrue(oldToken.getIsRevoked());
-        assertEquals(digest("new-refresh-token"), oldToken.getReplacedByToken());
-
+        verify(refreshTokenRepository).saveAndFlush(oldToken);
+        assertFalse(oldToken.getIsRevoked());
+        assertEquals(digest("new-refresh-token"), oldToken.getToken());
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
-        verify(refreshTokenRepository, times(2)).save(captor.capture());
+        verify(refreshTokenRepository).save(captor.capture());
+        RefreshToken history = captor.getValue();
+        assertTrue(history.getIsRevoked());
+        assertEquals("old-refresh", history.getToken());
+        assertEquals(oldToken.getToken(), history.getReplacedByToken());
+    }
 
-        List<RefreshToken> saved = captor.getAllValues();
-        assertEquals(oldToken, saved.get(0));
-        RefreshToken newSaved = saved.get(1);
-        assertEquals(digest("new-refresh-token"), newSaved.getToken());
-        assertEquals("0911000003", newSaved.getUserPhone());
-        assertFalse(newSaved.getIsRevoked());
+    @Test
+    void concurrentReplayRevokesOnlyTheRotatedSession() {
+        var sid = java.util.UUID.randomUUID();
+        var live = RefreshToken.builder().token(digest("rotated")).sessionKey(sid).build();
+        when(refreshTokenRepository.lockByPresentedToken(digest("old"))).thenReturn(Optional.of(live));
+        assertThrows(UnauthorizedException.class, () -> refreshTokenService.validateRefreshToken("old"));
+        var db = (org.springframework.jdbc.core.JdbcTemplate) ReflectionTestUtils.getField(refreshTokenService, "db");
+        verify(db).update(contains("where session_key=?"), eq(sid));
+    }
+
+    @Test
+    void renewalRequiresMatchingSession() {
+        var live = RefreshToken.builder().token(digest("cookie")).sessionKey(java.util.UUID.randomUUID())
+                .expiresAt(LocalDateTime.now().plusHours(1)).build();
+        when(refreshTokenRepository.lockByPresentedToken(digest("cookie"))).thenReturn(Optional.of(live));
+        assertThrows(UnauthorizedException.class, () -> refreshTokenService.renew("cookie", null));
+        assertThrows(UnauthorizedException.class, () -> refreshTokenService.renew("cookie", "wrong"));
+        verifyNoInteractions(jwtUtil);
     }
 }

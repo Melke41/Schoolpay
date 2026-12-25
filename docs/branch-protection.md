@@ -24,6 +24,7 @@ To prevent accidental deployments and protect production integrity, configure th
 - [x] **Require status checks to pass before merging**
   - [x] **Require branches to be up to date before merging** (ensures testing against latest base)
   - **Status checks that must pass**:
+    - `Release Controls` (from `.github/workflows/ci.yml`)
     - `Backend Tests` (from `.github/workflows/ci.yml`)
     - `Frontend Build & TypeScript Check` (from `.github/workflows/ci.yml`)
     - `Docker Build & Trivy Scan` (from `.github/workflows/ci.yml`)
@@ -42,5 +43,5 @@ To prevent accidental deployments and protect production integrity, configure th
 ## 3. How This Protects SchoolPay Production
 1. **Zero Direct Pushes**: Direct pushes to `main` are rejected by GitHub. All changes must arrive via a Pull Request.
 2. **Automated CI Gating**: A Pull Request cannot be merged until all automated tests, TypeScript checks, and Docker builds pass.
-3. **Automated Deployment Safety**: `.github/workflows/cd.yml` only deploys when the `CI — Test & Build` workflow completes successfully for that commit.
+3. **Deployment review**. Verify the [release gates](cicd.md#release-evidence-and-manual-gates) for the exact SHA before approval, including manual dispatch and rollback.
 4. **Audit Trail**: Every change landing on `main` is linked to a Pull Request with complete conversation history and CI verification.

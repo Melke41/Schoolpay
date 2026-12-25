@@ -465,7 +465,8 @@ public class ParentService {
                 .paidAt(p.getPaidAt())
                 .month(p.getMonth())
                 .year(p.getYear())
-                .recordedByName(p.getRecordedBy() != null ? p.getRecordedBy().getName() : null)
+                // Parent-facing history does not need to load the staff account.
+                .recordedByName(p.getRecordedBy() != null ? "School office" : null)
                 .createdAt(p.getCreatedAt())
                 .build();
     }

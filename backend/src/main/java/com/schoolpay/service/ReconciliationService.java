@@ -116,6 +116,11 @@ public class ReconciliationService {
                 }
             }
 
+            long mismatches = reconciliationRunRepository.countJournalMismatches();
+            run.setJournalMismatchCount(mismatches);
+            if (mismatches > 0) {
+                log.error("Payment journal discrepancies detected: run={}, count={}", run.getId(), mismatches);
+            }
             run.setCheckedCount(checked);
             run.setMatchedCount(matched);
             run.setFixedCount(fixed);

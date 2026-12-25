@@ -28,9 +28,6 @@ RUN addgroup -S schoolpay && \
 # Copy built jar from builder stage
 COPY --from=builder /app/target/*.jar app.jar
 
-# Change ownership
-RUN chown schoolpay:schoolpay app.jar
-
 # Switch to non-root user
 USER schoolpay
 
@@ -40,8 +37,7 @@ EXPOSE 8080
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s \
   --start-period=60s --retries=3 \
-  CMD wget --no-verbose --tries=1 \
-      --spider http://localhost:8080/api/health \
+  CMD wget -q -O /dev/null http://127.0.0.1:8080/actuator/health/readiness \
       || exit 1
 
 # Run the application

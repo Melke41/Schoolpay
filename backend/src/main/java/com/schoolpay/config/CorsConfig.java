@@ -78,12 +78,12 @@ public class CorsConfig {
     /**
      * Resolves the effective allowed CORS origin patterns:
      * - Always includes canonical SchoolPay domains (https://schoolpay.et, https://*.schoolpay.et)
-     * - Includes localhost/127.0.0.1 wildcard ports outside the 'prod' profile
+     * - Includes localhost/127.0.0.1 wildcard ports outside staging and production
      * - Merges explicit comma-separated origins from {@code app.cors.allowed-origins}
      * - Rejects overly broad multi-tenant wildcards (e.g. *, https://*.vercel.app)
      */
     public List<String> resolveAllowedOriginPatterns() {
-        boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod"));
+        boolean isProd = environment != null && environment.acceptsProfiles(Profiles.of("prod", "staging"));
         Set<String> patterns = new LinkedHashSet<>(BASELINE_PROD_PATTERNS);
 
         if (!isProd) {

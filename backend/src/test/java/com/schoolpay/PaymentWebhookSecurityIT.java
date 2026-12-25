@@ -26,6 +26,7 @@ import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@org.springframework.test.context.jdbc.Sql(statements = "TRUNCATE TABLE payment_journal")
 public class PaymentWebhookSecurityIT extends AbstractPostgresIT {
 
     @Autowired

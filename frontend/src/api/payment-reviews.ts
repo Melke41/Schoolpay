@@ -32,6 +32,7 @@ export interface ResolvePaymentReviewRequest {
 }
 
 export interface ReconciliationRun {
+  journalMismatchCount?: number | null;
   id: number;
   startedAt: string;
   finishedAt?: string;

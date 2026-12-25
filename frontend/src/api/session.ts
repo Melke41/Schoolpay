@@ -20,6 +20,7 @@ export function purgeLegacy() {
 export function remember(value?: Pick<Identity,'token'|'sessionId'>) {
   purgeLegacy();
   generation++;
+  pending=undefined;
   token=value?.token;
   sid=value?.sessionId;
   if (sid) sessionStorage.setItem('schoolpay_session',sid);
@@ -37,7 +38,25 @@ export function renew() {
     remember(identity);
     return identity;
   };
-  pending = (navigator.locks ? navigator.locks.request('schoolpay-refresh',rotate) : rotate())
-    .finally(()=>{ pending=undefined; });
-  return pending;
+  const operation = (navigator.locks ? navigator.locks.request('schoolpay-refresh',rotate) : rotate())
+    .finally(()=>{ if (pending===operation) pending=undefined; });
+  pending=operation;
+  return operation;
+}
+
+// A timeout, outage or rate limit does not establish that the session ended.
+export function transientRefreshFailure(error: unknown) {
+  if (!axios.isAxiosError(error)) return false;
+  const status=error.response?.status;
+  return !status || status===408 || status===429 || status>=500;
+}
+
+export const logoutKey='schoolpay_logout';
+export function endSession() {
+  const ended=sid;
+  remember();
+  if (ended) {
+    localStorage.setItem(logoutKey,ended);
+    localStorage.removeItem(logoutKey);
+  }
 }

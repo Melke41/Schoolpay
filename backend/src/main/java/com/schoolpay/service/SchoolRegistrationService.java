@@ -24,7 +24,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Random;
 import java.util.stream.Collectors;
 
 @Service
@@ -190,6 +189,7 @@ public class SchoolRegistrationService {
                     .phone(reg.getContactPhone())
                     .role("SCHOOL_ADMIN")
                     .passwordHash(passwordEncoder.encode(tempPassword))
+                    .temporaryPasswordExpires(java.time.Instant.now().plus(java.time.Duration.ofHours(24)))
                     .school(school)
                     .isActive(true)
                     .build();
@@ -326,10 +326,9 @@ public class SchoolRegistrationService {
     }
 
     private String generateTempPassword() {
-        // Format: SP + 6 random digits
-        // Example: SP847291
-        String digits = String.format("%06d", new Random().nextInt(999999));
-        return "SP" + digits;
+        byte[] random = new byte[18];
+        new java.security.SecureRandom().nextBytes(random);
+        return "SP" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(random);
     }
 
     public List<SchoolRegistrationResponse> getPendingRegistrations() {

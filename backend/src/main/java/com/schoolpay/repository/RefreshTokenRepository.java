@@ -8,7 +8,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,13 +15,21 @@ import java.util.Optional;
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    Optional<RefreshToken> findByToken(String token);
+    // Lock by stable id so a concurrent rotation cannot hide the row while we wait.
+    @Query("select r from RefreshToken r where r.id=(select t.id from RefreshToken t where t.token=:digest)")
+    Optional<RefreshToken> lockByPresentedToken(@Param("digest") String digest);
 
     List<RefreshToken> findByUserPhoneAndIsRevokedFalse(String phone);
 
     @Transactional
     @Modifying
-    void deleteByExpiresAtBefore(LocalDateTime now);
+    // Retain rotated digests for replay detection until the absolute session cutoff.
+    @Query(value = """
+            delete from refresh_tokens where expires_at <= localtimestamp
+              or session_started <= now() - interval '12 hours'
+              or (not is_revoked and last_activity <= now() - interval '15 minutes')
+            """, nativeQuery = true)
+    int deleteExpiredSessions();
 
     @Transactional
     @Modifying

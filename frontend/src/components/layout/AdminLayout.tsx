@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { canVisit, landingPage } from '../../permissions';
+import { Navigate, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useQuery } from '@tanstack/react-query';
 import { getPendingRegistrations, getSchoolBranding } from '../../api';
@@ -28,6 +29,7 @@ export const AdminLayout = () => {
 
   const isActive = (path: string) => location.pathname === path;
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+  const available = (section: string) => isSuperAdmin || canVisit(user?.staffProfile, section);
   const isAdminSession = user?.role === 'SCHOOL_ADMIN' || user?.role === 'SUPER_ADMIN';
 
   const handleIdleTimeout = useCallback(async () => {
@@ -314,7 +316,7 @@ export const AdminLayout = () => {
               </>
             ) : (
               <>
-                <li>
+                {available('dashboard') && <li>
                   <Link
                     to="/admin/dashboard"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -333,8 +335,8 @@ export const AdminLayout = () => {
                     </svg>
                     <span className="truncate">Dashboard</span>
                   </Link>
-                </li>
-                <li>
+                </li>}
+                {available('students') && <li>
                   <Link
                     to="/admin/students"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -353,8 +355,8 @@ export const AdminLayout = () => {
                     </svg>
                     <span className="truncate">Students</span>
                   </Link>
-                </li>
-                {user?.staffProfile!=="CASHIER" && <li>
+                </li>}
+                {available('fees') && <li>
                   <Link
                     to="/admin/fees"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -374,7 +376,7 @@ export const AdminLayout = () => {
                     <span className="truncate">Fees</span>
                   </Link>
                 </li>}
-                <li>
+                {available('payments') && <li>
                   <Link
                     to="/admin/payments"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -393,8 +395,8 @@ export const AdminLayout = () => {
                     </svg>
                     <span className="truncate">Payments</span>
                   </Link>
-                </li>
-                {user?.staffProfile!=="CASHIER" && <li>
+                </li>}
+                {available('analytics') && <li>
                   <Link
                     to="/admin/analytics"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -414,7 +416,7 @@ export const AdminLayout = () => {
                     <span className="truncate">Analytics</span>
                   </Link>
                 </li>}
-                {user?.staffProfile!=="CASHIER" && <li>
+                {available('reports') && <li>
                   <Link
                     to="/admin/reports"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -454,7 +456,7 @@ export const AdminLayout = () => {
                     <span className="truncate">Billing</span>
                   </Link>
                 </li>}
-                {user?.staffProfile==="DIRECTOR" && <li>
+                {available('audit-logs') && <li>
                   <Link
                     to="/admin/audit-logs"
                     className={`flex items-center gap-3 py-2.5 px-3 rounded-xl text-[18px] md:text-[16px] font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transform-none ${
@@ -592,7 +594,7 @@ export const AdminLayout = () => {
             )}
 
             {/* Notification Bell */}
-            <NotificationBell />
+            {available('dashboard') && <NotificationBell /> }
 
             {/* Quick Profile Pill */}
             <Link
@@ -610,11 +612,11 @@ export const AdminLayout = () => {
         </header>
 
         {/* Trial Banner — only for SCHOOL_ADMIN */}
-        {!isSuperAdmin && <TrialBanner />}
+        {!isSuperAdmin && available('dashboard') && <TrialBanner />}
 
         {/* Page Content */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0">
-          <Outlet />
+          {available(location.pathname.split('/')[2]) ? <Outlet /> : <Navigate replace to={landingPage(user?.staffProfile)} />}
         </main>
       </div>
     </div>

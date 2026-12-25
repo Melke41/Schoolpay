@@ -1,6 +1,8 @@
+export type StaffProfile = 'DIRECTOR' | 'ACCOUNTANT' | 'CASHIER' | 'AUDITOR' | 'REGISTRAR';
+
 export interface User {
   sessionId?: string;
-  staffProfile?: 'DIRECTOR' | 'ACCOUNTANT' | 'CASHIER';
+  staffProfile?: StaffProfile;
   id: number;
   name: string;
   phone: string;
@@ -152,11 +154,11 @@ export interface ApiResponse<T> {
 }
 
 export interface AuthResponse {
-  mfaStep?: 'SETUP' | 'VERIFY';
+  mfaStep?: 'SETUP' | 'VERIFY' | 'PASSWORD';
   setupKey?: string;
   recoveryCodes?: string[];
   sessionId?: string;
-  staffProfile?: 'DIRECTOR' | 'ACCOUNTANT' | 'CASHIER';
+  staffProfile?: StaffProfile;
   token: string;
   refreshToken: string;
   role: 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'PARENT';
@@ -177,7 +179,7 @@ export interface LinkedStudentInfo {
 
 export interface ParentAuthResponse {
   sessionId?: string;
-  staffProfile?: 'DIRECTOR' | 'ACCOUNTANT' | 'CASHIER';
+  staffProfile?: StaffProfile;
   token: string;
   refreshToken: string;
   role: 'PARENT';

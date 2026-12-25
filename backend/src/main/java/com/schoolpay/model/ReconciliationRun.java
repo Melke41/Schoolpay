@@ -47,6 +47,9 @@ public class ReconciliationRun {
     @Column(name = "error_message", length = 500)
     private String errorMessage;
 
+    @Column(name = "journal_mismatch_count")
+    private Long journalMismatchCount;
+
     @PrePersist
     protected void onCreate() {
         if (startedAt == null) {

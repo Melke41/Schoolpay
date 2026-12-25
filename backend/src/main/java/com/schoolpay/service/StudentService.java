@@ -128,7 +128,7 @@ public class StudentService {
             auditLogService.logStudentAction(
                 actorPhone, actorRole, actorId, schoolId,
                 "STUDENT_CREATED", saved.getId(),
-                null, response, "system"
+                null, Map.of("studentId", saved.getId()), "system"
             );
         }
 
@@ -200,13 +200,13 @@ public class StudentService {
             student.setGrade(request.getGrade());
         }
         if (request.getParentName() != null && !Objects.equals(request.getParentName(), student.getParentName())) {
-            beforeMap.put("parentName", student.getParentName());
-            afterMap.put("parentName", request.getParentName());
+            beforeMap.put("parentName", "[REDACTED]");
+            afterMap.put("parentName", "[CHANGED]");
             student.setParentName(request.getParentName());
         }
         if (request.getParentPhone() != null && !request.getParentPhone().equals(student.getParentPhone())) {
-            beforeMap.put("parentPhone", student.getParentPhone());
-            afterMap.put("parentPhone", request.getParentPhone());
+            beforeMap.put("parentPhone", "[REDACTED]");
+            afterMap.put("parentPhone", "[CHANGED]");
             student.setParent(null);
             student.setParentPhone(request.getParentPhone());
         }
@@ -244,6 +244,7 @@ public class StudentService {
         Student student = findStudentScoped(studentId, schoolId);
 
         student.setIsActive(false);
+        student.setParent(null);
         Student saved = studentRepository.save(student);
 
         if (auditLogService != null) {

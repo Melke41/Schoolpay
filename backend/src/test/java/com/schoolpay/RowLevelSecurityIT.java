@@ -1,6 +1,10 @@
 package com.schoolpay;
 
+import com.schoolpay.config.TenantSessionAspect;
 import com.schoolpay.model.School;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.schoolpay.model.Student;
 import com.schoolpay.repository.SchoolRepository;
 import com.schoolpay.repository.StudentRepository;
@@ -40,6 +44,9 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
 
     @Autowired
     private com.schoolpay.repository.NotificationRepository notificationRepository;
+
+    @Autowired private JdbcTemplate db;
+    @Autowired private PlatformTransactionManager transactions;
 
     private Long schoolAId;
     private Long schoolBId;
@@ -89,11 +96,12 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
              Statement stmt = conn.createStatement()) {
 
             // Switch to restricted role
-            stmt.execute("SET ROLE schoolpay_app");
+            conn.setAutoCommit(false);
+            stmt.execute("SET LOCAL ROLE schoolpay_app");
 
             // Configure school A context
-            stmt.execute("SELECT set_config('app.current_school_id', '" + schoolAId + "', false)");
-            stmt.execute("SELECT set_config('app.bypass_rls', 'off', false)");
+            stmt.execute("SELECT set_config('app.current_school_id', '" + schoolAId + "', true)");
+            stmt.execute("SELECT set_config('app.bypass_rls', 'off', true)");
 
             // Run deliberate unscoped query (simulating developer forgetting WHERE school_id = ...)
             List<String> names = new ArrayList<>();
@@ -107,7 +115,7 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
             assertEquals("Alice A", names.get(0));
 
             // Reset role
-            stmt.execute("RESET ROLE");
+            conn.rollback();
         }
     }
 
@@ -117,11 +125,12 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
 
-            stmt.execute("SET ROLE schoolpay_app");
+            conn.setAutoCommit(false);
+            stmt.execute("SET LOCAL ROLE schoolpay_app");
 
             // Empty context
-            stmt.execute("SELECT set_config('app.current_school_id', '', false)");
-            stmt.execute("SELECT set_config('app.bypass_rls', 'off', false)");
+            stmt.execute("SELECT set_config('app.current_school_id', '', true)");
+            stmt.execute("SELECT set_config('app.bypass_rls', 'off', true)");
 
             List<String> names = new ArrayList<>();
             try (ResultSet rs = stmt.executeQuery("SELECT full_name FROM students")) {
@@ -132,34 +141,58 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
 
             assertEquals(0, names.size(), "RLS fail-closed policy must return 0 rows when tenant context is unset");
 
-            stmt.execute("RESET ROLE");
+            conn.rollback();
         }
     }
 
     @Test
-    @DisplayName("RLS: Super admin or system bypass returns all tenant rows")
-    void rlsRestrictedRole_bypassEnabledReturnsAllRows() throws Exception {
-        try (Connection conn = dataSource.getConnection();
-             Statement stmt = conn.createStatement()) {
+    void schoolRoleAlwaysRequiresMatchingSchoolAndResetsOnCommit() {
+        var tx=new TransactionTemplate(transactions);
+        tx.executeWithoutResult(status -> {
+            TenantSessionAspect.restrict(db,schoolAId);
+            db.queryForObject("select set_config('app.bypass_rls','on',true)",String.class);
+            assertEquals(List.of("Alice A"),db.queryForList("select full_name from students",String.class));
+            assertEquals(List.of(schoolAId),db.queryForList("select id from schools",Long.class));
+            assertEquals(0,db.update("update students set grade='Grade 3' where school_id=?",schoolBId));
+        });
+        tx.executeWithoutResult(status -> {
+            TenantSessionAspect.restrict(db,schoolBId);
+            assertEquals(List.of("Bob B"),db.queryForList("select full_name from students",String.class));
+            status.setRollbackOnly();
+        });
+        assertThrows(IllegalStateException.class,()->TenantSessionAspect.restrict(db,schoolAId));
+        assertThrows(IllegalStateException.class,()->TenantSessionAspect.restrictGuardian(db,1L));
+    }
 
-            stmt.execute("SET ROLE schoolpay_app");
-
-            // Enable bypass
-            stmt.execute("SELECT set_config('app.bypass_rls', 'on', false)");
-
-            List<String> names = new ArrayList<>();
-            try (ResultSet rs = stmt.executeQuery("SELECT full_name FROM students")) {
-                while (rs.next()) {
-                    names.add(rs.getString("full_name"));
-                }
-            }
-
-            assertEquals(2, names.size(), "Super admin bypass must see rows across all schools");
-            assertTrue(names.contains("Alice A"));
-            assertTrue(names.contains("Bob B"));
-
-            stmt.execute("RESET ROLE");
-        }
+    @Test
+    void guardianReadRoleShowsOnlyVerifiedActiveChildrenAcrossSchools() {
+        var tx=new TransactionTemplate(transactions);
+        tx.executeWithoutResult(status -> {
+            long parent=db.queryForObject("""
+                    insert into parents(phone,name,pin_hash,created_at,updated_at)
+                    values('0911998899','Test guardian','unused',now(),now()) returning id
+                    """,Long.class);
+            db.update("update students set parent_phone='0911998899'");
+            db.update("update students set parent_id=?",parent);
+            db.update("""
+                    insert into students(school_id,full_name,grade,parent_name,parent_phone,created_at,updated_at)
+                    values(?,'Unverified','Grade 1','Guardian','0911998899',now(),now())
+                    """,schoolAId);
+            db.update("""
+                    insert into students(school_id,full_name,grade,parent_name,parent_phone,parent_id,is_active,created_at,updated_at)
+                    values(?,'Inactive','Grade 2','Guardian','0911998899',?,false,now(),now())
+                    """,schoolBId,parent);
+            db.execute("set local role schoolpay_guardian");
+            db.queryForObject("select set_config('app.current_guardian_id','',true)",String.class);
+            assertEquals(0,db.queryForObject("select count(*) from students",Integer.class));
+            TenantSessionAspect.restrictGuardian(db,parent);
+            assertEquals(List.of("Alice A","Bob B"),db.queryForList("select full_name from students order by id",String.class));
+            assertEquals(2,db.queryForObject("select count(*) from schools",Integer.class));
+            assertEquals(List.of(parent),db.queryForList("select id from parents",Long.class));
+            assertFalse(db.queryForObject("select has_table_privilege(current_user,'payments','UPDATE')",Boolean.class));
+            assertFalse(db.queryForObject("select has_table_privilege(current_user,'admins','SELECT')",Boolean.class));
+            status.setRollbackOnly();
+        });
     }
 
     @Test
@@ -232,9 +265,9 @@ public class RowLevelSecurityIT extends AbstractPostgresIT {
                                 "has_table_privilege('schoolpay_app', '" + tableName + "', 'DELETE') AS can_delete")) {
                     assertTrue(rs.next());
                     assertTrue(rs.getBoolean("can_select"), "schoolpay_app must have SELECT on " + tableName);
-                    assertTrue(rs.getBoolean("can_insert"), "schoolpay_app must have INSERT on " + tableName);
+                    assertEquals(!"payment_journal".equals(tableName), rs.getBoolean("can_insert"), "Unexpected INSERT grant on " + tableName);
                     boolean immutable = java.util.Set.of("collection_closes", "collection_approvals", "guardian_rechecks", "security_events", "correction_requests", "correction_decisions",
-                            "collection_deposits").contains(tableName);
+                            "collection_deposits", "payment_journal").contains(tableName);
                     assertEquals(!immutable, rs.getBoolean("can_update"), "Unexpected UPDATE grant on " + tableName);
                     assertEquals(!immutable && !"receipt_notices".equals(tableName), rs.getBoolean("can_delete"),
                             "Unexpected DELETE grant on " + tableName);

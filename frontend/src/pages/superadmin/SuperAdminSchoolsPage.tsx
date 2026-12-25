@@ -618,7 +618,7 @@ export const SuperAdminSchoolsPage: React.FC = () => {
             <Input
               label="Initial Password"
               type="password"
-              placeholder="Minimum 8 characters"
+              placeholder="Minimum 12 characters. Expires in 24 hours."
               value={adminForm.password}
               onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
               required

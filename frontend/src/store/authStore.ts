@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { User, AuthResponse, ParentAuthResponse, LinkedStudentInfo } from '../types';
-import { remember, purgeLegacy, renew } from '../api/session';
+import { remember, purgeLegacy, renew, currentSession, endSession, logoutKey, transientRefreshFailure } from '../api/session';
 import apiClient from '../api/client';
 
 interface AuthState {
@@ -57,6 +57,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
+    const previous = currentSession();
     try {
       // Backend clears the HttpOnly cookie and revokes the server-side token
       await apiClient.post('/auth/logout', {});
@@ -64,25 +65,21 @@ export const useAuthStore = create<AuthState>((set) => ({
       // Ignore errors — clear locally anyway
     }
 
-    remember();
-    set({
-      user: null,
-      token: null,
-      isAuthenticated: false,
-      linkedStudents: [],
-      isInitialized: true,
-    });
+    if (previous !== currentSession()) return;
+    endSession();
+    set(signedOut);
   },
 
   initializeFromStorage: async () => {
     purgeLegacy();
-    if (sessionStorage.getItem('schoolpay_session')) {
+    const expected = sessionStorage.getItem('schoolpay_session');
+    if (expected) {
       try {
         const identity=await renew();
-        useAuthStore.getState().login(identity);
+        if (currentSession()===expected) useAuthStore.getState().login(identity);
         return;
-      } catch {
-        remember();
+      } catch (error) {
+        if (expected===sessionStorage.getItem('schoolpay_session') && !transientRefreshFailure(error)) remember();
       }
     }
     set({isInitialized:true});
@@ -90,3 +87,14 @@ export const useAuthStore = create<AuthState>((set) => ({
   setUser: (user: User) => set({user}),
   setLinkedStudents: (linkedStudents: LinkedStudentInfo[]) => set({linkedStudents}),
 }));
+
+const signedOut = {
+  user: null, token: null, linkedStudents: [], isAuthenticated: false, isInitialized: true,
+};
+
+window.addEventListener('storage', event => {
+  if (event.key !== logoutKey || !event.newValue ||
+      event.newValue !== sessionStorage.getItem('schoolpay_session')) return;
+  remember();
+  useAuthStore.setState(signedOut);
+});

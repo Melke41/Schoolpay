@@ -11,7 +11,8 @@ import com.schoolpay.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 
 @Component
+@Profile("dev & !prod & !staging")
+@ConditionalOnProperty(name="app.seed-test-data", havingValue="true")
 @RequiredArgsConstructor
 public class DataSeeder implements CommandLineRunner {
 
@@ -29,23 +32,11 @@ public class DataSeeder implements CommandLineRunner {
     private final BCryptPasswordEncoder passwordEncoder;
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
-    @Value("${app.seed-test-data:true}")
-    private boolean seedTestData;
-
     @Override
-    public void run(String... args) throws Exception {
-        try {
-            seedSuperAdmin();
-
-            if (seedTestData) {
-                seedTestSchoolAndStudents();
-                log.info("Test data seeded (app.seed-test-data=true)");
-            } else {
-                log.info("Test data skipped (app.seed-test-data=false)");
-            }
-        } catch (Exception e) {
-            log.warn("Skipping data seeding — database not ready: {}", e.getMessage());
-        }
+    public void run(String... args) {
+        seedSuperAdmin();
+        seedTestSchoolAndStudents();
+        log.info("Test data seeded (app.seed-test-data=true)");
     }
 
     private void seedSuperAdmin() {

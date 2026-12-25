@@ -57,7 +57,7 @@ public class SecurityConfig {
                     "/api/payments/sandbox/confirm/cbe/**",
                     "/api/admin/subscription/payment/webhook",
                     "/api/admin/subscription/payment/sandbox/confirm/**").permitAll()
-                .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/readiness", "/actuator/health/liveness").permitAll()
                 .requestMatchers("/actuator/**").hasAnyAuthority(SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)
                 .requestMatchers(HttpMethod.GET, "/api/health", "/health").permitAll()
                 .requestMatchers("/api/health/detailed", "/health/detailed", "/api/api/health/detailed").hasAnyAuthority(SUPER_ADMIN, "ROLE_" + SUPER_ADMIN)

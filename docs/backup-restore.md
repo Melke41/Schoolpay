@@ -2,33 +2,13 @@
 
 ## 1. Overview & Recovery Objectives
 
-The daily dump alone misses the five-minute data-loss target in the launch plan. Configure and test point-in-time recovery or equivalent continuous archiving before launch. The targets and provider details below are historical planning assumptions. Verify current service terms independently.
+The pilot requires **at most five minutes of data loss and recovery within 60 minutes**. Daily snapshots can lose a full day of transactions, or more after a failed run. Before launch, enable continuous WAL archiving or managed point-in-time recovery (PITR), alert on archiving lag and rehearse a timed recovery at representative volume. A passing dump drill does not establish either objective.
 
-| Metric | Target | Notes |
-|---|---|---|
-| **Recovery Point Objective (RPO)** | **24 hours** | Backups execute daily at 01:30 Africa/Addis_Ababa (22:30 UTC). Maximum data loss in a total catastrophic event is 24h. |
-| **Recovery Time Objective (RTO)** | **< 45 minutes** | Time required to download, decrypt, and restore into a fresh database. |
-| **Encryption Standard** | **`age` (X25519)** | Asymmetric encryption. Only public key is on the droplet; private key is offline. |
-| **Off-Site Storage** | **S3-compatible (Backblaze B2 / DO Spaces)** | Geographically isolated from application servers. |
-| **Retention Policy** | **7 Daily, 4 Weekly, 6 Monthly** | Managed automatically with safe threshold safeguards. |
+## 2. Independent snapshots and retention
 
----
+The timer uses `scripts/backup/backup-db.sh` to dump **only the public schema** with Flyway history. Keep separate recovery procedures for global roles, grants, extensions, managed services, uploaded objects and secrets. Use an encrypted private TMPDIR for plaintext working files. Store encrypted archives in a separate failure domain. Configure independent access controls and version retention or object lock at the provider. The script alone cannot guarantee immutability.
 
-## 2. Supabase Plan Capabilities vs Independent Backups
-
-| Feature | Supabase Free Tier | Supabase Pro ($25/mo) | SchoolPay Independent Dumps |
-|---|---|---|---|
-| **Daily Backups** | 7 days retention (no SLA) | 7 days automated daily | **7 daily, 4 weekly, 6 monthly** |
-| **Point-In-Time-Recovery (PITR)** | ❌ Not available | Optional add-on ($100/mo, down to second) | ❌ Not included (24h RPO) |
-| **Off-Site Storage** | Stored inside Supabase AWS infra | Stored inside Supabase AWS infra | **Independently hosted in Backblaze/DO Spaces** |
-| **Encrypted with Customer Key** | ❌ Vendor managed | ❌ Vendor managed | **✅ `age` asymmetric key (offline private key)** |
-| **Ransomware / Account Lockout Defense** | ❌ Account compromise wipes DB & backups | ❌ Account compromise wipes DB & backups | **✅ Immutably preserved on independent remote** |
-
-> [!IMPORTANT]
-> **Production Upgrade Recommendation:**
-> Before real money flows through SchoolPay, upgrade Supabase to the **Pro Plan**. The Free Tier pauses inactive databases and offers no SLA. However, **independent daily backups via `scripts/backup/backup-db.sh` remain strictly required even on Pro**, ensuring vendor neutrality, off-site sovereignty, and defense against catastrophic credential compromise.
-
----
+Keep the latest seven daily objects, four Sunday copies and six first-of-month copies (UTC). Each tier is pruned only after a new object is uploaded and read back byte for byte. Extra same-day runs consume slots. Only names matching `schoolpay_prod_YYYYMMDD_HHMMSSZ.dump.age` are eligible. Investigate failed uploads, verification, listings or deletions immediately. Review the oldest recoverable point, versions, retention holds, expiration and offline key availability monthly with the data owner. Preserve keys for all retained generations. Confirm the policy against legal and privacy requirements before collecting live data.
 
 ## 3. Server Tool Prerequisites (Ubuntu 22.04 LTS)
 
@@ -105,7 +85,7 @@ AGE-SECRET-KEY-1...
 - **Private Key (`AGE-SECRET-KEY-1...`)**:
   - Saved in the company password manager (1Password / Bitwarden).
   - Saved on an offline encrypted USB drive in a secure safe.
-  - **NEVER stored on the DigitalOcean droplet.** Even if the droplet is completely compromised, an attacker cannot read any historical or current backup archives.
+  - **Keep the private key off the application and backup hosts.**
 
 ---
 
@@ -162,9 +142,15 @@ Testing backups is as important as creating them. SchoolPay provides `scripts/ba
 
 ### Current drill requirements
 
-For the V23 drill use a new, empty database named `schoolpay_restore_test` or `scratch_db` with the default public schema and the `schoolpay_app` role present. The runner also accepts an underscore followed by a unique alphanumeric suffix. A scheduled drill needs a newly provisioned empty target each time. It refuses to erase an existing schema. Use the same or newer client than the database and sufficient temporary space for the decrypted archive and expanded SQL. Set TMPDIR to a private encrypted scratch location. Use a disposable environment and a temporary key copy. The explicit `--i-understand-temporary-key` flag removes that copy even on failure. The `--allow-disk-key` flag alone now leaves key disposal to the operator.
+For the current drill use a new, empty database named `schoolpay_restore_test` or `scratch_db` with the default public schema and both `schoolpay_app` and `schoolpay_guardian` present as unprivileged NOLOGIN roles without memberships. The runner also accepts an underscore followed by a unique alphanumeric suffix. A scheduled drill needs a newly provisioned empty target each time. It refuses to erase an existing schema. Use the same or newer client than the database and sufficient temporary space for the decrypted archive and expanded SQL. Set TMPDIR to a private encrypted scratch location. Use a disposable environment and a temporary key copy. The explicit `--i-understand-temporary-key` flag removes that copy even on failure. The `--allow-disk-key` flag alone now leaves key disposal to the operator.
 
-The restore omits grants and owners. Apply and verify production grants separately. Leave new payments paused and background workers stopped during recovery. Reconcile every paid and pending reference, charge balance, close revision, deposit and outstanding receipt job against the pre-incident evidence and provider records. Treat uncertain delivery as requiring operator review. A passing database drill alone cannot authorize reopening.
+The restore checks guardian and journal policies, enabled journal triggers, principal mismatches and session revocation. It omits grants and owners. Apply and verify production grants separately. Leave new payments paused and background workers stopped during recovery. Reconcile every paid and pending reference, charge balance, close revision, deposit and outstanding receipt job against the pre-incident evidence and provider records. Treat uncertain delivery as requiring operator review. A passing database drill alone cannot authorize reopening.
+
+### Local rehearsal evidence
+
+A disposable PostgreSQL 16.7 cluster upgraded synthetic V21 records through V31 (30 migrations present). The backup script encrypted a public-schema dump with age and compared the uploaded bytes through local rclone. Pruning kept seven of nine matching daily files and preserved an unrelated file. The restore recovered ETB 100.25 in principal on a gross payment of ETB 105.25, one journal row, both journal triggers, all checked policies and zero live sessions. The same separate synthetic MFA key verified the enrolled authenticator before and after recovery. A repeat restore refused the populated database. An independently encrypted fixture missing its journal entry failed with one mismatch.
+
+This rehearsal used two databases in one local cluster. Off-site retrieval, independent role provisioning, production volumes, provider reconciliation, weekly and monthly retention, and timed PITR remain unverified.
 
 ### Option A: Run Drill on a Separate Machine or Temporary Droplet (STRONGLY PREFERRED)
 The recommended approach is to run the drill completely off the production server:
@@ -185,7 +171,7 @@ If testing on a staging droplet:
    ```bash
    docker run --name restore-drill-pg -e POSTGRES_DB=schoolpay_restore_test -e POSTGRES_PASSWORD=scratch_pass -p 127.0.0.1:5433:5432 -d postgres:16-alpine
    ```
-2. Once ready, run `docker exec restore-drill-pg psql -U postgres -d schoolpay_restore_test -c "CREATE ROLE schoolpay_app NOLOGIN"`. Place your temporary private key copy in `/dev/shm/temp-key.txt` (tmpfs RAM disk, never physical storage).
+2. Once ready, run `docker exec restore-drill-pg psql -U postgres -d schoolpay_restore_test -c "CREATE ROLE schoolpay_app NOLOGIN; CREATE ROLE schoolpay_guardian NOLOGIN"`. Place your temporary private key copy in `/dev/shm/temp-key.txt` (tmpfs RAM disk, never physical storage).
 3. Execute the drill:
    ```bash
    bash scripts/backup/restore-test.sh \
@@ -202,83 +188,13 @@ If testing on a staging droplet:
 
 ## 8. Disaster Recovery Scenarios
 
-### Scenario A: Complete Database Catastrophe (Full Restore)
-To restore the full database into a fresh production or staging PostgreSQL instance:
+### Recover to a new instance
 
-```bash
-# 1. Download latest encrypted backup from object storage
-rclone copyto spaces:schoolpay-backups/daily/schoolpay_prod_YYYYMMDD_HHMMSSZ.dump.age /tmp/latest.dump.age
-
-# 2. Decrypt archive using your offline private key
-age -d -i /path/to/schoolpay-backup-key.txt -o /tmp/restored.dump /tmp/latest.dump.age
-
-# 3. Restore schema, tables, and data into target database
-# Note: Use session pooler or direct connection (never transaction pooler port 6543)
-pg_restore \
-    --clean \
-    --if-exists \
-    --no-owner \
-    --no-privileges \
-    -d "postgresql://postgres:[PASSWORD]@[HOST]:5432/postgres" \
-    /tmp/restored.dump
-
-# 4. Clean up decrypted dump from disk
-shred -u /tmp/restored.dump
-```
-
----
-
-### Scenario B: Single Table Restore (e.g. Accidental Truncate of `students`)
-```bash
-# 1. Decrypt archive to temporary file
-age -d -i /path/to/key.txt -o /tmp/restore.dump /tmp/latest.dump.age
-
-# 2. Restore ONLY the specified table
-pg_restore \
-    --clean \
-    --if-exists \
-    --no-owner \
-    --no-privileges \
-    -t students \
-    -d "$DATABASE_URL" \
-    /tmp/restore.dump
-
-# 3. Shred temporary dump
-shred -u /tmp/restore.dump
-```
-
----
-
-### Scenario C: "Oops a School Admin Deleted Data" Recovery
-When a school admin accidentally deletes or corrupts records (e.g. students or fee configurations), do **NOT** overwrite the entire production database.
-
-1. **Restore into a local scratch database**:
-   ```bash
-   bash scripts/backup/restore-test.sh \
-     --scratch-url "postgresql://postgres:postgres@localhost:5432/scratch_db" \
-     --key-file /path/to/key.txt
-   ```
-2. **Export the specific school's records from the scratch database**:
-   ```sql
-   -- In scratch_db: export deleted students for School ID 3
-   COPY (
-       SELECT * FROM students 
-       WHERE school_id = 3 AND is_active = true
-   ) TO '/tmp/school3_students.csv' WITH CSV HEADER;
-   ```
-3. **Inspect the diff and safely re-insert into production**:
-   ```sql
-   -- Create a temp staging table in production
-   CREATE TEMP TABLE students_recovery (LIKE students INCLUDING ALL);
-   COPY students_recovery FROM '/tmp/school3_students.csv' WITH CSV HEADER;
-
-   -- Insert only missing records
-   INSERT INTO students
-   SELECT * FROM students_recovery
-   ON CONFLICT (id) DO NOTHING;
-   ```
-
----
+1. Pause collections and stop workers. Record UTC incident time, the last known good transaction, affected schools and provider references in a restricted incident record. Preserve the original database and logs.
+2. Select the latest safe point before corruption. Restore PITR to a new isolated instance, or use the verified independent archive and section 7 when PITR is unavailable. Record the actual recovered transaction boundary and the gap to the incident. A filename or latest payment timestamp alone cannot prove the recovery point.
+3. Verify Flyway history against the release. Reapply reviewed ownership, grants and revocations, including function permissions. Test both allowed and denied access as school and guardian users. Revoke restored sessions, invalidate outstanding authentication challenges and test staff MFA using the independently recovered factor key.
+4. Reconcile the missing interval against provider exports and school receipts. Check paid and refunded principal, journal pairs, charges, closes, pending payments and notices. Require finance and operations approval before routing traffic or restarting workers. For partial loss, compare a recovered copy and apply a reviewed school-specific repair with rollback. Avoid in-place table replacement.
+5. Record elapsed time through safe reopening, measured data loss, exceptions, owners and sign-off. Escalate any objective breach. Destroy disposable resources and temporary key copies.
 
 ## 9. Supabase Storage Backup (School Logos)
 
@@ -303,7 +219,7 @@ Supports dry-run testing:
 
 Conduct this drill on the 1st of every month:
 
-- [ ] **Step 1:** Download the latest monthly backup (`schoolpay_prod_...dump.age`) from object storage.
+- [ ] **Step 1:** Identify the latest daily backup (`schoolpay_prod_...dump.age`) from object storage.
 - [ ] **Step 2:** Retrieve private age key from offline password manager.
 - [ ] **Step 3:** Run `restore-test.sh` against a scratch database (preferred: separate machine; or temporary scratch server on droplet).
 - [ ] **Step 4:** Verify `RESTORE DRILL REPORT` displays all green `[PASS]` checks.
@@ -317,7 +233,7 @@ Conduct this drill on the 1st of every month:
 ## 11. Automated Weekly Restore-Test & Honest RPO/RTO
 
 ### Automated Weekly Schedule
-Install the weekly restore-test systemd unit and timer (runs every Sunday at `03:00 UTC` / `06:00 EAT`):
+On an isolated recovery host with a dedicated environment file and a fresh empty target provisioned for each run, install the weekly restore-test systemd unit and timer (runs every Sunday at `03:00 UTC` / `06:00 EAT`):
 ```bash
 sudo cp scripts/backup/schoolpay-restore-test.service /etc/systemd/system/
 sudo cp scripts/backup/schoolpay-restore-test.timer /etc/systemd/system/
@@ -326,6 +242,6 @@ sudo systemctl enable --now schoolpay-restore-test.timer
 ```
 Requires `RESTORE_SCRATCH_DB_URL` (an isolated scratch PostgreSQL instance, never production) and `RESTORE_AGE_KEY_FILE` (tmpfs `/dev/shm/...` or dedicated test key) in `/opt/schoolpay/.env.production`. On failure, `restore-test.sh` pings `${RESTORE_HEALTHCHECK_URL}/fail` and sends a Telegram/email alert via `scripts/alert-notify.sh`.
 
-### Honest RPO & RTO Assessment
-- **RPO = 24 hours** (daily `pg_dump` at `22:30 UTC` / `01:30 EAT`). Without Supabase Pro PITR ($100/mo add-on), up to 24 hours of transactions could be lost in a total DB loss.
-- **RTO = ~20–45 minutes** (downloading encrypted dump from S3/B2, `age -d` decryption, `pg_restore` into fresh DB, and reconnecting app). Note: `restore-test.sh` has **not** yet been timed against a live production-sized Supabase database in this repo; the `< 45 min` target assumes pilot-scale dumps (< 1 GB).
+### Evidence to retain
+
+Record the snapshot name, source and destination versions, selected recovery point, elapsed time, latest recovered marker, journal and session results, isolated access checks and reviewer. Keep identifiers and credentials out of shared reports. Test older weekly and monthly generations separately by copying a selected encrypted object into a clean temporary remote under `daily/`. Never repoint production backup jobs at the drill location.

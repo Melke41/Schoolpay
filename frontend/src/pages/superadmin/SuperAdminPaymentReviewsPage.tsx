@@ -368,6 +368,7 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                     <th className="px-6 py-3">Checked</th>
                     <th className="px-6 py-3">Matched</th>
                     <th className="px-6 py-3">Auto-Fixed</th>
+                    <th className="px-6 py-3">Journal discrepancies</th>
                     <th className="px-6 py-3">Flagged for Review</th>
                   </tr>
                 </thead>
@@ -400,6 +401,10 @@ export const SuperAdminPaymentReviewsPage: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-[#2A1B66] font-semibold">
                         {run.fixedCount}
+                      </td>
+                      <td className="px-6 py-4 font-semibold">
+                        {run.journalMismatchCount == null ? "Not checked" : run.journalMismatchCount > 0
+                          ? <Badge variant="error">{run.journalMismatchCount} to review</Badge> : "0"}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-[18px] md:text-[16px] text-[#9A3412] font-bold">
                         {run.flaggedCount}

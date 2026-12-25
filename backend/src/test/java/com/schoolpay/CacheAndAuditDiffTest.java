@@ -182,7 +182,10 @@ public class CacheAndAuditDiffTest {
         assertFalse(saved.getBeforeState().contains("Grade 5"));
         assertTrue(saved.getBeforeState().contains("Old Name"));
         assertTrue(saved.getAfterState().contains("New Name"));
-        assertTrue(saved.getAfterState().contains("0922222222"));
+        assertFalse(saved.getBeforeState().contains("0911111111"));
+        assertFalse(saved.getAfterState().contains("0922222222"));
+        assertTrue(saved.getBeforeState().contains("[REDACTED]"));
+        assertTrue(saved.getAfterState().contains("[CHANGED]"));
     }
 
     @Test

@@ -123,13 +123,13 @@ class AdminServiceProfileTest {
     void testChangePassword_Success() {
         when(adminRepository.findById(2L)).thenReturn(Optional.of(schoolAdmin));
         when(passwordEncoder.matches("CurrentPass@123", "encodedCurrentPassword")).thenReturn(true);
-        when(passwordEncoder.matches("NewPass@456", "encodedCurrentPassword")).thenReturn(false);
-        when(passwordEncoder.encode("NewPass@456")).thenReturn("encodedNewPassword");
+        when(passwordEncoder.matches("NewPass@456789", "encodedCurrentPassword")).thenReturn(false);
+        when(passwordEncoder.encode("NewPass@456789")).thenReturn("encodedNewPassword");
 
         ChangePasswordRequest request = new ChangePasswordRequest();
         request.setCurrentPassword("CurrentPass@123");
-        request.setNewPassword("NewPass@456");
-        request.setConfirmPassword("NewPass@456");
+        request.setNewPassword("NewPass@456789");
+        request.setConfirmPassword("NewPass@456789");
 
         adminService.changePassword(2L, request);
 
@@ -144,8 +144,8 @@ class AdminServiceProfileTest {
 
         ChangePasswordRequest request = new ChangePasswordRequest();
         request.setCurrentPassword("WrongPass@123");
-        request.setNewPassword("NewPass@456");
-        request.setConfirmPassword("NewPass@456");
+        request.setNewPassword("NewPass@456789");
+        request.setConfirmPassword("NewPass@456789");
 
         UnauthorizedException ex = assertThrows(UnauthorizedException.class, () ->
                 adminService.changePassword(2L, request)
@@ -161,7 +161,7 @@ class AdminServiceProfileTest {
 
         ChangePasswordRequest request = new ChangePasswordRequest();
         request.setCurrentPassword("CurrentPass@123");
-        request.setNewPassword("NewPass@456");
+        request.setNewPassword("NewPass@456789");
         request.setConfirmPassword("DifferentPass@789");
 
         RuntimeException ex = assertThrows(RuntimeException.class, () ->

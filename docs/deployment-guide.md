@@ -135,7 +135,7 @@ docker-compose -f docker-compose.prod.yml restart backend
 
 ## Rollback
 
-CD uses immutable Git SHA image tags (`:${TARGET_SHA}`) and automatically attempts container rollback if the backend health probe or external `HEALTH_CHECK_URL` verification fails.
+CD uses immutable Git SHA image tags (`:${TARGET_SHA}`) and automatically attempts container rollback if either container fails its health check or external `HEALTH_CHECK_URL` verification fails.
 
 ### Option A — GitHub Actions Manual Rollback (Recommended)
 1. Go to **Actions → CD — Deploy to Production → Run workflow**.
@@ -226,3 +226,9 @@ Option B (DigitalOcean with nginx):
 - Best for: keeping everything together
 
 RECOMMENDATION: Use Vercel for frontend, DigitalOcean for backend. This is the modern JAMstack approach.
+
+### Local release hardening draft
+
+Run `python3 scripts/test-infrastructure.py` with Docker Compose v2 to render both profiles with dummy values. No registry or database connection is needed. Set `SPRING_PROFILES_ACTIVE` to exactly `staging` or `prod` when invoking the deployment script manually. Each host must have its own database, credentials, MFA encryption key, explicit HTTPS origins and provider URLs. Use sandbox credentials and staging callback and return URLs on staging. Provide both release image references for direct Compose commands. The deployment script derives them from a full 40-character Git SHA.
+
+The Docker frontend uses same-origin `/api`. Before switching images, verify the host proxy matches `scripts/nginx/schoolpay.conf` with the correct environment domains and certificates. It must terminate TLS, overwrite client forwarding headers and route both `/api/` and `/health` to the backend. The proxy assumes a direct internet connection. Configure trusted real IP sources first if adding a CDN. Use the HTTPS `/health` URL for CD verification. Docker checks readiness inside the container. Database failure should make readiness return 503 while liveness remains healthy. Test these responses and a graceful SIGTERM under load on a disposable staging stack before rollout. Existing host proxy configurations are not replaced by CD.

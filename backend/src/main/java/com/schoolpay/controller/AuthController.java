@@ -168,8 +168,11 @@ public class AuthController {
                 (String)request.getAttribute("schoolpay.role"),(Long)request.getAttribute("schoolpay.id"),
                 "LOGOUT",getClientIp(request),true,null);
 
-        // Clear the cookie
-        if (cookieUtil != null) {
+        // A newer sign-in in another tab may own the shared cookie.
+        String cookie = cookieUtil == null ? null : cookieUtil.extractFromRequest(request);
+        if (cookie != null && Boolean.TRUE.equals(db.queryForObject(
+                "select exists(select 1 from refresh_tokens where session_key=? and token=?)",
+                Boolean.class, request.getAttribute("schoolpay.sid"), com.schoolpay.service.StaffFactor.digest(cookie)))) {
             ResponseCookie clearCookie = cookieUtil.createClearCookie();
             httpResponse.addHeader(HttpHeaders.SET_COOKIE, clearCookie.toString());
         }

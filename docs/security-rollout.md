@@ -62,7 +62,7 @@ Open **Security** from the school sidebar, platform sidebar or parent header. Th
 
 - [Staff identity and review integration tests](../backend/src/test/java/com/schoolpay/service/StaffIdentityIT.java) exercise real HTTP handlers and PostgreSQL with synthetic records.
 - [Session tests](../frontend/src/store/authStore.test.ts) cover reload and removal of legacy browser data. [Login tests](../frontend/src/pages/auth/LoginPage.test.tsx) cover enrollment and recovery-code acknowledgement.
-- [Recovery drill](../scripts/backup/restore-test.sh) expects V23 or later. See the [backup guide](backup-restore.md) for isolation and key handling.
+- [Recovery drill](../scripts/backup/restore-test.sh) requires the V28 journal and V26 guardian policies or their compatible successors. See the [backup guide](backup-restore.md) for isolation and key handling.
 - [Schema evidence](evidence/schema-snapshot.txt) describes the migrated database. A successful local run does not establish live provider, hosting or legal readiness.
 
 ## Local verification record
@@ -82,3 +82,7 @@ E2E_BASE_URL=http://127.0.0.1:5176 E2E_CHROME_PATH=/usr/bin/chromium node e2e/ru
 ```
 
 The recovery fixture contained no real children, money or merchant credentials. The local identity drill did not exercise financial recovery at scale, loss of the MFA key, off-site access or the production recovery time objective.
+
+## Subsequent security and infrastructure review through V34
+
+The earlier results describe the previous baseline. See [the current verification summary](agents/BOARD.md#handoff-for-owner-inspection), [lead review](agents/LEAD-REVIEW.md) and [owner walkthrough](agents/INSPECTION.md) for the pending change set. The full test run includes enrollment and recovery, scoped database permissions, correction approvals, principal journal integrity, guardian revocation, incidents and health probes. Restore testing used an isolated encrypted archive through V31. Repeat the restore against the final release and hosting environment before launch.

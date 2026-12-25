@@ -34,7 +34,7 @@ public class RefreshTokenService {
     public RefreshToken issueStaff(com.schoolpay.model.Admin admin, Long schoolId) {
         var profile = db.queryForList("""
                 select staff_profile from admins where id=? and is_active and phone=? and password_hash=?
-                and role=? and coalesce(school_id,0)=? for update
+                and role=? and coalesce(school_id,0)=? and (access_until is null or access_until>clock_timestamp()) for update
                 """,String.class,admin.getId(),admin.getPhone(),admin.getPasswordHash(),admin.getRole(),schoolId);
         if (profile.isEmpty()) throw new UnauthorizedException("Please sign in again.");
         RefreshToken t = createRefreshToken(admin.getPhone(),admin.getRole(),schoolId,admin.getId());
@@ -80,7 +80,7 @@ public class RefreshTokenService {
     @Transactional(noRollbackFor=UnauthorizedException.class)
     public Renewal renew(String raw,String expected) {
         var t=validateRefreshToken(raw);
-        if (t.getSessionKey()==null || (expected!=null && !expected.equals(t.getSessionKey().toString()))
+        if (t.getSessionKey()==null || !t.getSessionKey().toString().equals(expected)
                 || !sessions.active(t.getSessionKey(),t.getUserId(),t.getUserRole(),t.getSchoolId(),t.getUserPhone(),false))
             throw new UnauthorizedException("Please sign in again.");
         return new Renewal(t,rotateRefreshToken(t));
@@ -88,14 +88,14 @@ public class RefreshTokenService {
 
     @Transactional(noRollbackFor=UnauthorizedException.class)
     public RefreshToken validateRefreshToken(String token) {
+        String digest = StaffFactor.digest(token);
         RefreshToken refreshToken = refreshTokenRepository
-            .findByToken(StaffFactor.digest(token))
+            .lockByPresentedToken(digest)
             .orElseThrow(() -> new UnauthorizedException(
                 "Invalid refresh token"));
 
-        if (Boolean.TRUE.equals(refreshToken.getIsRevoked())) {
-            // Token reuse detected — security event
-            // Revoke ALL tokens for this user
+        if (Boolean.TRUE.equals(refreshToken.getIsRevoked()) || !digest.equals(refreshToken.getToken())) {
+            // Includes concurrent reuse after waiting for a rotation to commit.
             db.update("update refresh_tokens set is_revoked=true where session_key=? and not is_revoked",
                     refreshToken.getSessionKey());
             throw new UnauthorizedException(
@@ -127,28 +127,20 @@ public class RefreshTokenService {
         String newRefreshTokenValue = 
             jwtUtil.generateRefreshToken();
 
-        // Revoke old token and link to new
-        oldToken.setIsRevoked(true);
-        oldToken.setReplacedByToken(StaffFactor.digest(newRefreshTokenValue));
-        refreshTokenRepository.save(oldToken);
-        refreshTokenRepository.flush();
-
-        // Create new refresh token
-        RefreshToken newRefreshToken = new RefreshToken();
-        newRefreshToken.setToken(StaffFactor.digest(newRefreshTokenValue));
-        newRefreshToken.setSessionKey(oldToken.getSessionKey());
-        newRefreshToken.setSessionStarted(oldToken.getSessionStarted());
-        newRefreshToken.setLastActivity(oldToken.getLastActivity());
-        newRefreshToken.setStaffProfile(oldToken.getStaffProfile());
-        newRefreshToken.setFactorVerified(oldToken.isFactorVerified());
-        newRefreshToken.setDevice(oldToken.getDevice());
-        newRefreshToken.setUserPhone(oldToken.getUserPhone());
-        newRefreshToken.setUserRole(oldToken.getUserRole());
-        newRefreshToken.setSchoolId(oldToken.getSchoolId());
-        newRefreshToken.setUserId(oldToken.getUserId());
-        newRefreshToken.setExpiresAt(oldToken.getExpiresAt());
-        newRefreshToken.setIsRevoked(false);
-        refreshTokenRepository.save(newRefreshToken);
+        // Keep the live row stable. A concurrent revoke waiting on its lock must
+        // still match the session after rotation commits.
+        String nextDigest = StaffFactor.digest(newRefreshTokenValue);
+        RefreshToken history = RefreshToken.builder()
+                .token(oldToken.getToken()).replacedByToken(nextDigest).isRevoked(true)
+                .sessionKey(oldToken.getSessionKey()).sessionStarted(oldToken.getSessionStarted())
+                .lastActivity(oldToken.getLastActivity()).staffProfile(oldToken.getStaffProfile())
+                .factorVerified(oldToken.isFactorVerified()).device(oldToken.getDevice())
+                .userPhone(oldToken.getUserPhone()).userRole(oldToken.getUserRole())
+                .schoolId(oldToken.getSchoolId()).userId(oldToken.getUserId())
+                .expiresAt(oldToken.getExpiresAt()).build();
+        oldToken.setToken(nextDigest);
+        refreshTokenRepository.saveAndFlush(oldToken);
+        refreshTokenRepository.save(history);
 
         return new TokenPair(newAccessToken, 
             newRefreshTokenValue);

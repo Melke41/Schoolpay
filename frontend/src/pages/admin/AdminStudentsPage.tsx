@@ -1,3 +1,4 @@
+import { useAuthStore } from '../../store/authStore';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { 
@@ -22,6 +23,9 @@ import { Button, Badge, Card, Input, Modal, Skeleton, EmptyState, QueryError, va
 import { showSuccess, showError, showInfo, toastMessages, getErrorMessage } from '../../utils/toast';
 
 export const AdminStudentsPage = () => {
+  const profile = useAuthStore(state => state.user?.staffProfile);
+  const director = profile === 'DIRECTOR';
+  const canEnroll = director || profile === 'REGISTRAR';
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [activeOnly, setActiveOnly] = useState(false);
@@ -281,7 +285,7 @@ export const AdminStudentsPage = () => {
           <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-0.5">Enrolled students, parent contacts, and fee status</p>
         </div>
         <div className="flex items-center gap-3">
-          <button
+          {(director) && <button
             onClick={() => {
               setCurrentJobId(null);
               setShowImportModal(true);
@@ -289,10 +293,10 @@ export const AdminStudentsPage = () => {
             className="flex items-center gap-2 px-4 py-2 border border-[#46319B] text-[#46319B] bg-white hover:bg-[#F3F2F9] rounded-lg text-[18px] md:text-[16px] font-medium transition-colors shadow-sm"
           >
             <span>📥</span> Import CSV
-          </button>
-          <Button variant="primary" size="md" onClick={openCreate}>
+          </button>}
+          {(canEnroll) && <Button variant="primary" size="md" onClick={openCreate}>
             <span>+</span> Add Student
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -346,11 +350,11 @@ export const AdminStudentsPage = () => {
             <EmptyState
               icon="👥"
               title="No students yet"
-              description="Add your first student to get started."
-              action={{
+              description={canEnroll ? "Add your first student to get started." : "No matching student records."}
+              action={canEnroll ? {
                 label: 'Add Student',
                 onClick: openCreate,
-              }}
+              } : undefined}
             />
           ) : (
             <div className="overflow-x-auto">
@@ -384,14 +388,14 @@ export const AdminStudentsPage = () => {
                         </Badge>
                       </td>
                       <td className="py-3.5 px-4 text-right space-x-2">
-                        <button
+                        {(director || profile === 'ACCOUNTANT') && <button
                           onClick={() => downloadStudentLedger(s.id, 'xlsx')}
                           className="p-1.5 text-[#4B4B53] hover:text-gray-900 text-[18px] md:text-[16px] rounded hover:bg-gray-100 transition-colors"
                           title="Download payment ledger"
                         >
                           📋
-                        </button>
-                        {s.isActive && (
+                        </button>}
+                        {director && s.isActive && (
                           <button
                             title="Send payment reminder SMS"
                             onClick={() => handleRemind(s.id)}
@@ -401,22 +405,22 @@ export const AdminStudentsPage = () => {
                             {remindingStudentId === s.id ? '...' : '📢'}
                           </button>
                         )}
-                        <Button
+                        {(profile !== 'REGISTRAR') && <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => setSelectedStudentId(s.id)}
                           className="text-[#46319B] hover:text-[#2A1B66] font-semibold"
                         >
                           View Fees
-                        </Button>
-                        <Button
+                        </Button>}
+                        {(canEnroll) && <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => openEdit(s)}
                         >
                           Edit
-                        </Button>
-                        {s.isActive ? (
+                        </Button>}
+                        {director && (s.isActive ? (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -434,7 +438,7 @@ export const AdminStudentsPage = () => {
                           >
                             Reactivate
                           </Button>
-                        )}
+                        ))}
                       </td>
                     </tr>
                   ))}

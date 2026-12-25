@@ -1,5 +1,6 @@
 package com.schoolpay.config;
 
+import com.schoolpay.service.ParentService;
 import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -26,14 +27,28 @@ public class TenantSessionAspect {
         if (auth!=null && auth.getDetails() instanceof JwtAuthenticationDetails details
                 && "SCHOOL_ADMIN".equals(details.getRole())) {
             restrict(db,details.getSchoolId());
+        } else if (auth!=null && auth.getDetails() instanceof JwtAuthenticationDetails guardian
+                && "PARENT".equals(guardian.getRole()) && call.getTarget() instanceof ParentService
+                && TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            restrictGuardian(db,guardian.getAdminId());
         }
         return call.proceed();
+    }
+
+    public static void restrictGuardian(JdbcTemplate db,Long guardian) {
+        if (guardian==null || guardian<=0 || !TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Missing guardian transaction");
+        db.execute("SET LOCAL ROLE schoolpay_guardian");
+        db.queryForObject("select set_config('app.current_guardian_id',?,true)",String.class,guardian.toString());
+        db.queryForObject("select set_config('app.current_school_id','',true)",String.class);
+        db.queryForObject("select set_config('app.bypass_rls','off',true)",String.class);
     }
 
     public static void restrict(JdbcTemplate db,Long school) {
         if (school==null || school<=0 || !TransactionSynchronizationManager.isActualTransactionActive())
             throw new IllegalStateException("Missing school transaction");
         db.execute("SET LOCAL ROLE schoolpay_app");
+        db.queryForObject("select set_config('app.current_guardian_id','',true)",String.class);
         db.queryForObject("select set_config('app.current_school_id',?,true)",String.class,school.toString());
         db.queryForObject("select set_config('app.bypass_rls','off',true)",String.class);
     }

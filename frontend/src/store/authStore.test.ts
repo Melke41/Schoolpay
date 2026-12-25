@@ -146,6 +146,18 @@ describe('useAuthStore', () => {
     spy.mockRestore();
   });
 
+  it('clears only matching tab sessions without repeating server logout', () => {
+    useAuthStore.getState().login({
+      token:'secret', refreshToken:'', sessionId:'a', role:'SCHOOL_ADMIN', schoolId:1, name:'Staff', phone:'09',
+    });
+    const notify=(newValue:string)=>window.dispatchEvent(new StorageEvent('storage',{key:'schoolpay_logout',newValue}));
+    notify('b');
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    notify('a');
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(sessionStorage.getItem('schoolpay_session')).toBeNull();
+  });
+
   it('rejects legacy localStorage and recovers from corrupted JSON', () => {
     localStorage.setItem('schoolpay_token', 'stored-token');
     localStorage.setItem(

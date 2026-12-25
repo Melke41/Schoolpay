@@ -164,6 +164,16 @@ if [[ ! "$SCRATCH_NAME" =~ ^(schoolpay_restore_test|scratch_db)(_[a-zA-Z0-9]+)?$
     log_error "Use a dedicated database named schoolpay_restore_test or scratch_db."
     exit 1
 fi
+SAFE_ROLES=$(RUN_QUERY "SELECT count(*) FROM pg_roles r
+  WHERE rolname IN ('schoolpay_app','schoolpay_guardian')
+    AND NOT (rolsuper OR rolcanlogin OR rolbypassrls OR rolcreatedb OR rolcreaterole OR rolreplication)
+    AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid)
+    AND NOT EXISTS (SELECT FROM pg_namespace WHERE nspname='public' AND nspowner=r.oid)
+    AND NOT EXISTS (SELECT FROM pg_database WHERE datname=current_database() AND datdba=r.oid)")
+if [[ "$SAFE_ROLES" != 2 ]]; then
+    log_error "Provision schoolpay_app and schoolpay_guardian as unprivileged NOLOGIN roles on the isolated cluster."
+    exit 1
+fi
 EXISTING=$(RUN_QUERY "SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace")
 if [[ "$EXISTING" != 0 ]]; then
     log_error "Scratch database must have an empty public schema. No objects were removed."
@@ -173,7 +183,7 @@ TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/schoolpay_restore_XXXXXX")
 chmod 700 "$TEMP_DIR"
 
 log "Finding latest backup in ${RCLONE_REMOTE}/daily/ ..."
-LATEST_BACKUP=$(rclone lsf "${RCLONE_REMOTE}/daily/" --files-only | LC_ALL=C awk '/^schoolpay_prod_[0-9]{8}_[0-9]{6}Z[.]dump[.]age$/' | LC_ALL=C sort | tail -n 1)
+LATEST_BACKUP=$(rclone lsf "${RCLONE_REMOTE}/daily/" --files-only | LC_ALL=C sed -En '/^schoolpay_prod_[0-9]{8}_[0-9]{6}Z[.]dump[.]age$/p' | LC_ALL=C sort | tail -n 1)
 
 if [[ -z "$LATEST_BACKUP" ]]; then
     log_error "No backup files found in ${RCLONE_REMOTE}/daily/"
@@ -237,9 +247,26 @@ NOTICE_COUNT=$(RUN_QUERY "SELECT count(*) FROM receipt_notices;")
 RUN_QUERY "UPDATE refresh_tokens SET is_revoked=true WHERE NOT is_revoked;" >/dev/null
 LIVE_SESSIONS=$(RUN_QUERY "SELECT count(*) FROM refresh_tokens WHERE NOT is_revoked;")
 MFA_ENROLLED=$(RUN_QUERY "SELECT count(*) FROM staff_factors WHERE confirmed;")
-BAD_LINKS=$(RUN_QUERY "SELECT count(*) FROM students s LEFT JOIN parents p ON p.id=s.parent_id WHERE s.parent_id IS NOT NULL AND p.phone IS DISTINCT FROM s.parent_phone;")
+BAD_LINKS=$(RUN_QUERY "SELECT count(*) FROM students s LEFT JOIN parents p ON p.id=s.parent_id WHERE s.parent_id IS NOT NULL AND (s.is_active IS NOT TRUE OR p.is_active IS NOT TRUE OR p.phone IS DISTINCT FROM s.parent_phone);")
 BAD_REVIEWS=$(RUN_QUERY "SELECT count(*) FROM correction_decisions d LEFT JOIN correction_requests r ON r.id=d.request_id AND r.school_id=d.school_id WHERE r.id IS NULL OR r.creator=d.reviewer OR r.creator<>d.creator;")
 MISSING_POLICIES=$(RUN_QUERY "SELECT count(*) FROM (VALUES ('security_events'),('guardian_rechecks'),('correction_requests'),('correction_decisions')) t(name) WHERE NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_policy p ON p.polrelid=c.oid WHERE c.relnamespace='public'::regnamespace AND c.relname=t.name AND c.relrowsecurity AND p.polname='tenant_isolation');")
+MISSING_SCOPES=$(RUN_QUERY "SELECT count(*) FROM (VALUES
+    ('parents','guardian_self'), ('students','guardian_child'), ('schools','guardian_school'),
+    ('fee_types','guardian_fees'), ('student_charges','guardian_charges'),
+    ('payments','guardian_payments'), ('payment_journal','journal_school')
+  ) expected(tbl,policy)
+  WHERE NOT EXISTS (SELECT FROM pg_class c JOIN pg_policy p ON p.polrelid=c.oid
+    WHERE c.relnamespace='public'::regnamespace AND c.relname=tbl AND c.relrowsecurity
+    AND p.polname=policy AND p.polcmd='r' AND p.polroles=ARRAY[
+      CASE WHEN tbl='payment_journal' THEN 'schoolpay_app'::regrole::oid
+           ELSE 'schoolpay_guardian'::regrole::oid END])")
+JOURNAL_ROWS=$(RUN_QUERY "SELECT count(*) FROM payment_journal")
+JOURNAL_ERRORS=$(RUN_QUERY "SELECT count(*) FROM payment_journal_mismatches")
+JOURNAL_TRIGGERS=$(RUN_QUERY "SELECT count(*) FROM pg_trigger WHERE tgenabled IN ('O','A')
+    AND ((tgrelid='public.payments'::regclass AND tgname='post_payment_principal')
+      OR (tgrelid='public.payment_journal'::regclass AND tgname='immutable_payment_journal'))")
+echo "Journal entries: $JOURNAL_ROWS. Mismatches: $JOURNAL_ERRORS. Enabled journal triggers: $JOURNAL_TRIGGERS."
+echo "Missing guardian or journal policies: $MISSING_SCOPES."
 echo "Backup File Restored: $LATEST_BACKUP"
 echo "Target Scratch DB:    $SCRATCH_NAME"
 echo "Catalog Items:        $CATALOG_COUNT"
@@ -267,6 +294,10 @@ echo "======================================================================"
 echo "Enrolled staff: $MFA_ENROLLED. Verify MFA key recovery separately."
 echo "Live sessions: $LIVE_SESSIONS. Guardian mismatches: $BAD_LINKS. Invalid reviews: $BAD_REVIEWS. Missing policies: $MISSING_POLICIES."
 FAILURES=0
+if [[ "$MISSING_SCOPES" != 0 || "$JOURNAL_ERRORS" != 0 || "$JOURNAL_TRIGGERS" != 2 ]]; then
+    echo "[FAIL] Investigate restored guardian policies and payment journal integrity."
+    FAILURES=$(( FAILURES + 1 ))
+fi
 if [[ "$LIVE_SESSIONS" != 0 || "$BAD_LINKS" != 0 || "$BAD_REVIEWS" != 0 || "$MISSING_POLICIES" != 0 ]]; then
     echo "[FAIL] Resolve identity or review inconsistencies before resuming operations."
     FAILURES=$(( FAILURES + 1 ))

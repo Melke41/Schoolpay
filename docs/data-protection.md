@@ -34,7 +34,8 @@
 Only retention periods currently implemented in the codebase are listed below:
 
 - **Access Tokens (JWT)**: Expire after **15 minutes** (in-memory verification).
-- **Refresh Tokens**: Expire after **7 days**; purged daily by `cleanupExpiredTokens()` at 02:00 UTC.
+- **Sessions** expire after 15 minutes of inactivity or 12 hours from sign-in. Daily cleanup at 02:00 UTC removes expired sessions, expired guardian recovery digests and expired staff factor replacements. Rotated digests support replay detection until the session cutoff.
+- **Guardian verification** ends when the guardian phone changes on either record, the student changes school, or either account is deactivated. Restoring the old number or reactivating the account leaves the student unlinked. A director must verify the relationship again and record a new LINK with an evidence reference. Keep names and phone numbers out of that reference. Student creation audit entries record the student ID, and guardian name and phone changes record only which fields changed.
 - **Login Attempt Logs**: Purged daily after **30 days** by `cleanupLoginAttempts()` at 03:00 UTC.
 - **Audit Logs**: Retained permanently in `audit_logs` (immutable append-only table).
 - **Payment Status History & Webhook Events**: Retained permanently for accounting and audit reconciliation.

@@ -6,7 +6,24 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
+  release-controls:
+    name: Release Controls
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release evidence verifier and required suites
+        run: python3 scripts/test_release_evidence.py
+      - name: Verify infrastructure configuration
+        run: python3 scripts/test-infrastructure.py
+      - name: Simulate readiness failure and paired rollback
+        run: bash scripts/test-deploy.sh
+      - name: Exercise backup key guardrails
+        run: bash scripts/backup/test-backup-key-refusal.sh
+
   backend-test:
     name: Backend Tests
     runs-on: ubuntu-latest
@@ -24,7 +41,16 @@ jobs:
 
       - name: Run backend tests & coverage (JaCoCo)
         working-directory: ./backend
-        run: ./mvnw verify -B
+        run: ./mvnw clean verify -B
+
+      - name: Verify backend test inventory and results
+        run: python3 scripts/release_evidence.py backend backend/target/surefire-reports > backend-evidence.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-evidence-${{ github.sha }}
+          path: backend-evidence.json
+          if-no-files-found: error
 
       - name: Upload test results
         if: always()
@@ -75,7 +101,16 @@ jobs:
 
       - name: Run frontend unit tests (Vitest)
         working-directory: ./frontend
-        run: npm test
+        run: npm test -- --reporter=default --reporter=junit --outputFile.junit=vitest.xml
+
+      - name: Verify frontend test inventory and results
+        run: python3 scripts/release_evidence.py frontend frontend/vitest.xml > frontend-evidence.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-evidence-${{ github.sha }}
+          path: frontend-evidence.json
+          if-no-files-found: error
 
       - name: TypeScript check
         working-directory: ./frontend
@@ -107,7 +142,7 @@ jobs:
   docker-build:
     name: Docker Build & Trivy Scan
     runs-on: ubuntu-latest
-    needs: [ backend-test, frontend-test ]
+    needs: [ backend-test, frontend-test, release-controls ]
 
     steps:
       - name: Checkout code

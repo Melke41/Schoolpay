@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AdminService {
 
+    private final org.springframework.jdbc.core.JdbcTemplate staffDb;
     private final AdminRepository adminRepository;
     private final SchoolRepository schoolRepository;
     private final BCryptPasswordEncoder passwordEncoder;
@@ -36,11 +37,14 @@ public class AdminService {
         School school = schoolRepository.findById(request.getSchoolId())
                 .orElseThrow(() -> new ResourceNotFoundException("School not found"));
 
-        // Create admin
+        // Serialize initial director selection with changes to school staff.
+        lockSchool(school.getId());
+        com.schoolpay.identity.PasswordPolicy.validate(request.getPassword(),request.getPhone());
         Admin admin = Admin.builder()
                 .name(request.getName())
                 .phone(request.getPhone())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .temporaryPasswordExpires(java.time.Instant.now().plus(java.time.Duration.ofHours(24)))
                 .role("SCHOOL_ADMIN")
                 .staffProfile(adminRepository.findBySchoolId(school.getId()).isEmpty() ? "DIRECTOR" : "CASHIER")
                 .school(school)
@@ -68,7 +72,25 @@ public class AdminService {
                 .collect(Collectors.toList());
     }
 
+    private void lockSchool(Long schoolId) {
+        staffDb.queryForObject("select id from schools where id=? for update",Long.class,schoolId);
+    }
+
+    @org.springframework.transaction.annotation.Transactional
     public AdminResponse toggleAdminActive(Long adminId) {
+        Long schoolId = staffDb.queryForList("""
+                select school_id from admins where id=? and role='SCHOOL_ADMIN' and school_id is not null
+                """,Long.class,adminId).stream().findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("School staff member not found"));
+        lockSchool(schoolId);
+        if (Boolean.TRUE.equals(staffDb.queryForObject("""
+                select exists(select 1 from admins where school_id=? and role='SCHOOL_ADMIN'
+                   and is_active and staff_profile='DIRECTOR' and id=?)
+                   and not exists(select 1 from admins where school_id=? and role='SCHOOL_ADMIN'
+                   and is_active and staff_profile='DIRECTOR' and id<>?)
+                """,Boolean.class,schoolId,adminId,schoolId,adminId))) {
+            throw new com.schoolpay.exception.ConflictException("Assign another active director first.");
+        }
         Admin admin = adminRepository.findById(adminId)
                 .orElseThrow(() -> new ResourceNotFoundException("Admin not found"));
 
@@ -107,6 +129,8 @@ public class AdminService {
             throw new RuntimeException("New password must be different from current password");
         }
 
+        com.schoolpay.identity.PasswordPolicy.validate(request.getNewPassword(),admin.getPhone());
+        admin.setTemporaryPasswordExpires(null);
         admin.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         adminRepository.save(admin);
 

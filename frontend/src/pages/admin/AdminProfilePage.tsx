@@ -525,11 +525,11 @@ export const AdminProfilePage: React.FC = () => {
                       {...register('newPassword', {
                         required: 'New password is required',
                         minLength: {
-                          value: 8,
-                          message: 'New password must be at least 8 characters',
+                          value: 12,
+                          message: 'New password must be at least 12 characters',
                         },
                       })}
-                      placeholder="Enter new password (min. 8 characters)"
+                      placeholder="Enter new password (min. 12 characters)"
                       className="w-full px-3.5 py-2.5 pr-10 border border-[#E1E7EC] rounded-lg text-[18px] md:text-[16px] focus:outline-none focus:ring-2 focus:ring-[#46319B]"
                     />
                     <button
@@ -550,7 +550,7 @@ export const AdminProfilePage: React.FC = () => {
                       )}
                     </button>
                   </div>
-                  <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Must be at least 8 characters</p>
+                  <p className="text-[18px] md:text-[16px] text-[#4B4B53] mt-1">Must be at least 12 characters</p>
                   {errors.newPassword && (
                     <p className="text-[18px] md:text-[16px] text-[#9A3412] mt-1">{errors.newPassword.message}</p>
                   )}

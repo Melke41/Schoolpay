@@ -298,6 +298,7 @@ export function createMockApiRouter(options = {}) {
     if (cleanPath === '/security/sessions') {
       return {status:200,body:[{id:'fixture-SCHOOL_ADMIN',device:'Linux',last_activity:'2026-01-02T03:00:00Z',factor_verified:true}]};
     }
+    if (cleanPath === '/security/identity' && method === 'GET') return {status:200,body:{enrolled:true,recent:[]}};
     if (cleanPath === '/security/overview') {
       return {status:200,body:{mfaRequired:true,issues:1,failedDay:2,members:[
         {id:1,name:'Director',staff_profile:'DIRECTOR',mine:true,enrolled:true},

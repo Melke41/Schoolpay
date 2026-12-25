@@ -1,5 +1,7 @@
 package com.schoolpay.config;
 
+import com.schoolpay.service.SessionPolicy;
+
 import com.schoolpay.util.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -52,11 +54,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 request.setAttribute("schoolpay.id",adminId);
                 request.setAttribute("schoolpay.role",role);
                 request.setAttribute("schoolpay.school",schoolId);
+                String path=request.getServletPath();
+                if (path==null || path.isEmpty()) path=request.getRequestURI().substring(request.getContextPath().length());
+                if ("PARENT".equals(role) && path.matches("/api/profile(/(password|name))?")) {
+                    response.sendError(403,"Requires staff permissions");
+                    return;
+                }
                 if ("SCHOOL_ADMIN".equals(role)) {
                     String profile=sessions.profile(sid);
                     request.setAttribute("schoolpay.profile",profile);
-                    String path=request.getRequestURI().substring(request.getContextPath().length());
-                    if (path.startsWith("/api/admin/") && !sessions.permits(profile,request.getMethod(),path)) {
+                    if ((path.startsWith("/api/admin/") && !SessionPolicy.permits(profile,request.getMethod(),path))
+                            || (path.startsWith("/api/security/") && !SessionPolicy.permitsSecurity(profile,request.getMethod(),path))) {
                         response.sendError(403,"Requires additional staff permissions");
                         return;
                     }

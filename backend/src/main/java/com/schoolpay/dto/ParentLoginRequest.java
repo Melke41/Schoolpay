@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
+@lombok.ToString(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class ParentLoginRequest {
@@ -19,4 +20,7 @@ public class ParentLoginRequest {
     @Size(min = 4, max = 4, message = "PIN must be 4 digits")
     @Pattern(regexp = "\\d{4}", message = "PIN must be 4 digits")
     private String pin;
+    @Size(max=40) private String recoveryCode;
+
+    public ParentLoginRequest(String phone,String pin){ this(phone,pin,null); }
 }

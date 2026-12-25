@@ -11,7 +11,7 @@ on:
       environment:
         description: 'Target deployment environment'
         required: true
-        default: 'production'
+        default: 'staging'
         type: choice
         options:
           - staging
@@ -35,6 +35,9 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
     steps:
+      - name: Validate release SHA
+        run: '[[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
       - name: Checkout code
         uses: actions/checkout@v4
         with:
@@ -69,7 +72,7 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/schoolpay-frontend:${{ env.TARGET_SHA }}
           build-args: |
-            VITE_API_BASE_URL=${{ secrets.API_URL }}
+            VITE_API_BASE_URL=/api
             VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -119,6 +122,7 @@ jobs:
           key: ${{ secrets.DO_SSH_KEY }}
           script: |
             set -euo pipefail
+            export SPRING_PROFILES_ACTIVE=staging
             chmod +x /opt/schoolpay/scripts/deploy-droplet.sh
             TARGET_SHA="${{ env.TARGET_SHA }}" \
             DOCKER_USERNAME="${{ secrets.DOCKER_USERNAME }}" \
@@ -157,19 +161,14 @@ jobs:
           key: ${{ secrets.DO_SSH_KEY }}
           script: |
             set -euo pipefail
+            export SPRING_PROFILES_ACTIVE=staging
             cd /opt/schoolpay
-            if [ ! -f .previous_backend_image ]; then
-              echo "No previous backend image recorded; manual intervention required."
-              exit 1
-            fi
-            export BACKEND_IMAGE=$(cat .previous_backend_image)
-            PREV_FRONTEND=$(cat .previous_frontend_image 2>/dev/null || true)
-            if [ -n "$PREV_FRONTEND" ]; then
-              export FRONTEND_IMAGE="$PREV_FRONTEND"
-              docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend frontend
-            else
-              docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend
-            fi
+            export DOCKER_USERNAME="${{ secrets.DOCKER_USERNAME }}"
+            previous=$(cat .previous_backend_image)
+            export TARGET_SHA="${previous##*:}"
+            [[ "$previous" == "$DOCKER_USERNAME/schoolpay-backend:$TARGET_SHA" ]]
+            [[ "$(cat .previous_frontend_image)" == "$DOCKER_USERNAME/schoolpay-frontend:$TARGET_SHA" ]]
+            SKIP_PULL=true RESTORING=true ./scripts/deploy-droplet.sh
 
   deploy-production:
     name: Deploy to Production (Manual Approval)
@@ -202,6 +201,7 @@ jobs:
           key: ${{ secrets.DO_SSH_KEY }}
           script: |
             set -euo pipefail
+            export SPRING_PROFILES_ACTIVE=prod
             chmod +x /opt/schoolpay/scripts/deploy-droplet.sh
             TARGET_SHA="${{ env.TARGET_SHA }}" \
             DOCKER_USERNAME="${{ secrets.DOCKER_USERNAME }}" \
@@ -240,19 +240,14 @@ jobs:
           key: ${{ secrets.DO_SSH_KEY }}
           script: |
             set -euo pipefail
+            export SPRING_PROFILES_ACTIVE=prod
             cd /opt/schoolpay
-            if [ ! -f .previous_backend_image ]; then
-              echo "No previous backend image recorded; manual intervention required."
-              exit 1
-            fi
-            export BACKEND_IMAGE=$(cat .previous_backend_image)
-            PREV_FRONTEND=$(cat .previous_frontend_image 2>/dev/null || true)
-            if [ -n "$PREV_FRONTEND" ]; then
-              export FRONTEND_IMAGE="$PREV_FRONTEND"
-              docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend frontend
-            else
-              docker-compose -f docker-compose.prod.yml --env-file .env.production up -d --no-deps backend
-            fi
+            export DOCKER_USERNAME="${{ secrets.DOCKER_USERNAME }}"
+            previous=$(cat .previous_backend_image)
+            export TARGET_SHA="${previous##*:}"
+            [[ "$previous" == "$DOCKER_USERNAME/schoolpay-backend:$TARGET_SHA" ]]
+            [[ "$(cat .previous_frontend_image)" == "$DOCKER_USERNAME/schoolpay-frontend:$TARGET_SHA" ]]
+            SKIP_PULL=true RESTORING=true ./scripts/deploy-droplet.sh
 
   deploy-frontend-vercel:
     name: Deploy Frontend to Vercel

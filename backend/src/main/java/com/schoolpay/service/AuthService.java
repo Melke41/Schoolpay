@@ -103,7 +103,8 @@ public class AuthService {
                 throw new UnauthorizedException("Invalid phone or password");
             }
 
-            if (!passwordEncoder.matches(request.getPassword(), admin.getPasswordHash())) {
+            boolean recovering = request.getRecoveryCode()!=null;
+            if (!recovering && !passwordEncoder.matches(request.getPassword(), admin.getPasswordHash())) {
                 // Record failed attempt
                 if (rateLimitService != null) {
                     rateLimitService.recordLoginAttempt(sanitizedPhone, "ADMIN", false, ipAddress);
@@ -120,7 +121,29 @@ public class AuthService {
 
             StaffFactor.Check check;
             try {
-                check = factors.check(admin.getId(),request.getFactorCode());
+                if (recovering || admin.getTemporaryPasswordExpires()!=null) {
+                    if (admin.getTemporaryPasswordExpires()!=null && !admin.getTemporaryPasswordExpires().isAfter(java.time.Instant.now()))
+                        throw new UnauthorizedException("Invitation expired. Request a new one.");
+                    String next=recovering ? request.getPassword() : request.getNewPassword();
+                    if (next==null) {
+                        var challenge=new AuthResponse();
+                        challenge.setMfaStep("PASSWORD");
+                        return challenge;
+                    }
+                    com.schoolpay.identity.PasswordPolicy.validate(next,sanitizedPhone);
+                    if (!recovering && next.equals(request.getPassword()))
+                        throw new com.schoolpay.exception.ConflictException("Choose a different password.");
+                    String hash=passwordEncoder.encode(next);
+                    check=recovering
+                            ? factors.recoverPassword(admin.getId(),admin.getPasswordHash(),request.getRecoveryCode(),request.getFactorCode(),hash)
+                            : factors.activate(admin.getId(),admin.getPasswordHash(),request.getFactorCode(),hash);
+                    if (check.step()==null) {
+                        admin.setPasswordHash(hash);
+                        admin.setTemporaryPasswordExpires(null);
+                    }
+                } else {
+                    check = factors.check(admin.getId(),request.getFactorCode());
+                }
             } catch (UnauthorizedException failure) {
                 if (rateLimitService!=null) rateLimitService.recordLoginAttempt(sanitizedPhone,"ADMIN",false,ipAddress);
                 if (auditLogService!=null) auditLogService.logAuthEvent(sanitizedPhone,admin.getRole(),admin.getId(),

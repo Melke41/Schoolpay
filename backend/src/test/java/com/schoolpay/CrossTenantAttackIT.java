@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
+@org.springframework.test.context.jdbc.Sql(statements = "TRUNCATE TABLE payment_journal")
 public class CrossTenantAttackIT extends AbstractPostgresIT {
 
     @Autowired

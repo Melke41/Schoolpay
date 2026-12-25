@@ -100,7 +100,7 @@ describe('LoginPage', () => {
     expect(mockStoreLogin).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText('Authenticator code'),'123456');
     await user.click(screen.getByRole('button',{name:/Sign In/i}));
-    expect(authApi.loginAdmin).toHaveBeenLastCalledWith('0911223344','password123','123456');
+    expect(authApi.loginAdmin).toHaveBeenLastCalledWith('0911223344','password123','123456',undefined);
     expect(await screen.findByText('CODE-ONE')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button',{name:'I saved my codes'}));

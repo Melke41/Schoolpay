@@ -16,6 +16,12 @@ HEALTH_CHECK_RETRIES="${HEALTH_CHECK_RETRIES:-24}"
 HEALTH_CHECK_INTERVAL="${HEALTH_CHECK_INTERVAL:-5}"
 SKIP_PULL="${SKIP_PULL:-false}"
 
+[[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Expected full Git SHA" >&2; exit 1; }
+case "${SPRING_PROFILES_ACTIVE:?Specify staging or prod}" in
+    staging|prod) ;;
+    *) echo "Unsupported deployment profile" >&2; exit 1 ;;
+esac
+export SPRING_PROFILES_ACTIVE
 cd "$DEPLOY_DIR"
 
 compose_cmd() {
@@ -54,9 +60,12 @@ NEW_FRONTEND_IMAGE="${DOCKER_USERNAME}/schoolpay-frontend:${TARGET_SHA}"
 PREV_BACKEND_IMAGE=$(docker inspect --format='{{.Config.Image}}' schoolpay-backend 2>/dev/null || true)
 PREV_FRONTEND_IMAGE=$(docker inspect --format='{{.Config.Image}}' schoolpay-frontend 2>/dev/null || true)
 
-if [[ -n "$PREV_BACKEND_IMAGE" && "$PREV_BACKEND_IMAGE" != "$NEW_BACKEND_IMAGE" ]]; then
+if [[ "${RESTORING:-false}" != true && -n "$PREV_BACKEND_IMAGE" && "$PREV_BACKEND_IMAGE" != "$NEW_BACKEND_IMAGE" ]]; then
     echo "$PREV_BACKEND_IMAGE" > .previous_backend_image
     echo "${PREV_FRONTEND_IMAGE:-}" > .previous_frontend_image
+elif [[ "${RESTORING:-false}" != true ]]; then
+    : > .previous_backend_image
+    : > .previous_frontend_image
 fi
 
 if [[ "$SKIP_PULL" != "true" ]]; then
@@ -68,35 +77,39 @@ export BACKEND_IMAGE="$NEW_BACKEND_IMAGE"
 export FRONTEND_IMAGE="$NEW_FRONTEND_IMAGE"
 export SENTRY_RELEASE="$TARGET_SHA"
 
-# Recreate backend container (brief startup downtime on single droplet)
-compose_cmd up -d --no-deps backend
+start_and_verify() {
+    local service="$1" expected="$2" status
+    compose_cmd up -d --no-deps "$service" || return 1
+    for ((i=1; i<=HEALTH_CHECK_RETRIES; i++)); do
+        sleep "$HEALTH_CHECK_INTERVAL" || return 1
+        status=$(docker inspect --format='{{.Config.Image}} {{.State.Health.Status}}' "schoolpay-$service" 2>/dev/null) || continue
+        if [[ "$status" == "$expected healthy" ]]; then
+            echo "$service passed readiness on $expected"
+            return 0
+        fi
+    done
+    return 1
+}
 
-echo "Waiting for backend health probe (${HEALTH_CHECK_RETRIES} attempts x ${HEALTH_CHECK_INTERVAL}s)..."
-HEALTHY=false
-for i in $(seq 1 "$HEALTH_CHECK_RETRIES"); do
-    sleep "$HEALTH_CHECK_INTERVAL"
-    if docker inspect --format='{{json .State.Health.Status}}' schoolpay-backend 2>/dev/null | grep -q '"healthy"'; then
-        echo "Backend container is healthy (attempt ${i}/${HEALTH_CHECK_RETRIES})!"
-        HEALTHY=true
-        break
+if ! start_and_verify backend "$BACKEND_IMAGE" || ! start_and_verify frontend "$FRONTEND_IMAGE"; then
+    echo "Release failed. Database migrations are not reverted by container rollback." >&2
+    [[ "${RESTORING:-false}" != true ]] || exit 1
+    previous_sha="${PREV_BACKEND_IMAGE##*:}"
+    if [[ "$previous_sha" =~ ^[0-9a-f]{40}$ &&
+          "$PREV_BACKEND_IMAGE" == "$DOCKER_USERNAME/schoolpay-backend:$previous_sha" &&
+          "$PREV_FRONTEND_IMAGE" == "$DOCKER_USERNAME/schoolpay-frontend:$previous_sha" &&
+          "$previous_sha" != "$TARGET_SHA" ]]; then
+        export BACKEND_IMAGE="$PREV_BACKEND_IMAGE" FRONTEND_IMAGE="$PREV_FRONTEND_IMAGE" SENTRY_RELEASE="$previous_sha"
+        if start_and_verify backend "$BACKEND_IMAGE" && start_and_verify frontend "$FRONTEND_IMAGE"; then
+            echo "Restored both containers at $previous_sha" >&2
+        else
+            echo "Rollback failed readiness. Operator intervention required." >&2
+        fi
+    else
+        echo "No matching previous image pair. Operator intervention required." >&2
     fi
-    echo "Health check attempt ${i}/${HEALTH_CHECK_RETRIES}: waiting for container readiness..."
-done
-
-if [[ "$HEALTHY" != "true" ]]; then
-    echo "CRITICAL: Backend container failed health check! Logs tail:" >&2
-    compose_cmd logs --tail 100 backend || docker logs schoolpay-backend --tail 100 || true
-    if [[ -n "$PREV_BACKEND_IMAGE" && "$PREV_BACKEND_IMAGE" != "$NEW_BACKEND_IMAGE" ]]; then
-        echo "Rolling back backend container to ${PREV_BACKEND_IMAGE}..." >&2
-        echo "WARNING: If Flyway applied a forward migration, container rollback does not revert schema changes." >&2
-        BACKEND_IMAGE="$PREV_BACKEND_IMAGE" compose_cmd up -d --no-deps backend || true
-    fi
-    echo "Halting deployment before updating frontend." >&2
     exit 1
 fi
-
-# Recreate frontend container
-compose_cmd up -d --no-deps frontend
 
 echo "$TARGET_SHA" > .current_sha
 

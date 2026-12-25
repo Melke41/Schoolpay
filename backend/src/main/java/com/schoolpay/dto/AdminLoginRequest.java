@@ -9,6 +9,10 @@ public class AdminLoginRequest {
     @lombok.Getter @lombok.Setter
     @jakarta.validation.constraints.Size(max=40)
     private String factorCode;
+    @lombok.Getter @lombok.Setter @jakarta.validation.constraints.Size(max=72)
+    private String newPassword;
+    @lombok.Getter @lombok.Setter @jakarta.validation.constraints.Size(max=40)
+    private String recoveryCode;
 
     @NotBlank(message = "Password is required")
     private String password;

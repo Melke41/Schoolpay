@@ -81,6 +81,10 @@ public class StaffFactor {
 
     @Transactional
     public Check check(long admin, String supplied) {
+        return checkWithinTransaction(admin,supplied);
+    }
+
+    private Check checkWithinTransaction(long admin, String supplied) {
         db.queryForObject("select id from admins where id=? and is_active for update",Long.class,admin);
         var records = db.queryForList("""
                 select sealed_secret,confirmed,last_step,issued_at < now()-interval '10 minutes' as expired
@@ -105,16 +109,26 @@ public class StaffFactor {
             return new Check(null,null,null);
         var record = records.get(0);
         var secret = crypt(admin,Base64.getDecoder().decode((String)record.get("sealed_secret")),false);
+        long match = matchedStep(secret,input);
+        if (match <= ((Number)record.get("last_step")).longValue())
+            throw new UnauthorizedException("Use a new authenticator code or an unused recovery code.");
+        db.update("update staff_factors set confirmed=true,last_step=? where admin_id=?",match,admin);
+        if (confirmed) return new Check(null,null,null);
+        return newCodes(admin);
+    }
+
+    private long matchedStep(byte[] secret,String input) {
         long now = Instant.now().getEpochSecond()/30;
         long match = -1;
         for (long step=now-1;step<=now+1;step++) {
             if (MessageDigest.isEqual(code(secret,step).getBytes(StandardCharsets.US_ASCII),
                     input.getBytes(StandardCharsets.US_ASCII))) match=step;
         }
-        if (match <= ((Number)record.get("last_step")).longValue())
-            throw new UnauthorizedException("Use a new authenticator code or an unused recovery code.");
-        db.update("update staff_factors set confirmed=true,last_step=? where admin_id=?",match,admin);
-        if (confirmed) return new Check(null,null,null);
+        return match;
+    }
+
+    private Check newCodes(long admin) {
+        db.update("delete from staff_recovery where admin_id=?",admin);
         var codes = new ArrayList<String>();
         for (int i=0;i<8;i++) {
             String recovery = HexFormat.of().withUpperCase().formatHex(bytes(16));
@@ -122,5 +136,64 @@ public class StaffFactor {
             codes.add(recovery);
         }
         return new Check(null,null,codes);
+    }
+
+    @Transactional
+    public Check recoverPassword(long admin,String priorHash,String backup,String otp,String nextHash) {
+        var valid=db.queryForList("""
+                select id from admins where id=? and password_hash=? and is_active
+                and temporary_password_expires is null for update
+                """, Long.class,admin,priorHash);
+        if (valid.isEmpty() || otp==null || !otp.matches("[0-9]{6}") || !backup.matches("[A-Fa-f0-9]{32}")
+                || db.update("delete from staff_recovery where admin_id=? and code_digest=?",
+                    admin,digest(backup.toUpperCase(Locale.ROOT)))!=1)
+            throw new UnauthorizedException("Recovery could not be verified.");
+        Check verified=checkWithinTransaction(admin,otp);
+        if (verified.step()!=null) throw new UnauthorizedException("Recovery could not be verified.");
+        db.update("update admins set password_hash=? where id=?",nextHash,admin);
+        return newCodes(admin);
+    }
+
+    @Transactional
+    public Check activate(long admin,String priorHash,String otp,String nextHash) {
+        var valid=db.queryForList("""
+                select id from admins where id=? and password_hash=? and is_active
+                and temporary_password_expires>now() for update
+                """, Long.class,admin,priorHash);
+        if (valid.isEmpty()) throw new UnauthorizedException("Request a fresh invitation.");
+        var result=checkWithinTransaction(admin,otp);
+        if (result.step()==null) db.update("update admins set password_hash=?,temporary_password_expires=null where id=?",nextHash,admin);
+        return result;
+    }
+
+    // Called inside the identity controller transaction after credential and session checks.
+    public Check replace(long admin,UUID sid,String proof,String verification) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Factor update requires a transaction.");
+        if (verification==null) {
+            if (proof==null || proof.isBlank() || !Boolean.TRUE.equals(db.queryForObject(
+                    "select exists(select 1 from staff_factors where admin_id=? and confirmed)",Boolean.class,admin))
+                    || checkWithinTransaction(admin,proof).step()!=null)
+                throw new com.schoolpay.exception.ConflictException("Enter a new authenticator code or unused recovery code.");
+            var secret=bytes(20);
+            db.update("""
+                    insert into factor_replacement(admin_id,session_key,sealed_secret,expires_at)
+                    values(?,?,?,now()+interval '10 minutes')
+                    on conflict(admin_id) do update set session_key=excluded.session_key,
+                    sealed_secret=excluded.sealed_secret,expires_at=excluded.expires_at
+                    """,admin,sid,Base64.getEncoder().encodeToString(crypt(admin,secret,true)));
+            return new Check("SETUP",new Base32().encodeToString(secret),null);
+        }
+        var encrypted=db.queryForList("""
+                select sealed_secret from factor_replacement where admin_id=? and session_key=? and expires_at>now() for update
+                """,String.class,admin,sid);
+        if (encrypted.isEmpty()) throw new com.schoolpay.exception.ConflictException("Restart authenticator replacement.");
+        long step=matchedStep(crypt(admin,Base64.getDecoder().decode(encrypted.get(0)),false),verification);
+        if (step<0) throw new com.schoolpay.exception.ConflictException("Check your new six-digit code.");
+        db.update("update staff_factors set sealed_secret=?,last_step=?,issued_at=now() where admin_id=?",
+                encrypted.get(0),step,admin);
+        db.update("delete from factor_replacement where admin_id=?",admin);
+        db.update("update refresh_tokens set is_revoked=true where user_role in ('SCHOOL_ADMIN','SUPER_ADMIN') and user_id=? and not is_revoked",admin);
+        return newCodes(admin);
     }
 }

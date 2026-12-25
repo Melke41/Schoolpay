@@ -25,7 +25,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         "/api/auth/refresh",
         "/api/health",
         "/health",
-        "/actuator/health"
+        "/actuator/health",
+        "/actuator/health/readiness",
+        "/actuator/health/liveness"
     );
 
     private static final Set<String> AUTH_IP_PATHS = Set.of(

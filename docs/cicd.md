@@ -67,3 +67,45 @@ SchoolPay utilizes GitHub Actions for continuous integration (CI) and continuous
 - `staging` (`application-staging.properties`): Info logging, production rate limits, sandbox payment providers, report notifications enabled.
 - `prod` (`application-prod.properties`): Minimal logging (`WARN`/`ERROR` root, `INFO` for `com.schoolpay`), strict rate limits, HikariCP connection pool (`maximum-pool-size=10`, `minimum-idle=2`, `connection-timeout=30000`, `idle-timeout=600000`, `max-lifetime=1800000`), actuator restricted to `health,info` with `show-details=never`, and `app.seed-test-data=false`.
 - `test` (`application-test.properties`): Embedded PostgreSQL 16 database, zero external dependencies, isolated integration test suite.
+
+## Release evidence and manual gates
+
+**Hold production and live payments until all approvals are recorded.** Configure
+[required checks](branch-protection.md) and a protected production environment
+with independent required reviewers and self-review disabled. Confirm these
+settings in GitHub before enabling deployments. Repository files alone cannot
+confirm that protection is active.
+
+CI runs infrastructure and backup refusal checks in **Release Controls**. Backend
+and frontend jobs compare JUnit reports with the checkout and publish suite counts
+as `backend-evidence-<SHA>` and `frontend-evidence-<SHA>`. Missing, extra,
+duplicated, empty, failed or skipped suites block the build. Reproduce from a
+fresh checkout with frontend dependencies installed using the following commands.
+
+```sh
+set -e
+python3 scripts/test_release_evidence.py
+python3 scripts/test-infrastructure.py
+bash scripts/backup/test-backup-key-refusal.sh
+(cd backend && ./mvnw clean verify -B)
+python3 scripts/release_evidence.py backend backend/target/surefire-reports
+(cd frontend && npm test -- --reporter=default --reporter=junit --outputFile.junit=vitest.xml)
+python3 scripts/release_evidence.py frontend frontend/vitest.xml
+```
+
+Inventory assumes one concrete suite per Java Test, Tests or IT source and
+one suite per frontend TypeScript test or spec file under src. Review changes
+to critical suite names and the required list together. Suite counts cannot
+establish whether individual assertions cover the intended behavior.
+
+For each candidate, record the full SHA, immutable image references, CI run,
+dated evidence links, reviewer names, decision and rollback target in a
+restricted release record. Keep credentials and family data out of the record.
+Leave the release on hold for missing evidence, unresolved failures or a changed
+candidate. Apply the same review to manual dispatch and verify the prior
+candidate and current schema compatibility before approving a rollback.
+
+- [ ] Independent engineering reviewer verifies all checks and scans for this SHA, reviews migration and security changes, and witnesses [synthetic acceptance](agents/INSPECTION.md).
+- [ ] Operations confirms staging readiness, TLS, restricted database access, migration and rollback rehearsal, timed restore, alert delivery, on-call coverage and [load and recovery targets](pilot-status.md#gates-before-moving-money).
+- [ ] Finance, school and privacy owners record provider sandbox acceptance, settlement and refund reconciliation, guardian access and retention decisions. Obtain separate authorization before live provider testing or collection.
+- [ ] Product owner inspects the candidate and records an explicit go or hold decision. The production reviewer checks the evidence and approved scope before authorizing the environment.

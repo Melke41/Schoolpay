@@ -4,11 +4,11 @@
 # Target OS: Ubuntu 22.04 LTS (DigitalOcean Droplet)
 #
 # Features:
-# - pg_dump custom format (-Fc), full DB including schemas & flyway history
+# - pg_dump custom format (-Fc), application public schema & flyway history
 # - Client vs Server PostgreSQL major version pre-check
 # - age public-key encryption (private key is NEVER stored on this server)
 # - S3-compatible remote upload via rclone
-# - Verification: pg_restore --list integrity check & size validation
+# - Verification: pg_restore --list, size validation and encrypted readback
 # - Grandfather-father-son retention: 7 daily, 4 weekly, 6 monthly
 # - Safe deletion (never deletes newest, refuses if count < threshold)
 # - File locking (flock), restrictive umask (077), trap cleanup
@@ -21,7 +21,7 @@ umask 077
 
 # Default configuration paths
 ENV_FILE="${ENV_FILE:-/opt/schoolpay/.env.production}"
-LOCK_FILE="/var/lock/schoolpay-backup.lock"
+LOCK_FILE="${LOCK_FILE:-/var/lock/schoolpay-backup.lock}"
 TEMP_DIR=""
 DRY_RUN=false
 
@@ -33,7 +33,8 @@ for arg in "$@"; do
             shift
             ;;
         *)
-            ;;
+            echo "Usage: $0 [--dry-run]" >&2
+            exit 2 ;;
     esac
 done
 
@@ -58,7 +59,9 @@ cleanup() {
         fi
     fi
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Ensure single instance via file lock
 if [[ "$DRY_RUN" == false ]]; then
@@ -130,7 +133,7 @@ ENCRYPTED_FILE_NAME="${BACKUP_NAME}.dump.age"
 
 if [[ "$DRY_RUN" == true ]]; then
     log "[Tool Pre-flight Status]"
-    for bin in pg_dump pg_restore psql age rclone; do
+    for bin in pg_dump pg_restore psql age rclone cmp; do
         if command -v "$bin" >/dev/null 2>&1; then
             log "  ✓ Present: $bin"
         else
@@ -143,7 +146,7 @@ if [[ "$DRY_RUN" == true ]]; then
     log "  3. Encrypt archive using age with public key: ${AGE_PUBLIC_KEY:0:20}..."
     log "  4. Scrub raw unencrypted dump from local disk immediately"
     log "  5. Upload encrypted archive to object storage: ${RCLONE_REMOTE}/daily/${ENCRYPTED_FILE_NAME}"
-    log "  6. Verify remote upload file size against local archive"
+    log "  6. Verify remote upload bytes against local archive"
     if [[ "$DAY_OF_WEEK" == "7" ]]; then
         log "  7. Promote Sunday archive to: ${RCLONE_REMOTE}/weekly/${ENCRYPTED_FILE_NAME}"
     fi
@@ -151,13 +154,13 @@ if [[ "$DRY_RUN" == true ]]; then
         log "  8. Promote 1st-of-month archive to: ${RCLONE_REMOTE}/monthly/${ENCRYPTED_FILE_NAME}"
     fi
     log "  9. Apply grandfather-father-son retention: prune > 7 daily, > 4 weekly, > 6 monthly (safe guard preserves newest)"
-    log " 10. Ping healthchecks dead-man switch: ${HEALTHCHECK_PING_URL:-[None configured]}"
+    log " 10. Ping healthchecks dead-man switch if configured"
     log "Dry-run execution plan printed successfully. Exiting without modifications."
     exit 0
 fi
 
 # Check required binaries in live execution mode
-for bin in pg_dump pg_restore psql age rclone; do
+for bin in pg_dump pg_restore psql age rclone cmp; do
     if ! command -v "$bin" >/dev/null 2>&1; then
         log_error "Required tool '$bin' is not installed."
         case "$bin" in
@@ -212,7 +215,7 @@ if [[ "$CLIENT_MAJOR" -lt "$SERVER_MAJOR" ]]; then
 fi
 
 # Create secure temporary directory
-TEMP_DIR=$(mktemp -d /tmp/schoolpay_backup_XXXXXX)
+TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/schoolpay_backup_XXXXXX")
 chmod 700 "$TEMP_DIR"
 
 LOCAL_DUMP="${TEMP_DIR}/${DUMP_FILE_NAME}"
@@ -254,29 +257,29 @@ rm -f "$LOCAL_DUMP"
 ENCRYPTED_SIZE=$(stat -c%s "$LOCAL_ENCRYPTED")
 log "Encryption complete. Encrypted size: $(( ENCRYPTED_SIZE / 1024 / 1024 )) MB"
 
-# Upload to daily bucket
-log "Uploading to object storage: ${RCLONE_REMOTE}/daily/${ENCRYPTED_FILE_NAME}"
-rclone copyto "$LOCAL_ENCRYPTED" "${RCLONE_REMOTE}/daily/${ENCRYPTED_FILE_NAME}"
-
-# Verify remote file exists and size matches
-REMOTE_SIZE=$(rclone size --json "${RCLONE_REMOTE}/daily/${ENCRYPTED_FILE_NAME}" | grep -oP '(?<="bytes":)[0-9]+' || echo 0)
-if [[ "$REMOTE_SIZE" -ne "$ENCRYPTED_SIZE" ]]; then
-    log_error "Remote upload verification failed! Local size ($ENCRYPTED_SIZE) != Remote size ($REMOTE_SIZE)"
-    exit 1
-fi
-log "Remote size matches local archive: $REMOTE_SIZE bytes verified"
+# Verify each encrypted object before any pruning. Some remotes lack a common hash.
+upload_verified() {
+    local destination="${RCLONE_REMOTE}/$1/${ENCRYPTED_FILE_NAME}"
+    rclone copyto --immutable "$LOCAL_ENCRYPTED" "$destination"
+    if ! rclone cat "$destination" | cmp -s "$LOCAL_ENCRYPTED" -; then
+        log_error "Encrypted $1 archive failed byte verification. Retention skipped."
+        exit 1
+    fi
+    log "Verified $1 archive ($ENCRYPTED_SIZE bytes)"
+}
+upload_verified daily
 
 # Grandfather-father-son copies:
 # Weekly backup every Sunday (day 7)
 if [[ "$DAY_OF_WEEK" == "7" ]]; then
     log "Promoting to weekly archive: ${RCLONE_REMOTE}/weekly/${ENCRYPTED_FILE_NAME}"
-    rclone copyto "$LOCAL_ENCRYPTED" "${RCLONE_REMOTE}/weekly/${ENCRYPTED_FILE_NAME}"
+    upload_verified weekly
 fi
 
 # Monthly backup on 1st of every month
 if [[ "$DAY_OF_MONTH" == "01" ]]; then
     log "Promoting to monthly archive: ${RCLONE_REMOTE}/monthly/${ENCRYPTED_FILE_NAME}"
-    rclone copyto "$LOCAL_ENCRYPTED" "${RCLONE_REMOTE}/monthly/${ENCRYPTED_FILE_NAME}"
+    upload_verified monthly
 fi
 
 # ==============================================================================
@@ -293,7 +296,15 @@ apply_retention() {
     log "Checking retention for ${RCLONE_REMOTE}/${folder} (keep latest $keep_count)..."
     
     # List backups sorted oldest to newest
-    mapfile -t BACKUP_LIST < <(rclone lsf "${RCLONE_REMOTE}/${folder}" --files-only | sort)
+    local -a BACKUP_LIST
+    rclone lsf "${RCLONE_REMOTE}/${folder}" --files-only |
+        LC_ALL=C grep -E '^schoolpay_prod_[0-9]{8}_[0-9]{6}Z[.]dump[.]age$' |
+        LC_ALL=C sort -u > "$TEMP_DIR/list"
+    mapfile -t BACKUP_LIST < "$TEMP_DIR/list"
+    if [[ "${BACKUP_LIST[-1]}" != "$ENCRYPTED_FILE_NAME" ]]; then
+        log_error "Verified archive is not newest in $folder. Refusing prune."
+        exit 1
+    fi
     local total_backups=${#BACKUP_LIST[@]}
     
     log "Found $total_backups backups in ${folder}"
@@ -320,8 +331,8 @@ apply_retention() {
 }
 
 apply_retention "daily" 7 3
-apply_retention "weekly" 4 2
-apply_retention "monthly" 6 2
+if [[ "$DAY_OF_WEEK" == 7 ]]; then apply_retention "weekly" 4 2; fi
+if [[ "$DAY_OF_MONTH" == 01 ]]; then apply_retention "monthly" 6 2; fi
 
 # Dead-man's switch: Ping Healthchecks.io on success
 if [[ -n "$HEALTHCHECK_PING_URL" ]]; then
